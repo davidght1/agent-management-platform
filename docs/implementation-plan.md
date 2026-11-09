@@ -2,9 +2,9 @@
 
 ## Milestone 0: portable foundation
 
-Establish the private GitHub source of truth, default `main` branch, architecture, monorepo, environment examples, initial PostgreSQL migration, validation/build scripts, CI and cloud setup instructions. Commit and push every foundation artifact and verify the remote commit. Confirm the repository and branch to the owner before beginning application implementation.
+The foundation is published in the private GitHub repository `davidght1/agent-management-platform` on `main`: architecture, monorepo, environment examples, initial PostgreSQL migration, validation/build scripts, CI and cloud setup instructions. The authorized GitHub connection has access. Select this repository in Codex Cloud and create/configure an environment as needed before a new cloud task.
 
-The current phase is this foundation. A compiled scaffold is not a completed dashboard, authentication system, API or executable agent. Account-level GitHub/Codex access and production hosting must be verified separately from repository files.
+The current phase is this foundation. A compiled scaffold is not a completed dashboard, authentication system, API or executable agent. A reusable Codex Cloud environment and production hosting are not configured by the repository files.
 
 ## Milestone 1: authenticated management core
 

@@ -1,7 +1,8 @@
 # Agent Management Platform
 
 A cloud-first, modular control plane for agents installed on remote Windows and
-Linux machines. The private GitHub repository is the intended source of truth;
+Linux machines. The [private GitHub repository](https://github.com/davidght1/agent-management-platform)
+is the source of truth;
 cloud workspaces are disposable checkouts, never the sole copy of important work.
 
 **Current milestone: Phase 1 — architecture and buildable foundation.** This is
@@ -66,18 +67,18 @@ and fails if it is not configured; CI always configures it.
 
 ## Continue from another computer with Codex Cloud
 
-The intended remote is `https://github.com/davidght1/agent-management-platform`,
-with foundation work on `main`. Repository creation, successful push and cloud
-account access must be verified separately; this README alone does not establish
-their completion.
+The foundation is committed and pushed to the private repository
+`davidght1/agent-management-platform` on `main`. The authorized GitHub connection
+has access. A reusable Codex Cloud environment has not yet been configured.
 
 1. Sign in to the same GitHub and Codex/OpenAI accounts from the other computer.
-2. Grant the Codex GitHub connection access to this **private** repository. A
-   connection limited to selected repositories must include the new repository.
-3. In Codex Cloud, select this repository and `main`, or create/select a cloud
-   environment that checks it out. If the desktop shows only **This computer**,
+2. In Codex Cloud, select `davidght1/agent-management-platform` and `main`.
+   The authorized GitHub connection already includes this **private** repository.
+3. Create or select a cloud environment if the interface asks for one. Configure
+   it to check out this repository. If the desktop shows only **This computer**,
    open the Codex web cloud experience and check the GitHub connection there.
-4. Configure Node.js 24 and use `bash scripts/cloud-setup.sh` as the setup command.
+4. Configure Node.js 24 and npm 11, and use `bash scripts/cloud-setup.sh` as the
+   setup command.
    That script installs locked dependencies and runs checks/build; it does not
    provision a database or require production secrets.
 5. Start a cloud task on the repository. Confirm `git remote -v`, `git branch
@@ -100,6 +101,6 @@ it does not preserve uncommitted files, database data, running processes, or ses
 - [Implementation milestones](docs/implementation-plan.md)
 - [Architecture decision](docs/adr/0001-foundation.md)
 
-Publish and verify this foundation in the private repository before implementing
-the first operational version. The next milestone is authenticated administration,
+The published foundation completes the initial source-code handoff.
+The next milestone is authenticated administration,
 then agent enrollment/heartbeat and a constrained, audited command lifecycle.

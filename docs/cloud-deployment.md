@@ -4,18 +4,18 @@
 
 Codex Cloud provides a development environment for working on a GitHub checkout. Application hosting provides the running API, dashboard, database and secret manager. Selecting a repository in Codex Cloud does not deploy the application or back up its runtime data.
 
-The intended canonical repository is `davidght1/agent-management-platform` with branch `main`. Repository creation, push and GitHub access must be verified separately; this document is setup guidance, not evidence that account-level configuration has completed.
+The canonical source is the [private repository `davidght1/agent-management-platform`](https://github.com/davidght1/agent-management-platform). The phase 1 foundation is committed and pushed to `main`, and the authorized GitHub connection has access. A reusable Codex Cloud environment has not yet been configured.
 
 ## Continue from another computer
 
 1. Sign in to the same Codex/OpenAI account and the GitHub account that can access the private repository.
-2. In Codex's cloud environment settings, connect GitHub and grant the integration access to `agent-management-platform`. A newly created private repository may need to be added to an installation that permits only selected repositories.
-3. Create or select a cloud environment that checks out this repository. Choose `main` or the branch containing the work you want to continue.
+2. In Codex Cloud, select `davidght1/agent-management-platform` and `main`. The authorized GitHub connection already has access to the private repository.
+3. Create or select a cloud environment if the interface asks for one, configured to check out this repository. If the desktop shows only **This computer**, open the Codex web cloud experience.
 4. Configure Node.js 24 and npm 11. Use `bash scripts/cloud-setup.sh` as the repository setup command, or run the equivalent `npm ci`, `npm run check` and `npm run build` commands.
 5. Open a cloud task against that repository/environment. Confirm the Git remote, branch and latest commit before editing.
 6. For database-dependent work, provide a disposable PostgreSQL 17 service, supply its `DATABASE_URL` through environment settings, and run `npm run db:migrate`.
 
-The setup script installs and validates the foundation; it does not start Docker, create a database, populate production secrets or publish reusable account configuration. An environment with a configured repository and a completed setup is necessary for subsequent cloud tasks. This configuration may require the account owner's action if the agent has no settings-management capability.
+The setup script installs and validates the foundation; it does not start Docker, create a database, populate production secrets or save account-level environment settings. Select the repository and complete environment setup in Codex Cloud before starting subsequent cloud tasks.
 
 Useful checkout verification:
 

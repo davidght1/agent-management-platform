@@ -42,6 +42,5 @@ await build({
   define: { __OFFICE_ASSETS__: JSON.stringify(assets) },
   legalComments: 'eof',
 });
-await mkdir(resolve(output, 'apps/office-api'), { recursive: true });
-await cp(resolve(root, 'apps/office-api/drizzle'), resolve(output, 'apps/office-api/drizzle'), { recursive: true });
+await cp(resolve(root, 'apps/office-api/drizzle'), resolve(output, 'drizzle'), { recursive: true });
 console.info(`Built private office Worker with ${Object.keys(assets).length} embedded web assets and schema migrations.`);

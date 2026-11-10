@@ -1,5 +1,7 @@
 # Security notes
 
+> Scope: the original remote-machine security plan remains below. The current office service uses private Sites identity, per-owner/project authorization, encrypted provider connections and approval-bound execution, as described in [ADR 0002](adr/0002-virtual-office-control-plane.md) and the README. Planned OIDC and machine-enrollment mechanisms are separate future integrations.
+
 ## Current boundary
 
 This is a development foundation, not a production-ready control plane. Dashboard authentication, authorization, token issuance/rotation, secure secret delivery, runtime services and operational hardening remain implementation work. Do not expose the scaffold publicly or connect it to production machines.

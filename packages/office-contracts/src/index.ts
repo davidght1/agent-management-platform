@@ -1,0 +1,23 @@
+export type Provider = 'openai' | 'anthropic' | 'gemini';
+export type Runtime = 'chat' | 'codex' | 'claude-managed';
+export type WorkerStatus = 'idle' | 'working' | 'waiting_approval' | 'paused' | 'error';
+export type TaskStatus = 'queued' | 'running' | 'needs_approval' | 'done' | 'failed';
+export type RunStatus = 'starting' | 'running' | 'completed' | 'failed' | 'cancelled';
+export type OfficeTemplate = 'blank' | 'log-monitor' | 'deployment' | 'inventory';
+export interface User { id: string; name: string; email: string; }
+export interface Project { id: string; name: string; description: string; goal: string; theme: string; repositoryUrl: string | null; archived: boolean; createdAt: string; updatedAt: string; workerCount: number; runningCount: number; pendingApprovalCount: number; }
+export interface Worker { id: string; projectId: string; name: string; role: string; instructions: string; connectionId: string | null; provider: Provider | null; runtime: Runtime; model: string; color: string; avatar: number; isManager: boolean; status: WorkerStatus; currentTask: string | null; createdAt: string; }
+export interface Message { id: string; projectId: string; workerId: string; role: 'user' | 'assistant' | 'system'; content: string; runId: string | null; createdAt: string; }
+export interface Task { id: string; projectId: string; workerId: string | null; title: string; description: string; status: TaskStatus; requiresApproval: boolean; createdAt: string; updatedAt: string; }
+export interface Activity { id: string; projectId: string; workerId: string | null; kind: string; title: string; detail: string; createdAt: string; }
+export interface Approval { id: string; projectId: string; taskId: string; workerId: string | null; title: string; description: string; status: 'pending' | 'approved' | 'rejected'; createdAt: string; decidedAt: string | null; }
+export interface ProjectFile { id: string; projectId: string; name: string; mimeType: string; size: number; createdAt: string; }
+export interface ProjectMemory { content: string; updatedAt: string | null; }
+export interface Run { id: string; projectId: string; workerId: string; taskId: string | null; status: RunStatus; provider: Provider; runtime: Runtime; model: string; providerSessionId: string | null; output: string; error: string | null; createdAt: string; finishedAt: string | null; }
+export interface Connection { id: string; name: string; provider: Provider; status: 'connected' | 'error'; models: string[]; createdAt: string; }
+export interface ProjectDetail { project: Project; workers: Worker[]; tasks: Task[]; activity: Activity[]; memory: ProjectMemory; files: ProjectFile[]; approvals: Approval[]; runs: Run[]; }
+export interface ConnectionsResponse { connections: Connection[]; secretStorageReady: boolean; }
+export interface SendResponse { run: Run; messages: Message[]; }
+export interface ApiError { error: { code: string; message: string; }; }
+export interface NewProject { name: string; description?: string; goal?: string; theme?: string; repositoryUrl?: string; template?: OfficeTemplate; }
+export interface NewWorker { name: string; role: string; instructions?: string; connectionId?: string | null; runtime?: Runtime; model?: string; color?: string; avatar?: number; isManager?: boolean; }

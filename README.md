@@ -1,106 +1,135 @@
 # Agent Management Platform
 
-A cloud-first, modular control plane for agents installed on remote Windows and
-Linux machines. The [private GitHub repository](https://github.com/davidght1/agent-management-platform)
-is the source of truth;
-cloud workspaces are disposable checkouts, never the sole copy of important work.
+A private virtual workspace for AI teams. **Each Project is its own independent
+3D office.** Workers are individual conversations with their own role, instructions,
+model and run history. A Manager belongs to that office and reviews its progress.
 
-**Current milestone: Phase 1 — architecture and buildable foundation.** This is
-not an operational agent management system yet. No fleet data, login flow, enrollment,
-agent services, management CRUD, or remote command execution is implemented.
-The web app is an explicitly labeled foundation preview. The API exposes only
-liveness and database-connectivity readiness probes. Management routes are absent
-until authentication and authorization are implemented.
+The [private GitHub repository](https://github.com/davidght1/agent-management-platform)
+is the source of truth. The cloud website and disposable development checkouts are
+built from committed source; the Sites Git repository is a deployment mirror.
 
-## Foundation included
+Hosted office: [Agent Office](https://agent-offices-davidght1.davidght1.chatgpt.site).
+Access requires signing in with the owner's ChatGPT account.
 
-- Node.js 24 / TypeScript npm workspaces and a committed dependency lockfile.
-- React/Vite preview and Fastify health-check scaffold.
-- PostgreSQL schema, transactional/checksummed migrations and integration tests.
-- Versioned protocol schemas, modular type registry and agent transport interfaces.
-- Windows/Linux wrapper placeholders; neither installs a service or runs commands.
-- Development PostgreSQL Compose configuration, CI, lint, type checks and tests.
-- Architecture, security, API, installation, deployment and implementation guides.
+## Office alpha
 
-## Repository layout
+- Create separate offices, with blank, Log Monitor, Deployment and Inventory teams.
+- Explore an original interactive Three.js office, select workers and open their chats.
+- Configure each worker's role, model and runtime. Different providers can share an office.
+- Save conversations, tasks, approvals, shared project memory, text files and activity.
+- Ask the office Manager for a briefing based on that project's own progress.
+- Connect OpenAI, Anthropic or Gemini with your own API credentials. Credentials are
+  encrypted on the server and never returned to the browser after saving.
+- Use regular model chat or supported Codex/Claude managed coding sessions. Actual
+  availability depends on your provider account, model and API permissions.
 
-```text
-apps/web                 React foundation preview
-apps/api                 Fastify API scaffold
-agents/shared            Runtime/transport interfaces
-agents/windows-agent     Future Windows service wrapper
-agents/linux-agent       Future Linux service wrapper
-packages/types           Validated versioned protocol contracts
-packages/shared          Type registry and shared utilities
-packages/database        PostgreSQL migrations and migration runner
-docs                     Requirements, decisions and development guides
-infrastructure           Development PostgreSQL configuration
-scripts                  Portable development/cloud setup checks
-.github/workflows        CI checks against a real PostgreSQL database
-```
+New offices and workers start idle. The interface does not manufacture activity or
+pretend that a provider is connected. Add a connection and select a model before
+running work. Templates create real editable records; they do not start paid runs.
 
-## Quick start
+## Identity, data and model access
 
-Install Node.js 24, npm 11 and Docker with Compose v2. From the repository root:
+The hosted Site requires ChatGPT sign-in and is owner-private by default. Every
+application API operation also checks identity and project ownership. Office data
+uses a durable Cloudflare D1 database; it is not stored in browser localStorage.
+Worker prompts use their own conversation and explicitly shared project context.
+Other offices' files, memory and conversations are excluded.
+
+Website sign-in and model usage authorization are separate. This alpha uses explicit
+provider API keys entered in the website's **Model connections** form. It does not
+silently reuse the author's GitHub connection, ChatGPT identity token, or subscription.
+Provider charges apply to runs. Claude managed runs currently have a $1.25 provider
+budget; OpenAI managed runs rely on your provider account's spending controls.
+
+`OFFICE_ENCRYPTION_KEY` is a 32-byte base64 server secret configured through Sites.
+Keep its value stable across deployments. Rotation requires re-encrypting existing
+connections; replacing it without migration makes saved credentials unreadable.
+Never commit it, provider keys, `.env` or `.dev.vars` files.
+
+## Current boundaries
+
+- Managed coding runtimes run in separate provider-hosted sandboxes with networking
+  disabled. Their work can continue independently of an open browser; the office
+  refreshes persisted status when reopened. Chat-only calls are request-based.
+- Approving a task authorizes its recorded proposal; press Run afterwards. Changes
+  to its execution context require a new approval. Provider-native approvals are
+  never bypassed by the office's task approvals.
+- A repository URL is a project reference. This alpha does not inject GitHub
+  credentials into provider sandboxes, check out private repositories or push code
+  on their behalf. Private repository access needs its own explicit integration.
+- Files are UTF-8 text/code uploads up to 256 KiB. Binary attachments, unattended
+  cross-provider task scheduling, subscription OAuth and collaborative user roles
+  are later capabilities, not simulated features.
+- The original PostgreSQL remote-machine Agent/Installation foundation remains a
+  separate future integration. AI Workers are not remote machine installations.
+
+## Local development
+
+Use Node.js 24 and npm 11. Docker is needed only for the legacy PostgreSQL domain.
 
 ```sh
 npm ci
-cp .env.example .env
-npm run db:up
-npm run db:migrate
-npm run check
-npm run test:database
-npm run build
+npm run office:dev-key
+npm run office:db:migrate
 npm run dev
 ```
 
-On Windows PowerShell, replace `cp` with `Copy-Item` if needed. The preview is at
-`http://localhost:5173`; API health is at `http://localhost:4000/health/live`.
-`/health/ready` reports **database connectivity only**, not production readiness or
-migration currency. The API binds to loopback by default. `npm run db:down` stops
-the database without deleting its persisted volume. Never use example development
-credentials in a deployed environment.
+Open `http://127.0.0.1:5173`. The local Vite proxy supplies a development identity to
+the loopback Worker on port 8787. This proxy configuration is excluded from the
+production Worker. `office:dev-key` creates an ignored local encryption key once
+and preserves it on subsequent runs. No model provider key is required to create
+and manage offices; real inference requires your own connection.
 
-`npm run check` runs unit/contract tests and skips PostgreSQL integration tests if
-`TEST_DATABASE_URL` is absent. `npm run test:database` requires a disposable database
-and fails if it is not configured; CI always configures it.
+```sh
+npm run check
+npm run build
+npm run site:build
+```
 
-## Continue from another computer with Codex Cloud
+`check` runs lint, all workspace type checks and tests. Office tests use real SQLite
+SQL through a D1-compatible test adapter and mocked provider HTTP; they do not spend
+provider credits. The legacy PostgreSQL integration suite uses explicit
+`TEST_DATABASE_URL`; it is skipped when absent and configured in CI.
 
-The foundation is committed and pushed to the private repository
-`davidght1/agent-management-platform` on `main`. The authorized GitHub connection
-has access. A reusable Codex Cloud environment has not yet been configured.
+For the original remote-machine API/database scaffold, use `npm run db:up`,
+`npm run db:migrate` and `npm run dev:remote-agents`, following its guide.
 
-1. Sign in to the same GitHub and Codex/OpenAI accounts from the other computer.
-2. In Codex Cloud, select `davidght1/agent-management-platform` and `main`.
-   The authorized GitHub connection already includes this **private** repository.
-3. Create or select a cloud environment if the interface asks for one. Configure
-   it to check out this repository. If the desktop shows only **This computer**,
-   open the Codex web cloud experience and check the GitHub connection there.
-4. Configure Node.js 24 and npm 11, and use `bash scripts/cloud-setup.sh` as the
-   setup command.
-   That script installs locked dependencies and runs checks/build; it does not
-   provision a database or require production secrets.
-5. Start a cloud task on the repository. Confirm `git remote -v`, `git branch
-   --show-current` and `git log -1` match the work you expect. For database work,
-   attach a development PostgreSQL instance and supply environment variables in
-   secure cloud settings. Commit and push changes before ending a task.
+## Hosting and source provenance
 
-Production secrets and `.env` files do not travel in Git. Set them through secure
-cloud configuration on each environment. Git preserves committed source and docs;
-it does not preserve uncommitted files, database data, running processes, or sessions.
+The tracked `.openai/hosting.json` identifies the private Site and database binding.
+`site:build` bundles the API Worker, embeds the exact Vite assets and copies immutable
+schema migrations into `dist/`. Production identity comes from Sites dispatch.
 
-## Guides
+The source mirror is prepared by `scripts/sync-site-source.mjs`, using short-lived
+native Sites credentials supplied through hidden stdin. It verifies that the mirror
+Git tree is identical to the canonical GitHub commit and confirms its remote push.
+Package only `dist/` as the deployment archive. Do not copy source credentials into
+files, shell arguments, hosting manifests or build output. Preserve the Site ID and
+audience on later deployments; create no replacement Site for an update.
 
-- [Original requirements (Hebrew)](docs/requirements.he.md)
-- [Architecture](docs/architecture.md) · [Database](docs/database.md)
-- [Local development](docs/local-development.md)
-- [Codex Cloud and deployment](docs/cloud-deployment.md)
-- [Agent installation plan](docs/agent-installation.md)
-- [Security](docs/security.md) · [Planned API](docs/api-overview.md)
-- [Implementation milestones](docs/implementation-plan.md)
-- [Architecture decision](docs/adr/0001-foundation.md)
+## Continue from another computer or chat
 
-The published foundation completes the initial source-code handoff.
-The next milestone is authenticated administration,
-then agent enrollment/heartbeat and a constrained, audited command lifecycle.
+Sign in to the same GitHub and Codex/OpenAI accounts, select
+`davidght1/agent-management-platform` and `main` in Codex Cloud, and create/select a
+cloud environment if prompted. Use Node.js 24 and `bash scripts/cloud-setup.sh` for
+locked installation and validation. Commit and push completed work before ending a
+task. Keep production runtime settings in the hosting platform, not Git.
+
+The private project home Page also records the website, current source and next
+work: [Agent Management Platform](https://chatgpt.com/space/page_d2579a00e9ec8191a20c0f4bb83aa867).
+A new chat should read this README, `AGENTS.md` and the current requirements before
+editing. Git preserves committed source; production database records remain in D1.
+
+## Guides and reference
+
+- [Virtual office requirements](docs/virtual-office-requirements.he.md)
+- [Office architecture decision](docs/adr/0002-virtual-office-control-plane.md)
+- [Original remote-agent requirements](docs/requirements.he.md)
+- [Architecture](docs/architecture.md) · [Remote-agent database](docs/database.md)
+- [Cloud development and deployment](docs/cloud-deployment.md)
+- [Security notes](docs/security.md) · [Original implementation plan](docs/implementation-plan.md)
+
+The references informed the visual direction; no third-party office code or assets
+were copied. The office geometry and application are original. The original YouTube
+streams were inaccessible in the build environment; the first creator's transcript
+and the second project's runnable public demo were inspected instead.

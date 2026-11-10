@@ -1,52 +1,83 @@
-# Cloud deployment and Codex continuity
+# Cloud deployment and continuity
 
-## Two separate concerns
+The private GitHub repository `davidght1/agent-management-platform`, branch `main`,
+is the canonical source. Codex Cloud is a development environment. The private
+Sites deployment is the running office application; its D1 database holds live
+records independently of any development checkout.
 
-Codex Cloud provides a development environment for working on a GitHub checkout. Application hosting provides the running API, dashboard, database and secret manager. Selecting a repository in Codex Cloud does not deploy the application or back up its runtime data.
+## Open from another computer
 
-The canonical source is the [private repository `davidght1/agent-management-platform`](https://github.com/davidght1/agent-management-platform). The phase 1 foundation is committed and pushed to `main`, and the authorized GitHub connection has access. A reusable Codex Cloud environment has not yet been configured.
+1. Sign in to the same Codex/OpenAI and GitHub accounts.
+2. Select `davidght1/agent-management-platform` and `main` in Codex Cloud.
+3. Create/select an environment if prompted. Use Node.js 24, npm 11 and
+   `bash scripts/cloud-setup.sh` as the setup command.
+4. Confirm the remote, branch, current commit and clean working tree before editing.
+5. Commit and push completed work. Do not rely on uncommitted workspace files.
 
-## Continue from another computer
+The project home Page links the current website, this cloud chat, source recovery
+copies and the implementation state. A saved reusable Codex environment is an
+account-level setting; repository files do not create that setting automatically.
 
-1. Sign in to the same Codex/OpenAI account and the GitHub account that can access the private repository.
-2. In Codex Cloud, select `davidght1/agent-management-platform` and `main`. The authorized GitHub connection already has access to the private repository.
-3. Create or select a cloud environment if the interface asks for one, configured to check out this repository. If the desktop shows only **This computer**, open the Codex web cloud experience.
-4. Configure Node.js 24 and npm 11. Use `bash scripts/cloud-setup.sh` as the repository setup command, or run the equivalent `npm ci`, `npm run check` and `npm run build` commands.
-5. Open a cloud task against that repository/environment. Confirm the Git remote, branch and latest commit before editing.
-6. For database-dependent work, provide a disposable PostgreSQL 17 service, supply its `DATABASE_URL` through environment settings, and run `npm run db:migrate`.
+## Private office hosting
 
-The setup script installs and validates the foundation; it does not start Docker, create a database, populate production secrets or save account-level environment settings. Select the repository and complete environment setup in Codex Cloud before starting subsequent cloud tasks.
+`.openai/hosting.json` identifies the existing Site and the `DB` D1 binding.
+Preserve its opaque project ID. Hosted sign-in and the owner-private access boundary
+are provided by Sites; every office API also authorizes the signed-in owner.
 
-Useful checkout verification:
+Office records live in D1. Generated SQL, snapshots and the migration journal are
+under `apps/office-api/drizzle`. Applied migrations are immutable. Generate a new
+migration after a schema change, inspect it and commit it. Avoid seeds/backfills in
+schema migrations. Sites applies pending hosted migrations before the Worker upload.
+Local Wrangler migrations affect only the local development database.
 
-```sh
-git remote -v
-git branch --show-current
-git log -1 --oneline
-git status --short
-```
+Production `OFFICE_ENCRYPTION_KEY` is a secret configured in Sites. Keep it stable
+across deployments. Provider API keys entered by the owner are encrypted with
+AES-GCM and associated owner/connection identity; only safe connection metadata
+returns to the browser. Rotation requires an explicit re-encryption migration.
+Never put runtime secrets in the hosting manifest, Git, archive or frontend build.
 
-Push each completed branch to GitHub. Files and commits left only in a temporary cloud workspace are not available from another machine. Cloud chat history is not a replacement for committed implementation notes and documentation.
+## Build and publish the exact source
 
-## Application hosting plan
+1. Run `npm run check`, `npm run build` and `npm run site:build` after implementation.
+2. Commit/push canonical source to GitHub and verify its remote SHA.
+3. Obtain a short-lived native Sites source credential for the existing project.
+4. Launch `node scripts/sync-site-source.mjs` in a retained PTY. Send one JSON object
+   through hidden stdin with `credential`, `sourceDir`, `mirrorDir` and `projectId`.
+   Keep `mirrorDir` outside canonical source. Never print or persist the credential.
+5. Retain the helper's verified mirror `commit_sha`. Its Git tree must match the
+   canonical source tree. The managed repository is a deployment mirror.
+6. Package the contents of `dist/` into a tar.gz archive outside source. It contains
+   `.openai/hosting.json`, `server/index.js` with embedded web assets and migrations.
+7. Save/deploy that pushed mirror commit and unchanged archive with the native
+   owner-private Sites operation. Reuse a returned saved version after an uncertain
+   deployment instead of saving it again.
+8. Poll only nonterminal deployments. Verify deployment success and inspect the live
+   database schema. Preserve the Site audience and record the canonical commit.
 
-Phase 1 does not contain a production release. Authentication, authorization, management routes, agent runtime services and deployment hardening must be implemented and verified before exposure. The target topology is:
+The generic Sites filesystem helpers were unavailable in the initial build
+environment. This repository therefore contains a direct ESM build and source-tree
+verification pipeline for the existing React/Vite monorepo, using the supported
+native Sites source/version/deployment tools.
 
-- A static React web build served behind HTTPS.
-- A stateless Fastify API with restricted ingress and a documented trusted-proxy configuration.
-- A managed PostgreSQL 17 database on a private network, with backups and tested restore procedures.
-- A secret manager for database credentials, identity-provider settings and installation configuration secrets.
-- Monitoring and retention policies for application logs, ingestion queues and command/heartbeat history.
+The managed browser-control tool was unavailable during the initial office build.
+API, schema, provider mocks, type checks and builds are separate from browser QA;
+publication alone does not prove that every visual interaction was exercised.
 
-The development file `infrastructure/compose.dev.yml` is for local database use only. Its sample credentials, loopback port binding and single-container topology are not production deployment instructions.
+## Model execution boundaries
 
-## Release procedure to implement
+The alpha connects user-supplied provider API credentials. Website identity does
+not grant model billing access. Managed Codex/Claude sessions execute in provider
+sandboxes; networking is disabled and authoring-session GitHub credentials are not
+injected. A project's repository URL is a reference, not a private checkout grant.
 
-1. Build and check the exact Git commit in CI using Node.js 24 and `npm ci`.
-2. Produce immutable versioned API and web artifacts; keep frontend build variables free of secrets.
-3. Back up and review database changes, then apply new migrations once using a privileged migration job. Do not run migrations concurrently in every API replica.
-4. Supply runtime configuration from the hosting platform and verify identity-provider redirects, session security, TLS and private database connectivity.
-5. Deploy, check liveness/readiness and run authorization/enrollment/command lifecycle smoke tests before enrolling real machines.
-6. Record the deployed commit and artifact versions. Roll back application artifacts when compatible; database rollback requires a separately reviewed recovery plan.
+Managed sessions persist at the provider when a browser closes. The office refreshes
+status when opened or polled. It does not yet provide an unattended cross-provider
+scheduler or automatic repository pushes. Apply provider account spending limits;
+Claude managed runs additionally use a $1.25 per-run budget.
 
-No hosting provider account, live endpoint or production credential is created by this foundation. Keep infrastructure-specific instructions here as those choices are made, and commit them to GitHub.
+## Original remote-machine domain
+
+The PostgreSQL/Fastify remote-agent foundation remains separate from office data.
+It is not deployed as part of the office Worker. A future deployment needs managed
+PostgreSQL, private network access, its own enrollment/authorization implementation,
+backups and tested restores. `infrastructure/compose.dev.yml` is development-only.

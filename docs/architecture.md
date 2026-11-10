@@ -1,5 +1,7 @@
 # Architecture
 
+> Scope: this document describes the original remote-machine Agent and Installation foundation. The primary virtual-office control plane is described in [ADR 0002](adr/0002-virtual-office-control-plane.md) and the [office requirements](virtual-office-requirements.he.md). Office Workers are independent AI conversations, separate from machine installations.
+
 ## Foundation status
 
 This repository is the phase 1 foundation for Agent Management Platform. It establishes a portable monorepo, protocol contracts, PostgreSQL schema, development tooling and implementation plan. The dashboard, authentication, management API and executable agent services are not complete. Do not deploy the scaffold as a production management system.

@@ -1,0 +1,17 @@
+{
+  "name": "@amp/office-api",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate --config drizzle.config.ts"
+  },
+  "dependencies": {
+    "@amp/office-contracts": "*",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.10.0",
+    "zod": "^4.6.7"
+  }
+}

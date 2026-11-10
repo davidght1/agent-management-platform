@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX `runs_one_active_per_worker` ON `runs` (`project_id`,`worker_id`) WHERE "runs"."status" IN ('starting', 'running');--> statement-breakpoint
+CREATE UNIQUE INDEX `workers_one_manager_per_project` ON `workers` (`project_id`) WHERE "workers"."is_manager" = 1;

@@ -3,11 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "description": "Cloud-first modular remote agent management platform — foundation",
-  "workspaces": ["apps/*", "agents/*", "packages/*"],
-  "engines": { "node": ">=24 <25", "npm": ">=11" },
+  "workspaces": [
+    "apps/*",
+    "agents/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11"
+  },
   "packageManager": "npm@11.9.0",
   "scripts": {
-    "dev": "concurrently --kill-others -n api,web \"npm run dev --workspace @amp/api\" \"npm run dev --workspace @amp/web\"",
+    "dev": "concurrently --kill-others -n api,web \"wrangler dev --config apps/office-api/wrangler.jsonc\" \"npm run dev --workspace @amp/web\"",
+    "dev:remote-agents": "npm run dev --workspace @amp/api",
+    "office:dev-key": "node scripts/create-office-dev-key.mjs",
+    "office:db:migrate": "wrangler d1 migrations apply DB --local --config apps/office-api/wrangler.jsonc",
+    "site:build": "node scripts/build-office-site.mjs",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings 0",
@@ -19,14 +30,18 @@
     "db:migrate": "npm run migrate --workspace @amp/database"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261110.1",
     "@eslint/js": "^9.39.1",
     "@types/node": "^24.10.0",
     "concurrently": "^9.2.1",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.25.12",
     "eslint": "^9.39.1",
     "globals": "^16.5.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "wrangler": "^4.159.0"
   }
 }

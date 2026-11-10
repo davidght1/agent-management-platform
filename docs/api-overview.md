@@ -1,5 +1,7 @@
 # API overview
 
+> Scope: this is the original remote-machine API plan. The implemented office API is under `apps/office-api/src/app.ts`; its domain and ownership boundaries are described in [ADR 0002](adr/0002-virtual-office-control-plane.md). These planned remote-agent routes are not exposed by the office website.
+
 ## Status and conventions
 
 The routes below define the **planned** version 1 contract. They are not a claim that product endpoints, authentication or command execution exist in the foundation scaffold. The implementation must add validated request/response schemas, authorization, rate limits, bounded payload sizes and integration tests before exposing these routes.

@@ -1,5 +1,7 @@
 # Implementation plan
 
+> Scope: the milestones below describe the original remote-machine management track. The current product direction is independent AI project offices; use the [office requirements](virtual-office-requirements.he.md) and [ADR 0002](adr/0002-virtual-office-control-plane.md) for its scope and acceptance criteria.
+
 ## Milestone 0: portable foundation
 
 The foundation is published in the private GitHub repository `davidght1/agent-management-platform` on `main`: architecture, monorepo, environment examples, initial PostgreSQL migration, validation/build scripts, CI and cloud setup instructions. The authorized GitHub connection has access. Select this repository in Codex Cloud and create/configure an environment as needed before a new cloud task.

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `runs_one_active_per_task` ON `runs` (`project_id`,`task_id`) WHERE "runs"."task_id" IS NOT NULL AND "runs"."status" IN ('starting', 'running');

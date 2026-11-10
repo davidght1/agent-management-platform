@@ -1,0 +1,8 @@
+{
+  "project_id": "appgprj_6af2da0dcd9c81918c64688404010862",
+  "d1": {
+    "binding": "DB",
+    "migrations_dir": "apps/office-api/drizzle"
+  },
+  "r2": null
+}

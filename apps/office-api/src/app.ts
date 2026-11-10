@@ -1,0 +1,261 @@
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
+import type { ProjectDetail } from '@amp/office-contracts';
+import { encryptSecret, isSecretStorageReady } from './secrets.js';
+import { ApiFault, type OfficeHonoEnv } from './types.js';
+import { OfficeStore, approvalFromRow, connectionFromRow, fileFromRow, identifier, runFromRow, stamp, taskFromRow, activityFromRow } from './store.js';
+import { beginRun, approvalProposalHash, providerDependencies, providerFault, synchronizeProject, type ProviderDependencies } from './runs.js';
+import { templates, workerColors } from './templates.js';
+
+const textBytes = (max: number) => z.string().refine((value) => new TextEncoder().encode(value).length <= max, 'Text is too large');
+const name = z.string().trim().min(1).max(160);
+const id = z.string().uuid();
+const provider = z.enum(['openai', 'anthropic', 'gemini']);
+const runtime = z.enum(['chat', 'codex', 'claude-managed']);
+const repo = z.string().max(2048).refine((value) => {
+  if (!value) return true;
+  try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash; } catch { return false; }
+}, 'Use an HTTPS repository URL without credentials');
+const projectCreate = z.object({ name, description: textBytes(16_000).optional(), goal: textBytes(32_000).optional(), theme: z.string().regex(/^[a-z0-9-]{1,32}$/).optional(), repositoryUrl: repo.optional(), template: z.enum(['blank', 'log-monitor', 'deployment', 'inventory']).optional() }).strict();
+const projectPatch = projectCreate.omit({ template: true }).partial().extend({ archived: z.boolean().optional() }).strict();
+const workerCreate = z.object({ name, role: z.string().trim().min(1).max(240), instructions: textBytes(32_000).optional(), connectionId: id.nullable().optional(), runtime: runtime.optional(), model: z.string().max(160).optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), avatar: z.number().int().min(0).max(255).optional(), isManager: z.boolean().optional() }).strict();
+const workerPatch = workerCreate.partial().extend({ status: z.enum(['idle', 'paused']).optional() }).strict();
+const taskCreate = z.object({ title: z.string().trim().min(1).max(240), description: textBytes(32_000).optional(), workerId: id.nullable().optional(), requiresApproval: z.boolean().optional() }).strict();
+const taskPatch = taskCreate.partial().extend({ status: z.enum(['queued', 'done', 'failed']).optional() }).strict();
+const request = z.object({ requestId: z.string().min(1).max(128) }).strict();
+const promptRequest = request.extend({ content: textBytes(64_000).refine((value) => value.trim().length > 0) }).strict();
+const fileCreate = z.object({ name: z.string().min(1).max(255).refine((value) => !value.includes('/') && !value.includes('\\') && !Array.from(value).some((character) => character.charCodeAt(0) < 32) && value !== '.' && value !== '..'), mimeType: z.string().max(120).optional(), content: textBytes(262_144) }).strict();
+type OfficeContext = Context<OfficeHonoEnv>;
+async function body<S extends z.ZodType>(c: OfficeContext, schema: S): Promise<z.infer<S>> {
+  if (!c.req.header('content-type')?.toLowerCase().startsWith('application/json')) throw new ApiFault(400, 'invalid_request', 'Send a JSON request.');
+  let data: unknown;
+  try { data = await c.req.json(); } catch { throw new ApiFault(400, 'invalid_request', 'The request must contain valid JSON.'); }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) throw new ApiFault(400, 'invalid_request', 'Check the required fields, values and size limits.');
+  return parsed.data;
+}
+function routeId(c: OfficeContext, key: string) {
+  const parsed = id.safeParse(c.req.param(key));
+  if (!parsed.success) throw new ApiFault(404, 'not_found', 'The requested item was not found.');
+  return parsed.data;
+}
+const storeFor = (c: OfficeContext) => new OfficeStore(c.env.DB, c.get('user').id);
+function userFromHeaders(c: OfficeContext) {
+  const userId = c.req.header('oai-authenticated-user-id');
+  if (!userId || userId.length > 255) throw new ApiFault(401, 'sign_in_required', 'Sign in with ChatGPT to open your offices.');
+  const email = (c.req.header('oai-authenticated-user-email') ?? '').slice(0, 320);
+  let fullName = c.req.header('oai-authenticated-user-full-name') ?? '';
+  if (c.req.header('oai-authenticated-user-full-name-encoding') === 'percent-encoded-utf-8') {
+    try { fullName = decodeURIComponent(fullName); } catch { fullName = ''; }
+  }
+  return { id: userId, email, name: (fullName || email.split('@')[0] || 'Your workspace').slice(0, 160) };
+}
+async function validateWorkerConnection(store: OfficeStore, connectionId: string | null | undefined, selectedRuntime: string) {
+  if (!connectionId) return;
+  const connection = await store.connection(connectionId);
+  if ((selectedRuntime === 'codex' && connection.provider !== 'openai') || (selectedRuntime === 'claude-managed' && connection.provider !== 'anthropic')) throw new ApiFault(400, 'runtime_mismatch', 'Choose a provider connection that supports this runtime.');
+}
+function workerStatement(store: OfficeStore, projectId: string, input: z.infer<typeof workerCreate>, isManager = false) {
+  const workerId = identifier();
+  return { workerId, statement: store.statement(`INSERT INTO workers (id,project_id,name,role,instructions,connection_id,runtime,model,color,avatar,is_manager,status,current_task,created_at) SELECT ?,p.id,?,?,?,?,?,?,?,?,?,'idle',NULL,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [workerId, input.name, input.role, input.instructions ?? '', input.connectionId ?? null, input.runtime ?? 'chat', input.model ?? '', input.color ?? '#7c6ee7', input.avatar ?? 0, Number(input.isManager ?? isManager), stamp(), projectId, store.ownerId]) };
+}
+
+export function createApp(overrides: Partial<ProviderDependencies> = {}) {
+  const dependencies: ProviderDependencies = { ...providerDependencies, ...overrides };
+  const app = new Hono<OfficeHonoEnv>();
+  app.use('/api/*', async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Content-Type-Options', 'nosniff');
+    const user = userFromHeaders(c); c.set('user', user);
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
+      const origin = c.req.header('origin');
+      if (origin && origin !== new URL(c.req.url).origin) throw new ApiFault(403, 'origin_rejected', 'This request must come from your office app.');
+    }
+    await next();
+  });
+  app.use('/api/*', bodyLimit({ maxSize: 400_000, onError: (c) => c.json({ error: { code: 'request_too_large', message: 'The request is too large.' } }, 413) }));
+  app.onError((error, c) => {
+    if (error instanceof ApiFault) return c.json({ error: { code: error.code, message: error.message } }, error.status);
+    if (error.message.includes('OFFICE_CONFLICT_')) return c.json({ error: { code: 'active_work_conflict', message: 'Active work changed. Refresh and wait for the current run before changing this item.' } }, 409);
+    return c.json({ error: { code: 'server_error', message: 'The workspace could not complete this request. Please try again.' } }, 500);
+  });
+  app.get('/api/session', (c) => c.json({ user: c.get('user') }));
+  app.get('/api/connections', async (c) => c.json({ connections: await storeFor(c).connections(), secretStorageReady: isSecretStorageReady(c.env.OFFICE_ENCRYPTION_KEY) }));
+  app.post('/api/connections', async (c) => {
+    const input = await body(c, z.object({ name, provider, apiKey: z.string().trim().min(8).max(16_384) }).strict());
+    if (!isSecretStorageReady(c.env.OFFICE_ENCRYPTION_KEY)) throw new ApiFault(503, 'secret_storage_unavailable', 'Secure provider storage is not configured.');
+    const store = storeFor(c), connectionId = identifier();
+    let models: string[];
+    try { models = (await dependencies.verify(input.provider, input.apiKey)).models; } catch (error) { throw providerFault(error); }
+    const encrypted = await encryptSecret(input.apiKey, c.env.OFFICE_ENCRYPTION_KEY!, store.ownerId, connectionId);
+    await store.exec('INSERT INTO provider_connections (id,owner_id,name,provider,encrypted_key,status,models_json,created_at) VALUES (?,?,?,?,?,?,?,?)', [connectionId, store.ownerId, input.name, input.provider, encrypted, 'connected', JSON.stringify(models.slice(0, 200)), stamp()]);
+    return c.json({ connection: connectionFromRow(await store.connection(connectionId)) }, 201);
+  });
+  app.delete('/api/connections/:connectionId', async (c) => {
+    const store = storeFor(c), connectionId = routeId(c, 'connectionId'); await store.connection(connectionId);
+    const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.connection_id=? AND r.status IN ('starting','running') AND p.owner_id=? LIMIT 1`, [connectionId, store.ownerId]);
+    if (active) throw new ApiFault(409, 'connection_in_use', 'Wait for the active runs to finish before removing this connection.');
+    await store.db.batch([
+      store.statement(`UPDATE workers SET connection_id=NULL,model='',runtime='chat' WHERE connection_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [connectionId, store.ownerId]),
+      store.statement('DELETE FROM provider_connections WHERE id=? AND owner_id=?', [connectionId, store.ownerId]),
+    ]);
+    return c.json({ deleted: true });
+  });
+  app.get('/api/projects', async (c) => c.json({ projects: await storeFor(c).projects() }));
+  app.post('/api/projects', async (c) => {
+    const input = await body(c, projectCreate), store = storeFor(c), projectId = identifier(), now = stamp();
+    const projectStatement = store.statement('INSERT INTO projects (id,owner_id,name,description,goal,theme,repository_url,archived,created_at,updated_at) VALUES (?,?,?,?,?,?,?,0,?,?)', [projectId, store.ownerId, input.name, input.description ?? '', input.goal ?? '', input.theme ?? 'sage', input.repositoryUrl || null, now, now]);
+    const roles = [{ name: 'Manager', role: 'Office manager' }, ...templates[input.template ?? 'blank']];
+    const workerStatements = roles.map((role, index) => workerStatement(store, projectId, { ...role, color: workerColors[index % workerColors.length]!, avatar: index, isManager: index === 0, instructions: index === 0 ? 'Review the progress of this office. Report completed work, blockers and decisions that need the owner. Never invent status or approve actions yourself.' : `Work on ${role.role.toLowerCase()} for this project. Share concise results and raise blockers clearly.` }).statement);
+    await store.db.batch([projectStatement, ...workerStatements, store.statement('INSERT INTO project_memory (project_id,content,updated_at) VALUES (?,\'\',?)', [projectId, now]), store.activityStatement(projectId, null, 'office.created', `You created ${input.name}`, `${roles.length} workers are ready to configure.`)]);
+    return c.json({ project: await store.project(projectId) }, 201);
+  });
+  app.get('/api/projects/:projectId', async (c) => {
+    const store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    await synchronizeProject(store, c.env, dependencies, projectId);
+    const [project, workers, tasks, activity, memory, files, approvals, runs] = await Promise.all([store.project(projectId), store.workers(projectId), store.collection('tasks', projectId), store.collection('activity', projectId, 80), store.memory(projectId), store.collection('files', projectId), store.collection('approvals', projectId), store.collection('runs', projectId, 80)]);
+    return c.json({ project, workers, tasks: tasks.map(taskFromRow), activity: activity.map(activityFromRow), memory, files: files.map(fileFromRow), approvals: approvals.map(approvalFromRow), runs: runs.map(runFromRow) } satisfies ProjectDetail);
+  });
+  app.patch('/api/projects/:projectId', async (c) => {
+    const input = await body(c, projectPatch), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    if (input.archived) {
+      const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') LIMIT 1`, [projectId, store.ownerId]);
+      if (active) throw new ApiFault(409, 'office_busy', 'Wait for active runs to finish before archiving this office.');
+    }
+    const fields: [string, unknown][] = Object.entries(input).map(([key, value]) => [({ repositoryUrl: 'repository_url' } as Record<string, string>)[key] ?? key, key === 'archived' ? Number(value) : key === 'repositoryUrl' ? value || null : value]);
+    if (fields.length) await store.exec(`UPDATE projects SET ${fields.map(([key]) => `${key}=?`).join(',')},updated_at=? WHERE id=? AND owner_id=?`, [...fields.map(([, value]) => value), stamp(), projectId, store.ownerId]);
+    return c.json({ project: await store.project(projectId) });
+  });
+  app.post('/api/projects/:projectId/workers', async (c) => {
+    const input = await body(c, workerCreate), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    await validateWorkerConnection(store, input.connectionId, input.runtime ?? 'chat');
+    if (input.isManager && (await store.workers(projectId)).some((worker) => worker.isManager)) throw new ApiFault(409, 'manager_exists', 'This office already has a manager.');
+    const created = workerStatement(store, projectId, input);
+    await store.db.batch([created.statement, store.activityStatement(projectId, created.workerId, 'worker.created', `${input.name} joined the office`, input.role)]);
+    return c.json({ worker: await store.worker(projectId, created.workerId) }, 201);
+  });
+  app.patch('/api/projects/:projectId/workers/:workerId', async (c) => {
+    const input = await body(c, workerPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId');
+    const existing = await store.worker(projectId, workerId);
+    await validateWorkerConnection(store, input.connectionId === undefined ? existing.connectionId : input.connectionId, input.runtime ?? existing.runtime);
+    if (input.isManager && !existing.isManager && (await store.workers(projectId)).some((worker) => worker.isManager)) throw new ApiFault(409, 'manager_exists', 'This office already has a manager.');
+    if (input.status === 'idle') {
+      const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.worker_id=? AND r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') LIMIT 1`, [workerId, projectId, store.ownerId]);
+      if (active) throw new ApiFault(409, 'worker_busy', 'This worker has an active run. Its status will update when the provider finishes.');
+    }
+    const fieldNames: Record<string, string> = { connectionId: 'connection_id', isManager: 'is_manager' };
+    const fields = Object.entries(input).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'isManager' ? Number(value) : value]);
+    if (fields.length) {
+      const now = stamp();
+      await store.db.batch([
+        store.statement(`UPDATE workers SET ${fields.map(([key]) => `${key}=?`).join(',')} WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), workerId, projectId, store.ownerId]),
+        store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND worker_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]),
+        store.activityStatement(projectId, workerId, 'worker.updated', `${input.name ?? existing.name} was updated`, input.status === 'paused' ? 'New work is paused; existing provider sessions are not cancelled.' : 'Worker settings saved.'),
+      ]);
+    }
+    return c.json({ worker: await store.worker(projectId, workerId) });
+  });
+  app.get('/api/projects/:projectId/workers/:workerId/messages', async (c) => {
+    const store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId'); await store.worker(projectId, workerId);
+    return c.json({ messages: await store.messages(projectId, workerId) });
+  });
+  app.post('/api/projects/:projectId/workers/:workerId/messages', async (c) => {
+    const input = await body(c, promptRequest), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId');
+    const worker = await store.worker(projectId, workerId);
+    const result = await beginRun(store, c.env, dependencies, projectId, worker, input.content, input.requestId);
+    return c.json({ ...result, messages: await store.messages(projectId, workerId) });
+  });
+  app.post('/api/projects/:projectId/manager/briefing', async (c) => {
+    const input = await body(c, request), store = storeFor(c), projectId = routeId(c, 'projectId'); const project = await store.project(projectId);
+    const workers = await store.workers(projectId), manager = workers.find((worker) => worker.isManager);
+    if (!manager) throw new ApiFault(409, 'manager_missing', 'Add a manager to this office first.');
+    const managerRequestId = 'briefing:' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input.requestId))), (value) => value.toString(16).padStart(2, '0')).join('');
+    const prior = await store.first(`SELECT r.* FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.worker_id=? AND r.request_id=? AND p.owner_id=?`, [projectId, manager.id, managerRequestId, store.ownerId]);
+    if (prior) return c.json({ run: runFromRow(prior), messages: await store.messages(projectId, manager.id) });
+    const tasks = (await store.collection('tasks', projectId, 30)).map(taskFromRow);
+    const taskCounts = await store.all(`SELECT t.status,count(*) AS count FROM tasks t JOIN projects p ON p.id=t.project_id WHERE t.project_id=? AND p.owner_id=? GROUP BY t.status`, [projectId, store.ownerId]);
+    const summary = JSON.stringify({ office: project.name, workerCount: project.workerCount, taskCounts, rosterExcerptFirst40: workers.slice(0, 40).map(({ name, role, status, currentTask }) => ({ name, role: role.slice(0, 80), status, currentTask })), recentTasksExcerptFirst30: tasks.map(({ title, description, status, workerId }) => ({ title, description: description.slice(0, 160), status, workerId })) });
+    const result = await beginRun(store, c.env, dependencies, projectId, manager, `Prepare an evidence-based office briefing from this current project snapshot. Summarize completed work, current tasks, blockers and decisions needed. Do not invent progress or read other workers’ private conversations.\n\n${summary}`, managerRequestId);
+    return c.json({ ...result, messages: await store.messages(projectId, manager.id) });
+  });
+  app.post('/api/projects/:projectId/tasks', async (c) => {
+    const input = await body(c, taskCreate), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    if (input.workerId) await store.worker(projectId, input.workerId);
+    const taskId = identifier(), now = stamp();
+    await store.db.batch([store.statement(`INSERT INTO tasks (id,project_id,worker_id,title,description,status,requires_approval,created_at,updated_at) SELECT ?,p.id,?,?,?,'queued',?,?,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [taskId, input.workerId ?? null, input.title, input.description ?? '', Number(input.requiresApproval ?? true), now, now, projectId, store.ownerId]), store.activityStatement(projectId, input.workerId ?? null, 'task.created', 'New task created', input.title)]);
+    return c.json({ task: await store.task(projectId, taskId) }, 201);
+  });
+  app.patch('/api/projects/:projectId/tasks/:taskId', async (c) => {
+    const input = await body(c, taskPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), taskId = routeId(c, 'taskId'); const existing = await store.task(projectId, taskId);
+    if (existing.status === 'running') throw new ApiFault(409, 'task_running', 'Wait for this task’s active run before changing it.');
+    if (input.workerId) await store.worker(projectId, input.workerId);
+    const fieldNames: Record<string, string> = { workerId: 'worker_id', requiresApproval: 'requires_approval' };
+    const fields = Object.entries(input).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'requiresApproval' ? Number(value) : value]);
+    if (fields.length) {
+      const now = stamp();
+      await store.db.batch([
+        store.statement(`UPDATE tasks SET ${fields.map(([key]) => `${key}=?`).join(',')},updated_at=? WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), now, taskId, projectId, store.ownerId]),
+        store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND task_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, taskId, store.ownerId]),
+        store.activityStatement(projectId, input.workerId ?? existing.workerId, 'task.updated', 'Task updated', input.title ?? existing.title),
+      ]);
+    }
+    return c.json({ task: await store.task(projectId, taskId) });
+  });
+  app.post('/api/projects/:projectId/tasks/:taskId/run', async (c) => {
+    const input = await body(c, request.extend({ expectedUpdatedAt: z.iso.datetime().optional() })), store = storeFor(c), projectId = routeId(c, 'projectId'), task = await store.task(projectId, routeId(c, 'taskId'));
+    if (input.expectedUpdatedAt !== undefined && input.expectedUpdatedAt !== task.updatedAt) throw new ApiFault(409, 'task_changed', 'This task changed in another view. Refresh it before starting work.');
+    if (!task.workerId) throw new ApiFault(409, 'worker_required', 'Assign a worker to this task first.');
+    const worker = await store.worker(projectId, task.workerId);
+    const result = await beginRun(store, c.env, dependencies, projectId, worker, `Task: ${task.title}\n\n${task.description}`, input.requestId, task);
+    return c.json('approval' in result ? { approval: approvalFromRow(result.approval) } : result);
+  });
+  app.post('/api/projects/:projectId/approvals/:approvalId/decision', async (c) => {
+    const input = await body(c, z.object({ decision: z.enum(['approved', 'rejected']) }).strict()), store = storeFor(c), projectId = routeId(c, 'projectId'), approvalId = routeId(c, 'approvalId');
+    const existing = await store.approval(projectId, approvalId);
+    if (existing.status !== 'pending') {
+      if (existing.status === input.decision) return c.json({ approval: approvalFromRow(existing) });
+      throw new ApiFault(409, 'decision_final', 'This approval already has a final decision.');
+    }
+    if (input.decision === 'approved') {
+      const task = await store.task(projectId, String(existing.task_id));
+      if (!task.workerId) throw new ApiFault(409, 'approval_changed', 'The task changed. Request a new approval.');
+      const worker = await store.worker(projectId, task.workerId);
+      if (await approvalProposalHash(store, projectId, task, worker) !== existing.proposal_hash) throw new ApiFault(409, 'approval_changed', 'The task or worker changed. Request a new approval.');
+    }
+    const now = stamp();
+    await store.db.batch([
+      store.statement(`UPDATE approvals SET status=?,decided_at=? WHERE id=? AND project_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [input.decision, now, approvalId, projectId, store.ownerId]),
+      store.statement(`UPDATE tasks SET status='queued',updated_at=? WHERE id=? AND project_id=? AND status='needs_approval' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?)`, [now, existing.task_id, projectId, store.ownerId]),
+      store.activityStatement(projectId, existing.worker_id == null ? null : String(existing.worker_id), `approval.${input.decision}`, input.decision === 'approved' ? 'You approved a task' : 'You rejected a task', String(existing.title)),
+    ]);
+    return c.json({ approval: approvalFromRow(await store.approval(projectId, approvalId)) });
+  });
+  app.get('/api/projects/:projectId/runs/:runId', async (c) => {
+    const store = storeFor(c), projectId = routeId(c, 'projectId'), runId = routeId(c, 'runId'); await store.run(projectId, runId);
+    await synchronizeProject(store, c.env, dependencies, projectId, runId);
+    return c.json({ run: runFromRow(await store.run(projectId, runId)) });
+  });
+  app.put('/api/projects/:projectId/memory', async (c) => {
+    const input = await body(c, z.object({ content: textBytes(131_072) }).strict()), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    await store.db.batch([store.statement(`INSERT INTO project_memory (project_id,content,updated_at) SELECT p.id,?,? FROM projects p WHERE p.id=? AND p.owner_id=? ON CONFLICT(project_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at`, [input.content, stamp(), projectId, store.ownerId]), store.activityStatement(projectId, null, 'memory.updated', 'Project memory updated')]);
+    return c.json({ memory: await store.memory(projectId) });
+  });
+  app.post('/api/projects/:projectId/files', async (c) => {
+    const input = await body(c, fileCreate), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    const fileId = identifier(), size = new TextEncoder().encode(input.content).length;
+    await store.db.batch([store.statement(`INSERT INTO files (id,project_id,name,mime_type,content,size,created_at) SELECT ?,p.id,?,?,?,?,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [fileId, input.name, input.mimeType ?? 'text/plain', input.content, size, stamp(), projectId, store.ownerId]), store.activityStatement(projectId, null, 'file.created', 'A file was shared with the office', input.name)]);
+    return c.json({ file: fileFromRow(await store.file(projectId, fileId)) }, 201);
+  });
+  app.get('/api/projects/:projectId/files/:fileId', async (c) => {
+    const store = storeFor(c), row = await store.file(routeId(c, 'projectId'), routeId(c, 'fileId'));
+    return c.json({ file: fileFromRow(row), content: String(row.content) });
+  });
+  app.delete('/api/projects/:projectId/files/:fileId', async (c) => {
+    const store = storeFor(c), projectId = routeId(c, 'projectId'), fileId = routeId(c, 'fileId'), file = await store.file(projectId, fileId);
+    await store.db.batch([store.statement(`DELETE FROM files WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=files.project_id AND p.owner_id=?)`, [fileId, projectId, store.ownerId]), store.activityStatement(projectId, null, 'file.deleted', 'A file was removed', String(file.name))]);
+    return c.json({ deleted: true });
+  });
+  app.notFound((c) => c.json({ error: { code: 'not_found', message: 'The requested route was not found.' } }, 404));
+  return app;
+}

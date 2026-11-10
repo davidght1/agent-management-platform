@@ -1,0 +1,86 @@
+import type { Activity, Approval, Connection, Message, Project, ProjectFile, ProjectMemory, Run, Task, Worker } from '@amp/office-contracts';
+import { ApiFault } from './types.js';
+
+export type Row = Record<string, unknown>;
+export const stamp = () => new Date().toISOString();
+export const identifier = () => crypto.randomUUID();
+const str = (row: Row, key: string) => String(row[key] ?? '');
+const nullable = (row: Row, key: string) => row[key] == null ? null : String(row[key]);
+const boolean = (row: Row, key: string) => Number(row[key]) === 1;
+export const projectFromRow = (r: Row): Project => ({ id: str(r, 'id'), name: str(r, 'name'), description: str(r, 'description'), goal: str(r, 'goal'), theme: str(r, 'theme'), repositoryUrl: nullable(r, 'repository_url'), archived: boolean(r, 'archived'), createdAt: str(r, 'created_at'), updatedAt: str(r, 'updated_at'), workerCount: Number(r.worker_count ?? 0), runningCount: Number(r.running_count ?? 0), pendingApprovalCount: Number(r.pending_approval_count ?? 0) });
+export const workerFromRow = (r: Row): Worker => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), name: str(r, 'name'), role: str(r, 'role'), instructions: str(r, 'instructions'), connectionId: nullable(r, 'connection_id'), provider: nullable(r, 'provider') as Worker['provider'], runtime: str(r, 'runtime') as Worker['runtime'], model: str(r, 'model'), color: str(r, 'color'), avatar: Number(r.avatar ?? 0), isManager: boolean(r, 'is_manager'), status: str(r, 'status') as Worker['status'], currentTask: nullable(r, 'current_task'), createdAt: str(r, 'created_at') });
+export const messageFromRow = (r: Row): Message => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: str(r, 'worker_id'), role: str(r, 'role') as Message['role'], content: str(r, 'content'), runId: nullable(r, 'run_id'), createdAt: str(r, 'created_at') });
+export const taskFromRow = (r: Row): Task => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: nullable(r, 'worker_id'), title: str(r, 'title'), description: str(r, 'description'), status: str(r, 'status') as Task['status'], requiresApproval: boolean(r, 'requires_approval'), createdAt: str(r, 'created_at'), updatedAt: str(r, 'updated_at') });
+export const approvalFromRow = (r: Row): Approval => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), taskId: str(r, 'task_id'), workerId: nullable(r, 'worker_id'), title: str(r, 'title'), description: str(r, 'description'), status: str(r, 'status') as Approval['status'], createdAt: str(r, 'created_at'), decidedAt: nullable(r, 'decided_at') });
+export const activityFromRow = (r: Row): Activity => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: nullable(r, 'worker_id'), kind: str(r, 'kind'), title: str(r, 'title'), detail: str(r, 'detail'), createdAt: str(r, 'created_at') });
+export const fileFromRow = (r: Row): ProjectFile => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), name: str(r, 'name'), mimeType: str(r, 'mime_type'), size: Number(r.size ?? 0), createdAt: str(r, 'created_at') });
+export const runFromRow = (r: Row): Run => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: str(r, 'worker_id'), taskId: nullable(r, 'task_id'), provider: str(r, 'provider') as Run['provider'], runtime: str(r, 'runtime') as Run['runtime'], model: str(r, 'model'), status: str(r, 'status') as Run['status'], providerSessionId: nullable(r, 'provider_session_id'), output: str(r, 'output'), error: nullable(r, 'error'), createdAt: str(r, 'created_at'), finishedAt: nullable(r, 'finished_at') });
+export const connectionFromRow = (r: Row): Connection => {
+  let models: string[] = [];
+  try { const value: unknown = JSON.parse(str(r, 'models_json')); if (Array.isArray(value)) models = value.filter((model): model is string => typeof model === 'string'); } catch { /* Invalid metadata is never credential output. */ }
+  return { id: str(r, 'id'), name: str(r, 'name'), provider: str(r, 'provider') as Connection['provider'], status: str(r, 'status') as Connection['status'], models, createdAt: str(r, 'created_at') };
+};
+
+const projectSelect = `SELECT p.*, (SELECT count(*) FROM workers w WHERE w.project_id=p.id) AS worker_count,
+ (SELECT count(*) FROM runs r WHERE r.project_id=p.id AND r.status IN ('starting','running')) AS running_count,
+ (SELECT count(*) FROM approvals a WHERE a.project_id=p.id AND a.status='pending') AS pending_approval_count FROM projects p`;
+export class OfficeStore {
+  constructor(public readonly db: D1Database, public readonly ownerId: string) {}
+  statement(sql: string, values: unknown[] = []) { return this.db.prepare(sql).bind(...values); }
+  async first(sql: string, values: unknown[] = []) { return this.statement(sql, values).first<Row>(); }
+  async all(sql: string, values: unknown[] = []) { return (await this.statement(sql, values).all<Row>()).results ?? []; }
+  async exec(sql: string, values: unknown[] = []) { return this.statement(sql, values).run(); }
+  async project(id: string): Promise<Project> {
+    const row = await this.first(`${projectSelect} WHERE p.id=? AND p.owner_id=?`, [id, this.ownerId]);
+    if (!row) throw new ApiFault(404, 'not_found', 'Office not found.');
+    return projectFromRow(row);
+  }
+  async projects() { return (await this.all(`${projectSelect} WHERE p.owner_id=? ORDER BY p.created_at DESC, p.id`, [this.ownerId])).map(projectFromRow); }
+  async collection(table: 'tasks' | 'approvals' | 'activity' | 'files' | 'runs', projectId: string, limit = 200) {
+    return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC, x.id DESC LIMIT ?`, [projectId, this.ownerId, limit]);
+  }
+  async workers(projectId: string) { return (await this.all(`SELECT w.*, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.project_id=? AND p.owner_id=? ORDER BY w.is_manager DESC, w.created_at, w.id`, [projectId, this.ownerId])).map(workerFromRow); }
+  async worker(projectId: string, id: string) {
+    const row = await this.first(`SELECT w.*, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.id=? AND w.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
+    if (!row) throw new ApiFault(404, 'not_found', 'Worker not found in this office.');
+    return workerFromRow(row);
+  }
+  async task(projectId: string, id: string) {
+    const row = await this.first(`SELECT t.* FROM tasks t JOIN projects p ON p.id=t.project_id WHERE t.id=? AND t.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
+    if (!row) throw new ApiFault(404, 'not_found', 'Task not found in this office.');
+    return taskFromRow(row);
+  }
+  async approval(projectId: string, id: string) {
+    const row = await this.first(`SELECT a.* FROM approvals a JOIN projects p ON p.id=a.project_id WHERE a.id=? AND a.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
+    if (!row) throw new ApiFault(404, 'not_found', 'Approval not found in this office.');
+    return row;
+  }
+  async run(projectId: string, id: string) {
+    const row = await this.first(`SELECT r.* FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
+    if (!row) throw new ApiFault(404, 'not_found', 'Run not found in this office.');
+    return row;
+  }
+  async messages(projectId: string, workerId: string, limit = 200) {
+    const rows = await this.all(`SELECT m.* FROM messages m JOIN projects p ON p.id=m.project_id WHERE m.project_id=? AND m.worker_id=? AND p.owner_id=? ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?`, [projectId, workerId, this.ownerId, limit]);
+    return rows.reverse().map(messageFromRow);
+  }
+  async memory(projectId: string): Promise<ProjectMemory> {
+    const row = await this.first(`SELECT m.* FROM project_memory m JOIN projects p ON p.id=m.project_id WHERE m.project_id=? AND p.owner_id=?`, [projectId, this.ownerId]);
+    return row ? { content: str(row, 'content'), updatedAt: nullable(row, 'updated_at') } : { content: '', updatedAt: null };
+  }
+  async file(projectId: string, id: string) {
+    const row = await this.first(`SELECT f.* FROM files f JOIN projects p ON p.id=f.project_id WHERE f.id=? AND f.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
+    if (!row) throw new ApiFault(404, 'not_found', 'File not found in this office.');
+    return row;
+  }
+  async connection(id: string) {
+    const row = await this.first('SELECT * FROM provider_connections WHERE id=? AND owner_id=?', [id, this.ownerId]);
+    if (!row) throw new ApiFault(404, 'not_found', 'Provider connection not found.');
+    return row;
+  }
+  async connections() { return (await this.all('SELECT * FROM provider_connections WHERE owner_id=? ORDER BY created_at DESC, id', [this.ownerId])).map(connectionFromRow); }
+  activityStatement(projectId: string, workerId: string | null, kind: string, title: string, detail = '') {
+    return this.statement(`INSERT INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,p.id,?,?,?,?,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [identifier(), workerId, kind, title, detail, stamp(), projectId, this.ownerId]);
+  }
+  async activity(projectId: string, workerId: string | null, kind: string, title: string, detail = '') { await this.activityStatement(projectId, workerId, kind, title, detail).run(); }
+}

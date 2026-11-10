@@ -19,6 +19,7 @@
     "office:dev-key": "node scripts/create-office-dev-key.mjs",
     "office:db:migrate": "wrangler d1 migrations apply DB --local --config apps/office-api/wrangler.jsonc",
     "site:build": "node scripts/build-office-site.mjs",
+    "site:package": "node scripts/package-office-site.mjs",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings 0",

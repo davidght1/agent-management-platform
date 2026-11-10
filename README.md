@@ -103,7 +103,9 @@ schema migrations into `dist/`. Production identity comes from Sites dispatch.
 The source mirror is prepared by `scripts/sync-site-source.mjs`, using short-lived
 native Sites credentials supplied through hidden stdin. It verifies that the mirror
 Git tree is identical to the canonical GitHub commit and confirms its remote push.
-Package only `dist/` as the deployment archive. Do not copy source credentials into
+Use `npm run site:package -- /absolute/path/archive.tar.gz` after committing source.
+The package preserves `.openai/hosting.json`, `dist/server/index.js` and the root
+Drizzle migration journal, without including the source tree or credentials. Do not copy source credentials into
 files, shell arguments, hosting manifests or build output. Preserve the Site ID and
 audience on later deployments; create no replacement Site for an update.
 

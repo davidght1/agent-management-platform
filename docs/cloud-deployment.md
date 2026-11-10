@@ -46,8 +46,9 @@ Never put runtime secrets in the hosting manifest, Git, archive or frontend buil
    Keep `mirrorDir` outside canonical source. Never print or persist the credential.
 5. Retain the helper's verified mirror `commit_sha`. Its Git tree must match the
    canonical source tree. The managed repository is a deployment mirror.
-6. Package the contents of `dist/` into a tar.gz archive outside source. It contains
-   `.openai/hosting.json`, `server/index.js` with embedded web assets and migrations.
+6. Run `npm run site:package -- /absolute/path/archive.tar.gz` after committing.
+   The deployment-only archive contains `.openai/hosting.json`,
+   `dist/server/index.js` with embedded web assets and root `drizzle` migrations.
 7. Save/deploy that pushed mirror commit and unchanged archive with the native
    owner-private Sites operation. Reuse a returned saved version after an uncertain
    deployment instead of saving it again.

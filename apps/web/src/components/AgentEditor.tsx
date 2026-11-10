@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Check, CircleUserRound, Cpu, FileText, Pause, Play, Search, Sparkles, UserRound, X } from 'lucide-react';
-import type { Connection, NewWorker, Provider, Run, Runtime, Worker } from '@amp/office-contracts';
+import type { Connection, ExternalTestRunView, NewWorker, Provider, Run, Runtime, Worker } from '@amp/office-contracts';
 import { api, json, providerLabels, runtimeLabels, type Mutate } from '../api';
 import { AgentAvatar } from './AgentAvatar';
 import { agentDepartments, agentRoleCategories, agentRolePresets, type AgentRolePreset } from './role-catalog';
 import { Field } from './ui';
+import { assistedTestModelLabel, assistedTestModelNotice, assistedTestNotice } from '../external-test';
 
 export type AgentEditorTab = 'profile' | 'avatar' | 'instructions' | 'model';
 export interface AgentEditorProps {
@@ -18,12 +19,14 @@ export interface AgentEditorProps {
   onClose: () => void;
   onConnect: () => void;
   initialTab?: AgentEditorTab;
+  externalTestMode?: boolean;
+  externalTestRuns?: ExternalTestRunView[];
 }
 
 const colors = ['#7c5cdb', '#2d9c95', '#e5b842', '#dc6b82', '#3c8fd1', '#ad6ecb', '#e28b49', '#617085'];
 const roleByName = (name: string) => agentRolePresets.find(role => role.name.toLowerCase() === name.toLowerCase());
 
-export function AgentEditor({ projectId, workers: allWorkers, worker, connections, runs, mutate, busy, onClose, onConnect, initialTab = 'profile' }: AgentEditorProps) {
+export function AgentEditor({ projectId, workers: allWorkers, worker, connections, runs, mutate, busy, onClose, onConnect, initialTab = 'profile', externalTestMode = false, externalTestRuns = [] }: AgentEditorProps) {
   const workers = allWorkers.filter(candidate => candidate.projectId === projectId);
   const id = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -54,6 +57,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
   const selectedConnection = connections.find(connection => connection.id === connectionId);
   const selectedManager = workers.find(candidate => candidate.id === reportingManagerId);
   const activeRun = runs.some(run => run.projectId === projectId && run.workerId === worker?.id && (run.status === 'starting' || run.status === 'running'));
+  const activeTestClaim = externalTestMode && (externalTestRuns.some(run => run.projectId === projectId && run.workerId === worker?.id && run.status === 'working') || worker?.status === 'working');
   const instructionBytes = new TextEncoder().encode(instructions).length;
   const departments = [...new Set([...agentDepartments, ...workers.map(candidate => candidate.department).filter(Boolean), department].filter(Boolean))];
   const workspaceOptions = [...new Set(['CEO', ...Array.from({ length: 96 }, (_, index) => `A-${String(index + 1).padStart(2, '0')}`), ...workers.map(candidate => candidate.workspace).filter(Boolean), workspace].filter(Boolean))];
@@ -97,17 +101,17 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
   function changeConnection(next: string) { setConnectionId(next); setModel(''); setRuntime('chat'); }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || !role.trim() || instructionBytes > 32_000 || runtimeMismatch || (connectionId && !model.trim())) return;
+    if (!name.trim() || !role.trim() || instructionBytes > 32_000 || activeTestClaim || (!externalTestMode && (runtimeMismatch || (connectionId && !model.trim())))) return;
     const body: NewWorker & { status?: 'idle' | 'paused' } = {
       name: name.trim(), role: role.trim(), jobTitle: jobTitle.trim(), department: department.trim(), reportingManagerId: reportingManagerId || null, workspace: workspace.trim(),
-      instructions, connectionId: connectionId || null, runtime, model: model.trim(), color, avatar, isManager: worker?.isManager ?? false,
+      instructions, ...(!externalTestMode ? { connectionId: connectionId || null, runtime, model: model.trim() } : {}), color, avatar, isManager: worker?.isManager ?? false,
       ...(!worker || active !== (worker.status !== 'paused') ? { status: active ? 'idle' : 'paused' } : {}),
     };
     await mutate(async () => { await api(worker ? `/api/projects/${projectId}/workers/${worker.id}` : `/api/projects/${projectId}/workers`, json(worker ? 'PATCH' : 'POST', body)); onClose(); }, worker ? 'Agent changes saved' : 'Agent added to this office');
   }
   async function toggleExisting() {
-    if (!worker) return;
-    await mutate(async () => { await api(`/api/projects/${projectId}/workers/${worker.id}`, json('PATCH', { status: worker.status === 'paused' ? 'idle' : 'paused' })); onClose(); }, worker.status === 'paused' ? 'Agent reactivated' : 'Agent deactivated; existing provider work is not cancelled');
+    if (!worker || activeTestClaim) return;
+    await mutate(async () => { await api(`/api/projects/${projectId}/workers/${worker.id}`, json('PATCH', { status: worker.status === 'paused' ? 'idle' : 'paused' })); onClose(); }, worker.status === 'paused' ? 'Agent reactivated' : externalTestMode ? 'Agent deactivated for new test claims' : 'Agent deactivated; existing provider work is not cancelled');
   }
 
   return <div className="agent-editor-backdrop modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -123,7 +127,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
         ['profile', 'Profile', UserRound], ['avatar', 'Avatar', CircleUserRound], ['instructions', 'Instructions', FileText], ['model', 'AI model', Cpu],
       ] as const).map(([value, label, Icon]) => <button type="button" key={value} id={`${id}-${value}-tab`} role="tab" aria-selected={tab === value} aria-controls={`${id}-${value}`} className={tab === value ? 'active' : ''} onClick={() => setTab(value)}><Icon size={14} />{label}</button>)}</div>
       <form className="agent-editor-form" onSubmit={event => { void submit(event); }}>
-        <div className="agent-editor-body">
+        <fieldset className="agent-editor-body" disabled={activeTestClaim}>{activeTestClaim && <div className="field-note external-test-notice">This agent has an active assisted-test claim. Profile edits are available after that claim finishes or expires.</div>}
           <section id={`${id}-profile`} role="tabpanel" aria-labelledby={`${id}-profile-tab`} hidden={tab !== 'profile'}>
             <Field label="Name"><input required value={name} maxLength={120} onChange={event => setName(event.target.value)} placeholder="Agent name" /></Field>
             <div className="agent-role-label">Role</div>
@@ -147,13 +151,15 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
             <Field label="Instructions" hint="This agent keeps its own conversation. Only explicitly shared office context is included."><textarea rows={13} maxLength={32000} value={instructions} onChange={event => setInstructions(event.target.value)} placeholder="Responsibilities, working style, required checks and when to ask for approval…" /></Field><span className={`agent-instruction-count ${instructionBytes > 32000 ? 'is-error' : ''}`}>{instructionBytes.toLocaleString()} / 32,000 bytes</span>
           </section>
           <section id={`${id}-model`} role="tabpanel" aria-labelledby={`${id}-model-tab`} hidden={tab !== 'model'}>
+            {externalTestMode ? <><div className="agent-instructions-heading"><div><h3>ChatGPT-assisted test</h3><p>Execution comes from the connected ChatGPT conversation.</p></div></div><Field label="Execution source"><input readOnly value={assistedTestModelLabel} /></Field><Field label="Exact model ID"><input readOnly value="Not verified" /></Field><div className="agent-model-note external-test-notice"><Cpu size={16} /><p>{assistedTestNotice} {assistedTestModelNotice}</p></div></> : <>
             <div className="agent-instructions-heading"><div><h3>AI integration</h3><p>Choose the provider and model that power this agent.</p></div><button type="button" className="button button-ghost" onClick={onConnect}><PlusConnectionIcon /> Connect provider</button></div>
             <Field label="Provider connection"><select value={connectionId} onChange={event => changeConnection(event.target.value)}><option value="">Set up later</option>{connections.map(connection => <option key={connection.id} value={connection.id} disabled={connection.status !== 'connected'}>{connection.name} · {providerLabels[connection.provider]}{connection.status !== 'connected' ? ' — needs attention' : ''}</option>)}</select></Field>
             {selectedConnection ? <><div className="agent-form-grid"><Field label="Runtime"><select value={runtime} onChange={event => setRuntime(event.target.value as Runtime)}><option value="chat">{runtimeLabels.chat}</option>{selectedConnection.provider === 'openai' && <option value="codex">{runtimeLabels.codex}</option>}{selectedConnection.provider === 'anthropic' && <option value="claude-managed">{runtimeLabels['claude-managed']}</option>}</select></Field><Field label="Model"><input required={!!connectionId} list={`${id}-models`} value={model} maxLength={160} onChange={event => setModel(event.target.value)} placeholder="Choose or enter a model ID" /><datalist id={`${id}-models`}>{selectedConnection.models.map(value => <option value={value} key={value} />)}</datalist></Field></div><div className="agent-model-note"><Sparkles size={16} /><p>{runtime === 'chat' ? 'Conversation requests use this agent’s own chat and your shared office context.' : `Managed coding runs in ${selectedConnection.provider === 'openai' ? 'OpenAI’s' : 'Anthropic’s'} hosted sandbox. Provider permissions and supported models apply. Sandbox networking is disabled.`}{runtime === 'claude-managed' && ' Managed Claude runs have a $1.25 per-run budget.'} Model usage is billed by the provider.</p></div></> : <div className="agent-model-note"><Cpu size={18} /><p>You can save this agent without a model and connect one later. Website sign-in does not grant provider usage.</p></div>}
             {activeRun && <div className="inline-warning">This agent has an active run. Changes to its model or instructions may need to wait until it finishes.</div>}
+            </>}
           </section>
-        </div>
-        <footer className="agent-editor-footer"><div>{worker && <button type="button" className={`button ${worker.status === 'paused' ? 'button-ghost' : 'button-danger'}`} disabled={busy || (worker.status === 'paused' && activeRun)} onClick={() => { void toggleExisting(); }}>{worker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}{worker.status === 'paused' ? 'Reactivate' : 'Deactivate'}</button>}</div><div><button type="button" className="button button-ghost" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary" disabled={busy || !name.trim() || !role.trim() || instructionBytes > 32000 || runtimeMismatch || (!!connectionId && !model.trim())}>{worker ? 'Save changes' : 'Add agent'}</button></div></footer>
+        </fieldset>
+        <footer className="agent-editor-footer"><div>{worker && <button type="button" className={`button ${worker.status === 'paused' ? 'button-ghost' : 'button-danger'}`} disabled={busy || activeTestClaim || (worker.status === 'paused' && activeRun)} onClick={() => { void toggleExisting(); }}>{worker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}{worker.status === 'paused' ? 'Reactivate' : 'Deactivate'}</button>}</div><div><button type="button" className="button button-ghost" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary" disabled={busy || activeTestClaim || !name.trim() || !role.trim() || instructionBytes > 32000 || (!externalTestMode && (runtimeMismatch || (!!connectionId && !model.trim())))}>{worker ? 'Save changes' : 'Add agent'}</button></div></footer>
       </form>
     </div>
   </div>;

@@ -31,7 +31,7 @@ async function boundConnection(store: OfficeStore, env: OfficeEnv, worker: Worke
   catch { throw new ApiFault(503, 'secret_storage_unavailable', 'The saved provider credential could not be opened. Reconnect the provider.'); }
   return { connection, apiKey };
 }
-async function contextFor(store: OfficeStore, projectId: string, worker: Worker) {
+export async function contextFor(store: OfficeStore, projectId: string, worker: Worker) {
   const [project, memory, history, files] = await Promise.all([store.project(projectId), store.memory(projectId), store.messages(projectId, worker.id, 20, true), store.all(`SELECT f.name, f.content FROM files f JOIN projects p ON p.id=f.project_id WHERE f.project_id=? AND p.owner_id=? ORDER BY f.created_at DESC, f.id DESC LIMIT 5`, [projectId, store.ownerId])]);
   const fileText = files.map((file) => `File: ${String(file.name)}\n${String(file.content).slice(0, 6_000)}`).join('\n\n').slice(0, 24_000);
   const instructions = [
@@ -73,13 +73,14 @@ export async function prepareTaskApproval(store: OfficeStore, projectId: string,
   const now = stamp();
   if (!pending) {
     const id = identifier();
-    const available = `NOT EXISTS(SELECT 1 FROM runs active WHERE active.project_id=? AND (active.worker_id=? OR active.task_id=?) AND active.status IN ('starting','running'))`;
-    const availableValues = [projectId, worker.id, task.id];
+    const available = `NOT EXISTS(SELECT 1 FROM runs active WHERE active.project_id=? AND (active.worker_id=? OR active.task_id=?) AND active.status IN ('starting','running')) AND NOT EXISTS(SELECT 1 FROM external_test_runs active WHERE active.project_id=? AND (active.worker_id=? OR active.task_id=?) AND active.status='working')`;
+    const availableValues = [projectId, worker.id, task.id, projectId, worker.id, task.id];
+    const sourceDisplay = !worker.connectionId && await store.isTestOffice(projectId) ? 'ChatGPT-assisted test (no provider API)' : worker.provider;
     await store.db.batch([
       store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND task_id=? AND status='pending' AND proposal_hash<>? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?) AND ${available}`, [now, projectId, task.id, hash, store.ownerId, ...availableValues]),
-      store.statement(`INSERT INTO approvals (id,project_id,task_id,worker_id,title,description,proposal_hash,status,created_at,decided_at,consumed_run_id) SELECT ?,p.id,?,?,?,?,?,'pending',?,NULL,NULL FROM projects p WHERE p.id=? AND p.owner_id=? AND NOT EXISTS(SELECT 1 FROM approvals a WHERE a.project_id=p.id AND a.task_id=? AND a.proposal_hash=? AND a.status='pending') AND ${available}`, [id, task.id, worker.id, task.title, `${task.description}\n\nWorker: ${worker.name}\nProvider: ${worker.provider}\nModel: ${worker.model}\nRuntime: ${worker.runtime}`, hash, now, projectId, store.ownerId, task.id, hash, ...availableValues]),
+      store.statement(`INSERT INTO approvals (id,project_id,task_id,worker_id,title,description,proposal_hash,status,created_at,decided_at,consumed_run_id) SELECT ?,p.id,?,?,?,?,?,'pending',?,NULL,NULL FROM projects p WHERE p.id=? AND p.owner_id=? AND NOT EXISTS(SELECT 1 FROM approvals a WHERE a.project_id=p.id AND a.task_id=? AND a.proposal_hash=? AND a.status='pending') AND ${available}`, [id, task.id, worker.id, task.title, `${task.description}\n\nWorker: ${worker.name}\nProvider: ${sourceDisplay}\nModel: ${worker.model}\nRuntime: ${worker.runtime}`, hash, now, projectId, store.ownerId, task.id, hash, ...availableValues]),
       store.statement(`UPDATE tasks SET status='needs_approval',updated_at=? WHERE id=? AND project_id=? AND status<>'running' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?) AND EXISTS(SELECT 1 FROM approvals a WHERE a.project_id=tasks.project_id AND a.task_id=tasks.id AND a.id=?) AND ${available}`, [now, task.id, projectId, store.ownerId, id, ...availableValues]),
-      store.statement(`UPDATE workers SET status='waiting_approval' WHERE id=? AND project_id=? AND status<>'paused' AND NOT EXISTS(SELECT 1 FROM runs r WHERE r.worker_id=workers.id AND r.status IN ('starting','running')) AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [worker.id, projectId, store.ownerId]),
+      store.statement(`UPDATE workers SET status='waiting_approval' WHERE id=? AND project_id=? AND status<>'paused' AND NOT EXISTS(SELECT 1 FROM runs r WHERE r.worker_id=workers.id AND r.status IN ('starting','running')) AND NOT EXISTS(SELECT 1 FROM external_test_runs r WHERE r.project_id=workers.project_id AND r.worker_id=workers.id AND r.status='working') AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [worker.id, projectId, store.ownerId]),
       store.statement(`INSERT OR IGNORE INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,a.project_id,a.worker_id,'approval.requested',?,a.title,? FROM approvals a JOIN projects p ON p.id=a.project_id WHERE a.id=? AND a.project_id=? AND p.owner_id=?`, [`${id}:requested`, `${worker.name} needs your approval`, now, id, projectId, store.ownerId]),
     ]);
     pending = await store.first(`SELECT a.* FROM approvals a JOIN projects p ON p.id=a.project_id WHERE a.project_id=? AND a.task_id=? AND a.proposal_hash=? AND a.status='pending' AND p.owner_id=? ORDER BY a.created_at DESC,a.rowid DESC LIMIT 1`, [projectId, task.id, hash, store.ownerId]);
@@ -115,10 +116,12 @@ export async function applyProviderResult(store: OfficeStore, projectId: string,
 }
 
 export async function beginRun(store: OfficeStore, env: OfficeEnv, dependencies: ProviderDependencies, projectId: string, worker: Worker, prompt: string, requestId: string, task: Task | null = null, operationalContext?: string): Promise<{ run: Run } | { approval: Row }> {
+  const project = await store.project(projectId);
+  if (project.isTestOffice) throw new ApiFault(409, 'external_test_office', 'This is a ChatGPT-assisted test office. Use its connected ChatGPT test connector; provider API runs are disabled here.');
   const existing = await existingRequest(store, projectId, worker.id, requestId, prompt, task?.id ?? null);
   if (existing) return { run: existing };
   if (worker.status === 'paused') throw new ApiFault(409, 'worker_paused', 'Resume this worker before starting work.');
-  if ((await store.project(projectId)).archived) throw new ApiFault(409, 'office_archived', 'Restore this office before starting work.');
+  if (project.archived) throw new ApiFault(409, 'office_archived', 'Restore this office before starting work.');
   const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.worker_id=? AND r.project_id=? AND r.status IN ('starting','running') AND p.owner_id=? LIMIT 1`, [worker.id, projectId, store.ownerId]);
   if (active) throw new ApiFault(409, 'worker_busy', 'This worker already has an active run.');
   const { connection, apiKey } = await boundConnection(store, env, worker);
@@ -172,6 +175,7 @@ export async function beginRun(store: OfficeStore, env: OfficeEnv, dependencies:
 }
 
 export async function synchronizeProject(store: OfficeStore, env: OfficeEnv, dependencies: ProviderDependencies, projectId: string, onlyRunId?: string) {
+  if (await store.isTestOffice(projectId)) return;
   const active = await store.all(`SELECT r.* FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') ${onlyRunId ? 'AND r.id=?' : ''} ORDER BY COALESCE(r.last_polled_at,r.created_at),r.created_at LIMIT 6`, [projectId, store.ownerId, ...(onlyRunId ? [onlyRunId] : [])]);
   await Promise.allSettled(active.map(async (run) => {
     await store.exec(`UPDATE runs SET last_polled_at=? WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=runs.project_id AND p.owner_id=?)`, [stamp(), run.id, projectId, store.ownerId]);
@@ -194,6 +198,6 @@ export async function synchronizeProject(store: OfficeStore, env: OfficeEnv, dep
 
 /** Refresh a bounded, fair batch across every office owned by this user. */
 export async function synchronizeOwner(store: OfficeStore, env: OfficeEnv, dependencies: ProviderDependencies) {
-  const active = await store.all(`SELECT r.id,r.project_id FROM runs r JOIN projects p ON p.id=r.project_id WHERE p.owner_id=? AND p.archived=0 AND r.status IN ('starting','running') ORDER BY COALESCE(r.last_polled_at,r.created_at),r.created_at,r.id LIMIT 6`, [store.ownerId]);
+  const active = await store.all(`SELECT r.id,r.project_id FROM runs r JOIN projects p ON p.id=r.project_id WHERE p.owner_id=? AND p.archived=0 AND r.status IN ('starting','running') AND NOT EXISTS(SELECT 1 FROM external_test_offices e WHERE e.project_id=p.id) ORDER BY COALESCE(r.last_polled_at,r.created_at),r.created_at,r.id LIMIT 6`, [store.ownerId]);
   await Promise.allSettled(active.map((run) => synchronizeProject(store, env, dependencies, String(run.project_id), String(run.id))));
 }

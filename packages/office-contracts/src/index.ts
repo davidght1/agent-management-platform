@@ -5,7 +5,7 @@ export type TaskStatus = 'queued' | 'running' | 'needs_approval' | 'done' | 'fai
 export type RunStatus = 'starting' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type OfficeTemplate = 'blank' | 'log-monitor' | 'deployment' | 'inventory';
 export interface User { id: string; name: string; email: string; }
-export interface Project { id: string; name: string; description: string; goal: string; theme: string; categories: string[]; repositoryUrl: string | null; archived: boolean; createdAt: string; updatedAt: string; workerCount: number; departmentCount: number; runningCount: number; pendingApprovalCount: number; }
+export interface Project { id: string; name: string; description: string; goal: string; theme: string; categories: string[]; repositoryUrl: string | null; archived: boolean; createdAt: string; updatedAt: string; workerCount: number; departmentCount: number; runningCount: number; pendingApprovalCount: number; isTestOffice?: boolean; }
 export interface Worker { id: string; projectId: string; name: string; role: string; jobTitle: string; department: string; reportingManagerId: string | null; workspace: string; instructions: string; connectionId: string | null; provider: Provider | null; runtime: Runtime; model: string; color: string; avatar: number; isManager: boolean; status: WorkerStatus; currentTask: string | null; createdAt: string; }
 export interface Message { id: string; projectId: string; workerId: string; role: 'user' | 'assistant' | 'system'; content: string; runId: string | null; createdAt: string; }
 export interface Task { id: string; projectId: string; workerId: string | null; title: string; description: string; status: TaskStatus; requiresApproval: boolean; createdAt: string; updatedAt: string; }
@@ -15,7 +15,7 @@ export interface ProjectFile { id: string; projectId: string; name: string; mime
 export interface ProjectMemory { content: string; updatedAt: string | null; }
 export interface Run { id: string; projectId: string; workerId: string; taskId: string | null; status: RunStatus; provider: Provider; runtime: Runtime; model: string; providerSessionId: string | null; output: string; error: string | null; createdAt: string; finishedAt: string | null; }
 export interface Connection { id: string; name: string; provider: Provider; status: 'connected' | 'error'; models: string[]; createdAt: string; }
-export interface ProjectDetail { project: Project; workers: Worker[]; tasks: Task[]; activity: Activity[]; memory: ProjectMemory; files: ProjectFile[]; approvals: Approval[]; runs: Run[]; }
+export interface ProjectDetail { project: Project; workers: Worker[]; tasks: Task[]; activity: Activity[]; memory: ProjectMemory; files: ProjectFile[]; approvals: Approval[]; runs: Run[]; externalTest?: { office: TestOfficeInfo; runs: ExternalTestRunView[] }; }
 export interface ConnectionsResponse { connections: Connection[]; secretStorageReady: boolean; }
 export interface SendResponse { run: Run; messages: Message[]; }
 export interface ApiError { error: { code: string; message: string; }; }
@@ -26,3 +26,8 @@ export type ResultStatus = 'draft' | 'ready_for_review' | 'changes_requested' | 
 export interface ProjectResult { id: string; projectId: string; title: string; kind: ResultKind; status: ResultStatus; summary: string; content: string; url: string | null; workerId: string | null; taskId: string | null; runId: string | null; fileId: string | null; createdAt: string; updatedAt: string; }
 export interface ResultFeedback { id: string; projectId: string; resultId: string; content: string; createdAt: string; }
 export interface ResultsResponse { results: ProjectResult[]; feedback: ResultFeedback[]; }
+/** Foreground assistance from an authenticated ChatGPT test session, not a provider API connection. */
+export interface TestOfficeInfo { projectId: string; executionSource: 'chatgpt_assisted_test'; modelId: null; createdAt: string; closedAt: string | null; }
+export type ExternalTestRunStatus = 'working' | 'completed' | 'failed' | 'cancelled' | 'expired';
+/** Safe display metadata: lease proofs, input snapshots and hashes are never public fields. */
+export interface ExternalTestRunView { id: string; projectId: string; workerId: string; taskId: string | null; approvalId: string | null; executionSource: 'chatgpt_assisted_test'; modelId: null; status: ExternalTestRunStatus; output: string; error: string | null; resultId: string | null; createdAt: string; finishedAt: string | null; leaseExpiresAt: string; }

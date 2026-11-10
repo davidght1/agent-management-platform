@@ -1,0 +1,2226 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "c084c42e-b056-4e0f-9696-b1e492993c92",
+  "prevId": "1d89b7ef-b53d-4a2e-8bee-5daaf0c578ca",
+  "tables": {
+    "activity": {
+      "name": "activity",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "detail": {
+          "name": "detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "activity_project_time_idx": {
+          "name": "activity_project_time_idx",
+          "columns": [
+            "project_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "activity_project_id_projects_id_fk": {
+          "name": "activity_project_id_projects_id_fk",
+          "tableFrom": "activity",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "activity_project_id_worker_id_workers_project_id_id_fk": {
+          "name": "activity_project_id_worker_id_workers_project_id_id_fk",
+          "tableFrom": "activity",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "project_id",
+            "worker_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "activity_title_bound": {
+          "name": "activity_title_bound",
+          "value": "length(\"activity\".\"title\") BETWEEN 1 AND 240"
+        },
+        "activity_detail_bound": {
+          "name": "activity_detail_bound",
+          "value": "length(\"activity\".\"detail\") <= 8192"
+        }
+      }
+    },
+    "approvals": {
+      "name": "approvals",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "proposal_hash": {
+          "name": "proposal_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "consumed_run_id": {
+          "name": "consumed_run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "approvals_project_status_idx": {
+          "name": "approvals_project_status_idx",
+          "columns": [
+            "project_id",
+            "status"
+          ],
+          "isUnique": false
+        },
+        "approvals_project_id_unique": {
+          "name": "approvals_project_id_unique",
+          "columns": [
+            "project_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "approvals_project_id_projects_id_fk": {
+          "name": "approvals_project_id_projects_id_fk",
+          "tableFrom": "approvals",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "approvals_project_id_task_id_tasks_project_id_id_fk": {
+          "name": "approvals_project_id_task_id_tasks_project_id_id_fk",
+          "tableFrom": "approvals",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "project_id",
+            "task_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "approvals_project_id_worker_id_workers_project_id_id_fk": {
+          "name": "approvals_project_id_worker_id_workers_project_id_id_fk",
+          "tableFrom": "approvals",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "project_id",
+            "worker_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "approvals_project_id_consumed_run_id_runs_project_id_id_fk": {
+          "name": "approvals_project_id_consumed_run_id_runs_project_id_id_fk",
+          "tableFrom": "approvals",
+          "tableTo": "runs",
+          "columnsFrom": [
+            "project_id",
+            "consumed_run_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "approvals_status_valid": {
+          "name": "approvals_status_valid",
+          "value": "\"approvals\".\"status\" IN ('pending', 'approved', 'rejected')"
+        },
+        "approvals_hash_valid": {
+          "name": "approvals_hash_valid",
+          "value": "length(\"approvals\".\"proposal_hash\") = 64 AND \"approvals\".\"proposal_hash\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "approvals_decision_time": {
+          "name": "approvals_decision_time",
+          "value": "(\"approvals\".\"status\" = 'pending') = (\"approvals\".\"decided_at\" IS NULL)"
+        }
+      }
+    },
+    "external_test_offices": {
+      "name": "external_test_offices",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "execution_source": {
+          "name": "execution_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'chatgpt_assisted_test'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "external_test_offices_owner_request_unique": {
+          "name": "external_test_offices_owner_request_unique",
+          "columns": [
+            "owner_id",
+            "request_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "external_test_offices_project_id_projects_id_fk": {
+          "name": "external_test_offices_project_id_projects_id_fk",
+          "tableFrom": "external_test_offices",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "external_test_offices_owner_bound": {
+          "name": "external_test_offices_owner_bound",
+          "value": "length(\"external_test_offices\".\"owner_id\") BETWEEN 1 AND 255"
+        },
+        "external_test_offices_request_bound": {
+          "name": "external_test_offices_request_bound",
+          "value": "length(\"external_test_offices\".\"request_id\") BETWEEN 1 AND 128"
+        },
+        "external_test_offices_source_valid": {
+          "name": "external_test_offices_source_valid",
+          "value": "\"external_test_offices\".\"execution_source\" = 'chatgpt_assisted_test'"
+        },
+        "external_test_offices_closed_time": {
+          "name": "external_test_offices_closed_time",
+          "value": "\"external_test_offices\".\"closed_at\" IS NULL OR (julianday(\"external_test_offices\".\"closed_at\") IS NOT NULL AND julianday(\"external_test_offices\".\"closed_at\") >= julianday(\"external_test_offices\".\"created_at\"))"
+        }
+      }
+    },
+    "external_test_runs": {
+      "name": "external_test_runs",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "approval_id": {
+          "name": "approval_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "context_hash": {
+          "name": "context_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "input_content": {
+          "name": "input_content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lease_token_hash": {
+          "name": "lease_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lease_expires_at": {
+          "name": "lease_expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'working'"
+        },
+        "output": {
+          "name": "output",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "submission_hash": {
+          "name": "submission_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "result_id": {
+          "name": "result_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "exact_model_id": {
+          "name": "exact_model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "external_test_runs_approval_id_unique": {
+          "name": "external_test_runs_approval_id_unique",
+          "columns": [
+            "approval_id"
+          ],
+          "isUnique": true
+        },
+        "external_test_runs_one_working_worker": {
+          "name": "external_test_runs_one_working_worker",
+          "columns": [
+            "project_id",
+            "worker_id"
+          ],
+          "isUnique": true,
+          "where": "\"external_test_runs\".\"status\" = 'working'"
+        },
+        "external_test_runs_one_working_task": {
+          "name": "external_test_runs_one_working_task",
+          "columns": [
+            "project_id",
+            "task_id"
+          ],
+          "isUnique": true,
+          "where": "\"external_test_runs\".\"task_id\" IS NOT NULL AND \"external_test_runs\".\"status\" = 'working'"
+        },
+        "external_test_runs_office_status_idx": {
+          "name": "external_test_runs_office_status_idx",
+          "columns": [
+            "project_id",
+            "status"
+          ],
+          "isUnique": false
+        },
+        "external_test_runs_project_id_unique": {
+          "name": "external_test_runs_project_id_unique",
+          "columns": [
+            "project_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "external_test_runs_request_unique": {
+          "name": "external_test_runs_request_unique",
+          "columns": [
+            "project_id",
+            "worker_id",
+            "request_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "external_test_runs_project_id_external_test_offices_project_id_fk": {
+          "name": "external_test_runs_project_id_external_test_offices_project_id_fk",
+          "tableFrom": "external_test_runs",
+          "tableTo": "external_test_offices",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "project_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "external_test_runs_approval_id_approvals_id_fk": {
+          "name": "external_test_runs_approval_id_approvals_id_fk",
+          "tableFrom": "external_test_runs",
+          "tableTo": "approvals",
+          "columnsFrom": [
+            "approval_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "external_test_runs_project_id_worker_id_workers_project_id_id_fk": {
+          "name": "external_test_runs_project_id_worker_id_workers_project_id_id_fk",
+          "tableFrom": "external_test_runs",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "project_id",
+            "worker_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "external_test_runs_project_id_task_id_tasks_project_id_id_fk": {
+          "name": "external_test_runs_project_id_task_id_tasks_project_id_id_fk",
+          "tableFrom": "external_test_runs",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "project_id",
+            "task_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "external_test_runs_project_id_approval_id_approvals_project_id_id_fk": {
+          "name": "external_test_runs_project_id_approval_id_approvals_project_id_id_fk",
+          "tableFrom": "external_test_runs",
+          "tableTo": "approvals",
+          "columnsFrom": [
+            "project_id",
+            "approval_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "external_test_runs_project_id_result_id_project_results_project_id_id_fk": {
+          "name": "external_test_runs_project_id_result_id_project_results_project_id_id_fk",
+          "tableFrom": "external_test_runs",
+          "tableTo": "project_results",
+          "columnsFrom": [
+            "project_id",
+            "result_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "external_test_runs_request_bound": {
+          "name": "external_test_runs_request_bound",
+          "value": "length(\"external_test_runs\".\"request_id\") BETWEEN 1 AND 128"
+        },
+        "external_test_runs_context_hash_valid": {
+          "name": "external_test_runs_context_hash_valid",
+          "value": "length(\"external_test_runs\".\"context_hash\") = 64 AND \"external_test_runs\".\"context_hash\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "external_test_runs_lease_hash_valid": {
+          "name": "external_test_runs_lease_hash_valid",
+          "value": "length(\"external_test_runs\".\"lease_token_hash\") = 64 AND \"external_test_runs\".\"lease_token_hash\" NOT GLOB '*[^0-9a-f]*'"
+        },
+        "external_test_runs_submission_hash_valid": {
+          "name": "external_test_runs_submission_hash_valid",
+          "value": "\"external_test_runs\".\"submission_hash\" IS NULL OR (length(\"external_test_runs\".\"submission_hash\") = 64 AND \"external_test_runs\".\"submission_hash\" NOT GLOB '*[^0-9a-f]*')"
+        },
+        "external_test_runs_input_bound": {
+          "name": "external_test_runs_input_bound",
+          "value": "length(CAST(\"external_test_runs\".\"input_content\" AS BLOB)) BETWEEN 1 AND 64000"
+        },
+        "external_test_runs_output_bound": {
+          "name": "external_test_runs_output_bound",
+          "value": "length(CAST(\"external_test_runs\".\"output\" AS BLOB)) <= 262144"
+        },
+        "external_test_runs_error_bound": {
+          "name": "external_test_runs_error_bound",
+          "value": "\"external_test_runs\".\"error\" IS NULL OR length(\"external_test_runs\".\"error\") BETWEEN 1 AND 2000"
+        },
+        "external_test_runs_status_valid": {
+          "name": "external_test_runs_status_valid",
+          "value": "\"external_test_runs\".\"status\" IN ('working', 'completed', 'failed', 'cancelled', 'expired')"
+        },
+        "external_test_runs_model_unverified": {
+          "name": "external_test_runs_model_unverified",
+          "value": "\"external_test_runs\".\"exact_model_id\" IS NULL"
+        },
+        "external_test_runs_terminal_time": {
+          "name": "external_test_runs_terminal_time",
+          "value": "(\"external_test_runs\".\"status\" <> 'working') = (\"external_test_runs\".\"finished_at\" IS NOT NULL)"
+        },
+        "external_test_runs_lease_time": {
+          "name": "external_test_runs_lease_time",
+          "value": "julianday(\"external_test_runs\".\"created_at\") IS NOT NULL AND julianday(\"external_test_runs\".\"lease_expires_at\") IS NOT NULL AND julianday(\"external_test_runs\".\"lease_expires_at\") > julianday(\"external_test_runs\".\"created_at\")"
+        },
+        "external_test_runs_finished_time": {
+          "name": "external_test_runs_finished_time",
+          "value": "\"external_test_runs\".\"finished_at\" IS NULL OR (julianday(\"external_test_runs\".\"finished_at\") IS NOT NULL AND julianday(\"external_test_runs\".\"finished_at\") >= julianday(\"external_test_runs\".\"created_at\"))"
+        },
+        "external_test_runs_completed_proof": {
+          "name": "external_test_runs_completed_proof",
+          "value": "\"external_test_runs\".\"status\" <> 'completed' OR (\"external_test_runs\".\"submission_hash\" IS NOT NULL AND length(trim(\"external_test_runs\".\"output\")) > 0 AND \"external_test_runs\".\"error\" IS NULL AND julianday(\"external_test_runs\".\"finished_at\") <= julianday(\"external_test_runs\".\"lease_expires_at\"))"
+        },
+        "external_test_runs_failure_reason": {
+          "name": "external_test_runs_failure_reason",
+          "value": "\"external_test_runs\".\"status\" NOT IN ('failed', 'expired') OR \"external_test_runs\".\"error\" IS NOT NULL"
+        },
+        "external_test_runs_result_terminal": {
+          "name": "external_test_runs_result_terminal",
+          "value": "\"external_test_runs\".\"result_id\" IS NULL OR \"external_test_runs\".\"status\" = 'completed'"
+        }
+      }
+    },
+    "files": {
+      "name": "files",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mime_type": {
+          "name": "mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'text/plain'"
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "files_project_idx": {
+          "name": "files_project_idx",
+          "columns": [
+            "project_id"
+          ],
+          "isUnique": false
+        },
+        "files_project_id_unique": {
+          "name": "files_project_id_unique",
+          "columns": [
+            "project_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "files_project_id_projects_id_fk": {
+          "name": "files_project_id_projects_id_fk",
+          "tableFrom": "files",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "files_name_bound": {
+          "name": "files_name_bound",
+          "value": "length(\"files\".\"name\") BETWEEN 1 AND 255"
+        },
+        "files_size_bound": {
+          "name": "files_size_bound",
+          "value": "\"files\".\"size\" BETWEEN 0 AND 262144 AND \"files\".\"size\" = length(CAST(\"files\".\"content\" AS BLOB))"
+        }
+      }
+    },
+    "messages": {
+      "name": "messages",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "messages_worker_time_idx": {
+          "name": "messages_worker_time_idx",
+          "columns": [
+            "project_id",
+            "worker_id",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "messages_assistant_run_unique": {
+          "name": "messages_assistant_run_unique",
+          "columns": [
+            "run_id"
+          ],
+          "isUnique": true,
+          "where": "\"messages\".\"role\" = 'assistant' AND \"messages\".\"run_id\" IS NOT NULL"
+        }
+      },
+      "foreignKeys": {
+        "messages_project_id_projects_id_fk": {
+          "name": "messages_project_id_projects_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "messages_project_id_worker_id_workers_project_id_id_fk": {
+          "name": "messages_project_id_worker_id_workers_project_id_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "project_id",
+            "worker_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "messages_project_id_worker_id_run_id_runs_project_id_worker_id_id_fk": {
+          "name": "messages_project_id_worker_id_run_id_runs_project_id_worker_id_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "runs",
+          "columnsFrom": [
+            "project_id",
+            "worker_id",
+            "run_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "worker_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "messages_role_valid": {
+          "name": "messages_role_valid",
+          "value": "\"messages\".\"role\" IN ('user', 'assistant', 'system')"
+        },
+        "messages_content_bound": {
+          "name": "messages_content_bound",
+          "value": "length(CAST(\"messages\".\"content\" AS BLOB)) <= 262144"
+        }
+      }
+    },
+    "project_memory": {
+      "name": "project_memory",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "project_memory_project_id_projects_id_fk": {
+          "name": "project_memory_project_id_projects_id_fk",
+          "tableFrom": "project_memory",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "project_memory_content_bound": {
+          "name": "project_memory_content_bound",
+          "value": "length(CAST(\"project_memory\".\"content\" AS BLOB)) <= 131072"
+        }
+      }
+    },
+    "project_results": {
+      "name": "project_results",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "project_results_project_updated_idx": {
+          "name": "project_results_project_updated_idx",
+          "columns": [
+            "project_id",
+            "updated_at"
+          ],
+          "isUnique": false
+        },
+        "project_results_project_id_unique": {
+          "name": "project_results_project_id_unique",
+          "columns": [
+            "project_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "project_results_project_id_projects_id_fk": {
+          "name": "project_results_project_id_projects_id_fk",
+          "tableFrom": "project_results",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_results_project_id_worker_id_workers_project_id_id_fk": {
+          "name": "project_results_project_id_worker_id_workers_project_id_id_fk",
+          "tableFrom": "project_results",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "project_id",
+            "worker_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "project_results_project_id_task_id_tasks_project_id_id_fk": {
+          "name": "project_results_project_id_task_id_tasks_project_id_id_fk",
+          "tableFrom": "project_results",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "project_id",
+            "task_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "project_results_project_id_worker_id_run_id_runs_project_id_worker_id_id_fk": {
+          "name": "project_results_project_id_worker_id_run_id_runs_project_id_worker_id_id_fk",
+          "tableFrom": "project_results",
+          "tableTo": "runs",
+          "columnsFrom": [
+            "project_id",
+            "worker_id",
+            "run_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "worker_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "project_results_project_id_file_id_files_project_id_id_fk": {
+          "name": "project_results_project_id_file_id_files_project_id_id_fk",
+          "tableFrom": "project_results",
+          "tableTo": "files",
+          "columnsFrom": [
+            "project_id",
+            "file_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "project_results_title_length": {
+          "name": "project_results_title_length",
+          "value": "length(\"project_results\".\"title\") BETWEEN 1 AND 160"
+        },
+        "project_results_kind_valid": {
+          "name": "project_results_kind_valid",
+          "value": "\"project_results\".\"kind\" IN ('website', 'code', 'document', 'report', 'other')"
+        },
+        "project_results_status_valid": {
+          "name": "project_results_status_valid",
+          "value": "\"project_results\".\"status\" IN ('draft', 'ready_for_review', 'changes_requested', 'accepted')"
+        },
+        "project_results_summary_bound": {
+          "name": "project_results_summary_bound",
+          "value": "length(CAST(\"project_results\".\"summary\" AS BLOB)) <= 8000"
+        },
+        "project_results_content_bound": {
+          "name": "project_results_content_bound",
+          "value": "length(CAST(\"project_results\".\"content\" AS BLOB)) <= 80000"
+        },
+        "project_results_url_bound": {
+          "name": "project_results_url_bound",
+          "value": "\"project_results\".\"url\" IS NULL OR length(\"project_results\".\"url\") <= 4096"
+        },
+        "project_results_website_url_required": {
+          "name": "project_results_website_url_required",
+          "value": "\"project_results\".\"kind\" <> 'website' OR (\"project_results\".\"url\" IS NOT NULL AND \"project_results\".\"url\" LIKE 'https://%')"
+        },
+        "project_results_run_worker_required": {
+          "name": "project_results_run_worker_required",
+          "value": "\"project_results\".\"run_id\" IS NULL OR \"project_results\".\"worker_id\" IS NOT NULL"
+        }
+      }
+    },
+    "projects": {
+      "name": "projects",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "goal": {
+          "name": "goal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'sage'"
+        },
+        "repository_url": {
+          "name": "repository_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "categories_json": {
+          "name": "categories_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "archived": {
+          "name": "archived",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "projects_owner_updated_idx": {
+          "name": "projects_owner_updated_idx",
+          "columns": [
+            "owner_id",
+            "updated_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "projects_name_length": {
+          "name": "projects_name_length",
+          "value": "length(\"projects\".\"name\") BETWEEN 1 AND 160"
+        },
+        "projects_owner_length": {
+          "name": "projects_owner_length",
+          "value": "length(\"projects\".\"owner_id\") BETWEEN 1 AND 255"
+        },
+        "projects_archived_boolean": {
+          "name": "projects_archived_boolean",
+          "value": "\"projects\".\"archived\" IN (0, 1)"
+        },
+        "projects_categories_json": {
+          "name": "projects_categories_json",
+          "value": "json_valid(\"projects\".\"categories_json\") AND json_type(\"projects\".\"categories_json\") = 'array' AND json_array_length(\"projects\".\"categories_json\") <= 8"
+        }
+      }
+    },
+    "provider_connections": {
+      "name": "provider_connections",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "encrypted_key": {
+          "name": "encrypted_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "models_json": {
+          "name": "models_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "provider_connections_owner_idx": {
+          "name": "provider_connections_owner_idx",
+          "columns": [
+            "owner_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "provider_connections_provider_valid": {
+          "name": "provider_connections_provider_valid",
+          "value": "\"provider_connections\".\"provider\" IN ('openai', 'anthropic', 'gemini')"
+        },
+        "provider_connections_status_valid": {
+          "name": "provider_connections_status_valid",
+          "value": "\"provider_connections\".\"status\" IN ('connected', 'error')"
+        },
+        "provider_connections_name_length": {
+          "name": "provider_connections_name_length",
+          "value": "length(\"provider_connections\".\"name\") BETWEEN 1 AND 160"
+        },
+        "provider_connections_ciphertext_length": {
+          "name": "provider_connections_ciphertext_length",
+          "value": "length(\"provider_connections\".\"encrypted_key\") BETWEEN 1 AND 65536"
+        },
+        "provider_connections_models_json": {
+          "name": "provider_connections_models_json",
+          "value": "json_valid(\"provider_connections\".\"models_json\") AND json_type(\"provider_connections\".\"models_json\") = 'array' AND length(\"provider_connections\".\"models_json\") <= 65536"
+        }
+      }
+    },
+    "result_feedback": {
+      "name": "result_feedback",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result_id": {
+          "name": "result_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "result_feedback_project_time_idx": {
+          "name": "result_feedback_project_time_idx",
+          "columns": [
+            "project_id",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "result_feedback_project_id_projects_id_fk": {
+          "name": "result_feedback_project_id_projects_id_fk",
+          "tableFrom": "result_feedback",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "result_feedback_result_fk": {
+          "name": "result_feedback_result_fk",
+          "tableFrom": "result_feedback",
+          "tableTo": "project_results",
+          "columnsFrom": [
+            "project_id",
+            "result_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "result_feedback_content_bound": {
+          "name": "result_feedback_content_bound",
+          "value": "length(CAST(\"result_feedback\".\"content\" AS BLOB)) BETWEEN 1 AND 8000"
+        }
+      }
+    },
+    "runs": {
+      "name": "runs",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "connection_id": {
+          "name": "connection_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "runtime": {
+          "name": "runtime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "provider_session_id": {
+          "name": "provider_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cursor": {
+          "name": "cursor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_polled_at": {
+          "name": "last_polled_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'starting'"
+        },
+        "output": {
+          "name": "output",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "runs_one_active_per_worker": {
+          "name": "runs_one_active_per_worker",
+          "columns": [
+            "project_id",
+            "worker_id"
+          ],
+          "isUnique": true,
+          "where": "\"runs\".\"status\" IN ('starting', 'running')"
+        },
+        "runs_one_active_per_task": {
+          "name": "runs_one_active_per_task",
+          "columns": [
+            "project_id",
+            "task_id"
+          ],
+          "isUnique": true,
+          "where": "\"runs\".\"task_id\" IS NOT NULL AND \"runs\".\"status\" IN ('starting', 'running')"
+        },
+        "runs_project_status_idx": {
+          "name": "runs_project_status_idx",
+          "columns": [
+            "project_id",
+            "status"
+          ],
+          "isUnique": false
+        },
+        "runs_project_id_unique": {
+          "name": "runs_project_id_unique",
+          "columns": [
+            "project_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "runs_project_worker_id_unique": {
+          "name": "runs_project_worker_id_unique",
+          "columns": [
+            "project_id",
+            "worker_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "runs_request_unique": {
+          "name": "runs_request_unique",
+          "columns": [
+            "project_id",
+            "worker_id",
+            "request_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "runs_project_id_projects_id_fk": {
+          "name": "runs_project_id_projects_id_fk",
+          "tableFrom": "runs",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "runs_connection_id_provider_connections_id_fk": {
+          "name": "runs_connection_id_provider_connections_id_fk",
+          "tableFrom": "runs",
+          "tableTo": "provider_connections",
+          "columnsFrom": [
+            "connection_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "runs_project_id_worker_id_workers_project_id_id_fk": {
+          "name": "runs_project_id_worker_id_workers_project_id_id_fk",
+          "tableFrom": "runs",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "project_id",
+            "worker_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "runs_project_id_task_id_tasks_project_id_id_fk": {
+          "name": "runs_project_id_task_id_tasks_project_id_id_fk",
+          "tableFrom": "runs",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "project_id",
+            "task_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "runs_request_length": {
+          "name": "runs_request_length",
+          "value": "length(\"runs\".\"request_id\") BETWEEN 1 AND 128"
+        },
+        "runs_provider_valid": {
+          "name": "runs_provider_valid",
+          "value": "\"runs\".\"provider\" IN ('openai', 'anthropic', 'gemini')"
+        },
+        "runs_runtime_valid": {
+          "name": "runs_runtime_valid",
+          "value": "\"runs\".\"runtime\" IN ('chat', 'codex', 'claude-managed')"
+        },
+        "runs_status_valid": {
+          "name": "runs_status_valid",
+          "value": "\"runs\".\"status\" IN ('starting', 'running', 'completed', 'failed', 'cancelled')"
+        },
+        "runs_terminal_time": {
+          "name": "runs_terminal_time",
+          "value": "(\"runs\".\"status\" IN ('completed', 'failed', 'cancelled')) = (\"runs\".\"finished_at\" IS NOT NULL)"
+        }
+      }
+    },
+    "tasks": {
+      "name": "tasks",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "worker_id": {
+          "name": "worker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'queued'"
+        },
+        "requires_approval": {
+          "name": "requires_approval",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "tasks_project_status_idx": {
+          "name": "tasks_project_status_idx",
+          "columns": [
+            "project_id",
+            "status"
+          ],
+          "isUnique": false
+        },
+        "tasks_project_id_unique": {
+          "name": "tasks_project_id_unique",
+          "columns": [
+            "project_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "tasks_project_id_projects_id_fk": {
+          "name": "tasks_project_id_projects_id_fk",
+          "tableFrom": "tasks",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "tasks_project_id_worker_id_workers_project_id_id_fk": {
+          "name": "tasks_project_id_worker_id_workers_project_id_id_fk",
+          "tableFrom": "tasks",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "project_id",
+            "worker_id"
+          ],
+          "columnsTo": [
+            "project_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tasks_title_length": {
+          "name": "tasks_title_length",
+          "value": "length(\"tasks\".\"title\") BETWEEN 1 AND 240"
+        },
+        "tasks_status_valid": {
+          "name": "tasks_status_valid",
+          "value": "\"tasks\".\"status\" IN ('queued', 'running', 'needs_approval', 'done', 'failed')"
+        },
+        "tasks_approval_boolean": {
+          "name": "tasks_approval_boolean",
+          "value": "\"tasks\".\"requires_approval\" IN (0, 1)"
+        }
+      }
+    },
+    "workers": {
+      "name": "workers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "job_title": {
+          "name": "job_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "department": {
+          "name": "department",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "reporting_manager_id": {
+          "name": "reporting_manager_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "workspace": {
+          "name": "workspace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "instructions": {
+          "name": "instructions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "connection_id": {
+          "name": "connection_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "runtime": {
+          "name": "runtime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'chat'"
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'#8580d8'"
+        },
+        "avatar": {
+          "name": "avatar",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "is_manager": {
+          "name": "is_manager",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'idle'"
+        },
+        "current_task": {
+          "name": "current_task",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "workers_one_manager_per_project": {
+          "name": "workers_one_manager_per_project",
+          "columns": [
+            "project_id"
+          ],
+          "isUnique": true,
+          "where": "\"workers\".\"is_manager\" = 1"
+        },
+        "workers_workspace_unique": {
+          "name": "workers_workspace_unique",
+          "columns": [
+            "project_id",
+            "workspace"
+          ],
+          "isUnique": true,
+          "where": "\"workers\".\"workspace\" <> ''"
+        },
+        "workers_project_idx": {
+          "name": "workers_project_idx",
+          "columns": [
+            "project_id"
+          ],
+          "isUnique": false
+        },
+        "workers_connection_idx": {
+          "name": "workers_connection_idx",
+          "columns": [
+            "connection_id"
+          ],
+          "isUnique": false
+        },
+        "workers_project_id_unique": {
+          "name": "workers_project_id_unique",
+          "columns": [
+            "project_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "workers_project_id_projects_id_fk": {
+          "name": "workers_project_id_projects_id_fk",
+          "tableFrom": "workers",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workers_reporting_manager_id_workers_id_fk": {
+          "name": "workers_reporting_manager_id_workers_id_fk",
+          "tableFrom": "workers",
+          "tableTo": "workers",
+          "columnsFrom": [
+            "reporting_manager_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "workers_connection_id_provider_connections_id_fk": {
+          "name": "workers_connection_id_provider_connections_id_fk",
+          "tableFrom": "workers",
+          "tableTo": "provider_connections",
+          "columnsFrom": [
+            "connection_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "workers_name_length": {
+          "name": "workers_name_length",
+          "value": "length(\"workers\".\"name\") BETWEEN 1 AND 160"
+        },
+        "workers_runtime_valid": {
+          "name": "workers_runtime_valid",
+          "value": "\"workers\".\"runtime\" IN ('chat', 'codex', 'claude-managed')"
+        },
+        "workers_status_valid": {
+          "name": "workers_status_valid",
+          "value": "\"workers\".\"status\" IN ('idle', 'working', 'waiting_approval', 'paused', 'error')"
+        },
+        "workers_manager_boolean": {
+          "name": "workers_manager_boolean",
+          "value": "\"workers\".\"is_manager\" IN (0, 1)"
+        },
+        "workers_avatar_range": {
+          "name": "workers_avatar_range",
+          "value": "\"workers\".\"avatar\" BETWEEN 0 AND 255"
+        },
+        "workers_job_title_length": {
+          "name": "workers_job_title_length",
+          "value": "length(\"workers\".\"job_title\") <= 100"
+        },
+        "workers_department_length": {
+          "name": "workers_department_length",
+          "value": "length(\"workers\".\"department\") <= 100"
+        },
+        "workers_workspace_length": {
+          "name": "workers_workspace_length",
+          "value": "length(\"workers\".\"workspace\") <= 100"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

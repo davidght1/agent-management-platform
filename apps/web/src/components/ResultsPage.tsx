@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, Check, CheckCheck, Clipboard, Code2, Download, ExternalLink, FileCode2, FileText, FolderOpen, Globe2, ListTodo, LoaderCircle, MessageSquare, Pencil, Plus, RefreshCw, Send, ShieldCheck } from 'lucide-react';
-import type { ProjectDetail, ProjectFile, ProjectResult, ResultFeedback, ResultKind, ResultsResponse, ResultStatus, Run } from '@amp/office-contracts';
+import type { ExternalTestRunView, ProjectDetail, ProjectFile, ProjectResult, ResultFeedback, ResultKind, ResultsResponse, ResultStatus, Run } from '@amp/office-contracts';
 import { api, json, relativeTime, RequestError, type Mutate } from '../api';
+import { assistedTestModelLabel, assistedTestModelNotice } from '../external-test';
 import { AgentAvatar } from './AgentAvatar';
 import { Empty, Field, Modal, Spinner } from './ui';
 
@@ -83,6 +84,44 @@ function draftFromResult(result: ProjectResult): ResultDraft {
   return { title: result.title, kind: result.kind, status: result.status, summary: result.summary, content: result.content, url: result.url ?? '', workerId: result.workerId ?? '', taskId: result.taskId ?? '', runId: result.runId ?? '', fileId: result.fileId ?? '' };
 }
 
+export type ResultOutput = { source: 'provider'; run: Run } | { source: 'chatgpt_assisted_test'; run: ExternalTestRunView };
+
+/** Assisted records stay separate from provider runs, including when adopted. */
+export function collectResultOutputs(detail: ProjectDetail): ResultOutput[] {
+  const projectId = detail.project.id;
+  const workers = new Set(detail.workers.filter(worker => worker.projectId === projectId).map(worker => worker.id));
+  const provider: ResultOutput[] = detail.runs.filter(run => run.projectId === projectId && workers.has(run.workerId) && run.status === 'completed' && !!run.output.trim()).map(run => ({ source: 'provider', run }));
+  const test = detail.externalTest;
+  const assisted: ResultOutput[] = detail.project.isTestOffice && test?.office.projectId === projectId && test.office.executionSource === 'chatgpt_assisted_test'
+    ? test.runs.filter(run => run.projectId === projectId && workers.has(run.workerId) && run.executionSource === 'chatgpt_assisted_test' && run.status === 'completed' && !!run.output.trim()).map(run => ({ source: 'chatgpt_assisted_test', run })) : [];
+  return [...provider, ...assisted].sort((a, b) => Date.parse(b.run.finishedAt || b.run.createdAt) - Date.parse(a.run.finishedAt || a.run.createdAt));
+}
+
+export function assistedOutputDraft(detail: ProjectDetail, recordId: string): ResultDraft | null {
+  const output = collectResultOutputs(detail).find(item => item.source === 'chatgpt_assisted_test' && item.run.id === recordId);
+  if (!output || output.source !== 'chatgpt_assisted_test') return null;
+  const worker = detail.workers.find(candidate => candidate.projectId === detail.project.id && candidate.id === output.run.workerId)!;
+  const task = detail.tasks.find(candidate => candidate.projectId === detail.project.id && candidate.id === output.run.taskId);
+  return {
+    ...emptyDraft(), title: (task?.title || `${worker.name} assisted-test output`).slice(0, 160), content: output.run.output,
+    summary: `Copied from ${assistedTestModelLabel} record ${output.run.id}. Exact model ID is not verified. This result is an owner-saved copy of the assisted-test output.`,
+    workerId: output.run.workerId, taskId: output.run.taskId ?? '', runId: '',
+  };
+}
+
+export function ResultOutputList({ detail, results, busy, onOpenWorker, onOpenTasks, onOpenKnowledge, onAdoptProvider, onAdoptAssisted, onOpenResult }: { detail: ProjectDetail; results: ProjectResult[]; busy: boolean; onOpenWorker: (workerId: string) => void; onOpenTasks: () => void; onOpenKnowledge: () => void; onAdoptProvider: (run: Run) => void; onAdoptAssisted: (recordId: string) => void; onOpenResult: (resultId: string) => void }) {
+  const outputs = collectResultOutputs(detail);
+  const workers = new Map(detail.workers.filter(worker => worker.projectId === detail.project.id).map(worker => [worker.id, worker]));
+  return <div className="run-output-list"><div className="results-section-heading"><div><h2>Completed agent outputs</h2><p>Save an output as a result to organize its deliverable and collect feedback.</p></div><button className="inline-link" onClick={onOpenKnowledge}>Project files <ArrowUpRight size={13} /></button></div>{outputs.length ? outputs.map(output => {
+    const run = output.run;
+    const worker = workers.get(run.workerId)!;
+    const task = detail.tasks.find(candidate => candidate.projectId === detail.project.id && candidate.id === run.taskId);
+    const adopted = output.source === 'provider' && results.some(result => result.projectId === detail.project.id && result.runId === run.id);
+    const savedResultId = output.source === 'chatgpt_assisted_test' ? output.run.resultId : null;
+    return <article className="run-output-card" key={`${output.source}:${run.id}`} data-execution-source={output.source}><header><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={34} /><div><h3>{task?.title || `${worker.name}’s output`}</h3><span>{worker.name} · {output.source === 'provider' ? output.run.model : assistedTestModelLabel} · {relativeTime(run.finishedAt || run.createdAt)}</span>{output.source === 'chatgpt_assisted_test' && <small title={assistedTestModelNotice}>Exact model ID not verified</small>}</div><span className="result-status result-status-accepted"><Check size={12} /> Completed</span></header><pre dir="auto">{run.output.slice(0, 1_200)}{run.output.length > 1_200 ? '\n…' : ''}</pre><footer><button className="button button-ghost" onClick={() => onOpenWorker(worker.id)}><MessageSquare size={13} /> Open conversation</button>{savedResultId && <button className="button button-ghost" onClick={() => onOpenResult(savedResultId)}><ArrowUpRight size={13} /> Open saved result</button>}<button className="button button-primary" disabled={busy || detail.project.archived} onClick={() => output.source === 'provider' ? onAdoptProvider(output.run) : onAdoptAssisted(output.run.id)}><Plus size={13} />{output.source === 'chatgpt_assisted_test' ? 'Save a copy as result' : adopted ? 'Save another version' : 'Save as result'}</button></footer></article>;
+  }) : <Empty icon={<FileCode2 size={27} />} title="No completed outputs yet" action={<button className="button button-ghost" onClick={onOpenTasks}>View tasks</button>}>Completed provider responses and assisted-test replies appear here. You can also add a result or project file yourself.</Empty>}</div>;
+}
+
 export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, onOpenKnowledge }: ResultsPageProps) {
   const projectId = detail.project.id;
   const projectRef = useRef(projectId); projectRef.current = projectId;
@@ -101,7 +140,7 @@ export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, o
   const selected = results.find(result => result.id === selectedId) ?? results[0] ?? null;
   const workers = detail.workers.filter(worker => worker.projectId === projectId);
   const workersById = new Map(workers.map(worker => [worker.id, worker]));
-  const outputs = detail.runs.filter(run => run.projectId === projectId && run.status === 'completed' && !!run.output.trim() && workersById.has(run.workerId));
+  const outputs = collectResultOutputs(detail);
   const ready = results.filter(result => result.status === 'ready_for_review').length;
   const changes = results.filter(result => result.status === 'changes_requested').length;
   const accepted = results.filter(result => result.status === 'accepted').length;
@@ -168,6 +207,14 @@ export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, o
     const task = detail.tasks.find(candidate => candidate.projectId === projectId && candidate.id === run.taskId);
     setEditor({ projectId, draft: { ...emptyDraft(), title: (task?.title || `${worker?.name ?? 'Agent'} output`).slice(0, 160), content: run.output, workerId: run.workerId, taskId: run.taskId ?? '', runId: run.id } });
   }
+  function adoptAssisted(recordId: string) {
+    const draft = assistedOutputDraft(detail, recordId);
+    if (draft) setEditor({ projectId, draft });
+  }
+  function openSavedResult(resultId: string) {
+    if (results.some(result => result.projectId === projectId && result.id === resultId)) { setSelectedId(resultId); setTab('deliverables'); }
+    else { setError('The saved result is not loaded in this list yet. Refresh Results, then open it again.'); void reload.current?.(); }
+  }
   async function saveResult(draft: ResultDraft, original?: ProjectResult) {
     return change(async current => {
       const payload = { ...draft, title: draft.title.trim(), summary: draft.summary.trim(), url: draft.url.trim() || null, workerId: draft.workerId || null, taskId: draft.taskId || null, runId: draft.runId || null, fileId: draft.fileId || null, ...(original ? { expectedUpdatedAt: original.updatedAt } : {}) };
@@ -200,12 +247,7 @@ export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, o
     {detail.project.archived && <div className="inline-warning">This office is archived. Results and feedback remain available to read.</div>}
     {error && <div className="inline-warning results-load-error" role="status"><span>{error}</span><button className="inline-link" onClick={() => { void reload.current?.(); }}>Try again <RefreshCw size={12} /></button></div>}
     <div className="results-tabs" role="group" aria-label="Result views"><button className={tab === 'deliverables' ? 'active' : ''} onClick={() => setTab('deliverables')}>Deliverables <span>{results.length}</span></button><button className={tab === 'outputs' ? 'active' : ''} onClick={() => setTab('outputs')}>Agent outputs <span>{outputs.length}</span></button>{results.length === 200 && <small>Showing the latest 200 results</small>}</div>
-    {loading && data.projectId !== projectId || loading && !results.length ? <div className="results-loading"><Spinner label="Loading results" /></div> : tab === 'outputs' ? <div className="run-output-list"><div className="results-section-heading"><div><h2>Completed agent outputs</h2><p>Save an output as a result to organize its deliverable and collect feedback.</p></div><button className="inline-link" onClick={onOpenKnowledge}>Project files <ArrowUpRight size={13} /></button></div>{outputs.length ? outputs.map(run => {
-      const worker = workersById.get(run.workerId)!;
-      const task = detail.tasks.find(candidate => candidate.projectId === projectId && candidate.id === run.taskId);
-      const adopted = results.some(result => result.runId === run.id);
-      return <article className="run-output-card" key={run.id}><header><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={34} /><div><h3>{task?.title || `${worker.name}’s output`}</h3><span>{worker.name} · {run.model} · {relativeTime(run.finishedAt || run.createdAt)}</span></div><span className="result-status result-status-accepted"><Check size={12} /> Completed</span></header><pre dir="auto">{run.output.slice(0, 1_200)}{run.output.length > 1_200 ? '\n…' : ''}</pre><footer><button className="button button-ghost" onClick={() => onOpenWorker(worker.id)}><MessageSquare size={13} /> Open conversation</button><button className="button button-primary" disabled={busy || detail.project.archived} onClick={() => adopt(run)}><Plus size={13} />{adopted ? 'Save another version' : 'Save as result'}</button></footer></article>;
-    }) : <Empty icon={<FileCode2 size={27} />} title="No completed outputs yet" action={<button className="button button-ghost" onClick={() => onOpenTasks()}>View tasks</button>}>Completed agent responses appear here. You can also add a result or project file yourself.</Empty>}</div> : !results.length ? <div className="results-empty"><Empty icon={<FolderOpen size={30} />} title="Your results will live here" action={<div className="results-empty-actions"><button className="button button-primary" disabled={busy || detail.project.archived} onClick={() => setEditor({ projectId, draft: emptyDraft() })}><Plus size={14} /> Add a result</button><button className="button button-ghost" onClick={() => setTab('outputs')}>View agent outputs</button></div>}>Keep working websites, source code, documents and reports in one place, with your review and feedback.</Empty></div> : <div className="results-layout"><div className="results-grid" aria-label="Saved results">{results.map(result => {
+    {loading && data.projectId !== projectId || loading && !results.length ? <div className="results-loading"><Spinner label="Loading results" /></div> : tab === 'outputs' ? <ResultOutputList detail={detail} results={results} busy={busy} onOpenWorker={onOpenWorker} onOpenTasks={() => onOpenTasks()} onOpenKnowledge={onOpenKnowledge} onAdoptProvider={adopt} onAdoptAssisted={adoptAssisted} onOpenResult={openSavedResult} /> : !results.length ? <div className="results-empty"><Empty icon={<FolderOpen size={30} />} title="Your results will live here" action={<div className="results-empty-actions"><button className="button button-primary" disabled={busy || detail.project.archived} onClick={() => setEditor({ projectId, draft: emptyDraft() })}><Plus size={14} /> Add a result</button><button className="button button-ghost" onClick={() => setTab('outputs')}>View agent outputs</button></div>}>Keep working websites, source code, documents and reports in one place, with your review and feedback.</Empty></div> : <div className="results-layout"><div className="results-grid" aria-label="Saved results">{results.map(result => {
       const kind = kinds.find(value => value.value === result.kind)!;
       const worker = workersById.get(result.workerId ?? '');
       return <button className={`result-card ${selected?.id === result.id ? 'is-selected' : ''}`} key={result.id} onClick={() => setSelectedId(result.id)} aria-pressed={selected?.id === result.id}><div><span className={`result-kind result-kind-${result.kind}`}><kind.icon size={17} /></span><span className={`result-status result-status-${result.status}`}>{statusLabel(result.status)}</span></div><h3>{result.title}</h3><p>{result.summary || (result.kind === 'website' ? result.url : result.content.slice(0, 120)) || `${kind.label} result`}</p><footer><span>{worker?.name || kind.label}</span><time>{relativeTime(result.updatedAt)}</time></footer></button>;

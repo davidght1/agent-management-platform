@@ -4,11 +4,13 @@ import { z } from 'zod';
 import type { ProjectDetail } from '@amp/office-contracts';
 import { encryptSecret, isSecretStorageReady } from './secrets.js';
 import { ApiFault, type OfficeHonoEnv } from './types.js';
-import { OfficeStore, approvalFromRow, connectionFromRow, fileFromRow, identifier, runFromRow, stamp, taskFromRow, activityFromRow } from './store.js';
+import { OfficeStore, approvalFromRow, connectionFromRow, fileFromRow, identifier, runFromRow, stamp, taskFromRow, activityFromRow, CHATGPT_TEST_MODEL_LABEL } from './store.js';
 import { beginRun, approvalProposalHash, refreshTaskApproval, providerDependencies, providerFault, synchronizeProject, synchronizeOwner, type ProviderDependencies } from './runs.js';
 import { templates, workerColors } from './templates.js';
 import { managerSnapshot } from './manager.js';
 import { registerResultRoutes } from './results.js';
+import { registerMcpRoutes } from './mcp.js';
+import { externalTestSummary, synchronizeExternalTestOffice } from './external-test.js';
 
 const textBytes = (max: number) => z.string().refine((value) => new TextEncoder().encode(value).length <= max, 'Text is too large');
 const name = z.string().trim().min(1).max(160);
@@ -51,6 +53,10 @@ function routeId(c: OfficeContext, key: string) {
   return parsed.data;
 }
 const storeFor = (c: OfficeContext) => new OfficeStore(c.env.DB, c.get('user').id);
+const testOfficeProviderFault = () => new ApiFault(409, 'external_test_office', 'This is a ChatGPT-assisted test office. Use its connected ChatGPT test connector; provider API runs and model connections are disabled here.');
+function validateTestWorkerBinding(input: { connectionId?: string | null | undefined; runtime?: string | undefined; model?: string | undefined }) {
+  if (input.connectionId || input.runtime !== undefined && input.runtime !== 'chat' || input.model !== undefined && input.model !== '' && input.model !== CHATGPT_TEST_MODEL_LABEL) throw testOfficeProviderFault();
+}
 function userFromHeaders(c: OfficeContext) {
   const userId = c.req.header('oai-authenticated-user-id');
   if (!userId || userId.length > 255) throw new ApiFault(401, 'sign_in_required', 'Sign in with ChatGPT to open your offices.');
@@ -110,12 +116,15 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.use('/api/*', bodyLimit({ maxSize: 400_000, onError: (c) => c.json({ error: { code: 'request_too_large', message: 'The request is too large.' } }, 413) }));
   registerResultRoutes(app);
+  registerMcpRoutes(app);
   app.onError((error, c) => {
     if (error instanceof ApiFault) return c.json({ error: { code: error.code, message: error.message } }, error.status);
     if (error.message.includes('workers.project_id, workers.workspace') || error.message.includes('workers_workspace_unique')) return c.json({ error: { code: 'workspace_occupied', message: 'This workspace is occupied. Choose a free desk or leave it unassigned.' } }, 409);
     if (error.message.includes('OFFICE_PROFILE_REPORTING_CYCLE')) return c.json({ error: { code: 'reporting_cycle', message: 'That reporting relationship would create a cycle.' } }, 409);
     if (error.message.includes('OFFICE_PROFILE_REPORTING_SCOPE')) return c.json({ error: { code: 'reporting_scope', message: 'The reporting manager must belong to this office.' } }, 409);
     if (error.message.includes('OFFICE_PROFILE_MANAGER_REQUIRED')) return c.json({ error: { code: 'manager_required', message: 'Keep the office manager assigned to this office.' } }, 409);
+    if (error.message.includes('OFFICE_EXTERNAL_TEST_PROVIDER_DISABLED')) return c.json({ error: { code: 'external_test_office', message: testOfficeProviderFault().message } }, 409);
+    if (error.message.includes('OFFICE_EXTERNAL_TEST_ACTIVE_') || error.message.includes('OFFICE_EXTERNAL_TEST_CLOSE_CONFLICT')) return c.json({ error: { code: 'active_work_conflict', message: 'A ChatGPT-assisted test claim is active. Wait for its reply or lease expiry before changing this item.' } }, 409);
     if (error.message.includes('OFFICE_CONFLICT_')) return c.json({ error: { code: 'active_work_conflict', message: 'Active work changed. Refresh and wait for the current run before changing this item.' } }, 409);
     return c.json({ error: { code: 'server_error', message: 'The workspace could not complete this request. Please try again.' } }, 500);
   });
@@ -143,6 +152,8 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.get('/api/projects', async (c) => {
     const store = storeFor(c);
+    const expiredTestOffices = await store.all(`SELECT DISTINCT e.project_id FROM external_test_offices e JOIN projects p ON p.id=e.project_id AND p.owner_id=e.owner_id JOIN external_test_runs r ON r.project_id=e.project_id WHERE p.owner_id=? AND r.status='working' AND r.lease_expires_at<=? ORDER BY r.lease_expires_at LIMIT 50`, [store.ownerId, stamp()]);
+    await Promise.all(expiredTestOffices.map(row => synchronizeExternalTestOffice(store, String(row.project_id))));
     await synchronizeOwner(store, c.env, dependencies);
     return c.json({ projects: await store.projects() });
   });
@@ -161,22 +172,27 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.get('/api/projects/:projectId', async (c) => {
     const store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    await synchronizeExternalTestOffice(store, projectId);
     await synchronizeProject(store, c.env, dependencies, projectId);
     const [project, workers, tasks, activity, memory, files, approvals, runs] = await Promise.all([store.project(projectId), store.workers(projectId), store.actionableCollection('tasks', projectId), store.collection('activity', projectId, 80), store.memory(projectId), store.collection('files', projectId), store.actionableCollection('approvals', projectId), store.actionableCollection('runs', projectId, 80)]);
-    return c.json({ project, workers, tasks: tasks.map(taskFromRow), activity: activity.map(activityFromRow), memory, files: files.map(fileFromRow), approvals: approvals.map(approvalFromRow), runs: runs.map(runFromRow) } satisfies ProjectDetail);
+    const externalTest = await externalTestSummary(store, projectId);
+    return c.json({ project, workers, tasks: tasks.map(taskFromRow), activity: activity.map(activityFromRow), memory, files: files.map(fileFromRow), approvals: approvals.map(approvalFromRow), runs: runs.map(runFromRow), ...(externalTest ? { externalTest } : {}) } satisfies ProjectDetail);
   });
   app.patch('/api/projects/:projectId', async (c) => {
     const input = await body(c, projectPatch), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
     if (input.archived) {
       const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') LIMIT 1`, [projectId, store.ownerId]);
-      if (active) throw new ApiFault(409, 'office_busy', 'Wait for active runs to finish before archiving this office.');
+      const testActive = await store.first(`SELECT r.id FROM external_test_runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status='working' LIMIT 1`, [projectId, store.ownerId]);
+      if (active || testActive) throw new ApiFault(409, 'office_busy', 'Wait for active runs to finish before archiving this office.');
     }
     const fields: [string, unknown][] = Object.entries(input).map(([key, value]) => [({ repositoryUrl: 'repository_url', categories: 'categories_json' } as Record<string, string>)[key] ?? key, key === 'archived' ? Number(value) : key === 'categories' ? JSON.stringify(value) : key === 'repositoryUrl' ? value || null : value]);
     if (fields.length) await store.exec(`UPDATE projects SET ${fields.map(([key]) => `${key}=?`).join(',')},updated_at=? WHERE id=? AND owner_id=?`, [...fields.map(([, value]) => value), stamp(), projectId, store.ownerId]);
     return c.json({ project: await store.project(projectId) });
   });
   app.post('/api/projects/:projectId/workers', async (c) => {
-    const input = await body(c, workerCreate), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    const rawInput = await body(c, workerCreate), store = storeFor(c), projectId = routeId(c, 'projectId'), project = await store.project(projectId);
+    if (project.isTestOffice) validateTestWorkerBinding(rawInput);
+    const input = project.isTestOffice ? { ...rawInput, connectionId: null, runtime: 'chat' as const, model: CHATGPT_TEST_MODEL_LABEL } : rawInput;
     await validateWorkerConnection(store, input.connectionId, input.runtime ?? 'chat');
     if (input.isManager && (await store.workers(projectId)).some((worker) => worker.isManager)) throw new ApiFault(409, 'manager_exists', 'This office already has a manager.');
     const profile = await newWorkerProfile(store, projectId, input);
@@ -187,8 +203,13 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     return c.json({ worker: await store.worker(projectId, created.workerId) }, 201);
   });
   app.patch('/api/projects/:projectId/workers/:workerId', async (c) => {
-    const input = await body(c, workerPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId');
+    const rawInput = await body(c, workerPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId'), project = await store.project(projectId);
+    if (project.isTestOffice) validateTestWorkerBinding(rawInput);
+    const input = project.isTestOffice ? { ...rawInput, connectionId: null, runtime: 'chat' as const, model: CHATGPT_TEST_MODEL_LABEL } : rawInput;
     const existing = await store.worker(projectId, workerId);
+    const activeTest = await store.first(`SELECT r.id FROM external_test_runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.worker_id=? AND p.owner_id=? AND r.status='working' LIMIT 1`, [projectId, workerId, store.ownerId]);
+    const testExecutionChanged = (['name', 'role', 'instructions', 'connectionId', 'runtime', 'model'] as const).some(key => input[key] !== undefined && input[key] !== existing[key]);
+    if (activeTest && (testExecutionChanged || input.status === 'idle')) throw new ApiFault(409, 'worker_busy', 'This worker has an active ChatGPT-assisted test claim. Wait for its reply or lease expiry before changing execution settings.');
     if (existing.isManager && input.isManager === false) throw new ApiFault(409, 'manager_required', 'Keep the office manager assigned to this office.');
     await validateReportingManager(store, projectId, workerId, input.reportingManagerId === undefined ? existing.reportingManagerId : input.reportingManagerId);
     await validateWorkspace(store, projectId, workerId, input.workspace);
@@ -220,6 +241,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.post('/api/projects/:projectId/workers/:workerId/messages', async (c) => {
     const input = await body(c, promptRequest), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId');
+    if ((await store.project(projectId)).isTestOffice) throw testOfficeProviderFault();
     const worker = await store.worker(projectId, workerId);
     const summary = worker.isManager ? await managerSnapshot(store, projectId, await store.project(projectId), await store.workers(projectId)) : undefined;
     const result = await beginRun(store, c.env, dependencies, projectId, worker, input.content, input.requestId, null, summary);
@@ -227,6 +249,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.post('/api/projects/:projectId/manager/briefing', async (c) => {
     const input = await body(c, request), store = storeFor(c), projectId = routeId(c, 'projectId'); const project = await store.project(projectId);
+    if (project.isTestOffice) throw testOfficeProviderFault();
     const workers = await store.workers(projectId), manager = workers.find((worker) => worker.isManager);
     if (!manager) throw new ApiFault(409, 'manager_missing', 'Add a manager to this office first.');
     const managerRequestId = 'briefing:' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input.requestId))), (value) => value.toString(16).padStart(2, '0')).join('');
@@ -247,6 +270,8 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   app.patch('/api/projects/:projectId/tasks/:taskId', async (c) => {
     const input = await body(c, taskPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), taskId = routeId(c, 'taskId'); const existing = await store.task(projectId, taskId);
     if (existing.status === 'running') throw new ApiFault(409, 'task_running', 'Wait for this task’s active run before changing it.');
+    const activeTest = await store.first(`SELECT r.id FROM external_test_runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.task_id=? AND p.owner_id=? AND r.status='working' LIMIT 1`, [projectId, taskId, store.ownerId]);
+    if (activeTest) throw new ApiFault(409, 'task_running', 'Wait for this task’s ChatGPT-assisted test reply or lease expiry before changing it.');
     if (input.workerId) await store.worker(projectId, input.workerId);
     const fieldNames: Record<string, string> = { workerId: 'worker_id', requiresApproval: 'requires_approval' };
     const fields = Object.entries(input).filter(([key, value]) => existing[key as keyof typeof existing] !== value).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'requiresApproval' ? Number(value) : value]);
@@ -265,6 +290,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.post('/api/projects/:projectId/tasks/:taskId/run', async (c) => {
     const input = await body(c, request.extend({ expectedUpdatedAt: z.iso.datetime().optional() })), store = storeFor(c), projectId = routeId(c, 'projectId'), task = await store.task(projectId, routeId(c, 'taskId'));
+    if ((await store.project(projectId)).isTestOffice) throw testOfficeProviderFault();
     if (input.expectedUpdatedAt !== undefined && input.expectedUpdatedAt !== task.updatedAt) throw new ApiFault(409, 'task_changed', 'This task changed in another view. Refresh it before starting work.');
     if (!task.workerId) throw new ApiFault(409, 'worker_required', 'Assign a worker to this task first.');
     const worker = await store.worker(projectId, task.workerId);
@@ -303,9 +329,12 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     if (!task.workerId) throw new ApiFault(409, 'worker_required', 'Assign a worker to this task before requesting approval.');
     const worker = await store.worker(projectId, task.workerId);
     const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') AND (r.worker_id=? OR r.task_id=?) LIMIT 1`, [projectId, store.ownerId, worker.id, task.id]);
-    if (active) throw new ApiFault(409, 'worker_busy', 'Wait for this worker’s active run before refreshing a task proposal.');
-    if (!worker.connectionId || !worker.model.trim()) throw new ApiFault(409, 'connection_required', 'Choose a connected provider and model in this worker’s settings first.');
-    await validateWorkerConnection(store, worker.connectionId, worker.runtime);
+    const activeTest = await store.first(`SELECT r.id FROM external_test_runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status='working' AND (r.worker_id=? OR r.task_id=?) LIMIT 1`, [projectId, store.ownerId, worker.id, task.id]);
+    if (active || activeTest) throw new ApiFault(409, 'worker_busy', 'Wait for this worker’s active run before refreshing a task proposal.');
+    if (!(await store.project(projectId)).isTestOffice) {
+      if (!worker.connectionId || !worker.model.trim()) throw new ApiFault(409, 'connection_required', 'Choose a connected provider and model in this worker’s settings first.');
+      await validateWorkerConnection(store, worker.connectionId, worker.runtime);
+    }
     const proposal = await refreshTaskApproval(store, projectId, task, worker);
     if (!proposal.pending) throw new ApiFault(409, 'approval_changed', 'The task changed. Refresh it before requesting a new proposal.');
     return c.json({ approval: approvalFromRow(proposal.pending) });

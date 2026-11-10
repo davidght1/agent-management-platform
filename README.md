@@ -67,6 +67,16 @@ in the working queue alongside bounded recent history.
 
 ## Identity, data and model access
 
+For owner-requested testing with the current ChatGPT conversation, the Site also
+provides a private MCP connection. Its tools create a separate **test office**,
+read a worker's isolated context and save actual replies generated in the active
+conversation. It cannot operate on ordinary offices or approve work for the owner.
+The website labels this source **ChatGPT (assisted test)**; the exact model ID is
+unverified. Replies and adopted Results are saved in D1, separately from provider
+runs. This works while the conversation is active and does not supply an unattended
+model service. Native plugin installation/connection may be required after
+publication. See [ADR 0003](docs/adr/0003-chatgpt-assisted-test-offices.md).
+
 The hosted Site requires ChatGPT sign-in and is owner-private by default. Every
 application API operation also checks identity and project ownership. Office data
 uses a durable Cloudflare D1 database; it is not stored in browser localStorage.
@@ -171,6 +181,7 @@ editing. Git preserves committed source; production database records remain in D
 - [Virtual office requirements](docs/virtual-office-requirements.he.md)
 - [Office workflow QA and verification limits](docs/qa-office-workflow.he.md)
 - [Office architecture decision](docs/adr/0002-virtual-office-control-plane.md)
+- [Foreground ChatGPT-assisted tests](docs/adr/0003-chatgpt-assisted-test-offices.md)
 - [Original remote-agent requirements](docs/requirements.he.md)
 - [Architecture](docs/architecture.md) · [Remote-agent database](docs/database.md)
 - [Cloud development and deployment](docs/cloud-deployment.md)

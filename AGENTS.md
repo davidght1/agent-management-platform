@@ -38,6 +38,9 @@ office domain; do not describe planned product behavior as implemented.
   distinct. Missing credentials or entitlements must be shown as connection states.
 - Use actual provider outcomes for worker status and messages; do not simulate
   completed work. Durable autonomous cross-vendor orchestration is a separate feature.
+- Foreground ChatGPT-assisted tests follow ADR 0003. Use only newly created,
+  immutable test offices and actual replies from the active conversation. Never
+  fabricate provider credentials, model IDs, approval decisions or live-test evidence.
 - Only the authorized user can decide an Approval for its concrete proposed action.
 - Site sign-in does not grant provider plan usage. Subscription OAuth is a separate
   integration with its own registration and consent; do not claim it exists by default.

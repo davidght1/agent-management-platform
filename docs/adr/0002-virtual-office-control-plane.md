@@ -71,4 +71,3 @@ The registered Site project is appgprj_6af2da0dcd9c81918c64688404010862. Registr
 ## Acceptance evidence required
 
 Verify project and worker CRUD, durable chat and task records, cross-project access rejection, safe credential responses, isolated prompt construction, approval state transitions and real provider error handling. Verify browser interactions at desktop and mobile sizes and publish the private Site through the supported workflow. Report untested live provider paths when credentials or provider access are not configured. Keep these results distinct from architecture decisions.
-

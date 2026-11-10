@@ -49,6 +49,13 @@ export class OfficeStore {
     if (table === 'activity') return this.all(`SELECT x.*,t.title AS run_task_title FROM activity x JOIN projects p ON p.id=x.project_id LEFT JOIN runs r ON r.id=substr(x.id,1,36) AND r.project_id=x.project_id AND x.id IN (r.id || ':requested',r.id || ':finished') LEFT JOIN tasks t ON t.id=r.task_id AND t.project_id=r.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC,x.id DESC LIMIT ?`, [projectId, this.ownerId, limit]);
     return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC, x.id DESC LIMIT ?`, [projectId, this.ownerId, limit]);
   }
+  async actionableCollection(table: 'tasks' | 'approvals' | 'runs', projectId: string, historyLimit = 200) {
+    // A large reviewed/completed history must never push an unresolved item out
+    // of the owner's only task and approval queue. Bound history separately.
+    const actionable = table === 'approvals' ? "status='pending'" : table === 'runs' ? "status IN ('starting','running')" : "status IN ('queued','running','needs_approval')";
+    const diagnostic = table === 'runs' ? ` OR x.id IN (SELECT (SELECT latest.id FROM runs latest WHERE latest.project_id=w.project_id AND latest.worker_id=w.id ORDER BY latest.created_at DESC,latest.rowid DESC LIMIT 1) FROM workers w JOIN projects wp ON wp.id=w.project_id WHERE w.project_id=x.project_id AND wp.owner_id=p.owner_id AND w.status='error')` : '';
+    return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? AND (x.${actionable}${diagnostic} OR x.id IN (SELECT h.id FROM ${table} h JOIN projects hp ON hp.id=h.project_id WHERE h.project_id=? AND hp.owner_id=? AND NOT (h.${actionable}) ORDER BY h.created_at DESC,h.id DESC LIMIT ?)) ORDER BY CASE WHEN x.${actionable} THEN 0 ELSE 1 END,x.created_at DESC,x.id DESC`, [projectId, this.ownerId, projectId, this.ownerId, historyLimit]);
+  }
   async workers(projectId: string) { return (await this.all(`SELECT w.*, ${workerRunSummary}, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.project_id=? AND p.owner_id=? ORDER BY w.is_manager DESC, w.created_at, w.id`, [projectId, this.ownerId])).map(workerFromRow); }
   async worker(projectId: string, id: string) {
     const row = await this.first(`SELECT w.*, ${workerRunSummary}, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.id=? AND w.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
@@ -94,6 +101,11 @@ export class OfficeStore {
     return row;
   }
   async connections() { return (await this.all('SELECT * FROM provider_connections WHERE owner_id=? ORDER BY created_at DESC, id', [this.ownerId])).map(connectionFromRow); }
+  reconcileWorkerStatement(projectId: string, workerId: string | null) {
+    // Run in the same batch as approval decisions/invalidation and terminal
+    // results. Active provider state and the owner's pause take precedence.
+    return this.statement(`UPDATE workers SET status=CASE WHEN status='paused' THEN 'paused' WHEN EXISTS(SELECT 1 FROM approvals a WHERE a.project_id=workers.project_id AND a.worker_id=workers.id AND a.status='pending') THEN 'waiting_approval' WHEN (SELECT r.status FROM runs r WHERE r.project_id=workers.project_id AND r.worker_id=workers.id ORDER BY r.created_at DESC,r.rowid DESC LIMIT 1)='failed' THEN 'error' ELSE 'idle' END,current_task=NULL WHERE id=? AND project_id=? AND NOT EXISTS(SELECT 1 FROM runs r WHERE r.project_id=workers.project_id AND r.worker_id=workers.id AND r.status IN ('starting','running')) AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [workerId, projectId, this.ownerId]);
+  }
   activityStatement(projectId: string, workerId: string | null, kind: string, title: string, detail = '') {
     return this.statement(`INSERT INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,p.id,?,?,?,?,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [identifier(), workerId, kind, title, detail, stamp(), projectId, this.ownerId]);
   }

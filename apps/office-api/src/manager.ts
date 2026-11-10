@@ -12,14 +12,42 @@ function safeErrorExcerpt(value: unknown) {
     .slice(0, 800);
 }
 
+/** Shrink generated excerpts, never the owner's instructions or project goal. */
+export function fitManagerSnapshot(serialized: string, maxChars: number) {
+  if (serialized.length <= maxChars) return serialized;
+  const snapshot = JSON.parse(serialized) as Record<string, unknown>;
+  snapshot.contextBudgetLimited = true;
+  const arrays = Object.keys(snapshot).filter((key) => key.includes('Excerpt') && Array.isArray(snapshot[key]));
+  const attention = new Set(['pendingApprovalsExcerptFirst12', 'recentFailedRunsExcerptFirst8', 'activeRunAttentionExcerptFirst8', 'workersNeedingAttentionExcerptFirst12']);
+  const categories = Object.fromEntries([...attention].map((key) => [key, (snapshot[key] as unknown[]).length]));
+  const encode = () => JSON.stringify(snapshot);
+  let result = encode();
+  for (const preserveAttention of [true, false]) {
+    while (result.length > maxChars) {
+      const key = arrays.filter((key) => (snapshot[key] as unknown[]).length > (preserveAttention && attention.has(key) ? 1 : 0)).sort((a, b) => JSON.stringify(snapshot[b]).length - JSON.stringify(snapshot[a]).length)[0];
+      if (!key) break;
+      (snapshot[key] as unknown[]).pop(); result = encode();
+    }
+    if (result.length <= maxChars) return result;
+  }
+  const compact = { contextBudgetLimited: true, workerCount: snapshot.workerCount, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount, attentionExcerptCategoriesAvailable: categories };
+  const minimal = JSON.stringify(compact);
+  if (minimal.length <= maxChars) return minimal;
+  const countsOnly = JSON.stringify({ contextBudgetLimited: true, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount });
+  return countsOnly.length <= maxChars ? countsOnly : '';
+}
+
 /** Deliberately uses status summaries, never other workers' message histories. */
 export async function managerSnapshot(store: OfficeStore, projectId: string, project: Project, workers: Worker[]) {
-  const [taskRows, taskCounts, pending, failed, activeAttention] = await Promise.all([
+  const [taskRows, taskCounts, pending, failed, activeAttention, results, resultCounts, feedback] = await Promise.all([
     store.collection('tasks', projectId, 20),
     store.all(`SELECT t.status,count(*) AS count FROM tasks t JOIN projects p ON p.id=t.project_id WHERE t.project_id=? AND p.owner_id=? GROUP BY t.status`, [projectId, store.ownerId]),
     store.all(`SELECT a.id,a.task_id,a.worker_id,a.title,a.description,t.title AS task_title,t.description AS task_description,w.name AS worker_name,w.role AS worker_role FROM approvals a JOIN projects p ON p.id=a.project_id JOIN tasks t ON t.project_id=a.project_id AND t.id=a.task_id LEFT JOIN workers w ON w.project_id=a.project_id AND w.id=a.worker_id WHERE a.project_id=? AND p.owner_id=? AND a.status='pending' ORDER BY a.created_at DESC,a.id DESC LIMIT 12`, [projectId, store.ownerId]),
     store.all(`SELECT r.id,r.worker_id,r.task_id,r.error,r.created_at,r.finished_at,w.name AS worker_name,t.title AS task_title,t.description AS task_description FROM runs r JOIN projects p ON p.id=r.project_id JOIN workers w ON w.project_id=r.project_id AND w.id=r.worker_id LEFT JOIN tasks t ON t.project_id=r.project_id AND t.id=r.task_id WHERE r.project_id=? AND p.owner_id=? AND r.status='failed' ORDER BY r.created_at DESC,r.id DESC LIMIT 8`, [projectId, store.ownerId]),
     store.all(`SELECT r.id,r.worker_id,r.task_id,r.status,r.error,w.name AS worker_name,t.title AS task_title FROM runs r JOIN projects p ON p.id=r.project_id JOIN workers w ON w.project_id=r.project_id AND w.id=r.worker_id LEFT JOIN tasks t ON t.project_id=r.project_id AND t.id=r.task_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') AND r.error IS NOT NULL AND length(trim(r.error))>0 ORDER BY COALESCE(r.last_polled_at,r.created_at) DESC,r.id DESC LIMIT 8`, [projectId, store.ownerId]),
+    store.all(`SELECT r.id,r.title,r.kind,r.status,r.worker_id,r.task_id,r.run_id,r.file_id FROM project_results r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? ORDER BY r.updated_at DESC,r.id DESC LIMIT 12`, [projectId, store.ownerId]),
+    store.all(`SELECT r.status,count(*) AS count FROM project_results r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? GROUP BY r.status`, [projectId, store.ownerId]),
+    store.all(`SELECT f.id,f.result_id,f.content,r.title AS result_title FROM result_feedback f JOIN projects p ON p.id=f.project_id JOIN project_results r ON r.id=f.result_id AND r.project_id=f.project_id WHERE f.project_id=? AND p.owner_id=? ORDER BY f.created_at DESC,f.id DESC LIMIT 8`, [projectId, store.ownerId]),
   ]);
   const blocked = workers.filter((worker) => ['error', 'waiting_approval', 'paused'].includes(worker.status) || !worker.connectionId || !worker.model.trim());
   const excerpts: Record<string, unknown[]> = {
@@ -28,9 +56,11 @@ export async function managerSnapshot(store: OfficeStore, projectId: string, pro
     pendingApprovalsExcerptFirst12: pending.map((approval) => ({ approvalId: approval.id, taskId: approval.task_id, workerId: approval.worker_id, title: excerpt(approval.title, 180), description: excerpt(approval.description, 480), task: { title: excerpt(approval.task_title, 180), description: excerpt(approval.task_description, 160) }, worker: { name: excerpt(approval.worker_name, 80), role: excerpt(approval.worker_role, 80) } })),
     recentFailedRunsExcerptFirst8: failed.map((run) => ({ runId: run.id, workerId: run.worker_id, workerName: excerpt(run.worker_name, 80), taskId: run.task_id, task: run.task_id === null ? null : { title: excerpt(run.task_title, 180), description: excerpt(run.task_description, 160) }, error: safeErrorExcerpt(run.error), createdAt: run.created_at, finishedAt: run.finished_at })),
     activeRunAttentionExcerptFirst8: activeAttention.map((run) => ({ runId: run.id, workerId: run.worker_id, workerName: excerpt(run.worker_name, 80), task: run.task_id === null ? null : { id: run.task_id, title: excerpt(run.task_title, 180) }, status: run.status, error: safeErrorExcerpt(run.error) })),
+    resultsMetadataExcerptFirst12: results.map((result) => ({ resultId: result.id, title: excerpt(result.title, 180), kind: result.kind, status: result.status, workerId: result.worker_id, taskId: result.task_id, runId: result.run_id, fileId: result.file_id })),
+    sharedResultFeedbackExcerptFirst8: feedback.map((item) => ({ feedbackId: item.id, resultId: item.result_id, resultTitle: excerpt(item.result_title, 180), content: excerpt(item.content, 500) })),
     workersNeedingAttentionExcerptFirst12: blocked.slice(0, 12).map((worker) => ({ workerId: worker.id, name: excerpt(worker.name, 80), role: excerpt(worker.role, 80), status: worker.status, currentTask: worker.currentTask === null ? null : excerpt(worker.currentTask, 120), reasons: [worker.status === 'waiting_approval' ? 'waiting_for_approval_or_provider_action' : null, worker.status === 'error' ? 'last_run_failed' : null, worker.status === 'paused' ? 'new_work_paused' : null, !worker.connectionId || !worker.model.trim() ? 'provider_or_model_not_configured' : null].filter((reason) => reason !== null) })),
   };
-  const snapshot = { office: project.name, workerCount: project.workerCount, pendingApprovalCount: project.pendingApprovalCount, workersNeedingAttentionCount: blocked.length, taskCounts, ...excerpts };
+  const snapshot = { office: project.name, workerCount: project.workerCount, pendingApprovalCount: project.pendingApprovalCount, workersNeedingAttentionCount: blocked.length, taskCounts, resultCounts, ...excerpts };
   let serialized = JSON.stringify(snapshot);
   // Keep the generated prompt within the provider's current-user-message budget,
   // including adversarial strings that expand when JSON-escaped. Preserve at

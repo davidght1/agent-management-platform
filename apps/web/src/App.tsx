@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Activity as ActivityIcon, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, Building2, CalendarDays, Check, ChevronDown, Cpu, FolderOpen, Grid2X2, List, ListTodo, LockKeyhole, LogOut, Menu, MoreHorizontal, Moon, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sun, Users, X } from 'lucide-react';
+import { Activity as ActivityIcon, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, Building2, CalendarDays, Check, ChevronDown, Cpu, FileCheck2, FolderOpen, Grid2X2, List, ListTodo, LockKeyhole, LogOut, Menu, MoreHorizontal, Moon, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sun, Users, X } from 'lucide-react';
 import type { ConnectionsResponse, OfficeTemplate, Project, ProjectDetail, Provider, SendResponse, User, Worker } from '@amp/office-contracts';
 import { api, json, RequestError, type Mutate } from './api';
 import { officeAlerts } from './attention';
@@ -13,10 +13,11 @@ import { ApprovalsPanel, TaskBoard } from './components/TaskBoard';
 import { KnowledgePanel } from './components/KnowledgePanel';
 import { WorkerDrawer } from './components/WorkerDrawer';
 import { OfficeActivity, OfficeMeetings, OfficeReports } from './components/OfficePages';
+import { ResultsPage } from './components/ResultsPage';
 const OfficeScene = lazy(async () => ({ default: (await import('./components/OfficeScene')).OfficeScene }));
 
 type MainView = 'offices' | 'office' | 'connections';
-type OfficeTab = 'office' | 'agents' | 'tasks' | 'activity' | 'meetings' | 'reports' | 'settings' | 'approvals';
+type OfficeTab = 'office' | 'agents' | 'tasks' | 'activity' | 'meetings' | 'reports' | 'results' | 'settings' | 'approvals';
 const navigation = [
   { id: 'office', label: 'Office', icon: Building2 },
   { id: 'agents', label: 'Agents', icon: Users },
@@ -24,14 +25,15 @@ const navigation = [
   { id: 'activity', label: 'Activity', icon: ActivityIcon },
   { id: 'meetings', label: 'Meetings', icon: CalendarDays },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
+  { id: 'results', label: 'Results', icon: FileCheck2 },
 ] as const;
 function readRoute(): { view: MainView; projectId: string | null; tab: OfficeTab } {
   if (window.location.hash === '#/connections') return { view: 'connections', projectId: null, tab: 'settings' };
-  const match = window.location.hash.match(/^#\/office\/([a-zA-Z0-9-]{1,100})(?:\/(agents|tasks|activity|meetings|reports|settings|approvals))?$/);
+  const match = window.location.hash.match(/^#\/office\/([a-zA-Z0-9-]{1,100})(?:\/(agents|tasks|activity|meetings|reports|results|settings|approvals))?$/);
   return match ? { view: 'office', projectId: match[1]!, tab: (match[2] as OfficeTab | undefined) ?? 'office' } : { view: 'offices', projectId: null, tab: 'office' };
 }
 
-function OfficeOverview({ projects, onSelect, onCreate, onSettings, attentionOnly = false, onShowAll, syncingFailed }: { projects: Project[]; onSelect: (id: string) => void; onCreate: (template?: OfficeTemplate) => void; onSettings: (id: string) => void; attentionOnly?: boolean; onShowAll: () => void; syncingFailed: boolean }) {
+function OfficeOverview({ projects, onSelect, onCreate, onSettings, onReview, attentionOnly = false, onShowAll, syncingFailed }: { projects: Project[]; onSelect: (id: string) => void; onCreate: (template?: OfficeTemplate) => void; onSettings: (id: string) => void; onReview: (id: string) => void; attentionOnly?: boolean; onShowAll: () => void; syncingFailed: boolean }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [archived, setArchived] = useState(false);
@@ -61,7 +63,7 @@ function OfficeOverview({ projects, onSelect, onCreate, onSettings, attentionOnl
       {project.description && <p className="organization-description">{project.description}</p>}
       <div className="organization-card-stats"><div><span><Users size={14} />Employees</span><strong>{project.workerCount}</strong></div><div><span><Grid2X2 size={14} />Departments</span><strong>{project.departmentCount ?? 0}</strong></div></div>
       <button className="organization-enter" onClick={() => onSelect(project.id)}>Enter organization <ArrowRight size={15} /></button>
-      {project.pendingApprovalCount > 0 && <span className="organization-approval-count">{project.pendingApprovalCount} pending approvals</span>}
+      {project.pendingApprovalCount > 0 && <button className="organization-approval-count" onClick={() => onReview(project.id)}><ShieldCheck size={13} />Review {project.pendingApprovalCount} pending approvals<ArrowRight size={13} /></button>}
     </article>)}</div> : <Empty icon={<Building2 size={28} />} title={search ? 'No matching organizations' : attentionOnly ? 'No pending approvals' : archived ? 'No archived organizations' : 'Create your first organization'} action={<button className="button button-primary" onClick={() => onCreate()}><Plus size={15} /> Create organization</button>}>{search ? 'Try another name or category.' : 'Each organization gets its own office, Manager and independent project context.'}</Empty>}
   </main>;
 }
@@ -89,6 +91,7 @@ export default function App() {
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
   const [drawerInitialTab, setDrawerInitialTab] = useState<'overview' | 'chat'>('overview');
   const [taskFilter, setTaskFilter] = useState('');
+  const [taskToOpen, setTaskToOpen] = useState<string | null>(null);
   const [projectDialog, setProjectDialog] = useState<OfficeTemplate | 'edit' | null>(null);
   const [workerDialog, setWorkerDialog] = useState(false);
   const [editingWorkerId, setEditingWorkerId] = useState<string | null>(null);
@@ -127,17 +130,18 @@ export default function App() {
   const closeConnection = useCallback(() => setConnectionDialog(null), []);
   const closeDrawer = useCallback(() => setSelectedWorkerId(null), []);
   const consumeTaskRequest = useCallback(() => setNewTaskRequest(false), []);
+  const consumeTaskOpen = useCallback(() => setTaskToOpen(null), []);
   function navigate(next: MainView, id: string | null = null, nextTab: OfficeTab = 'office') {
     const hash = next === 'office' && id ? `#/office/${id}${nextTab === 'office' ? '' : '/' + nextTab}` : `#/${next}`;
     setView(next); setSelectedId(next === 'office' ? id : null); setTab(nextTab);
     setMobileNav(false); setSelectedWorkerId(null); setEditingWorkerId(null); setWorkerDialog(false);
-    setReviewOnly(false); setCommandSearch(''); setNewTaskRequest(false); setAttentionOpen(false);
+    setReviewOnly(false); setCommandSearch(''); setNewTaskRequest(false); setTaskToOpen(null); setAttentionOpen(false);
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
   }
   function goTab(next: OfficeTab) { if (selectedId) navigate('office', selectedId, next); }
   useEffect(() => { setProjectDialog(null); setWorkerDialog(false); setEditingWorkerId(null); setConnectionDialog(null); setAvatarsOpen(false); setAttentionOpen(false); setLayoutOpen(false); }, [selectedId, view]);
   useEffect(() => {
-    const handle = () => { const route = readRoute(); setView(route.view); setSelectedId(route.projectId); setTab(route.tab); setMobileNav(false); setCommandSearch(''); setNewTaskRequest(false); setSelectedWorkerId(null); setEditingWorkerId(null); setAttentionOpen(false); };
+    const handle = () => { const route = readRoute(); setView(route.view); setSelectedId(route.projectId); setTab(route.tab); setMobileNav(false); setCommandSearch(''); setNewTaskRequest(false); setTaskToOpen(null); setSelectedWorkerId(null); setEditingWorkerId(null); setAttentionOpen(false); };
     window.addEventListener('hashchange', handle);
     window.addEventListener('popstate', handle);
     return () => { window.removeEventListener('hashchange', handle); window.removeEventListener('popstate', handle); };
@@ -257,7 +261,7 @@ export default function App() {
     void boot(); return () => { cancelled = true; };
   }, []);
   useEffect(() => {
-    setDetail(null); setSelectedWorkerId(null); setTab(readRoute().tab); setTaskFilter(''); setFocusWorkerId(null); setOfficeError(''); setSyncError(false);
+    setDetail(null); setSelectedWorkerId(null); setTab(readRoute().tab); setTaskFilter(''); setTaskToOpen(null); setFocusWorkerId(null); setOfficeError(''); setSyncError(false);
     attention.current = { projectId: selectedId, initialized: false, seen: new Set() };
     setNewTaskRequest(false);
     if (!selectedId || auth !== 'signed-in') return;
@@ -295,7 +299,7 @@ export default function App() {
   const connectedCount = connections.connections.filter(c => c.status === 'connected').length;
   const editingWorker = detail?.workers.find(worker => worker.id === editingWorkerId);
   const alerts = detail ? officeAlerts(detail) : [];
-  const pageTitle = view === 'offices' ? 'Agentic Office' : view === 'connections' ? 'Settings' : ({ office: 'Virtual Office', agents: 'Agents', tasks: 'Tasks', activity: 'Activity', meetings: 'Meetings', reports: 'Reports', settings: 'Settings', approvals: 'Approvals' } satisfies Record<OfficeTab, string>)[tab];
+  const pageTitle = view === 'offices' ? 'Agentic Office' : view === 'connections' ? 'Settings' : ({ office: 'Virtual Office', agents: 'Agents', tasks: 'Tasks', activity: 'Activity', meetings: 'Meetings', reports: 'Reports', results: 'Results', settings: 'Settings', approvals: 'Approvals' } satisfies Record<OfficeTab, string>)[tab];
   const officeInitials = (selectedProject?.name ?? 'David Offices').split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'DO';
   const runtimeProviders = detail ? [...new Set(detail.workers.filter(worker => worker.connectionId).map(worker => worker.provider).filter(Boolean))].join(' + ') : '';
   const activeProjects = projects.filter(p => !p.archived);
@@ -304,6 +308,8 @@ export default function App() {
   const searchWorkers = query ? (detail?.workers ?? []).filter(worker => `${worker.name} ${worker.role}`.toLowerCase().includes(query)).slice(0, 6) : [];
   const pendingReviews = activeProjects.reduce((count, project) => count + project.pendingApprovalCount, 0);
   function openConnections() { setWorkerDialog(false); setEditingWorkerId(null); setSelectedWorkerId(null); setSettingsTab('models'); if (selectedId) goTab('settings'); else navigate('connections'); }
+  function openWorkerResult(id: string) { setDrawerInitialTab('chat'); setSelectedWorkerId(id); }
+  function openTask(id: string) { setSelectedWorkerId(null); goTab('tasks'); setTaskFilter(''); setTaskToOpen(id); }
   function openWorker(id: string) { setDrawerInitialTab('overview'); setSelectedWorkerId(id); }
   function editWorker(worker: Worker, initialTab: 'profile' | 'avatar' | 'instructions' | 'model' = 'profile') { setSelectedWorkerId(null); setEditorTab(initialTab); setEditingWorkerId(worker.id); setWorkerDialog(false); }
   function addWorker() { setEditorTab('profile'); setEditingWorkerId(null); setWorkerDialog(true); }
@@ -340,9 +346,9 @@ export default function App() {
         <div className="command-search"><Search size={15} /><input ref={searchInput} aria-label="Search agents, tasks and pages" placeholder="Search agents, tasks, pages..." value={commandSearch} onChange={event => setCommandSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') setCommandSearch(''); if (event.key === 'Enter') { if (searchProjects[0]) navigate('office', searchProjects[0].id); else if (searchWorkers[0]) { setCommandSearch(''); openWorker(searchWorkers[0].id); } } }} />{query ? <button className="icon-button" aria-label="Clear search" onClick={() => setCommandSearch('')}><X size={13} /></button> : <kbd>Ctrl K</kbd>}
           {query && <div className="command-results">{searchProjects.length > 0 && <div className="command-group-label">Organizations</div>}{searchProjects.map(project => <button key={project.id} onClick={() => navigate('office', project.id)}><Building2 size={16} /><div><strong>{project.name}</strong><span>{project.workerCount} employees</span></div><ArrowUpRight size={13} /></button>)}{searchWorkers.length > 0 && <div className="command-group-label">Agents</div>}{searchWorkers.map(worker => <button key={worker.id} onClick={() => { setCommandSearch(''); openWorker(worker.id); }}><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={30} /><div><strong>{worker.name}</strong><span>{worker.jobTitle || worker.role}</span></div><ArrowUpRight size={13} /></button>)}{detail?.tasks.filter(task => `${task.title} ${task.description}`.toLowerCase().includes(query)).slice(0, 4).map(task => <button key={task.id} onClick={() => { goTab('tasks'); setTaskFilter(task.workerId ?? ''); }}><ListTodo size={16} /><div><strong>{task.title}</strong><span>{task.status.replace('_', ' ')}</span></div><ArrowUpRight size={13} /></button>)}{detail && navigation.filter(item => item.label.toLowerCase().includes(query)).map(item => <button key={item.id} onClick={() => goTab(item.id)}><item.icon size={16} /><strong>{item.label}</strong></button>)}{!searchProjects.length && !searchWorkers.length && !(detail?.tasks.some(task => `${task.title} ${task.description}`.toLowerCase().includes(query))) && !navigation.some(item => item.label.toLowerCase().includes(query)) && <p>No matching organizations, agents or tasks.</p>}</div>}
         </div>
-        <div className="topbar-actions"><span className={`runtime-status ${syncError || listSyncError ? 'is-warning' : ''}`} title="Office connection status"><i />{syncError || listSyncError ? 'Reconnecting' : 'Online'}</span><span className="runtime-provider" title={runtimeProviders || `${connectedCount} connected provider accounts`}><Cpu size={13} />{runtimeProviders || (connectedCount ? 'Provider APIs' : 'No provider')}</span><button className="icon-button attention-bell" aria-label={`Review ${pendingReviews} pending approvals`} title="Approvals and alerts" onClick={() => { if (detail) setAttentionOpen(true); else { navigate('offices'); setReviewOnly(true); } }}><Bell size={16} />{pendingReviews > 0 && <span>{pendingReviews}</span>}</button>{detail ? <button className="button button-primary topbar-create" aria-label="New task" title="New task" disabled={detail.project.archived} onClick={newTask}><Plus size={15} /><span>New task</span></button> : <button className="button button-primary topbar-create" aria-label="New organization" title="New organization" onClick={() => setProjectDialog('blank')}><Plus size={15} /><span>New organization</span></button>}<button className="icon-button theme-toggle" onClick={() => setDarkMode(!darkMode)} aria-label={darkMode ? 'Use light theme' : 'Use dark theme'} title={darkMode ? 'Light theme' : 'Dark theme'}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button></div>
+        <div className="topbar-actions"><span className={`runtime-status ${syncError || listSyncError ? 'is-warning' : ''}`} title="Office connection status"><i />{syncError || listSyncError ? 'Reconnecting' : 'Online'}</span><span className="runtime-provider" title={runtimeProviders || `${connectedCount} connected provider accounts`}><Cpu size={13} />{runtimeProviders || (connectedCount ? 'Provider APIs' : 'No provider')}</span><button className="icon-button attention-bell" aria-label={`Review ${pendingReviews} pending approvals across all organizations`} title="Approvals and alerts" onClick={() => { navigate('offices'); setReviewOnly(true); }}><Bell size={16} />{pendingReviews > 0 && <span>{pendingReviews}</span>}</button>{detail ? <button className="button button-primary topbar-create" aria-label="New task" title="New task" disabled={detail.project.archived} onClick={newTask}><Plus size={15} /><span>New task</span></button> : <button className="button button-primary topbar-create" aria-label="New organization" title="New organization" onClick={() => setProjectDialog('blank')}><Plus size={15} /><span>New organization</span></button>}<button className="icon-button theme-toggle" onClick={() => setDarkMode(!darkMode)} aria-label={darkMode ? 'Use light theme' : 'Use dark theme'} title={darkMode ? 'Light theme' : 'Dark theme'}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button></div>
       </header>
-      {view === 'offices' && <OfficeOverview projects={projects} onSelect={id => navigate('office', id)} onCreate={template => setProjectDialog(template ?? 'blank')} onSettings={id => navigate('office', id, 'settings')} attentionOnly={reviewOnly} onShowAll={() => setReviewOnly(false)} syncingFailed={listSyncError} />}
+      {view === 'offices' && <OfficeOverview projects={projects} onSelect={id => navigate('office', id)} onCreate={template => setProjectDialog(template ?? 'blank')} onSettings={id => navigate('office', id, 'settings')} onReview={id => navigate('office', id, 'approvals')} attentionOnly={reviewOnly} onShowAll={() => setReviewOnly(false)} syncingFailed={listSyncError} />}
       {view === 'connections' && <div className="settings-page"><ConnectionsPage data={connections} mutate={mutate} busy={busy} onConnect={provider => setConnectionDialog(provider ?? 'default')} /><div className="account-bar"><span><LockKeyhole size={14} />{user?.name} · Private account</span><a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={14} />Sign out</a></div></div>}
       {view === 'office' && (officeLoading ? <div className="office-loading"><Spinner label="Opening organization" /></div> : officeError || !detail ? <main className="page-content"><button className="button button-ghost" onClick={() => navigate('offices')}><ArrowLeft size={15} />Organizations</button><Empty icon={<Building2 size={27} />} title="Organization unavailable">{officeError || 'Select an organization to open its office.'}</Empty></main> : <>
         {detail.project.archived && <div className="archived-office-notice"><FolderOpen size={15} /><span>This organization is archived.</span><button className="text-button" onClick={() => setProjectDialog('edit')}>Restore organization</button></div>}
@@ -359,11 +365,12 @@ export default function App() {
           <Suspense fallback={<div className="scene-loading"><Spinner label="Loading office" /></div>}><OfficeScene workers={detail.workers} selectedWorkerId={selectedWorkerId ?? focusWorkerId} onSelectWorker={openWorker} focusWorkerId={focusWorkerId} focusToken={focusToken} theme={detail.project.theme} /></Suspense>
         </main>}
         {tab === 'agents' && <AgentDirectory detail={detail} onAdd={addWorker} onEdit={worker => editWorker(worker)} onLocate={locateWorker} onAssign={assignWorker} onOpen={openWorker} onAvatars={() => setAvatarsOpen(true)} />}
-        {tab === 'tasks' && <div className="page-content tasks-page"><div className="page-heading"><div><h1>Tasks</h1><p>Plan, assign and review work across your organization.</p></div></div><div className="page-tabs"><button className="active">Task board</button><button onClick={() => goTab('approvals')}>Approvals <span>{detail.approvals.filter(approval => approval.status === 'pending').length}</span></button></div><TaskBoard key={`${detail.project.id}-${taskFilter}`} projectId={detail.project.id} tasks={detail.tasks} workers={detail.workers} mutate={mutate} busy={busy} onApprovals={() => goTab('approvals')} workerFilter={taskFilter} openNewTask={newTaskRequest} onNewTaskHandled={consumeTaskRequest} /></div>}
-        {tab === 'approvals' && <div className="page-content approvals-page"><div className="page-heading"><div><h1>Approvals</h1><p>Review the exact proposed action before an agent starts it.</p></div><button className="button button-ghost" onClick={() => goTab('tasks')}><ArrowLeft size={14} />Task board</button></div><ApprovalsPanel projectId={detail.project.id} approvals={detail.approvals} workers={detail.workers} mutate={mutate} busy={busy} onTasks={() => goTab('tasks')} /></div>}
+        {tab === 'tasks' && <div className="page-content tasks-page"><div className="page-heading"><div><h1>Tasks</h1><p>Plan, assign and review work across your organization.</p></div></div><div className="page-tabs"><button className="active">Task board</button><button onClick={() => goTab('approvals')}>Approvals <span>{detail.approvals.filter(approval => approval.status === 'pending').length}</span></button></div><TaskBoard key={`${detail.project.id}-${taskFilter}`} projectId={detail.project.id} tasks={detail.tasks} workers={detail.workers} runs={detail.runs} mutate={mutate} busy={busy} onApprovals={() => goTab('approvals')} workerFilter={taskFilter} openNewTask={newTaskRequest} onNewTaskHandled={consumeTaskRequest} initialTaskId={taskToOpen} onInitialTaskHandled={consumeTaskOpen} /></div>}
+        {tab === 'approvals' && <div className="page-content approvals-page"><div className="page-heading"><div><h1>Approvals</h1><p>Review the exact proposed action before an agent starts it.</p></div><button className="button button-ghost" onClick={() => goTab('tasks')}><ArrowLeft size={14} />Task board</button></div><ApprovalsPanel projectId={detail.project.id} approvals={detail.approvals} workers={detail.workers} tasks={detail.tasks} runs={detail.runs} onOpenTask={openTask} mutate={mutate} busy={busy} onTasks={() => goTab('tasks')} /></div>}
         {tab === 'activity' && <OfficeActivity detail={detail} onOpenWorker={openWorker} onApprovals={() => goTab('approvals')} />}
         {tab === 'meetings' && <OfficeMeetings detail={detail} mutate={mutate} busy={busy} onTasks={() => goTab('tasks')} onApprovals={() => goTab('approvals')} />}
-        {tab === 'reports' && <OfficeReports detail={detail} onBriefing={() => { void briefing(); }} onOpenWorker={openWorker} busy={busy} />}
+        {tab === 'reports' && <OfficeReports detail={detail} onBriefing={() => { void briefing(); }} onOpenWorker={openWorker} onOpenResult={openWorkerResult} busy={busy} /> }
+        {tab === 'results' && <ResultsPage detail={detail} mutate={mutate} busy={busy} onOpenWorker={openWorkerResult} onOpenTasks={id => id ? openTask(id) : goTab('tasks')} onOpenKnowledge={() => { setSettingsTab('knowledge'); goTab('settings'); }} />}
         {tab === 'settings' && <main className="page-content settings-page"><div className="page-heading"><div><h1>Settings</h1><p>Manage your organization, AI providers and shared context.</p></div><button className="button button-ghost" onClick={() => setProjectDialog('edit')}><Settings2 size={14} />Edit organization</button></div><div className="page-tabs settings-tabs">{([{ id: 'general', title: 'General' }, { id: 'models', title: 'AI Integration' }, { id: 'knowledge', title: 'Knowledge & files' }] as const).map(item => <button key={item.id} className={settingsTab === item.id ? 'active' : ''} onClick={() => setSettingsTab(item.id)}>{item.title}</button>)}</div>
           {settingsTab === 'general' && <><section className="settings-card"><div className="settings-card-heading"><Building2 size={18} /><div><h2>{detail.project.name}</h2><p>{detail.project.description || 'Independent project organization'}</p></div></div><dl className="settings-definition"><div><dt>Categories</dt><dd>{detail.project.categories?.join(', ') || 'Not categorized'}</dd></div><div><dt>Project goal</dt><dd>{detail.project.goal || 'No goal set'}</dd></div><div><dt>Repository</dt><dd>{detail.project.repositoryUrl ? <a href={detail.project.repositoryUrl} target="_blank" rel="noreferrer">{detail.project.repositoryUrl}</a> : 'Not linked'}</dd></div><div><dt>Access</dt><dd><LockKeyhole size={13} />Private · {user?.name}</dd></div></dl><button className="button button-primary" onClick={() => setProjectDialog('edit')}>Edit organization</button></section><section className="settings-card"><h2>Team management</h2><p>Each agent has a role, department, reporting manager and workspace.</p><button className="button button-ghost" onClick={() => goTab('agents')}>Manage agents<ArrowRight size={14} /></button></section><div className="account-bar"><span><LockKeyhole size={14} />{user?.email}</span><a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={14} />Sign out</a></div></>}
           {settingsTab === 'models' && <ConnectionsPage data={connections} mutate={mutate} busy={busy} onConnect={provider => setConnectionDialog(provider ?? 'default')} />}
@@ -371,7 +378,7 @@ export default function App() {
         </main>}
       </>)}
     </div>
-    {selectedWorker && detail && <><button className="drawer-scrim" aria-label="Close agent details" onClick={closeDrawer} /><WorkerDrawer key={`${detail.project.id}-${selectedWorker.id}`} projectId={detail.project.id} worker={selectedWorker} initialTab={drawerInitialTab} workers={detail.workers} connections={connections.connections} tasks={detail.tasks} runs={detail.runs} mutate={mutate} busy={busy} onClose={closeDrawer} onConnect={openConnections} onOpenTasks={openWorkerTasks} onAssign={assignWorker} onEdit={initialTab => editWorker(selectedWorker, initialTab === 'model' ? 'model' : 'profile')} onFocus={() => locateWorker(selectedWorker.id)} onOpenWorker={openWorker} /></>}
+    {selectedWorker && detail && <><button className="drawer-scrim" aria-label="Close agent details" onClick={closeDrawer} /><WorkerDrawer key={`${detail.project.id}-${selectedWorker.id}`} projectId={detail.project.id} worker={selectedWorker} initialTab={drawerInitialTab} approvals={detail.approvals} onApprovals={() => goTab('approvals')} onOpenTask={openTask} workers={detail.workers} connections={connections.connections} tasks={detail.tasks} runs={detail.runs} mutate={mutate} busy={busy} onClose={closeDrawer} onConnect={openConnections} onOpenTasks={openWorkerTasks} onAssign={assignWorker} onEdit={initialTab => editWorker(selectedWorker, initialTab === 'model' ? 'model' : 'profile')} onFocus={() => locateWorker(selectedWorker.id)} onOpenWorker={openWorker} /></>}
     {projectDialog && (projectDialog !== 'edit' || !!detail) && <ProjectDialog key={projectDialog === 'edit' ? `edit-${detail?.project.id}` : `new-${projectDialog}`} {...(projectDialog === 'edit' && detail ? { project: detail.project } : { initialTemplate: projectDialog === 'edit' ? 'blank' : projectDialog })} onClose={closeProject} onCreated={id => id ? navigate('office', id) : navigate('offices')} mutate={mutate} busy={busy} />}
     {(workerDialog || editingWorker) && detail && <AgentEditor key={editingWorker?.id ?? 'new-agent'} projectId={detail.project.id} workers={detail.workers} {...(editingWorker ? { worker: editingWorker } : {})} connections={connections.connections} runs={detail.runs} mutate={mutate} busy={busy} onClose={closeWorkerDialog} onConnect={openConnections} initialTab={editorTab} />}
     {avatarsOpen && detail && <Modal title="Agent avatars" subtitle="Choose an agent to customize their avatar." onClose={() => setAvatarsOpen(false)} wide><div className="avatar-gallery">{detail.workers.map(worker => <button key={worker.id} onClick={() => { setAvatarsOpen(false); editWorker(worker, 'avatar'); }}><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={64} /><strong>{worker.name}</strong><span>{worker.jobTitle || worker.role}</span></button>)}</div></Modal>}

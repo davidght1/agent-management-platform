@@ -13,6 +13,7 @@ export interface OfficeActivityProps {
 }
 export interface OfficeReportsProps {
   detail: ProjectDetail;
+  onOpenResult: (workerId: string) => void;
   onBriefing: () => void;
   onOpenWorker: (workerId: string) => void;
   busy: boolean;
@@ -88,7 +89,7 @@ export function OfficeActivity({ detail, onOpenWorker, onApprovals }: OfficeActi
   </section>;
 }
 
-export function OfficeReports({ detail, onBriefing, onOpenWorker, busy }: OfficeReportsProps) {
+export function OfficeReports({ detail, onBriefing, onOpenWorker, onOpenResult, busy }: OfficeReportsProps) {
   const { workers, byWorker, tasks, runs } = scope(detail);
   const manager = workers.find(worker => worker.isManager);
   const managerActive = !!manager && (manager.status === 'working' || runs.some(run => run.workerId === manager.id && ['starting', 'running'].includes(run.status)));
@@ -105,7 +106,7 @@ export function OfficeReports({ detail, onBriefing, onOpenWorker, busy }: Office
     <div className="page-heading"><div><h2>Reports</h2><p>A current view of your team and its recorded outcomes.</p></div><button className="button button-primary" disabled={busy || !canBrief} onClick={onBriefing}><FileText size={15} /> Request manager briefing</button></div>
     {!canBrief && <p className="page-scope-note">{detail.project.archived ? 'Restore this office to request a new briefing.' : managerActive ? 'Your manager already has an active run.' : 'Connect a model to an available office manager to request a written briefing.'}{manager && <button className="inline-link" onClick={() => onOpenWorker(manager.id)}>Open manager <ArrowUpRight size={13} /></button>}</p>}
     <div className="report-metrics"><div className="report-metric"><Users size={18} /><strong>{workers.length}</strong><span>Agents in this office</span></div><div className="report-metric"><Clock3 size={18} /><strong>{detail.project.runningCount}</strong><span>Current active runs</span></div><div className="report-metric"><CheckCheck size={18} /><strong>{done}<small> / {tasks.length}</small></strong><span>Recent tasks marked done</span></div><div className="report-metric"><BarChart3 size={18} /><strong>{completed}<small> / {runs.length}</small></strong><span>Recent runs completed</span></div><div className="report-metric"><ShieldCheck size={18} /><strong>{detail.project.pendingApprovalCount}</strong><span>Pending office approvals</span></div></div>
-    <p className="page-scope-note">Task and run metrics cover the recent history available in this view: up to 200 tasks and 80 runs, rather than all-time totals. Agent, active-run, and pending-approval counts describe the current office.</p>
+    <p className="page-scope-note">This view includes all actionable tasks and active runs, plus up to 200 recent completed tasks and 80 terminal runs. Completion metrics describe this returned history, not all-time totals. Agent and pending-approval counts describe the current office.</p>
     <div className="report-summaries"><section className="report-section"><div className="report-section-heading"><h3>Task status</h3><span>{tasks.length} recent tasks</span></div><dl className="report-status-list">{(Object.keys(taskLabels) as TaskStatus[]).map(status => <div key={status}><dt><Badge tone={stateTone(status)} dot>{taskLabels[status]}</Badge></dt><dd>{tasks.filter(task => task.status === status).length}</dd></div>)}</dl></section>
       <section className="report-section"><div className="report-section-heading"><h3>Run outcomes</h3><span>{runs.length} recent runs</span></div><dl className="report-status-list">{(Object.keys(runLabels) as Run['status'][]).map(status => <div key={status}><dt><Badge tone={stateTone(status)} dot>{runLabels[status]}</Badge></dt><dd>{runs.filter(run => run.status === status).length}</dd></div>)}</dl></section>
       <section className="report-section"><div className="report-section-heading"><h3>Departments</h3><span>{departments.size} groups</span></div><div className="report-departments">{[...departments].sort(([a], [b]) => a.localeCompare(b)).map(([department, count]) => <div className="report-department" key={department}><div><span>{department}</span><strong>{count}</strong></div><meter value={count} min={0} max={Math.max(workers.length, 1)} aria-label={`${department}: ${count} agents`} /></div>)}{!workers.length && <p className="muted">No agents assigned.</p>}</div></section></div>
@@ -117,7 +118,7 @@ export function OfficeReports({ detail, onBriefing, onOpenWorker, busy }: Office
     <section className="report-section"><div className="report-section-heading"><h3>Recent run results</h3><span>Latest 10 runs in this view</span></div>{latestRuns.length ? <div className="work-table-wrap"><table className="work-table report-runs-table"><caption className="sr-only">Recent run outcomes</caption><thead><tr><th scope="col">Agent</th><th scope="col">Work</th><th scope="col">Outcome</th><th scope="col">Created</th><th scope="col"><span className="sr-only">Open result</span></th></tr></thead><tbody>{latestRuns.slice(0, 10).map(run => {
       const worker = byWorker.get(run.workerId)!;
       const task = tasks.find(item => item.id === run.taskId);
-      return <tr key={run.id}><td>{worker.name}</td><td>{run.taskId ? task?.title ?? 'Task outside this recent history' : 'Agent conversation'}{run.error && <p className="activity-detail" dir="auto">{run.error}</p>}</td><td><Badge tone={stateTone(run.status)}>{runLabels[run.status]}</Badge></td><td><time dateTime={run.createdAt}>{dateText(run.createdAt)}</time></td><td><button className="inline-link" onClick={() => onOpenWorker(worker.id)}>Open agent <ArrowUpRight size={13} /></button></td></tr>;
+      return <tr key={run.id}><td>{worker.name}</td><td>{run.taskId ? task?.title ?? 'Task outside this recent history' : 'Agent conversation'}{run.error && <p className="activity-detail" dir="auto">{run.error}</p>}</td><td><Badge tone={stateTone(run.status)}>{runLabels[run.status]}</Badge></td><td><time dateTime={run.createdAt}>{dateText(run.createdAt)}</time></td><td><button className="inline-link" onClick={() => onOpenResult(worker.id)}>Open result <ArrowUpRight size={13} /></button></td></tr>;
     })}</tbody></table></div> : <Empty icon={<BarChart3 size={25} />} title="No recorded runs yet">Run a task or start an agent conversation to record an outcome.</Empty>}<p className="page-scope-note">Conversation output stays in the relevant agent workspace. This report shows recorded status and safe error detail.</p></section>
   </section>;
 }

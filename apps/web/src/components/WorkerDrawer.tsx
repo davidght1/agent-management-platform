@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Bot, CheckCheck, ChevronDown, CircleHelp, ListTodo, LocateFixed, MapPin, MessageSquare, Pause, Pencil, Play, Plus, Send, Share2, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
-import type { Connection, Message, Run, SendResponse, Task, Worker } from '@amp/office-contracts';
-import { api, json, relativeTime, runtimeLabels, workerStatusLabels, type Mutate } from '../api';
+import { ArrowUpRight, Bot, CheckCheck, ChevronDown, CircleHelp, Copy, ListTodo, LocateFixed, MapPin, MessageSquare, Pause, Pencil, Play, Plus, Send, Share2, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
+import type { Approval, Connection, Message, Run, SendResponse, Task, Worker } from '@amp/office-contracts';
+import { api, json, relativeTime, runtimeLabels, providerLabels, workerStatusLabels, type Mutate } from '../api';
 import { AgentAvatar } from './AgentAvatar';
 import { Empty, Spinner } from './ui';
 
@@ -12,6 +12,9 @@ export interface WorkerDrawerProps {
   connections: Connection[];
   tasks: Task[];
   runs: Run[];
+  approvals: Approval[];
+  onApprovals: () => void;
+  onOpenTask: (taskId: string) => void;
   mutate: Mutate;
   busy: boolean;
   onClose: () => void;
@@ -31,13 +34,15 @@ const profileTabs: { id: ProfileTab; label: string; icon: typeof UserRound }[] =
   { id: 'tasks', label: 'Tasks', icon: ListTodo },
 ];
 
-export function WorkerDrawer({ projectId, worker, workers, connections, tasks, runs, mutate, busy, onClose, onConnect, onOpenTasks, onAssign, onEdit, onFocus, onOpenWorker, initialTab = 'overview' }: WorkerDrawerProps) {
+export function WorkerDrawer({ projectId, worker, workers, connections, tasks, runs, approvals, onApprovals, onOpenTask, mutate, busy, onClose, onConnect, onOpenTasks, onAssign, onEdit, onFocus, onOpenWorker, initialTab = 'overview' }: WorkerDrawerProps) {
   const [tab, setTab] = useState<ProfileTab>(initialTab);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [copiedSession, setCopiedSession] = useState(false);
+  const [sessionCopyFailed, setSessionCopyFailed] = useState(false);
   const [sharedMessages, setSharedMessages] = useState<Set<string>>(new Set());
   const pendingRequest = useRef<{ content: string; id: string } | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -52,15 +57,16 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
   const activeRun = relatedRuns.find(run => run.status === 'starting' || run.status === 'running');
   const relatedTasks = tasks.filter(task => task.projectId === projectId && task.workerId === worker.id);
   const completedTasks = relatedTasks.filter(task => task.status === 'done').length;
+  const ownerApprovals = approvals.filter(approval => approval.projectId === projectId && approval.workerId === worker.id && approval.status === 'pending');
   const connection = connections.find(candidate => candidate.id === worker.connectionId);
   const connected = connection?.status === 'connected' && !!worker.model;
   const providerActionRequired = !!activeRun && worker.status === 'waiting_approval';
   const failedRun = !activeRun && latestRun?.status === 'failed' ? latestRun : undefined;
-  const activity = providerActionRequired ? 'Waiting for provider action'
-    : worker.currentTask || (activeRun ? 'Responding in worker conversation'
+  const activity = providerActionRequired ? 'Waiting for an action at the provider'
+    : activeRun ? worker.currentTask || 'Responding in worker conversation'
       : worker.status === 'paused' ? 'New work is paused'
-        : worker.status === 'error' || failedRun ? 'A run needs attention'
-          : 'No task in focus');
+        : ownerApprovals.length ? `${ownerApprovals[0]!.title} — awaiting your approval`
+          : worker.status === 'error' || failedRun ? 'A run needs attention' : 'No task in focus';
   const panelId = `worker-${worker.id}-details`;
   const tabId = (value: ProfileTab) => `worker-${worker.id}-tab-${value}`;
 
@@ -138,7 +144,7 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
     </div>
     <div className="agent-profile-badges">
       <span className="agent-profile-role">{worker.role}</span>
-      <span className={`agent-state agent-state-${worker.status}`}><i />{workerStatusLabels[worker.status]}</span>
+      <span className={`agent-state agent-state-${worker.status}`}><i />{providerActionRequired ? 'Waiting at provider' : !activeRun && ownerApprovals.length && worker.status !== 'paused' ? 'Awaiting your approval' : workerStatusLabels[worker.status]}</span>
       {worker.workspace && <span className="agent-profile-location"><MapPin size={12} />{worker.workspace}</span>}
     </div>
     <div className="agent-profile-actions">
@@ -149,6 +155,8 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
     <div className={`agent-activity-card ${providerActionRequired ? 'agent-activity-waiting' : failedRun ? 'agent-activity-error' : ''}`}>
       <span>Current activity</span><p>{activity}</p>
       {providerActionRequired && <div className="agent-profile-notice" role="status"><strong><ShieldCheck size={14} /> Provider action required</strong><p>{activeRun.error || 'Review the requirement in your provider session before this run can continue.'}</p><small>Office task approval does not authorize a provider-native action.</small></div>}
+      {!activeRun && ownerApprovals.length > 0 && <div className="agent-profile-notice owner-approval-notice" role="status"><strong><ShieldCheck size={14} />Waiting for your decision in this office</strong><p>{ownerApprovals.length} {ownerApprovals.length === 1 ? 'task proposal needs' : 'task proposals need'} your review. No provider run has started for these proposals.</p><button className="button button-small button-primary" onClick={onApprovals}>Review approvals<ArrowUpRight size={13} /></button></div>}
+      {activeRun && <div className="agent-provider-reference"><span>{providerLabels[activeRun.provider]} · {runtimeLabels[activeRun.runtime]}</span><strong>{activeRun.model}</strong>{activeRun.providerSessionId && <label><span>Provider session reference</span><input readOnly value={activeRun.providerSessionId} aria-label="Provider session reference" onFocus={event => event.currentTarget.select()} /><button className="button button-small button-ghost" onClick={async () => { try { if (!navigator.clipboard) throw new Error('Clipboard unavailable'); await navigator.clipboard.writeText(activeRun.providerSessionId!); setCopiedSession(true); setSessionCopyFailed(false); } catch { setCopiedSession(false); setSessionCopyFailed(true); } }}><Copy size={12} />{copiedSession ? 'Copied' : 'Copy reference'}</button></label>}{sessionCopyFailed && <small role="status">Select the session reference above and copy it manually.</small>}{providerActionRequired && <small>Continue in this provider session. An office task approval cannot approve the provider’s own action.</small>}</div>}
       {failedRun && <div className="agent-profile-notice" role="status"><p>{failedRun.error || 'The provider could not finish the latest run. Review the model connection and try again when ready.'}</p></div>}
       {activeRun && !providerActionRequired && <small className="agent-profile-run"><Spinner label="Run in progress" />{activeRun.error && <span>{activeRun.error}</span>}</small>}
     </div>
@@ -165,6 +173,7 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
     </div>
 
     {tab === 'overview' && <div id={panelId} role="tabpanel" aria-labelledby={tabId('overview')} className="drawer-scroll agent-profile-panel">
+      {ownerApprovals.length > 0 && <section className="agent-profile-section agent-pending-proposals"><div className="agent-profile-section-heading"><h3>Awaiting your approval</h3><span>{ownerApprovals.length}</span></div>{ownerApprovals.map(approval => <article key={approval.id}><strong>{approval.title}</strong><small>Waiting in this office · requested {relativeTime(approval.createdAt)}</small><details><summary>What needs approval?</summary><p dir="auto">{approval.description}</p></details><div><button className="button button-small button-ghost" onClick={() => onOpenTask(approval.taskId)}>Open task</button><button className="button button-small button-primary" onClick={onApprovals}>Review proposal</button></div></article>)}</section>}
       <section className="agent-profile-section"><h3>Profile</h3>
         <dl className="agent-profile-facts">
           <div><dt>Department</dt><dd><span className="agent-profile-department">{worker.department || 'Unassigned'}</span></dd></div>

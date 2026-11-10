@@ -204,3 +204,47 @@ export const activity = sqliteTable('activity', {
   check('activity_title_bound', sql`length(${table.title}) BETWEEN 1 AND 240`),
   check('activity_detail_bound', sql`length(${table.detail}) <= 8192`),
 ]);
+
+export const projectResults = sqliteTable('project_results', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  kind: text('kind', { enum: ['website', 'code', 'document', 'report', 'other'] }).notNull(),
+  status: text('status', { enum: ['draft', 'ready_for_review', 'changes_requested', 'accepted'] }).notNull().default('draft'),
+  summary: text('summary').notNull().default(''),
+  content: text('content').notNull().default(''),
+  url: text('url'),
+  workerId: text('worker_id'),
+  taskId: text('task_id'),
+  runId: text('run_id'),
+  fileId: text('file_id'),
+  createdAt: text('created_at').notNull().default(now),
+  updatedAt: text('updated_at').notNull().default(now),
+}, (table) => [
+  unique('project_results_project_id_unique').on(table.projectId, table.id),
+  foreignKey({ columns: [table.projectId, table.workerId], foreignColumns: [workers.projectId, workers.id] }),
+  foreignKey({ columns: [table.projectId, table.taskId], foreignColumns: [tasks.projectId, tasks.id] }),
+  foreignKey({ columns: [table.projectId, table.workerId, table.runId], foreignColumns: [runs.projectId, runs.workerId, runs.id] }),
+  foreignKey({ columns: [table.projectId, table.fileId], foreignColumns: [files.projectId, files.id] }),
+  index('project_results_project_updated_idx').on(table.projectId, table.updatedAt),
+  check('project_results_title_length', sql`length(${table.title}) BETWEEN 1 AND 160`),
+  check('project_results_kind_valid', sql`${table.kind} IN ('website', 'code', 'document', 'report', 'other')`),
+  check('project_results_status_valid', sql`${table.status} IN ('draft', 'ready_for_review', 'changes_requested', 'accepted')`),
+  check('project_results_summary_bound', sql`length(CAST(${table.summary} AS BLOB)) <= 8000`),
+  check('project_results_content_bound', sql`length(CAST(${table.content} AS BLOB)) <= 80000`),
+  check('project_results_url_bound', sql`${table.url} IS NULL OR length(${table.url}) <= 4096`),
+  check('project_results_website_url_required', sql`${table.kind} <> 'website' OR (${table.url} IS NOT NULL AND ${table.url} LIKE 'https://%')`),
+  check('project_results_run_worker_required', sql`${table.runId} IS NULL OR ${table.workerId} IS NOT NULL`),
+]);
+
+export const resultFeedback = sqliteTable('result_feedback', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  resultId: text('result_id').notNull(),
+  content: text('content').notNull(),
+  createdAt: text('created_at').notNull().default(now),
+}, (table) => [
+  foreignKey({ columns: [table.projectId, table.resultId], foreignColumns: [projectResults.projectId, projectResults.id], name: 'result_feedback_result_fk' }).onDelete('cascade'),
+  index('result_feedback_project_time_idx').on(table.projectId, table.createdAt),
+  check('result_feedback_content_bound', sql`length(CAST(${table.content} AS BLOB)) BETWEEN 1 AND 8000`),
+]);

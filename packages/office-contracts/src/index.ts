@@ -21,3 +21,8 @@ export interface SendResponse { run: Run; messages: Message[]; }
 export interface ApiError { error: { code: string; message: string; }; }
 export interface NewProject { name: string; description?: string; goal?: string; theme?: string; categories?: string[]; repositoryUrl?: string; template?: OfficeTemplate; }
 export interface NewWorker { name: string; role: string; jobTitle?: string; department?: string; reportingManagerId?: string | null; workspace?: string; status?: 'idle' | 'paused'; instructions?: string; connectionId?: string | null; runtime?: Runtime; model?: string; color?: string; avatar?: number; isManager?: boolean; }
+export type ResultKind = 'website' | 'code' | 'document' | 'report' | 'other';
+export type ResultStatus = 'draft' | 'ready_for_review' | 'changes_requested' | 'accepted';
+export interface ProjectResult { id: string; projectId: string; title: string; kind: ResultKind; status: ResultStatus; summary: string; content: string; url: string | null; workerId: string | null; taskId: string | null; runId: string | null; fileId: string | null; createdAt: string; updatedAt: string; }
+export interface ResultFeedback { id: string; projectId: string; resultId: string; content: string; createdAt: string; }
+export interface ResultsResponse { results: ProjectResult[]; feedback: ResultFeedback[]; }

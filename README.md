@@ -17,7 +17,7 @@ Access requires signing in with the owner's ChatGPT account.
 - Explore an original interactive Three.js office with glass-partitioned rooms,
   organized workstations and a lounge; select workers and open their chats.
 - Configure each worker's role, model and runtime. Different providers can share an office.
-- Use the reference-style Office, Agents, Tasks, Activity, Meetings and Reports
+- Use the reference-style Office, Agents, Tasks, Activity, Meetings, Reports and Results
   navigation, with a white/slate interface and violet controls.
 - Edit agents in a full profile dialog: 258 original role presets, custom roles,
   instructions, avatars, job title, department, reporting manager and assigned desk.
@@ -26,6 +26,9 @@ Access requires signing in with the owner's ChatGPT account.
 - Every new office includes its own Manager, including the blank template.
 - Review automatic in-app system notices for approvals and worker problems, or ask
   the Manager for a paid AI briefing based on that project's own progress.
+- Ordinary Manager chat also receives a fresh, project-scoped operational snapshot.
+- Review deliverables in Results: website links, isolated single-file HTML previews,
+  code, documents and reports, with saved feedback and explicit review status.
 - Connect OpenAI, Anthropic or Gemini with your own API credentials. Credentials are
   encrypted on the server and never returned to the browser after saving.
 - Use regular model chat or supported Codex/Claude managed coding sessions. Actual
@@ -46,6 +49,21 @@ a written preparation brief. Participants are agenda metadata; this does not sta
 a live meeting or grant access to their private conversations. Reports summarize
 the current roster and the returned recent task/run history, not all-time totals.
 Settings contains organization details, provider connections and shared knowledge.
+
+Results are explicitly saved from completed agent outputs, project files or owner
+input. A finished task is not automatically a published or accepted deliverable.
+Website results require a real external HTTPS URL; saving a URL does not deploy or
+verify that website. Some websites block embedding, so Open full website remains
+available. Single-file HTML runs in an isolated preview only after an explicit click.
+Feedback is stored with the result and shared with this office's Manager. It does
+not start work automatically. Material changes to an accepted result require review
+again. Conflicting edits or feedback are rejected rather than overwriting a newer view.
+
+Approvals identify the task, assigned agent and recorded model/runtime. Local owner
+decisions and provider-native actions are separate. The global bell opens all offices
+needing review; each office links to its own proposals. Stale proposals can be updated
+without starting a model. All actionable tasks, pending approvals and active runs stay
+in the working queue alongside bounded recent history.
 
 ## Identity, data and model access
 
@@ -151,6 +169,7 @@ editing. Git preserves committed source; production database records remain in D
 ## Guides and reference
 
 - [Virtual office requirements](docs/virtual-office-requirements.he.md)
+- [Office workflow QA and verification limits](docs/qa-office-workflow.he.md)
 - [Office architecture decision](docs/adr/0002-virtual-office-control-plane.md)
 - [Original remote-agent requirements](docs/requirements.he.md)
 - [Architecture](docs/architecture.md) · [Remote-agent database](docs/database.md)

@@ -5,9 +5,10 @@ import type { ProjectDetail } from '@amp/office-contracts';
 import { encryptSecret, isSecretStorageReady } from './secrets.js';
 import { ApiFault, type OfficeHonoEnv } from './types.js';
 import { OfficeStore, approvalFromRow, connectionFromRow, fileFromRow, identifier, runFromRow, stamp, taskFromRow, activityFromRow } from './store.js';
-import { beginRun, approvalProposalHash, providerDependencies, providerFault, synchronizeProject, synchronizeOwner, type ProviderDependencies } from './runs.js';
+import { beginRun, approvalProposalHash, refreshTaskApproval, providerDependencies, providerFault, synchronizeProject, synchronizeOwner, type ProviderDependencies } from './runs.js';
 import { templates, workerColors } from './templates.js';
 import { managerSnapshot } from './manager.js';
+import { registerResultRoutes } from './results.js';
 
 const textBytes = (max: number) => z.string().refine((value) => new TextEncoder().encode(value).length <= max, 'Text is too large');
 const name = z.string().trim().min(1).max(160);
@@ -108,6 +109,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     await next();
   });
   app.use('/api/*', bodyLimit({ maxSize: 400_000, onError: (c) => c.json({ error: { code: 'request_too_large', message: 'The request is too large.' } }, 413) }));
+  registerResultRoutes(app);
   app.onError((error, c) => {
     if (error instanceof ApiFault) return c.json({ error: { code: error.code, message: error.message } }, error.status);
     if (error.message.includes('workers.project_id, workers.workspace') || error.message.includes('workers_workspace_unique')) return c.json({ error: { code: 'workspace_occupied', message: 'This workspace is occupied. Choose a free desk or leave it unassigned.' } }, 409);
@@ -160,7 +162,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   app.get('/api/projects/:projectId', async (c) => {
     const store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
     await synchronizeProject(store, c.env, dependencies, projectId);
-    const [project, workers, tasks, activity, memory, files, approvals, runs] = await Promise.all([store.project(projectId), store.workers(projectId), store.collection('tasks', projectId), store.collection('activity', projectId, 80), store.memory(projectId), store.collection('files', projectId), store.collection('approvals', projectId), store.collection('runs', projectId, 80)]);
+    const [project, workers, tasks, activity, memory, files, approvals, runs] = await Promise.all([store.project(projectId), store.workers(projectId), store.actionableCollection('tasks', projectId), store.collection('activity', projectId, 80), store.memory(projectId), store.collection('files', projectId), store.actionableCollection('approvals', projectId), store.actionableCollection('runs', projectId, 80)]);
     return c.json({ project, workers, tasks: tasks.map(taskFromRow), activity: activity.map(activityFromRow), memory, files: files.map(fileFromRow), approvals: approvals.map(approvalFromRow), runs: runs.map(runFromRow) } satisfies ProjectDetail);
   });
   app.patch('/api/projects/:projectId', async (c) => {
@@ -202,7 +204,11 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
       const now = stamp();
       const executionChanged = (['name', 'role', 'instructions', 'connectionId', 'runtime', 'model'] as const).some((key) => input[key] !== undefined && input[key] !== existing[key]);
       const statements = [store.statement(`UPDATE workers SET ${fields.map(([key]) => `${key}=?`).join(',')} WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), workerId, projectId, store.ownerId])];
-      if (executionChanged) statements.push(store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND worker_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]));
+      if (executionChanged) statements.push(
+        store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND worker_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]),
+        store.statement(`UPDATE tasks SET status='queued',updated_at=? WHERE project_id=? AND worker_id=? AND status='needs_approval' AND NOT EXISTS(SELECT 1 FROM approvals a WHERE a.project_id=tasks.project_id AND a.task_id=tasks.id AND a.status='pending') AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]),
+      );
+      statements.push(store.reconcileWorkerStatement(projectId, workerId));
       statements.push(store.activityStatement(projectId, workerId, 'worker.updated', `${input.name ?? existing.name} was updated`, input.status === 'paused' ? 'New work is paused; existing provider sessions are not cancelled.' : 'Worker settings saved.'));
       await store.db.batch(statements);
     }
@@ -215,7 +221,8 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   app.post('/api/projects/:projectId/workers/:workerId/messages', async (c) => {
     const input = await body(c, promptRequest), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId');
     const worker = await store.worker(projectId, workerId);
-    const result = await beginRun(store, c.env, dependencies, projectId, worker, input.content, input.requestId);
+    const summary = worker.isManager ? await managerSnapshot(store, projectId, await store.project(projectId), await store.workers(projectId)) : undefined;
+    const result = await beginRun(store, c.env, dependencies, projectId, worker, input.content, input.requestId, null, summary);
     return c.json({ ...result, messages: await store.messages(projectId, workerId) });
   });
   app.post('/api/projects/:projectId/manager/briefing', async (c) => {
@@ -236,17 +243,21 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     await store.db.batch([store.statement(`INSERT INTO tasks (id,project_id,worker_id,title,description,status,requires_approval,created_at,updated_at) SELECT ?,p.id,?,?,?,'queued',?,?,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [taskId, input.workerId ?? null, input.title, input.description ?? '', Number(input.requiresApproval ?? true), now, now, projectId, store.ownerId]), store.activityStatement(projectId, input.workerId ?? null, 'task.created', 'New task created', input.title)]);
     return c.json({ task: await store.task(projectId, taskId) }, 201);
   });
+  app.get('/api/projects/:projectId/tasks/:taskId', async (c) => c.json({ task: await storeFor(c).task(routeId(c, 'projectId'), routeId(c, 'taskId')) }));
   app.patch('/api/projects/:projectId/tasks/:taskId', async (c) => {
     const input = await body(c, taskPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), taskId = routeId(c, 'taskId'); const existing = await store.task(projectId, taskId);
     if (existing.status === 'running') throw new ApiFault(409, 'task_running', 'Wait for this task’s active run before changing it.');
     if (input.workerId) await store.worker(projectId, input.workerId);
     const fieldNames: Record<string, string> = { workerId: 'worker_id', requiresApproval: 'requires_approval' };
-    const fields = Object.entries(input).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'requiresApproval' ? Number(value) : value]);
+    const fields = Object.entries(input).filter(([key, value]) => existing[key as keyof typeof existing] !== value).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'requiresApproval' ? Number(value) : value]);
     if (fields.length) {
       const now = stamp();
+      if (input.status === undefined && existing.status === 'needs_approval') fields.push(['status', 'queued']);
       await store.db.batch([
         store.statement(`UPDATE tasks SET ${fields.map(([key]) => `${key}=?`).join(',')},updated_at=? WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), now, taskId, projectId, store.ownerId]),
         store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND task_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, taskId, store.ownerId]),
+        store.reconcileWorkerStatement(projectId, existing.workerId),
+        store.reconcileWorkerStatement(projectId, input.workerId ?? null),
         store.activityStatement(projectId, input.workerId ?? existing.workerId, 'task.updated', 'Task updated', input.title ?? existing.title),
       ]);
     }
@@ -274,12 +285,30 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
       if (await approvalProposalHash(store, projectId, task, worker) !== existing.proposal_hash) throw new ApiFault(409, 'approval_changed', 'The task or worker changed. Request a new approval.');
     }
     const now = stamp();
-    await store.db.batch([
+    const results = await store.db.batch([
       store.statement(`UPDATE approvals SET status=?,decided_at=? WHERE id=? AND project_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [input.decision, now, approvalId, projectId, store.ownerId]),
-      store.statement(`UPDATE tasks SET status='queued',updated_at=? WHERE id=? AND project_id=? AND status='needs_approval' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?)`, [now, existing.task_id, projectId, store.ownerId]),
-      store.activityStatement(projectId, existing.worker_id == null ? null : String(existing.worker_id), `approval.${input.decision}`, input.decision === 'approved' ? 'You approved a task' : 'You rejected a task', String(existing.title)),
+      store.statement(`UPDATE tasks SET status='queued',updated_at=? WHERE id=? AND project_id=? AND status='needs_approval' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?) AND EXISTS(SELECT 1 FROM approvals a WHERE a.id=? AND a.project_id=tasks.project_id AND a.status=? AND a.decided_at=?)`, [now, existing.task_id, projectId, store.ownerId, approvalId, input.decision, now]),
+      store.reconcileWorkerStatement(projectId, existing.worker_id == null ? null : String(existing.worker_id)),
+      store.statement(`INSERT OR IGNORE INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,a.project_id,a.worker_id,?,?,a.title,? FROM approvals a JOIN projects p ON p.id=a.project_id WHERE a.id=? AND a.project_id=? AND p.owner_id=? AND a.status=? AND a.decided_at=?`, [`${approvalId}:decided`, `approval.${input.decision}`, input.decision === 'approved' ? 'You approved a task' : 'You rejected a task', now, approvalId, projectId, store.ownerId, input.decision, now]),
     ]);
-    return c.json({ approval: approvalFromRow(await store.approval(projectId, approvalId)) });
+    const decided = await store.approval(projectId, approvalId);
+    if (!results[0]?.meta.changes && decided.status !== input.decision) throw new ApiFault(409, 'decision_final', 'This approval already has a final decision.');
+    return c.json({ approval: approvalFromRow(decided) });
+  });
+  app.post('/api/projects/:projectId/approvals/:approvalId/refresh', async (c) => {
+    const store = storeFor(c), projectId = routeId(c, 'projectId');
+    const existing = await store.approval(projectId, routeId(c, 'approvalId'));
+    const task = await store.task(projectId, String(existing.task_id));
+    if (!task.requiresApproval) throw new ApiFault(409, 'approval_not_required', 'This task no longer requires approval. Review it in Tasks.');
+    if (!task.workerId) throw new ApiFault(409, 'worker_required', 'Assign a worker to this task before requesting approval.');
+    const worker = await store.worker(projectId, task.workerId);
+    const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') AND (r.worker_id=? OR r.task_id=?) LIMIT 1`, [projectId, store.ownerId, worker.id, task.id]);
+    if (active) throw new ApiFault(409, 'worker_busy', 'Wait for this worker’s active run before refreshing a task proposal.');
+    if (!worker.connectionId || !worker.model.trim()) throw new ApiFault(409, 'connection_required', 'Choose a connected provider and model in this worker’s settings first.');
+    await validateWorkerConnection(store, worker.connectionId, worker.runtime);
+    const proposal = await refreshTaskApproval(store, projectId, task, worker);
+    if (!proposal.pending) throw new ApiFault(409, 'approval_changed', 'The task changed. Refresh it before requesting a new proposal.');
+    return c.json({ approval: approvalFromRow(proposal.pending) });
   });
   app.get('/api/projects/:projectId/runs/:runId', async (c) => {
     const store = storeFor(c), projectId = routeId(c, 'projectId'), runId = routeId(c, 'runId'); await store.run(projectId, runId);

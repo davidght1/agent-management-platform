@@ -14,6 +14,7 @@ export interface DeskPosition {
   reviewX: number;
   reviewZ: number;
   exitPath: OfficePoint[];
+  workspaceExact: boolean;
 }
 
 export interface WorkerPlacement {
@@ -47,14 +48,53 @@ export interface OfficeLayout {
   overflow: Worker[];
 }
 
+/** Known workspace identifiers reserve their actual numbered bench position. */
+export function getWorkspaceSlot(workspace: string | undefined): number | null {
+  const match = /^A-(0[1-9]|[1-3]\d|4[0-8])$/i.exec(workspace?.trim() ?? '');
+  return match ? Number(match[1]) - 1 : null;
+}
+
+function orderWorkers(a: Worker, b: Worker): number {
+  const managerOrder = cabinPriority(b) - cabinPriority(a);
+  if (managerOrder) return managerOrder;
+  const aSlot = getWorkspaceSlot(a.workspace), bSlot = getWorkspaceSlot(b.workspace);
+  if (aSlot !== bSlot) return (aSlot ?? 100) - (bSlot ?? 100);
+  return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+}
+
+function usesCabin(worker: Worker): boolean {
+  return cabinPriority(worker) > 0;
+}
+
+function cabinPriority(worker: Worker): number {
+  const workspace = worker.workspace?.trim() ?? '';
+  return /^CEO(?: Desk)?$/i.test(workspace) ? 2 : worker.isManager && !workspace ? 1 : 0;
+}
+
 /** A complete office plan exists even for a small team, with vacant bench seats to grow into. */
-export function createOfficeLayout(workers: readonly Worker[]): OfficeLayout {
-  const ordered = [...workers].sort((a, b) => Number(b.isManager) - Number(a.isManager));
+export function createOfficeLayout(workers: readonly Worker[], priorityWorkerId?: string | null): OfficeLayout {
+  const ordered = [...workers].sort(orderWorkers);
   const shown = ordered.slice(0, 48);
-  const manager = shown.find((worker) => worker.isManager);
+  const priority = priorityWorkerId ? ordered.find((worker) => worker.id === priorityWorkerId) : undefined;
+  if (priority && !shown.some((worker) => worker.id === priority.id)) {
+    let replaceIndex = shown.length - 1;
+    while (replaceIndex >= 0 && shown[replaceIndex] && usesCabin(shown[replaceIndex]!)) replaceIndex--;
+    if (replaceIndex >= 0) { shown[replaceIndex] = priority; shown.sort(orderWorkers); }
+  }
+  const manager = shown.find(usesCabin);
   const team = manager ? shown.filter((worker) => worker.id !== manager.id) : shown;
   const columns = 4;
-  const rows = Math.max(3, Math.ceil(team.length / columns));
+  const slots = new Map<string, number>(), occupied = new Set<number>();
+  for (const worker of team) {
+    const slot = getWorkspaceSlot(worker.workspace);
+    if (slot !== null && !occupied.has(slot)) { slots.set(worker.id, slot); occupied.add(slot); }
+  }
+  for (const worker of team) if (!slots.has(worker.id)) {
+    let slot = 0; while (occupied.has(slot)) slot++;
+    slots.set(worker.id, slot); occupied.add(slot);
+  }
+  const requiredStations = Math.max(team.length, ...[...occupied].map((slot) => slot + 1), 0);
+  const rows = Math.max(3, Math.ceil(requiredStations / columns));
   const width = 31.8;
   const depth = 27.6 + (rows - 3) * 3.6;
   const back = -depth / 2, front = depth / 2;
@@ -79,7 +119,7 @@ export function createOfficeLayout(workers: readonly Worker[]): OfficeLayout {
     { x: -9.7, z: front - 3.45 }, { x: -10.0, z: front - 1.9 }, { x: -12.1, z: front - 2.15 },
   ];
   const desks: DeskPosition[] = [];
-  function addDesk(worker: Worker, x: number, z: number, inCabin = false) {
+  function addDesk(worker: Worker, x: number, z: number, inCabin = false, workspaceExact = false) {
     const index = desks.length;
     const extraIndex = index - loungePositions.length;
     const rest = loungePositions[index] ?? { x: -14.3 + (extraIndex % 3) * 1.9, z: front - 9.2 - Math.floor(extraIndex / 3) * 2.25 };
@@ -87,9 +127,13 @@ export function createOfficeLayout(workers: readonly Worker[]): OfficeLayout {
     const exitPath = inCabin
       ? [{ x: sideX, z: z + 1.7 }, { x: -9.55, z: back + 6.3 }, { x: -9.55, z: back + 7.85 }, { x: loungeLaneX, z: back + 8.1 }]
       : [{ x: sideX, z: z + 1.75 }, { x: sideX, z: z + 2.25 }, { x: loungeLaneX, z: z + 2.25 }];
-    desks.push({ worker, x, z, restX: rest.x, restZ: rest.z, reviewX: x + (inCabin ? 1.6 : 1.38), reviewZ: z + 0.98, exitPath });
+    desks.push({ worker, x, z, restX: rest.x, restZ: rest.z, reviewX: x + (inCabin ? 1.6 : 1.38), reviewZ: z + 0.98, exitPath, workspaceExact });
   }
-  if (manager) addDesk(manager, -12.05, back + 3.2, true);
-  team.forEach((worker, index) => { const station = workstations[index]; if (station) addDesk(worker, station.x, station.z); });
-  return { width, depth, desks, workstations, zones, loungeLaneX, overflow: ordered.slice(48) };
+  if (manager) addDesk(manager, -12.05, back + 3.2, true, /^CEO(?: Desk)?$/i.test(manager.workspace?.trim() ?? ''));
+  team.forEach((worker) => {
+    const slot = slots.get(worker.id); const station = slot === undefined ? undefined : workstations[slot];
+    if (station) addDesk(worker, station.x, station.z, false, getWorkspaceSlot(worker.workspace) === slot);
+  });
+  const visibleIds = new Set(shown.map((worker) => worker.id));
+  return { width, depth, desks, workstations, zones, loungeLaneX, overflow: ordered.filter((worker) => !visibleIds.has(worker.id)) };
 }

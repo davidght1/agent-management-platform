@@ -10,6 +10,8 @@ export interface OfficeSceneProps {
   selectedWorkerId: string | null;
   onSelectWorker: (id: string) => void;
   theme: string;
+  focusWorkerId?: string | null;
+  focusToken?: number;
 }
 
 type StandardMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
@@ -35,7 +37,7 @@ interface CharacterView {
   standing: number;
 }
 type CameraTarget = OfficeCameraPreset | OfficeZoneId;
-interface ViewControls { zoom: (factor: number) => void; reset: () => void; focus: (preset: CameraTarget) => void; invalidate: () => void; }
+interface ViewControls { zoom: (factor: number) => void; reset: () => void; focus: (preset: CameraTarget) => void; focusWorker: (id: string) => void; invalidate: () => void; }
 
 const statusColors: Record<WorkerStatus, string> = {
   idle: '#8d9a98', working: '#27ac86', waiting_approval: '#dca64c', paused: '#8e9aba', error: '#df6e73',
@@ -46,12 +48,14 @@ const statusNames: Record<WorkerStatus, string> = {
 const shirts = ['#8e85d6', '#72a6ad', '#ce8d78', '#91ac80', '#c9a55d', '#809ac6', '#c58fa8'];
 
 function accentFor(theme: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(theme)) return theme;
   if (/blue|ocean|sky/i.test(theme)) return '#6b94bb';
-  if (/green|mint|sage/i.test(theme)) return '#75a493';
+  if (/green|mint|sage|emerald/i.test(theme)) return '#75a493';
   if (/orange|amber|warm/i.test(theme)) return '#cb986c';
   if (/rose|pink/i.test(theme)) return '#bd8d9c';
   return '#9485bf';
 }
+
 function validColor(value: string, fallback: string): string { return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback; }
 function material(color: THREE.ColorRepresentation, options: THREE.MeshStandardMaterialParameters = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.02, ...options });
@@ -179,6 +183,11 @@ function createRoom(scene: THREE.Scene, layout: OfficeLayout, accent: string) {
     const index = row * nx + column; tiles.setMatrixAt(index, dummy.matrix); tiles.setColorAt(index, new THREE.Color(colors[(row * 3 + column) % colors.length]));
   }
   tiles.receiveShadow = true; room.add(tiles);
+  const teamZone = layout.zones.find((zone) => zone.id === 'team');
+  if (teamZone) {
+    const tint = new THREE.Color(accent).lerp(new THREE.Color('#ffffff'), 0.92);
+    box(room, teamZone.width + 0.5, 0.007, teamZone.depth + 0.7, tint, teamZone.x, 0.061, teamZone.z + 0.5);
+  }
   box(room, width, 0.18, 0.16, '#fafbf7', 0, 0.15, back + 0.02);
   box(room, 0.16, 0.18, depth, '#fafbf7', -width / 2 + 0.02, 0.15, 0);
   glassWall(room, -width / 2 + 0.02, back + 0.03, width / 2 - 0.02, back + 0.03, 2.85);
@@ -285,6 +294,7 @@ function createDeskFurniture(station: THREE.Group, isManager: boolean, accent: s
   const selection = new THREE.Mesh(new THREE.BoxGeometry(deskWidth + 0.13, 0.018, 2.78), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.46 }));
   selection.position.set(0, 0.068, 0.48); selection.visible = false; station.add(selection);
   box(station, deskWidth, 0.105, 1.12, isManager ? '#b99b79' : '#e9e5da', 0, 1.08, 0);
+  box(station, deskWidth - 0.10, 0.025, 0.035, accent, 0, 1.147, -0.50);
   for (const side of [-1, 1]) {
     box(station, 0.075, 1.00, 0.075, '#455154', side * (deskWidth / 2 - 0.18), 0.55, -0.37);
     box(station, 0.075, 1.00, 0.075, '#455154', side * (deskWidth / 2 - 0.18), 0.55, 0.37);
@@ -315,32 +325,40 @@ function createDeskFurniture(station: THREE.Group, isManager: boolean, accent: s
 function createStation(scene: THREE.Scene, desk: DeskPosition, accent: string, index: number): CharacterView {
   const { worker, x, z } = desk;
   const station = new THREE.Group(); station.position.set(x, 0, z); scene.add(station);
-  const isManager = worker.isManager;
   const shirt = validColor(worker.color, shirts[index % shirts.length] ?? accent);
-  const { screen, lamp: statusLamp, selection } = createDeskFurniture(station, isManager && x < -8.7, accent, index, worker.status);
+  const { screen, lamp: statusLamp, selection } = createDeskFurniture(station, x < -8.7, accent, index, worker.status);
   const placement = getWorkerPlacement(desk, worker.status);
   const character = new THREE.Group(); character.position.set(placement.x, 0.025, placement.z); character.rotation.y = placement.rotation; scene.add(character);
-  const skinTones = ['#e6c3a4', '#c49b7e', '#d8b59a', '#ad8268', '#efd1b2'];
-  const skin = skinTones[Math.abs(worker.avatar) % skinTones.length] ?? '#e6c3a4';
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.23, 4, 12), material(shirt)); torso.position.y = 1.04; torso.castShadow = true; character.add(torso);
+  const skin = '#f7d835';
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.245, 0.30, 4, 14), material(skin)); torso.position.y = 1.04; torso.castShadow = true; character.add(torso);
+  box(character, 0.465, 0.20, 0.42, shirt, 0, 0.80, 0);
+  for (const side of [-1, 1]) box(character, 0.075, 0.27, 0.027, shirt, side * 0.135, 1.01, -0.225);
   const legs: StandardMesh[] = [], shoes: StandardMesh[] = [];
   for (const side of [-1, 1]) {
-    legs.push(box(character, 0.14, 0.34, 0.16, '#64717a', side * 0.14, 0.48, -0.15));
-    shoes.push(box(character, 0.16, 0.09, 0.25, '#f0e9dc', side * 0.14, 0.27, -0.22));
+    legs.push(box(character, 0.14, 0.34, 0.16, '#397ed0', side * 0.14, 0.48, -0.15));
+    shoes.push(box(character, 0.16, 0.09, 0.25, '#414a54', side * 0.14, 0.27, -0.22));
   }
   cylinder(character, 0.075, 0.075, 0.13, skin, 0, 1.36, 0);
   const head = new THREE.Group(); head.position.set(0, 1.61, -0.015); character.add(head);
-  const face = sphere(head, 0.255, skin, 0, 0, 0); face.scale.set(0.94, 1, 0.93);
-  const hairColor = ['#635449', '#474849', '#a08768', '#6b5145', '#b29b79'][Math.abs(worker.avatar) % 5] ?? '#635449';
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.259, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.57), material(hairColor)); hair.position.set(0, 0.01, 0.025); head.add(hair);
-  sphere(head, 0.045, skin, -0.247, -0.035, 0); sphere(head, 0.045, skin, 0.247, -0.035, 0);
-  for (const side of [-1, 1]) sphere(head, 0.019, '#4c4942', side * 0.085, -0.01, -0.225);
+  const face = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 0.11, 4, 14), material(skin)); face.scale.set(0.95, 1, 0.93); face.castShadow = true; head.add(face);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.247, 0.028, 7, 20), material('#434d58')); band.rotation.x = Math.PI / 2; band.position.y = 0.01; head.add(band);
+  for (const side of [-1, 1]) {
+    const lens = sphere(head, 0.073, '#fafcfb', side * 0.098, 0.01, -0.267); lens.scale.z = 0.58;
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.022, 7, 16), material('#aeb9c0', { metalness: 0.4, roughness: 0.4 })); frame.position.set(side * 0.098, 0.01, -0.267); head.add(frame);
+    sphere(head, 0.028, '#303b45', side * 0.098, 0.008, -0.310);
+    sphere(head, 0.009, '#ffffff', side * 0.098 - 0.009, 0.020, -0.331);
+  }
+  box(head, 0.065, 0.017, 0.017, '#5f6a72', 0, 0.01, -0.287);
+  const strands = Math.abs(worker.avatar) % 3;
+  for (let index = 0; index < strands; index++) {
+    const strand = cylinder(head, 0.012, 0.014, 0.105, '#4b4540', (index - (strands - 1) / 2) * 0.07, 0.338, 0.015, 5); strand.rotation.z = (index - (strands - 1) / 2) * 0.4;
+  }
   const leftArm = new THREE.Group(); leftArm.position.set(-0.27, 1.21, -0.04); character.add(leftArm);
   const rightArm = new THREE.Group(); rightArm.position.set(0.27, 1.21, -0.04); character.add(rightArm);
   for (const arm of [leftArm, rightArm]) {
     const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.19, 3, 8), material(shirt)); sleeve.position.set(0, -0.13, -0.03); sleeve.rotation.x = 0.55; arm.add(sleeve);
     const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.20, 3, 8), material(skin)); forearm.position.set(0, -0.24, -0.18); forearm.rotation.x = 1.04; arm.add(forearm);
-    sphere(arm, 0.065, skin, 0, -0.23, -0.34);
+    sphere(arm, 0.065, '#414a54', 0, -0.23, -0.34);
   }
   const halo = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.43, 24), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
   halo.rotation.x = -Math.PI / 2; halo.position.y = 0.075; halo.visible = false; character.add(halo);
@@ -431,7 +449,7 @@ function disposeScene(scene: THREE.Scene) {
   });
 }
 
-export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }: OfficeSceneProps) {
+export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme, focusWorkerId = null, focusToken = 0 }: OfficeSceneProps) {
   const container = useRef<HTMLDivElement>(null);
   const canvasHost = useRef<HTMLDivElement>(null);
   const labelNodes = useRef(new Map<string, HTMLButtonElement>());
@@ -443,11 +461,13 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
   const pendingSelection = useRef<string | null>(null);
   const viewControls = useRef<ViewControls | null>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const [cameraPreset, setCameraPreset] = useState<CameraTarget>('overview');
+  const [cameraPreset, setCameraPreset] = useState<CameraTarget | 'worker'>('overview');
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const accent = accentFor(theme);
-  const structuralKey = workers.map((worker) => `${worker.projectId}:${worker.id}:${worker.color}:${worker.avatar}:${worker.isManager}`).join('|');
-  const layout = useMemo(() => createOfficeLayout(workers), [structuralKey]); // Status updates keep camera and furniture intact.
+  const structuralKey = workers.map((worker) => `${worker.projectId}:${worker.id}:${worker.color}:${worker.avatar}:${worker.isManager}:${worker.workspace ?? ''}`).sort().join('|');
+  const defaultLayout = useMemo(() => createOfficeLayout(workers), [structuralKey]); // Status updates keep camera and furniture intact.
+  const priorityWorkerId = focusWorkerId && !defaultLayout.desks.some((desk) => desk.worker.id === focusWorkerId) ? focusWorkerId : null;
+  const layout = useMemo(() => priorityWorkerId ? createOfficeLayout(workers, priorityWorkerId) : defaultLayout, [defaultLayout, priorityWorkerId]);
   const currentById = new Map(workers.map((worker) => [worker.id, worker]));
   const shownWorkers = layout.desks.map(({ worker }) => currentById.get(worker.id) ?? worker);
   const overflowWorkers = layout.overflow.map((worker) => currentById.get(worker.id) ?? worker);
@@ -519,7 +539,7 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
     const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
     const projected = new THREE.Vector3(); let width = 1, height = 1, frame = 0, disposed = false, dirty = true, lastRender = 0;
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)'); let reducedMotion = motionPreference.matches;
-    let cameraGoal: { position: THREE.Vector3; target: THREE.Vector3; zoom: number } | null = null;
+    let cameraGoal: { position: THREE.Vector3; target: THREE.Vector3; zoom: number; workerId?: string } | null = null;
     const updateMotion = () => { reducedMotion = motionPreference.matches; dirty = true; };
     motionPreference.addEventListener('change', updateMotion);
     const resize = () => {
@@ -545,9 +565,18 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
       else cameraGoal = { position, target, zoom };
       dirty = true;
     };
+    const focusWorker = (id: string) => {
+      const character = characters.find((entry) => entry.id === id); if (!character) return;
+      const target = new THREE.Vector3(character.avatar.position.x, 1.0, character.avatar.position.z);
+      const position = target.clone().add(camera.position.clone().sub(controls.target));
+      const zoom = THREE.MathUtils.clamp(extent / 15.5, 3.2, 6.3);
+      if (reducedMotion) { camera.position.copy(position); controls.target.copy(target); camera.zoom = zoom; camera.updateProjectionMatrix(); cameraGoal = null; }
+      else cameraGoal = { position, target, zoom, workerId: id };
+      dirty = true;
+    };
     viewControls.current = {
       zoom: (factor) => { cameraGoal = null; camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, controls.minZoom, controls.maxZoom); camera.updateProjectionMatrix(); dirty = true; },
-      reset: () => { cameraGoal = null; controls.reset(); dirty = true; }, focus, invalidate: markDirty,
+      reset: () => { cameraGoal = null; controls.reset(); dirty = true; }, focus, focusWorker, invalidate: markDirty,
     };
     let pointerDown: { x: number; y: number } | null = null;
     const down = (event: PointerEvent) => { pointerDown = { x: event.clientX, y: event.clientY }; };
@@ -566,6 +595,14 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
       frame = requestAnimationFrame(render);
       if (document.hidden || time - lastRender < 32) return;
       if (cameraGoal) {
+        if (cameraGoal.workerId) {
+          const character = characters.find((entry) => entry.id === cameraGoal?.workerId);
+          if (character) {
+            const offset = cameraGoal.position.clone().sub(cameraGoal.target);
+            cameraGoal.target.set(character.avatar.position.x, 1.0, character.avatar.position.z);
+            cameraGoal.position.copy(cameraGoal.target).add(offset);
+          }
+        }
         const factor = reducedMotion ? 1 : 0.14;
         camera.position.lerp(cameraGoal.position, factor); controls.target.lerp(cameraGoal.target, factor);
         camera.zoom = THREE.MathUtils.lerp(camera.zoom, cameraGoal.zoom, factor); camera.updateProjectionMatrix(); dirty = true;
@@ -668,6 +705,11 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
     };
   }, [layout, accent, selectWorker]);
 
+  useEffect(() => {
+    if (!focusWorkerId) return;
+    setCameraPreset('worker'); viewControls.current?.focusWorker(focusWorkerId);
+  }, [focusWorkerId, focusToken, layout, accent]);
+
   const focusRoom = (preset: CameraTarget) => { setCameraPreset(preset); viewControls.current?.focus(preset); };
 
   return <div className="office-scene-shell" ref={container} style={{ '--scene-accent': accent } as CSSProperties}>
@@ -675,7 +717,6 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
     <div className={`office-scene-stage${unavailable ? ' is-fallback' : ''}`}>
       <div className="office-scene-canvas" ref={canvasHost} />
       {!unavailable && <>
-        <div className="office-scene-caption"><span className="office-scene-caption-dot" /> YOUR PROJECT OFFICE</div>
         <div className="office-scene-presets" role="group" aria-label="Office camera views">{([
           ['overview', 'Overview'], ['team', 'Team floor'], ['manager', 'Manager'], ['lounge', 'Lounge'],
         ] as const).map(([preset, name]) => <button key={preset} type="button" aria-pressed={cameraPreset === preset} className={cameraPreset === preset ? 'is-active' : ''} onClick={() => focusRoom(preset)}>{name}</button>)}</div>
@@ -686,11 +727,12 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
             ref={(node) => { if (node) labelNodes.current.set(worker.id, node); else labelNodes.current.delete(worker.id); }}
             type="button" onClick={() => { void selectWorker(worker.id); }}
             className={`office-scene-label${selectedWorkerId === worker.id ? ' is-selected' : ''}${layout.desks.length > 14 && selectedWorkerId !== worker.id ? ' is-compact' : ''}`}
-            aria-label={`Open ${worker.name}, ${statusNames[worker.status]}`}
+            aria-label={`Open ${worker.name}, workspace ${worker.workspace || 'unassigned'}, ${statusNames[worker.status]}`}
             aria-pressed={selectedWorkerId === worker.id}
             data-worker-location={worker.status === 'idle' || worker.status === 'paused' ? 'lounge' : worker.status === 'waiting_approval' ? 'review' : 'desk'}
-            title={`${worker.name} · ${statusNames[worker.status]}${worker.currentTask ? ` · ${worker.currentTask}` : ''}`}>
+            title={`${worker.name} · Workspace: ${worker.workspace || 'Unassigned desk'} · ${statusNames[worker.status]}${worker.currentTask ? ` · ${worker.currentTask}` : ''}`}>
             <span className="office-scene-label-name">{worker.isManager && <span className="office-scene-manager-star" aria-hidden="true">✦</span>}{worker.name}</span>
+            <span className="office-scene-label-workspace">{worker.workspace || 'Unassigned desk'}</span>
             <span className="office-scene-label-state"><i style={{ background: statusColors[worker.status] }} />{statusNames[worker.status]}</span>
           </button>)}
         </div>
@@ -701,12 +743,11 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme }
           <button type="button" aria-label="Reset office camera" title="Reset view" onClick={() => { setCameraPreset('overview'); viewControls.current?.reset(); }}><RotateCcw size={14} /></button>
           <button type="button" aria-label="Expand office to full screen" title="Full screen" onClick={() => { void container.current?.requestFullscreen?.().catch(() => undefined); }}><Maximize2 size={14} /></button>
         </div>
-        <div className="office-scene-hint">Drag to look around <span>·</span> Scroll to zoom</div>
       </>}
       {unavailable && <div className="office-scene-fallback">
         <div className="office-scene-fallback-heading"><strong>Your office team</strong><span>3D is unavailable on this device. Every worker is still one click away.</span></div>
         <div className="office-scene-fallback-grid">{shownWorkers.map((worker) => <button type="button" key={worker.id} onClick={() => { void selectWorker(worker.id); }} className={selectedWorkerId === worker.id ? 'is-selected' : ''}>
-          <MiniDesk color={validColor(worker.color, accent)} status={worker.status} /><strong>{worker.name}</strong><span><i style={{ background: statusColors[worker.status] }} />{statusNames[worker.status]}</span>
+          <MiniDesk color={validColor(worker.color, accent)} status={worker.status} /><strong>{worker.name}</strong><span className="office-scene-label-workspace">{worker.workspace || 'Unassigned desk'}</span><span><i style={{ background: statusColors[worker.status] }} />{statusNames[worker.status]}</span>
         </button>)}</div>
       </div>}
       {!workers.length && !unavailable && <div className="office-scene-empty"><span>THE OFFICE IS READY</span><strong>A little room for big ideas.</strong><p>Add your first worker to give this office its team.</p></div>}
@@ -726,34 +767,32 @@ function MiniDesk({ color, status }: { color: string; status: WorkerStatus }) {
     <rect x="37" y="44" width="22" height="4" rx="1" fill="#f3efe5" /><rect x="65" y="37" width="7" height="9" rx="2" fill="#f4eee0" />
     {standing ? <>
       <rect x="40" y="50" width="19" height="17" rx="4" fill="#acb8b6" /><path d="M43 67H56M49 67V73" stroke="#7e8e8d" strokeWidth="2" />
-      <rect x="78" y="42" width="18" height="22" rx="7" fill={color} /><path d="M82 63V73M91 63V73" stroke="#64717a" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="87" cy="32" r="9" fill="#d9b494" /><path d="M78 30C78 19 96 19 96 30L93 28H81z" fill="#6a5848" />
+      <rect x="78" y="42" width="18" height="22" rx="7" fill={color} /><path d="M82 63V73M91 63V73" stroke="#397ed0" strokeWidth="5" strokeLinecap="round" />
+      <rect x="78" y="21" width="18" height="22" rx="9" fill="#f7d835" /><path d="M78 30H96" stroke="#475464" strokeWidth="3" /><circle cx="83" cy="30" r="3.6" fill="#fff" stroke="#a7b3bc" strokeWidth="1.5" /><circle cx="91" cy="30" r="3.6" fill="#fff" stroke="#a7b3bc" strokeWidth="1.5" /><circle cx="83" cy="30" r="1.4" fill="#344054" /><circle cx="91" cy="30" r="1.4" fill="#344054" />
       {status === 'waiting_approval' && <path d="M87 7L91 12L87 17L83 12z" fill="#dca64c" />}
     </> : <>
-      <rect x="38" y="47" width="22" height="24" rx="8" fill={color} /><circle cx="49" cy="44" r="10" fill="#d9b494" /><path d="M39 42C39 29 59 29 59 42L56 39H43z" fill="#6a5848" />
+      <rect x="38" y="47" width="22" height="24" rx="8" fill={color} /><rect x="39" y="32" width="20" height="24" rx="10" fill="#f7d835" /><path d="M39 42H59" stroke="#475464" strokeWidth="3" /><circle cx="45" cy="42" r="4" fill="#fff" stroke="#a7b3bc" strokeWidth="1.5" /><circle cx="53" cy="42" r="4" fill="#fff" stroke="#a7b3bc" strokeWidth="1.5" /><circle cx="45" cy="42" r="1.5" fill="#344054" /><circle cx="53" cy="42" r="1.5" fill="#344054" />
     </>}
     <path d="M27 39V31" stroke="#77947b" strokeWidth="3" /><ellipse cx="24" cy="31" rx="5" ry="3" fill="#89a184" transform="rotate(30 24 31)" /><ellipse cx="30" cy="28" rx="5" ry="3" fill="#9ab28d" transform="rotate(-35 30 28)" /><path d="M22 36H32L30 44H24z" fill="#e5dfd0" />
   </svg>;
 }
 
 const sceneStyles = `
-.office-scene-shell{position:relative;width:100%;border-radius:16px;overflow:hidden;background:#edf3ef;border:1px solid #dfe7e1;isolation:isolate}
-.office-scene-stage{position:relative;width:100%;height:clamp(560px,55vw,780px);min-height:560px;background:radial-gradient(ellipse at 52% 43%,#fbfcf8 0%,#eff4ee 62%,#e3eee7 100%);overflow:hidden}
-.office-scene-shell:fullscreen{border-radius:0;border:0;width:100vw;height:100vh}.office-scene-shell:fullscreen .office-scene-stage{height:100vh;min-height:100vh}
+.office-scene-shell{position:relative;width:100%;height:100%;min-height:420px;border:0;border-radius:0;overflow:hidden;background:#f1f4f8;isolation:isolate}
+.office-scene-stage{position:relative;width:100%;height:calc(100dvh - 48px);min-height:420px;background:#f1f4f8;overflow:hidden}
+.office-scene-shell:fullscreen{width:100vw;height:100dvh}.office-scene-shell:fullscreen .office-scene-stage{height:100dvh;min-height:100dvh}
 .office-scene-canvas{position:absolute;inset:0}.office-scene-canvas canvas{display:block;width:100%;height:100%;outline:none}
-.office-scene-caption{position:absolute;top:21px;left:23px;display:flex;align-items:center;gap:7px;font-size:9px;line-height:1.2;font-weight:600;letter-spacing:1.7px;color:#5e6e65;pointer-events:none}.office-scene-caption-dot{width:5px;height:5px;border-radius:50%;background:#93af9c}
-.office-scene-presets{position:absolute;left:21px;top:43px;display:flex;align-items:center;gap:3px;padding:4px;background:#fffffff0;border:1px solid #e0e7e0;border-radius:9px;box-shadow:0 3px 12px #425a4908;z-index:2}.office-scene-presets button{font-family:inherit;font-size:10px;line-height:1.3;font-weight:550;color:#5e6e65;border:0;background:transparent;border-radius:6px;padding:7px 10px;cursor:pointer}.office-scene-presets button:hover{background:#f1f5ee;color:#51675c}.office-scene-presets button.is-active{background:#e9efe5;color:#52694d}.office-scene-presets button:focus-visible{outline:2px solid var(--scene-accent);outline-offset:1px}
-.office-scene-rooms{position:absolute;inset:0;pointer-events:none}.office-scene-zone{position:absolute;top:0;left:0;visibility:hidden;pointer-events:auto;white-space:nowrap;font:inherit;font-size:9px;font-weight:550;letter-spacing:.1px;color:#5e6e65;padding:5px 10px;background:#ffffffed;border:1px solid #d9e2da;border-radius:6px;box-shadow:0 2px 7px #3e534012;cursor:pointer;backdrop-filter:blur(5px);will-change:transform}.office-scene-zone:hover,.office-scene-zone.is-active{color:#4f6755;border-color:#aebfae;background:#fff}.office-scene-zone:focus-visible{outline:2px solid var(--scene-accent);outline-offset:2px}
-.office-scene-labels{position:absolute;inset:0;pointer-events:none}.office-scene-label{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:80px;max-width:144px;background:rgba(255,255,251,.94);border:1px solid rgba(206,213,200,.8);border-radius:8px;padding:6px 10px;box-shadow:0 3px 10px #3842380d;color:#475447;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s;backdrop-filter:blur(7px);font-family:inherit;text-align:center;will-change:transform}
-.office-scene-label-tethers{position:absolute;inset:0;overflow:visible;pointer-events:none}.office-scene-label-tethers line{stroke:#7e9686;stroke-width:1;visibility:hidden}
-.office-scene-label:hover{border-color:var(--scene-accent);box-shadow:0 4px 15px #38423819;background:#fff}.office-scene-label:focus-visible{outline:3px solid var(--scene-accent);outline-offset:3px}.office-scene-label.is-selected{border-color:var(--scene-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--scene-accent) 20%,transparent),0 5px 15px #38423817;background:#fff}
-.office-scene-label-name{font-size:11px;line-height:1.2;font-weight:650;max-width:123px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.office-scene-manager-star{color:var(--scene-accent);margin-right:4px;font-size:12px}.office-scene-label-state{display:flex;align-items:center;gap:4px;font-size:9px;line-height:1.2;color:#59694f;font-weight:450;white-space:nowrap}.office-scene-label-state i{width:4px;height:4px;border-radius:50%;flex:none}.office-scene-label.is-compact{min-width:0;max-width:90px;padding:4px 6px}.office-scene-label.is-compact .office-scene-label-state{display:none}.office-scene-label.is-compact .office-scene-label-name{font-size:9px;max-width:75px}
-.office-scene-navigation{position:absolute;bottom:19px;right:21px;display:flex;align-items:center;gap:3px;background:rgba(255,255,251,.9);border:1px solid #dfe5d9;border-radius:9px;padding:4px;box-shadow:0 2px 5px #46533c06}.office-scene-navigation button{width:29px;height:29px;display:grid;place-items:center;color:#5e6e65;border:0;background:transparent;border-radius:5px;cursor:pointer}.office-scene-navigation button:hover{background:#ecf0e6;color:#455741}.office-scene-navigation button:focus-visible{outline:2px solid var(--scene-accent);outline-offset:1px}.office-scene-navigation>span{height:15px;width:1px;background:#e1e6dc;margin:0 3px}
-.office-scene-hint{position:absolute;bottom:25px;left:23px;color:#59694f;font-size:9px;pointer-events:none}.office-scene-hint span{padding:0 7px;color:#b1baad}
-.office-scene-selection-notice{position:absolute;left:50%;bottom:68px;transform:translateX(-50%);max-width:calc(100% - 40px);background:#fff;border:1px solid #c9d5c9;border-radius:8px;padding:10px 14px;font-size:12px;line-height:1.5;color:#475447;box-shadow:0 4px 18px #344a3420;z-index:4}
-.office-scene-overflow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#f8faf4;border-top:1px solid #e2e7db;padding:13px 18px;font-size:10px;color:#5e6e65}.office-scene-overflow>span{margin-right:7px}.office-scene-overflow button{display:flex;align-items:center;gap:5px;border:1px solid #e0e6d9;background:#fff;border-radius:5px;padding:5px 8px;font-family:inherit;font-size:10px;color:#59694f;cursor:pointer}.office-scene-overflow i{width:4px;height:4px;border-radius:50%}
-.office-scene-fallback{position:relative;padding:26px 22px 24px;height:100%;overflow:auto}.office-scene-fallback-heading{display:flex;flex-direction:column;gap:7px;color:#59694f}.office-scene-fallback-heading strong{font-size:15px;font-weight:600}.office-scene-fallback-heading>span{font-size:11px;color:#59694f}.office-scene-fallback-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:13px;margin-top:24px}.office-scene-fallback-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:15px 8px;background:#ffffffc9;border:1px solid #dfe6d7;border-radius:11px;font-family:inherit;color:#59694f;cursor:pointer}.office-scene-fallback-grid button.is-selected{border-color:var(--scene-accent)}.office-scene-fallback-grid strong{font-size:11px}.office-scene-fallback-grid button>span{display:flex;align-items:center;gap:5px;font-size:9px;color:#59694f}.office-scene-fallback-grid i{width:4px;height:4px;border-radius:50%}
-.office-scene-empty{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(300px,75%);text-align:center;padding:22px 25px;border-radius:13px;background:rgba(255,255,248,.93);border:1px solid #e0e6d7;box-shadow:0 8px 25px #46533c0a;pointer-events:none}.office-scene-empty>span{font-size:8px;letter-spacing:1.7px;color:#5e6e65}.office-scene-empty strong{display:block;font-size:16px;font-weight:550;letter-spacing:-.3px;color:#59694f;margin:12px 0 8px}.office-scene-empty p{font-size:11px;line-height:1.7;color:#59694f;margin:0}
-@media(max-width:700px){.office-scene-stage{height:500px;min-height:500px}.office-scene-caption{top:16px;left:16px;font-size:8px}.office-scene-presets{top:36px;left:14px;gap:1px}.office-scene-presets button{font-size:9px;padding:7px 8px}.office-scene-zone{font-size:8px;padding:4px 7px}.office-scene-label{min-width:66px;padding:5px 7px;max-width:111px}.office-scene-label-name{font-size:10px;max-width:95px}.office-scene-label-state{font-size:9px}.office-scene-hint{bottom:23px;left:15px;font-size:8px;max-width:calc(100% - 175px)}.office-scene-navigation{right:12px;bottom:14px}}
+.office-scene-presets{position:absolute;left:18px;bottom:16px;display:flex;align-items:center;gap:3px;padding:4px;background:#fffffff5;border:1px solid #dce2ea;border-radius:7px;box-shadow:0 2px 8px #3440540a;z-index:2}.office-scene-presets button{font-family:inherit;font-size:11px;line-height:1.3;font-weight:500;color:#667085;border:0;background:transparent;border-radius:4px;padding:7px 10px;cursor:pointer}.office-scene-presets button:hover{background:#f5f2fd;color:#6031dc}.office-scene-presets button.is-active{background:#f0eaff;color:#6031dc}.office-scene-presets button:focus-visible{outline:2px solid #6031dc;outline-offset:1px}
+.office-scene-rooms{position:absolute;inset:0;pointer-events:none}.office-scene-zone{position:absolute;top:0;left:0;visibility:hidden;pointer-events:auto;white-space:nowrap;font:inherit;font-size:10px;font-weight:500;letter-spacing:.1px;color:#475467;padding:5px 10px;background:#ffffffed;border:1px solid #dde3eb;border-radius:5px;box-shadow:0 2px 6px #34405410;cursor:pointer;backdrop-filter:blur(5px);will-change:transform}.office-scene-zone:hover,.office-scene-zone.is-active{color:#6031dc;border-color:#cbb8f2;background:#fff}.office-scene-zone:focus-visible{outline:2px solid #6031dc;outline-offset:2px}
+.office-scene-labels{position:absolute;inset:0;pointer-events:none}.office-scene-label{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:80px;max-width:150px;background:rgba(255,255,255,.95);border:1px solid #dde3eb;border-radius:6px;padding:6px 10px;box-shadow:0 2px 8px #3440540c;color:#344054;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s;backdrop-filter:blur(7px);font-family:inherit;text-align:center;will-change:transform}
+.office-scene-label-tethers{position:absolute;inset:0;overflow:visible;pointer-events:none}.office-scene-label-tethers line{stroke:#94a3b8;stroke-width:1;visibility:hidden}
+.office-scene-label:hover{border-color:#a88ce8;box-shadow:0 3px 12px #34405414;background:#fff}.office-scene-label:focus-visible{outline:3px solid #6031dc;outline-offset:3px}.office-scene-label.is-selected{border-color:#6031dc;box-shadow:0 0 0 2px #6031dc15,0 4px 12px #34405412;background:#fff}
+.office-scene-label-name{font-size:11px;line-height:1.2;font-weight:600;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.office-scene-manager-star{color:#6031dc;margin-right:4px;font-size:12px}.office-scene-label-workspace{font-size:9px;line-height:1.2;color:#667085;font-weight:400;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.office-scene-label-state{display:flex;align-items:center;gap:4px;font-size:9px;line-height:1.2;color:#475467;font-weight:400;white-space:nowrap}.office-scene-label-state i{width:4px;height:4px;border-radius:50%;flex:none}.office-scene-label.is-compact{min-width:0;max-width:95px;padding:4px 6px}.office-scene-label.is-compact .office-scene-label-state{display:none}.office-scene-label.is-compact .office-scene-label-name{font-size:9px;max-width:80px}.office-scene-label.is-compact .office-scene-label-workspace{font-size:8px;max-width:80px}
+.office-scene-navigation{position:absolute;bottom:16px;right:18px;display:flex;align-items:center;gap:3px;background:#fffffff5;border:1px solid #dce2ea;border-radius:7px;padding:4px;box-shadow:0 2px 8px #3440540a;z-index:2}.office-scene-navigation button{width:30px;height:30px;display:grid;place-items:center;color:#667085;border:0;background:transparent;border-radius:4px;cursor:pointer}.office-scene-navigation button:hover{background:#f0eaff;color:#6031dc}.office-scene-navigation button:focus-visible{outline:2px solid #6031dc;outline-offset:1px}.office-scene-navigation>span{height:15px;width:1px;background:#e1e6ee;margin:0 3px}
+.office-scene-selection-notice{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);max-width:calc(100% - 40px);background:#fff;border:1px solid #d8dfeb;border-radius:7px;padding:10px 14px;font-size:12px;line-height:1.5;color:#344054;box-shadow:0 4px 18px #34405420;z-index:4}
+.office-scene-overflow{position:absolute;left:18px;right:200px;bottom:66px;max-height:70px;overflow:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#ffffffed;border:1px solid #dce2ea;border-radius:6px;padding:9px 11px;font-size:10px;color:#667085;z-index:2}.office-scene-overflow>span{margin-right:7px}.office-scene-overflow button{display:flex;align-items:center;gap:5px;border:1px solid #e1e6ee;background:#fff;border-radius:4px;padding:5px 8px;font-family:inherit;font-size:10px;color:#475467;cursor:pointer}.office-scene-overflow button:hover{color:#6031dc;border-color:#cbb8f2}.office-scene-overflow i{width:4px;height:4px;border-radius:50%}
+.office-scene-fallback{position:relative;padding:110px 24px 80px;height:100%;overflow:auto}.office-scene-fallback-heading{display:flex;flex-direction:column;gap:7px;color:#344054}.office-scene-fallback-heading strong{font-size:15px;font-weight:600}.office-scene-fallback-heading>span{font-size:12px;color:#667085}.office-scene-fallback-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:13px;margin-top:24px}.office-scene-fallback-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:15px 8px;background:#ffffffdf;border:1px solid #dce2ea;border-radius:7px;font-family:inherit;color:#344054;cursor:pointer}.office-scene-fallback-grid button.is-selected{border-color:#6031dc}.office-scene-fallback-grid strong{font-size:11px}.office-scene-fallback-grid button>span{display:flex;align-items:center;gap:5px;font-size:9px;color:#475467}.office-scene-fallback-grid i{width:4px;height:4px;border-radius:50%}
+.office-scene-empty{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(300px,75%);text-align:center;padding:22px 25px;border-radius:8px;background:#fffffff2;border:1px solid #dce2ea;box-shadow:0 8px 25px #3440540a;pointer-events:none}.office-scene-empty>span{font-size:9px;letter-spacing:1.7px;color:#667085}.office-scene-empty strong{display:block;font-size:16px;font-weight:550;letter-spacing:-.3px;color:#344054;margin:12px 0 8px}.office-scene-empty p{font-size:12px;line-height:1.7;color:#667085;margin:0}
+@media(max-width:700px){.office-scene-stage{height:calc(100dvh - 48px);min-height:420px}.office-scene-presets{bottom:60px;left:12px;gap:1px}.office-scene-presets button{font-size:10px;padding:7px 9px}.office-scene-zone{font-size:9px;padding:4px 7px}.office-scene-label{min-width:66px;padding:5px 7px;max-width:118px}.office-scene-label-name{font-size:10px;max-width:102px}.office-scene-label-state{font-size:9px}.office-scene-label-workspace{max-width:102px}.office-scene-navigation{right:12px;bottom:14px}.office-scene-overflow{left:12px;right:12px;bottom:108px;max-height:64px}.office-scene-selection-notice{bottom:105px}}
 @media(prefers-reduced-motion:reduce){.office-scene-label{transition:none}}
 `;

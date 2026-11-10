@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { type AnySQLiteColumn, check, foreignKey, index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -11,6 +11,7 @@ export const projects = sqliteTable('projects', {
   goal: text('goal').notNull().default(''),
   theme: text('theme').notNull().default('sage'),
   repositoryUrl: text('repository_url'),
+  categoriesJson: text('categories_json').notNull().default('[]'),
   archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('created_at').notNull().default(now),
   updatedAt: text('updated_at').notNull().default(now),
@@ -19,6 +20,7 @@ export const projects = sqliteTable('projects', {
   check('projects_name_length', sql`length(${table.name}) BETWEEN 1 AND 160`),
   check('projects_owner_length', sql`length(${table.ownerId}) BETWEEN 1 AND 255`),
   check('projects_archived_boolean', sql`${table.archived} IN (0, 1)`),
+  check('projects_categories_json', sql`json_valid(${table.categoriesJson}) AND json_type(${table.categoriesJson}) = 'array' AND json_array_length(${table.categoriesJson}) <= 8`),
 ]);
 
 export const providerConnections = sqliteTable('provider_connections', {
@@ -44,6 +46,10 @@ export const workers = sqliteTable('workers', {
   projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   role: text('role').notNull(),
+  jobTitle: text('job_title').notNull().default(''),
+  department: text('department').notNull().default(''),
+  reportingManagerId: text('reporting_manager_id').references((): AnySQLiteColumn => workers.id),
+  workspace: text('workspace').notNull().default(''),
   instructions: text('instructions').notNull().default(''),
   connectionId: text('connection_id').references(() => providerConnections.id, { onDelete: 'set null' }),
   runtime: text('runtime', { enum: ['chat', 'codex', 'claude-managed'] }).notNull().default('chat'),
@@ -57,6 +63,7 @@ export const workers = sqliteTable('workers', {
 }, (table) => [
   unique('workers_project_id_unique').on(table.projectId, table.id),
   uniqueIndex('workers_one_manager_per_project').on(table.projectId).where(sql`${table.isManager} = 1`),
+  uniqueIndex('workers_workspace_unique').on(table.projectId, table.workspace).where(sql`${table.workspace} <> ''`),
   index('workers_project_idx').on(table.projectId),
   index('workers_connection_idx').on(table.connectionId),
   check('workers_name_length', sql`length(${table.name}) BETWEEN 1 AND 160`),
@@ -64,6 +71,9 @@ export const workers = sqliteTable('workers', {
   check('workers_status_valid', sql`${table.status} IN ('idle', 'working', 'waiting_approval', 'paused', 'error')`),
   check('workers_manager_boolean', sql`${table.isManager} IN (0, 1)`),
   check('workers_avatar_range', sql`${table.avatar} BETWEEN 0 AND 255`),
+  check('workers_job_title_length', sql`length(${table.jobTitle}) <= 100`),
+  check('workers_department_length', sql`length(${table.department}) <= 100`),
+  check('workers_workspace_length', sql`length(${table.workspace}) <= 100`),
 ]);
 
 export const tasks = sqliteTable('tasks', {

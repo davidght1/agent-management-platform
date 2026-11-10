@@ -11,6 +11,14 @@ import { managerSnapshot } from './manager.js';
 
 const textBytes = (max: number) => z.string().refine((value) => new TextEncoder().encode(value).length <= max, 'Text is too large');
 const name = z.string().trim().min(1).max(160);
+const profileText = z.string().trim().max(100);
+const workspaceName = profileText.transform((value) => {
+  if (value.toUpperCase() === 'CEO') return 'CEO';
+  const desk = /^a-(\d+)$/i.exec(value);
+  const number = desk ? Number(desk[1]) : 0;
+  return desk && Number.isSafeInteger(number) && number > 0 ? `A-${String(number).padStart(2, '0')}` : value;
+});
+const categories = z.array(z.string().trim().max(50)).max(8).transform((items) => [...new Set(items.filter(Boolean))]);
 const id = z.string().uuid();
 const provider = z.enum(['openai', 'anthropic', 'gemini']);
 const runtime = z.enum(['chat', 'codex', 'claude-managed']);
@@ -18,9 +26,9 @@ const repo = z.string().max(2048).refine((value) => {
   if (!value) return true;
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash; } catch { return false; }
 }, 'Use an HTTPS repository URL without credentials');
-const projectCreate = z.object({ name, description: textBytes(16_000).optional(), goal: textBytes(32_000).optional(), theme: z.string().regex(/^[a-z0-9-]{1,32}$/).optional(), repositoryUrl: repo.optional(), template: z.enum(['blank', 'log-monitor', 'deployment', 'inventory']).optional() }).strict();
+const projectCreate = z.object({ name, description: textBytes(16_000).optional(), goal: textBytes(32_000).optional(), theme: z.string().regex(/^[a-z0-9-]{1,32}$/).optional(), categories: categories.optional(), repositoryUrl: repo.optional(), template: z.enum(['blank', 'log-monitor', 'deployment', 'inventory']).optional() }).strict();
 const projectPatch = projectCreate.omit({ template: true }).partial().extend({ archived: z.boolean().optional() }).strict();
-const workerCreate = z.object({ name, role: z.string().trim().min(1).max(240), instructions: textBytes(32_000).optional(), connectionId: id.nullable().optional(), runtime: runtime.optional(), model: z.string().max(160).optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), avatar: z.number().int().min(0).max(255).optional(), isManager: z.boolean().optional() }).strict();
+const workerCreate = z.object({ name, role: z.string().trim().min(1).max(240), jobTitle: profileText.optional(), department: profileText.optional(), reportingManagerId: id.nullable().optional(), workspace: workspaceName.optional(), status: z.enum(['idle', 'paused']).optional(), instructions: textBytes(32_000).optional(), connectionId: id.nullable().optional(), runtime: runtime.optional(), model: z.string().max(160).optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), avatar: z.number().int().min(0).max(255).optional(), isManager: z.boolean().optional() }).strict();
 const workerPatch = workerCreate.partial().extend({ status: z.enum(['idle', 'paused']).optional() }).strict();
 const taskCreate = z.object({ title: z.string().trim().min(1).max(240), description: textBytes(32_000).optional(), workerId: id.nullable().optional(), requiresApproval: z.boolean().optional() }).strict();
 const taskPatch = taskCreate.partial().extend({ status: z.enum(['queued', 'done', 'failed']).optional() }).strict();
@@ -57,9 +65,33 @@ async function validateWorkerConnection(store: OfficeStore, connectionId: string
   const connection = await store.connection(connectionId);
   if ((selectedRuntime === 'codex' && connection.provider !== 'openai') || (selectedRuntime === 'claude-managed' && connection.provider !== 'anthropic')) throw new ApiFault(400, 'runtime_mismatch', 'Choose a provider connection that supports this runtime.');
 }
+async function validateReportingManager(store: OfficeStore, projectId: string, workerId: string, managerId: string | null | undefined) {
+  if (!managerId) return;
+  if (managerId === workerId) throw new ApiFault(409, 'reporting_cycle', 'A worker cannot report to itself.');
+  await store.worker(projectId, managerId);
+  const cycle = await store.first(`WITH RECURSIVE reporting_chain(id,manager_id) AS (SELECT w.id,w.reporting_manager_id FROM workers w JOIN projects p ON p.id=w.project_id WHERE w.id=? AND w.project_id=? AND p.owner_id=? UNION SELECT w.id,w.reporting_manager_id FROM workers w JOIN reporting_chain chain ON w.id=chain.manager_id JOIN projects p ON p.id=w.project_id WHERE w.project_id=? AND p.owner_id=?) SELECT id FROM reporting_chain WHERE id=? LIMIT 1`, [managerId, projectId, store.ownerId, projectId, store.ownerId, workerId]);
+  if (cycle) throw new ApiFault(409, 'reporting_cycle', 'That reporting relationship would create a cycle.');
+}
+async function validateWorkspace(store: OfficeStore, projectId: string, workerId: string, workspace: string | undefined) {
+  if (!workspace) return;
+  const occupied = await store.first(`SELECT w.id FROM workers w JOIN projects p ON p.id=w.project_id WHERE w.project_id=? AND p.owner_id=? AND w.workspace=? AND w.id<>? LIMIT 1`, [projectId, store.ownerId, workspace, workerId]);
+  if (occupied) throw new ApiFault(409, 'workspace_occupied', 'This workspace is occupied. Choose a free desk or leave it unassigned.');
+}
+async function newWorkerProfile(store: OfficeStore, projectId: string, input: z.infer<typeof workerCreate>) {
+  const manager = input.reportingManagerId === undefined && !input.isManager ? await store.first(`SELECT w.id FROM workers w JOIN projects p ON p.id=w.project_id WHERE w.project_id=? AND p.owner_id=? AND w.is_manager=1 LIMIT 1`, [projectId, store.ownerId]) : null;
+  let workspace = input.workspace;
+  if (workspace === undefined) {
+    const rows = await store.all(`SELECT w.workspace FROM workers w JOIN projects p ON p.id=w.project_id WHERE w.project_id=? AND p.owner_id=? AND w.workspace<>''`, [projectId, store.ownerId]);
+    const used = new Set(rows.map((row) => String(row.workspace)));
+    if (input.isManager && !used.has('CEO')) workspace = 'CEO';
+    else { let index = 1; while (used.has(`A-${String(index).padStart(2, '0')}`)) index++; workspace = `A-${String(index).padStart(2, '0')}`; }
+  }
+  return { ...input, workspace, reportingManagerId: input.reportingManagerId === undefined ? manager ? String(manager.id) : null : input.reportingManagerId };
+}
 function workerStatement(store: OfficeStore, projectId: string, input: z.infer<typeof workerCreate>, isManager = false) {
   const workerId = identifier();
-  return { workerId, statement: store.statement(`INSERT INTO workers (id,project_id,name,role,instructions,connection_id,runtime,model,color,avatar,is_manager,status,current_task,created_at) SELECT ?,p.id,?,?,?,?,?,?,?,?,?,'idle',NULL,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [workerId, input.name, input.role, input.instructions ?? '', input.connectionId ?? null, input.runtime ?? 'chat', input.model ?? '', input.color ?? '#7c6ee7', input.avatar ?? 0, Number(input.isManager ?? isManager), stamp(), projectId, store.ownerId]) };
+  const profile = [input.name, input.role, input.jobTitle ?? '', input.department ?? '', input.reportingManagerId ?? null, input.workspace ?? '', input.instructions ?? '', input.connectionId ?? null, input.runtime ?? 'chat', input.model ?? '', input.color ?? '#7c6ee7', input.avatar ?? 0, Number(input.isManager ?? isManager), input.status ?? 'idle'];
+  return { workerId, statement: store.statement(`INSERT INTO workers (id,project_id,name,role,job_title,department,reporting_manager_id,workspace,instructions,connection_id,runtime,model,color,avatar,is_manager,status,current_task,created_at) SELECT ?,p.id,${profile.map(() => '?').join(',')},NULL,? FROM projects p WHERE p.id=? AND p.owner_id=?`, [workerId, ...profile, stamp(), projectId, store.ownerId]) };
 }
 
 export function createApp(overrides: Partial<ProviderDependencies> = {}) {
@@ -78,6 +110,10 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   app.use('/api/*', bodyLimit({ maxSize: 400_000, onError: (c) => c.json({ error: { code: 'request_too_large', message: 'The request is too large.' } }, 413) }));
   app.onError((error, c) => {
     if (error instanceof ApiFault) return c.json({ error: { code: error.code, message: error.message } }, error.status);
+    if (error.message.includes('workers.project_id, workers.workspace') || error.message.includes('workers_workspace_unique')) return c.json({ error: { code: 'workspace_occupied', message: 'This workspace is occupied. Choose a free desk or leave it unassigned.' } }, 409);
+    if (error.message.includes('OFFICE_PROFILE_REPORTING_CYCLE')) return c.json({ error: { code: 'reporting_cycle', message: 'That reporting relationship would create a cycle.' } }, 409);
+    if (error.message.includes('OFFICE_PROFILE_REPORTING_SCOPE')) return c.json({ error: { code: 'reporting_scope', message: 'The reporting manager must belong to this office.' } }, 409);
+    if (error.message.includes('OFFICE_PROFILE_MANAGER_REQUIRED')) return c.json({ error: { code: 'manager_required', message: 'Keep the office manager assigned to this office.' } }, 409);
     if (error.message.includes('OFFICE_CONFLICT_')) return c.json({ error: { code: 'active_work_conflict', message: 'Active work changed. Refresh and wait for the current run before changing this item.' } }, 409);
     return c.json({ error: { code: 'server_error', message: 'The workspace could not complete this request. Please try again.' } }, 500);
   });
@@ -110,9 +146,14 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.post('/api/projects', async (c) => {
     const input = await body(c, projectCreate), store = storeFor(c), projectId = identifier(), now = stamp();
-    const projectStatement = store.statement('INSERT INTO projects (id,owner_id,name,description,goal,theme,repository_url,archived,created_at,updated_at) VALUES (?,?,?,?,?,?,?,0,?,?)', [projectId, store.ownerId, input.name, input.description ?? '', input.goal ?? '', input.theme ?? 'sage', input.repositoryUrl || null, now, now]);
-    const roles = [{ name: 'Manager', role: 'Office manager' }, ...templates[input.template ?? 'blank']];
-    const workerStatements = roles.map((role, index) => workerStatement(store, projectId, { ...role, color: workerColors[index % workerColors.length]!, avatar: index, isManager: index === 0, instructions: index === 0 ? 'Review the progress of this office. Report completed work, blockers and decisions that need the owner. Never invent status or approve actions yourself.' : `Work on ${role.role.toLowerCase()} for this project. Share concise results and raise blockers clearly.` }).statement);
+    const projectStatement = store.statement('INSERT INTO projects (id,owner_id,name,description,goal,theme,categories_json,repository_url,archived,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,0,?,?)', [projectId, store.ownerId, input.name, input.description ?? '', input.goal ?? '', input.theme ?? 'sage', JSON.stringify(input.categories ?? []), input.repositoryUrl || null, now, now]);
+    const roles = [{ name: 'Manager', role: 'Office manager', department: 'Executive' }, ...templates[input.template ?? 'blank']];
+    let managerId: string | null = null;
+    const workerStatements = roles.map((role, index) => {
+      const created = workerStatement(store, projectId, { ...role, reportingManagerId: index === 0 ? null : managerId, workspace: index === 0 ? 'CEO' : `A-${String(index).padStart(2, '0')}`, color: workerColors[index % workerColors.length]!, avatar: index, isManager: index === 0, instructions: index === 0 ? 'Review the progress of this office. Report completed work, blockers and decisions that need the owner. Never invent status or approve actions yourself.' : `Work on ${role.role.toLowerCase()} for this project. Share concise results and raise blockers clearly.` });
+      if (index === 0) managerId = created.workerId;
+      return created.statement;
+    });
     await store.db.batch([projectStatement, ...workerStatements, store.statement('INSERT INTO project_memory (project_id,content,updated_at) VALUES (?,\'\',?)', [projectId, now]), store.activityStatement(projectId, null, 'office.created', `You created ${input.name}`, `${roles.length} workers are ready to configure.`)]);
     return c.json({ project: await store.project(projectId) }, 201);
   });
@@ -128,7 +169,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
       const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') LIMIT 1`, [projectId, store.ownerId]);
       if (active) throw new ApiFault(409, 'office_busy', 'Wait for active runs to finish before archiving this office.');
     }
-    const fields: [string, unknown][] = Object.entries(input).map(([key, value]) => [({ repositoryUrl: 'repository_url' } as Record<string, string>)[key] ?? key, key === 'archived' ? Number(value) : key === 'repositoryUrl' ? value || null : value]);
+    const fields: [string, unknown][] = Object.entries(input).map(([key, value]) => [({ repositoryUrl: 'repository_url', categories: 'categories_json' } as Record<string, string>)[key] ?? key, key === 'archived' ? Number(value) : key === 'categories' ? JSON.stringify(value) : key === 'repositoryUrl' ? value || null : value]);
     if (fields.length) await store.exec(`UPDATE projects SET ${fields.map(([key]) => `${key}=?`).join(',')},updated_at=? WHERE id=? AND owner_id=?`, [...fields.map(([, value]) => value), stamp(), projectId, store.ownerId]);
     return c.json({ project: await store.project(projectId) });
   });
@@ -136,28 +177,34 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     const input = await body(c, workerCreate), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
     await validateWorkerConnection(store, input.connectionId, input.runtime ?? 'chat');
     if (input.isManager && (await store.workers(projectId)).some((worker) => worker.isManager)) throw new ApiFault(409, 'manager_exists', 'This office already has a manager.');
-    const created = workerStatement(store, projectId, input);
+    const profile = await newWorkerProfile(store, projectId, input);
+    const created = workerStatement(store, projectId, profile);
+    await validateReportingManager(store, projectId, created.workerId, profile.reportingManagerId);
+    await validateWorkspace(store, projectId, created.workerId, profile.workspace);
     await store.db.batch([created.statement, store.activityStatement(projectId, created.workerId, 'worker.created', `${input.name} joined the office`, input.role)]);
     return c.json({ worker: await store.worker(projectId, created.workerId) }, 201);
   });
   app.patch('/api/projects/:projectId/workers/:workerId', async (c) => {
     const input = await body(c, workerPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId');
     const existing = await store.worker(projectId, workerId);
+    if (existing.isManager && input.isManager === false) throw new ApiFault(409, 'manager_required', 'Keep the office manager assigned to this office.');
+    await validateReportingManager(store, projectId, workerId, input.reportingManagerId === undefined ? existing.reportingManagerId : input.reportingManagerId);
+    await validateWorkspace(store, projectId, workerId, input.workspace);
     await validateWorkerConnection(store, input.connectionId === undefined ? existing.connectionId : input.connectionId, input.runtime ?? existing.runtime);
     if (input.isManager && !existing.isManager && (await store.workers(projectId)).some((worker) => worker.isManager)) throw new ApiFault(409, 'manager_exists', 'This office already has a manager.');
     if (input.status === 'idle') {
       const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.worker_id=? AND r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') LIMIT 1`, [workerId, projectId, store.ownerId]);
       if (active) throw new ApiFault(409, 'worker_busy', 'This worker has an active run. Its status will update when the provider finishes.');
     }
-    const fieldNames: Record<string, string> = { connectionId: 'connection_id', isManager: 'is_manager' };
+    const fieldNames: Record<string, string> = { connectionId: 'connection_id', isManager: 'is_manager', jobTitle: 'job_title', reportingManagerId: 'reporting_manager_id' };
     const fields = Object.entries(input).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'isManager' ? Number(value) : value]);
     if (fields.length) {
       const now = stamp();
-      await store.db.batch([
-        store.statement(`UPDATE workers SET ${fields.map(([key]) => `${key}=?`).join(',')} WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), workerId, projectId, store.ownerId]),
-        store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND worker_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]),
-        store.activityStatement(projectId, workerId, 'worker.updated', `${input.name ?? existing.name} was updated`, input.status === 'paused' ? 'New work is paused; existing provider sessions are not cancelled.' : 'Worker settings saved.'),
-      ]);
+      const executionChanged = (['name', 'role', 'instructions', 'connectionId', 'runtime', 'model'] as const).some((key) => input[key] !== undefined && input[key] !== existing[key]);
+      const statements = [store.statement(`UPDATE workers SET ${fields.map(([key]) => `${key}=?`).join(',')} WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), workerId, projectId, store.ownerId])];
+      if (executionChanged) statements.push(store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND worker_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]));
+      statements.push(store.activityStatement(projectId, workerId, 'worker.updated', `${input.name ?? existing.name} was updated`, input.status === 'paused' ? 'New work is paused; existing provider sessions are not cancelled.' : 'Worker settings saved.'));
+      await store.db.batch(statements);
     }
     return c.json({ worker: await store.worker(projectId, workerId) });
   });

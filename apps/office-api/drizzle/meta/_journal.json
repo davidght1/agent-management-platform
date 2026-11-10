@@ -43,6 +43,13 @@
       "when": 1794301486106,
       "tag": "0005_fair-run-polling",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1794307284571,
+      "tag": "0006_office-profiles",
+      "breakpoints": true
     }
   ]
 }

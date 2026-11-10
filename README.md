@@ -17,6 +17,11 @@ Access requires signing in with the owner's ChatGPT account.
 - Explore an original interactive Three.js office with glass-partitioned rooms,
   organized workstations and a lounge; select workers and open their chats.
 - Configure each worker's role, model and runtime. Different providers can share an office.
+- Use the reference-style Office, Agents, Tasks, Activity, Meetings and Reports
+  navigation, with a white/slate interface and violet controls.
+- Edit agents in a full profile dialog: 258 original role presets, custom roles,
+  instructions, avatars, job title, department, reporting manager and assigned desk.
+- Group organizations by saved categories; view real department and employee counts.
 - Save conversations, tasks, approvals, shared project memory, text files and activity.
 - Every new office includes its own Manager, including the blank template.
 - Review automatic in-app system notices for approvals and worker problems, or ask
@@ -35,6 +40,12 @@ While the website is open, office lists and the selected office refresh status.
 System notices do not call a model. AI briefings require an explicit request and a
 configured Manager connection. Email, push and closed-site notifications are not
 implemented.
+
+Meetings stores explicit agendas as approval-required Manager tasks and can request
+a written preparation brief. Participants are agenda metadata; this does not start
+a live meeting or grant access to their private conversations. Reports summarize
+the current roster and the returned recent task/run history, not all-time totals.
+Settings contains organization details, provider connections and shared knowledge.
 
 ## Identity, data and model access
 
@@ -66,6 +77,9 @@ Never commit it, provider keys, `.env` or `.dev.vars` files.
 - Approving a task authorizes its recorded proposal; press Run afterwards. Changes
   to its execution context require a new approval. Provider-native approvals are
   never bypassed by the office's task approvals.
+- Reporting lines must stay within one office and cannot form cycles. Named desks
+  are unique within an office; an occupied desk must be freed before reassignment.
+  Profile and avatar changes preserve approvals when execution settings stay equal.
 - A repository URL is a project reference. This alpha does not inject GitHub
   credentials into provider sandboxes, check out private repositories or push code
   on their behalf. Private repository access needs its own explicit integration.

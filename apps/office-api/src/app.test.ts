@@ -51,6 +51,9 @@ describe('durable office API', () => {
     expect(detail.data.workers).toHaveLength(6);
     expect(detail.data.workers.filter((worker) => worker.isManager)).toHaveLength(1);
     expect(detail.data.workers.every((worker) => worker.status === 'idle')).toBe(true);
+    expect(detail.data.workers.find((worker) => worker.isManager)!.department).toBe('Executive');
+    expect(detail.data.workers.find((worker) => worker.name === 'Testing')!.department).toBe('Quality Assurance');
+    expect(detail.data.project.departmentCount).toBe(5);
     expect(detail.data.runs).toEqual([]);
     expect(detail.data.project.goal).toBe('Inspect only our fleet logs');
     expect((await call<ProjectDetail>(`/api/projects/${result.data.project.id}`)).data.project.id).toBe(result.data.project.id);
@@ -300,7 +303,7 @@ describe('durable office API', () => {
   it('briefs the manager on scoped approvals, failures and blockers without private worker chats', async () => {
     const own = await office('OWN OFFICE'), foreign = await office('OTHER PROJECT');
     const ownManager = await configuredWorker(own), foreignManager = await configuredWorker(foreign);
-    const worker = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'OWN FAILURE WORKER', role: 'Analyst', connectionId: ownManager.connection.id, model: 'gpt-test' })).data.worker;
+    const worker = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'OWN FAILURE WORKER', role: 'Analyst', jobTitle: 'OWN PROFILE JOB', department: 'OWN PROFILE DEPARTMENT', workspace: 'A-07', reportingManagerId: ownManager.worker.id, connectionId: ownManager.connection.id, model: 'gpt-test' })).data.worker;
     start.mockResolvedValueOnce({ ...completed, output: 'OWN_PRIVATE_WORKER_REPLY_NEVER' });
     await call(`/api/projects/${own.project.id}/workers/${worker.id}/messages`, 'POST', { content: 'OWN_PRIVATE_WORKER_CHAT_NEVER', requestId: crypto.randomUUID() });
     const pendingTask = (await call<{ task: Task }>(`/api/projects/${own.project.id}/tasks`, 'POST', { title: 'OWN APPROVAL TASK', description: 'OWN_PENDING_APPROVAL_DETAIL', workerId: worker.id, requiresApproval: true })).data.task;
@@ -326,7 +329,7 @@ describe('durable office API', () => {
     expect(start).toHaveBeenCalledTimes(startsBeforePolling + 1);
     const sent = start.mock.calls.at(-1)![0] as { instructions: string; messages: { role: string; content: string }[] };
     const modelContext = JSON.stringify({ instructions: sent.instructions, messages: sent.messages });
-    for (const marker of ['OWN APPROVAL TASK', 'OWN_PENDING_APPROVAL_DETAIL', 'OWN FAILED TASK', 'OWN_FAILED_TASK_SUMMARY', 'OWN_FAILED_RUN_DETAIL', 'OWN FAILURE WORKER', 'OWN BLOCKED WORKER', 'new_work_paused', 'provider_or_model_not_configured']) expect(modelContext).toContain(marker);
+    for (const marker of ['OWN APPROVAL TASK', 'OWN_PENDING_APPROVAL_DETAIL', 'OWN FAILED TASK', 'OWN_FAILED_TASK_SUMMARY', 'OWN_FAILED_RUN_DETAIL', 'OWN FAILURE WORKER', 'OWN PROFILE JOB', 'OWN PROFILE DEPARTMENT', 'A-07', 'reportingManagerId', 'OWN BLOCKED WORKER', 'new_work_paused', 'provider_or_model_not_configured']) expect(modelContext).toContain(marker);
     for (const marker of ['FOREIGN_APPROVAL_NEVER', 'FOREIGN_PENDING_DETAIL_NEVER', 'FOREIGN_FAILED_TASK_NEVER', 'FOREIGN_FAILED_RUN_NEVER', 'OWN_PRIVATE_WORKER_CHAT_NEVER', 'OWN_PRIVATE_WORKER_REPLY_NEVER', 'secret-token-never-share']) expect(modelContext).not.toContain(marker);
     expect(modelContext).toContain('[REDACTED]');
   });
@@ -399,6 +402,89 @@ describe('durable office API', () => {
     for (const marker of ['PRIVATE_MANAGED_OUTPUT_NEVER', 'FOREIGN_MANAGED_TASK_NEVER', 'FOREIGN_MANAGED_OUTPUT_NEVER', 'FOREIGN_PROVIDER_ACTION_NEVER', 'private-token-never-share']) expect(modelContext).not.toContain(marker);
     expect(modelContext).toContain('[REDACTED]');
     expect(modelContext).toContain('Distinguish an active run needing attention from a failed run');
+  });
+
+  it('persists organization categories and durable worker profile fields with real department counts', async () => {
+    const created = await call<{ project: Project }>('/api/projects', 'POST', { name: 'Profile office', categories: [' Engineering ', 'Finance', 'Engineering', ''] });
+    expect(created.status).toBe(201); expect(created.data.project.categories).toEqual(['Engineering', 'Finance']); expect(created.data.project.departmentCount).toBe(1);
+    const initial = (await call<ProjectDetail>(`/api/projects/${created.data.project.id}`)).data;
+    const manager = initial.workers[0]!;
+    expect(manager).toMatchObject({ isManager: true, jobTitle: '', department: 'Executive', reportingManagerId: null, workspace: 'CEO' });
+    const first = await call<{ worker: Worker }>(`/api/projects/${initial.project.id}/workers`, 'POST', { name: 'Engineer', role: 'Developer', jobTitle: ' Senior Engineer ', department: ' Engineering ', status: 'paused' });
+    expect(first.status).toBe(201);
+    expect(first.data.worker).toMatchObject({ jobTitle: 'Senior Engineer', department: 'Engineering', reportingManagerId: manager.id, workspace: 'A-01', status: 'paused' });
+    const second = await call<{ worker: Worker }>(`/api/projects/${initial.project.id}/workers`, 'POST', { name: 'Reviewer', role: 'Reviewer', department: 'Engineering' });
+    expect(second.data.worker.workspace).toBe('A-02');
+    expect((await call<ProjectDetail>(`/api/projects/${initial.project.id}`)).data.project).toMatchObject({ workerCount: 3, departmentCount: 2 });
+    await call(`/api/projects/${initial.project.id}/workers/${second.data.worker.id}`, 'PATCH', { department: 'Quality', jobTitle: 'QA Lead' });
+    expect((await call<ProjectDetail>(`/api/projects/${initial.project.id}`)).data.project.departmentCount).toBe(3);
+    const updated = await call<{ project: Project }>(`/api/projects/${initial.project.id}`, 'PATCH', { categories: [' Operations ', 'Operations'] });
+    expect(updated.status).toBe(200); expect(updated.data.project.categories).toEqual(['Operations']);
+    expect(database.sqlite.prepare('SELECT categories_json FROM projects WHERE id=?').get(initial.project.id)!.categories_json).toBe('["Operations"]');
+    const detached = await call<{ worker: Worker }>(`/api/projects/${initial.project.id}/workers`, 'POST', { name: 'Independent', role: 'Researcher', reportingManagerId: null, workspace: '' });
+    expect(detached.data.worker).toMatchObject({ reportingManagerId: null, workspace: '', department: '' });
+  });
+  it('rejects reporting links outside the office, self-reporting and longer hierarchy cycles', async () => {
+    const own = await office('Hierarchy'), foreign = await office('Foreign hierarchy');
+    const manager = own.workers[0]!;
+    const lead = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'Lead', role: 'Lead' })).data.worker;
+    const member = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'Member', role: 'Engineer', reportingManagerId: lead.id })).data.worker;
+    expect(lead.reportingManagerId).toBe(manager.id);
+    expect(member.reportingManagerId).toBe(lead.id);
+    expect((await call(`/api/projects/${own.project.id}/workers/${member.id}`, 'PATCH', { reportingManagerId: foreign.workers[0]!.id })).status).toBe(404);
+    expect((await call(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'Cross-project', role: 'Engineer', reportingManagerId: foreign.workers[0]!.id })).status).toBe(404);
+    expect((await call(`/api/projects/${own.project.id}/workers/${member.id}`, 'PATCH', { reportingManagerId: member.id })).status).toBe(409);
+    expect((await call(`/api/projects/${own.project.id}/workers/${manager.id}`, 'PATCH', { reportingManagerId: member.id })).status).toBe(409);
+    expect((await call(`/api/projects/${own.project.id}/workers/${lead.id}`, 'PATCH', { reportingManagerId: member.id })).status).toBe(409);
+    expect(() => database.sqlite.prepare('UPDATE workers SET reporting_manager_id=? WHERE id=?').run(member.id, manager.id)).toThrow('OFFICE_PROFILE_REPORTING_CYCLE');
+    const detail = (await call<ProjectDetail>(`/api/projects/${own.project.id}`)).data;
+    expect(detail.workers.find((worker) => worker.id === manager.id)!.reportingManagerId).toBeNull();
+    expect(detail.workers.find((worker) => worker.id === member.id)!.reportingManagerId).toBe(lead.id);
+  });
+  it('rejects occupied desks without silently swapping agents and resolves assignment races atomically', async () => {
+    const own = await office('Desks'), foreign = await office('Other desks');
+    const a = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'A', role: 'Engineer', workspace: 'A-07' })).data.worker;
+    const b = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'B', role: 'Engineer', workspace: 'A-08' })).data.worker;
+    const conflict = await call<{ error: { code: string; message: string } }>(`/api/projects/${own.project.id}/workers/${b.id}`, 'PATCH', { workspace: 'A-07' });
+    expect(conflict.status).toBe(409); expect(conflict.data.error.code).toBe('workspace_occupied'); expect(conflict.data.error.message).toContain('occupied');
+    expect((await call(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'Duplicate', role: 'Engineer', workspace: 'A-07' })).status).toBe(409);
+    expect((await call(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'Aliased duplicate', role: 'Engineer', workspace: 'a-007' })).status).toBe(409);
+    expect((await call(`/api/projects/${own.project.id}/workers/${b.id}`, 'PATCH', { workspace: 'ceo' })).status).toBe(409);
+    expect((await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers/${a.id}`, 'PATCH', { workspace: ' a-0007 ' })).data.worker.workspace).toBe('A-07');
+    expect((await call(`/api/projects/${foreign.project.id}/workers`, 'POST', { name: 'Other project', role: 'Engineer', workspace: 'A-07' })).status).toBe(201);
+    const unchanged = (await call<ProjectDetail>(`/api/projects/${own.project.id}`)).data.workers;
+    expect(unchanged.find((worker) => worker.id === a.id)!.workspace).toBe('A-07'); expect(unchanged.find((worker) => worker.id === b.id)!.workspace).toBe('A-08');
+    const race = await Promise.all([call(`/api/projects/${own.project.id}/workers/${a.id}`, 'PATCH', { workspace: 'A-09' }), call(`/api/projects/${own.project.id}/workers/${b.id}`, 'PATCH', { workspace: 'A-09' })]);
+    expect(race.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(database.sqlite.prepare('SELECT count(*) AS count FROM workers WHERE project_id=? AND workspace=?').get(own.project.id, 'A-09')!.count).toBe(1);
+  });
+  it('keeps the office manager and validates profile and category limits', async () => {
+    const project = await office('Protected manager');
+    expect((await call(`/api/projects/${project.project.id}/workers/${project.workers[0]!.id}`, 'PATCH', { isManager: false })).status).toBe(409);
+    expect((await call(`/api/projects/${project.project.id}/workers`, 'POST', { name: 'Second manager', role: 'Manager', isManager: true })).status).toBe(409);
+    for (const field of ['jobTitle', 'department', 'workspace']) expect((await call(`/api/projects/${project.project.id}/workers`, 'POST', { name: 'Oversize', role: 'Engineer', [field]: 'x'.repeat(101) })).status).toBe(400);
+    expect((await call(`/api/projects/${project.project.id}`, 'PATCH', { categories: Array.from({ length: 9 }, (_, index) => `Category ${index}`) })).status).toBe(400);
+    expect((await call(`/api/projects/${project.project.id}`, 'PATCH', { categories: ['x'.repeat(51)] })).status).toBe(400);
+    expect((await call(`/api/projects/${project.project.id}`, 'PATCH', { categories: [123] })).status).toBe(400);
+    const detail = (await call<ProjectDetail>(`/api/projects/${project.project.id}`)).data;
+    expect(detail.workers.filter((worker) => worker.isManager)).toHaveLength(1); expect(detail.project.categories).toEqual([]);
+    database.sqlite.prepare('UPDATE projects SET categories_json=? WHERE id=?').run('[123," Operations ",null,"Operations"]', project.project.id);
+    expect((await call<ProjectDetail>(`/api/projects/${project.project.id}`)).data.project.categories).toEqual(['Operations']);
+  });
+
+  it('preserves pending execution approval when saving appearance or organization metadata only', async () => {
+    const project = await office(); const { worker } = await configuredWorker(project);
+    const task = (await call<{ task: Task }>(`/api/projects/${project.project.id}/tasks`, 'POST', { title: 'Stable execution request', workerId: worker.id })).data.task;
+    const approval = (await call<{ approval: Approval }>(`/api/projects/${project.project.id}/tasks/${task.id}/run`, 'POST', { requestId: crypto.randomUUID() })).data.approval;
+    const save = await call<{ worker: Worker }>(`/api/projects/${project.project.id}/workers/${worker.id}`, 'PATCH', { name: worker.name, role: worker.role, instructions: worker.instructions, connectionId: worker.connectionId, runtime: worker.runtime, model: worker.model, avatar: 19, color: '#123456', jobTitle: 'Coordinator', department: 'Operations', workspace: 'CEO' });
+    expect(save.status).toBe(200);
+    expect((await call<ProjectDetail>(`/api/projects/${project.project.id}`)).data.approvals.find((item) => item.id === approval.id)!.status).toBe('pending');
+    expect((await call(`/api/projects/${project.project.id}/approvals/${approval.id}/decision`, 'POST', { decision: 'approved' })).status).toBe(200);
+    const result = await call<{ run: Run }>(`/api/projects/${project.project.id}/tasks/${task.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    expect(result.status).toBe(200); expect(result.data.run.status).toBe('completed');
+    const next = (await call<{ approval: Approval }>(`/api/projects/${project.project.id}/tasks/${task.id}/run`, 'POST', { requestId: crypto.randomUUID() })).data.approval;
+    await call(`/api/projects/${project.project.id}/workers/${worker.id}`, 'PATCH', { instructions: 'A different execution constraint' });
+    expect((await call<ProjectDetail>(`/api/projects/${project.project.id}`)).data.approvals.find((item) => item.id === next.id)!.status).toBe('rejected');
   });
 
 });

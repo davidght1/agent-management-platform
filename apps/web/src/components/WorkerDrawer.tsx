@@ -1,12 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Bot, CheckCheck, ChevronDown, CircleHelp, ListTodo, MessageSquare, Pause, Play, Send, Settings2, Share2, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Bot, CheckCheck, ChevronDown, CircleHelp, ListTodo, LocateFixed, MapPin, MessageSquare, Pause, Pencil, Play, Plus, Send, Share2, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
 import type { Connection, Message, Run, SendResponse, Task, Worker } from '@amp/office-contracts';
 import { api, json, relativeTime, runtimeLabels, workerStatusLabels, type Mutate } from '../api';
-import { Avatar, Badge, Empty, Spinner } from './ui';
-import { WorkerForm } from './WorkerForm';
+import { AgentAvatar } from './AgentAvatar';
+import { Empty, Spinner } from './ui';
 
-export function WorkerDrawer({ projectId, worker, connections, tasks, runs, mutate, busy, onClose, onConnect, onOpenTasks }: { projectId: string; worker: Worker; connections: Connection[]; tasks: Task[]; runs: Run[]; mutate: Mutate; busy: boolean; onClose: () => void; onConnect: () => void; onOpenTasks: (workerId: string) => void }) {
-  const [tab, setTab] = useState<'chat' | 'tasks' | 'settings'>('chat');
+export interface WorkerDrawerProps {
+  projectId: string;
+  worker: Worker;
+  workers: Worker[];
+  connections: Connection[];
+  tasks: Task[];
+  runs: Run[];
+  mutate: Mutate;
+  busy: boolean;
+  onClose: () => void;
+  onConnect: () => void;
+  onOpenTasks: (workerId: string) => void;
+  onAssign: (workerId: string) => void;
+  onEdit: (tab?: 'role' | 'model') => void;
+  onFocus: () => void;
+  onOpenWorker: (workerId: string) => void;
+  initialTab?: 'overview' | 'chat' | 'tasks';
+}
+
+type ProfileTab = 'overview' | 'chat' | 'tasks';
+const profileTabs: { id: ProfileTab; label: string; icon: typeof UserRound }[] = [
+  { id: 'overview', label: 'Overview', icon: UserRound },
+  { id: 'chat', label: 'Chat', icon: MessageSquare },
+  { id: 'tasks', label: 'Tasks', icon: ListTodo },
+];
+
+export function WorkerDrawer({ projectId, worker, workers, connections, tasks, runs, mutate, busy, onClose, onConnect, onOpenTasks, onAssign, onEdit, onFocus, onOpenWorker, initialTab = 'overview' }: WorkerDrawerProps) {
+  const [tab, setTab] = useState<ProfileTab>(initialTab);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -17,16 +43,32 @@ export function WorkerDrawer({ projectId, worker, connections, tasks, runs, muta
   const end = useRef<HTMLDivElement>(null);
   const latestWorker = useRef(worker.id);
   latestWorker.current = worker.id;
-  const relatedRuns = runs.filter(run => run.workerId === worker.id);
+
+  const officeWorkers = workers.filter(candidate => candidate.projectId === projectId);
+  const manager = officeWorkers.find(candidate => candidate.id === worker.reportingManagerId);
+  const directReports = officeWorkers.filter(candidate => candidate.reportingManagerId === worker.id);
+  const relatedRuns = runs.filter(run => run.projectId === projectId && run.workerId === worker.id);
   const latestRun = [...relatedRuns].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
   const activeRun = relatedRuns.find(run => run.status === 'starting' || run.status === 'running');
-  const relatedTasks = tasks.filter(task => task.workerId === worker.id);
-  const connection = connections.find(c => c.id === worker.connectionId);
+  const relatedTasks = tasks.filter(task => task.projectId === projectId && task.workerId === worker.id);
+  const completedTasks = relatedTasks.filter(task => task.status === 'done').length;
+  const connection = connections.find(candidate => candidate.id === worker.connectionId);
   const connected = connection?.status === 'connected' && !!worker.model;
-  const tone = worker.status === 'working' ? 'blue' : worker.status === 'waiting_approval' ? 'amber' : worker.status === 'error' ? 'red' : worker.status === 'paused' ? 'neutral' : 'green';
+  const providerActionRequired = !!activeRun && worker.status === 'waiting_approval';
+  const failedRun = !activeRun && latestRun?.status === 'failed' ? latestRun : undefined;
+  const activity = providerActionRequired ? 'Waiting for provider action'
+    : worker.currentTask || (activeRun ? 'Responding in worker conversation'
+      : worker.status === 'paused' ? 'New work is paused'
+        : worker.status === 'error' || failedRun ? 'A run needs attention'
+          : 'No task in focus');
+  const panelId = `worker-${worker.id}-details`;
+  const tabId = (value: ProfileTab) => `worker-${worker.id}-tab-${value}`;
+
   useEffect(() => {
+    if (tab !== 'chat') return;
     let cancelled = false;
     const controller = new AbortController();
+    setLoading(true);
     async function load(initial: boolean) {
       if (!initial && document.hidden) return;
       try {
@@ -34,20 +76,29 @@ export function WorkerDrawer({ projectId, worker, connections, tasks, runs, muta
         if (!cancelled) { setMessages(result.messages); setLoadError(''); }
       } catch (error) {
         if (!cancelled && initial) setLoadError(error instanceof Error ? error.message : 'Could not load this conversation.');
-      } finally { if (!cancelled && initial) setLoading(false); }
+      } finally {
+        if (!cancelled && initial) setLoading(false);
+      }
     }
     void load(true);
     const timer = window.setInterval(() => { void load(false); }, 5_000);
     return () => { cancelled = true; controller.abort(); window.clearInterval(timer); };
-  }, [projectId, worker.id]);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages.length, activeRun?.id]);
+  }, [projectId, worker.id, tab]);
+
   useEffect(() => {
-    function key(event: KeyboardEvent) { if (event.key === 'Escape' && !document.querySelector('.modal-backdrop')) onClose(); }
+    if (tab === 'chat') end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [tab, messages.length, activeRun?.id]);
+
+  useEffect(() => {
+    function key(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !document.querySelector('.modal-backdrop')) onClose();
+    }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [onClose]);
+
   async function send() {
-    if (!draft.trim() || sending || !connected || worker.status === 'paused' || activeRun) return;
+    if (!draft.trim() || sending || busy || !connected || worker.status === 'paused' || activeRun) return;
     const content = draft.trim();
     if (pendingRequest.current?.content !== content) pendingRequest.current = { content, id: crypto.randomUUID() };
     const requestId = pendingRequest.current.id;
@@ -59,6 +110,7 @@ export function WorkerDrawer({ projectId, worker, connections, tasks, runs, muta
     if (!succeeded) setDraft(content);
     setSending(false);
   }
+
   async function shareToMemory(message: Message) {
     await mutate(async () => {
       const context = await api<{ memory: { content: string } }>(`/api/projects/${projectId}`);
@@ -69,17 +121,85 @@ export function WorkerDrawer({ projectId, worker, connections, tasks, runs, muta
       setSharedMessages(current => new Set([...current, message.id]));
     }, 'Reply shared with this office through project memory');
   }
-  return <aside className="worker-drawer" aria-label={`${worker.name} workspace`}>
-    <div className="drawer-topline"><span>{worker.isManager ? 'OFFICE MANAGER' : 'WORKER WORKSPACE'}</span><button className="icon-button" onClick={onClose} aria-label="Close worker workspace"><X size={19} /></button></div>
-    <div className="drawer-worker"><Avatar name={worker.name} color={worker.color} manager={worker.isManager} size="large" /><div><h2>{worker.name}</h2><p>{worker.role}</p><Badge tone={tone} dot>{workerStatusLabels[worker.status]}</Badge></div></div>
-    <div className="drawer-model"><span className="model-symbol"><Sparkles size={13} /></span><span>{worker.model || 'No model selected'}</span><span>{runtimeLabels[worker.runtime]}</span><button className="icon-button" aria-label="Configure worker model" onClick={() => setTab('settings')}><ChevronDown size={14} /></button></div>
-    <div className="drawer-tabs"><button className={tab === 'chat' ? 'active' : ''} onClick={() => setTab('chat')}><MessageSquare size={15} /> Chat</button><button className={tab === 'tasks' ? 'active' : ''} onClick={() => setTab('tasks')}><ListTodo size={15} /> Tasks <span>{relatedTasks.length}</span></button><button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}><Settings2 size={15} /> Settings</button></div>
-    {tab === 'chat' && <><div className="chat-history">{loading ? <div className="chat-loading"><Spinner label="Opening conversation" /></div> : loadError ? <div className="inline-warning">{loadError}</div> : !messages.length ? <div className="chat-intro"><span className="chat-intro-icon"><Bot size={26} /></span><h3>Meet {worker.name}.</h3><p>{worker.instructions || `${worker.name} is your ${worker.role.toLowerCase()}. Start a conversation, provide context, and give it a focused task.`}</p><div><CircleHelp size={13} /> This conversation belongs only to this worker and office.</div></div> : messages.map(message => <article className={`chat-message message-${message.role}`} key={message.id}><div className="message-byline">{message.role === 'assistant' ? <Avatar name={worker.name} color={worker.color} size="small" /> : <span className="user-message-avatar">Y</span>}<strong>{message.role === 'assistant' ? worker.name : message.role === 'system' ? 'Office' : 'You'}</strong><time>{relativeTime(message.createdAt)}</time></div><div className="message-content" dir="auto">{message.content}</div>{message.role === 'assistant' && <button className="share-reply" disabled={busy || sharedMessages.has(message.id)} title="Make this reply shared context for workers in this office" onClick={() => { void shareToMemory(message); }}><Share2 size={12} />{sharedMessages.has(message.id) ? 'Shared to office memory' : 'Share to office memory'}</button>}</article>)}{latestRun?.status === 'failed' && <div className="inline-warning worker-run-problem" role="status"><strong>A run needs attention.</strong><p>{latestRun.error || 'The provider could not finish this run. Review your connection and try again when ready.'}</p></div>}{activeRun && <div className={`active-run ${worker.status === 'waiting_approval' ? 'active-run-waiting' : ''}`} role="status">{worker.status === 'waiting_approval' ? <><span className="provider-action-label"><ShieldCheck size={14} /> Waiting for provider action</span><p>{activeRun.error || 'The provider paused this run for an action. Review the requirement in your provider session before it can continue.'}</p><span>Office task approval does not authorize a provider-native action.</span></> : <><Spinner label={`${worker.name} is working`} />{activeRun.error ? <p>{activeRun.error}</p> : <span>Progress is saved with this office.</span>}</>}</div>}<div ref={end} /></div>
-      {!connected && <div className="chat-connection-notice"><Sparkles size={17} /><div><strong>Give {worker.name} a model.</strong><p>{connections.length ? 'Choose a connection and model in worker settings.' : 'Connect a provider to start this conversation.'}</p></div><button className="inline-link" onClick={() => connections.length ? setTab('settings') : onConnect()}>Set up <ArrowUpRight size={13} /></button></div>}
-      {worker.status === 'paused' && <div className="inline-warning drawer-warning">This worker is paused. Resume it from Settings to start a new run.</div>}
-      <div className="chat-composer"><textarea dir="auto" rows={3} aria-label={`Message ${worker.name}`} placeholder={connected ? `Message ${worker.name}…` : 'Connect a model to start a conversation…'} value={draft} maxLength={32000} disabled={!connected || worker.status === 'paused' || sending} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} /><div><span>{activeRun ? 'A run is in progress' : 'Enter to send · Shift + Enter for a new line'}</span><button className="send-button" aria-label="Send message" onClick={() => { void send(); }} disabled={busy || !connected || !draft.trim() || worker.status === 'paused' || !!activeRun}>{sending ? <Spinner label="" /> : <Send size={17} />}</button></div></div>
-    </>}
-    {tab === 'tasks' && <div className="drawer-scroll"><div className="drawer-section-heading"><h3>{worker.name}'s tasks</h3><button className="inline-link" onClick={() => onOpenTasks(worker.id)}>Task board <ArrowUpRight size={14} /></button></div>{!relatedTasks.length ? <Empty icon={<ListTodo size={25} />} title="Ready for a clear brief." action={<button className="button button-soft" onClick={() => onOpenTasks(worker.id)}>Open task board</button>}>Create a task and assign it to {worker.name} to keep work focused.</Empty> : <div className="worker-task-list">{relatedTasks.map(task => <button key={task.id} onClick={() => onOpenTasks(worker.id)}><span className={`task-state-dot ${task.status}`} /><div><strong>{task.title}</strong><p>{task.description || 'No additional instructions'}</p></div>{task.status === 'done' && <CheckCheck size={17} />}</button>)}</div>}</div>}
-    {tab === 'settings' && <div className="drawer-scroll"><WorkerForm key={worker.id} projectId={projectId} worker={worker} connections={connections} mutate={mutate} busy={busy} onDone={() => setTab('chat')} onConnect={onConnect} /><div className="worker-pause"><div><strong>{worker.status === 'paused' ? 'Resume this worker' : 'Pause new work'}</strong><p>{activeRun ? 'A run is in progress. It continues at the provider until it finishes.' : 'Pausing prevents new work and keeps this conversation intact.'}</p></div><button className="button button-ghost" disabled={busy || !!activeRun} onClick={() => { void mutate(async () => { await api(`/api/projects/${projectId}/workers/${worker.id}`, json('PATCH', { status: worker.status === 'paused' ? 'idle' : 'paused' })); }, worker.status === 'paused' ? 'Worker resumed' : 'Worker paused'); }}>{worker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}{worker.status === 'paused' ? 'Resume' : 'Pause new work'}</button></div></div>}
+
+  function changeAvailability() {
+    void mutate(async () => {
+      await api(`/api/projects/${projectId}/workers/${worker.id}`, json('PATCH', { status: worker.status === 'paused' ? 'idle' : 'paused' }));
+    }, worker.status === 'paused' ? 'Worker resumed' : 'Worker paused');
+  }
+
+  return <aside className="worker-drawer agent-profile" aria-label={`${worker.name} workspace`}>
+    <div className="agent-profile-heading">
+      <div className="agent-profile-identity">
+        <AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={44} />
+        <div><h2>{worker.name}</h2><p>{worker.jobTitle || worker.role}</p></div>
+      </div>
+      <button className="icon-button" onClick={onClose} aria-label="Close worker workspace"><X size={18} /></button>
+    </div>
+    <div className="agent-profile-badges">
+      <span className="agent-profile-role">{worker.role}</span>
+      <span className={`agent-state agent-state-${worker.status}`}><i />{workerStatusLabels[worker.status]}</span>
+      {worker.workspace && <span className="agent-profile-location"><MapPin size={12} />{worker.workspace}</span>}
+    </div>
+    <div className="agent-profile-actions">
+      <button onClick={onFocus}><LocateFixed size={14} /> Focus</button>
+      <button onClick={() => onAssign(worker.id)} disabled={busy || worker.status === 'paused'}><Plus size={14} /> Assign task</button>
+      <button onClick={() => onEdit('role')} disabled={busy}><Pencil size={14} /> Edit</button>
+    </div>
+    <div className={`agent-activity-card ${providerActionRequired ? 'agent-activity-waiting' : failedRun ? 'agent-activity-error' : ''}`}>
+      <span>Current activity</span><p>{activity}</p>
+      {providerActionRequired && <div className="agent-profile-notice" role="status"><strong><ShieldCheck size={14} /> Provider action required</strong><p>{activeRun.error || 'Review the requirement in your provider session before this run can continue.'}</p><small>Office task approval does not authorize a provider-native action.</small></div>}
+      {failedRun && <div className="agent-profile-notice" role="status"><p>{failedRun.error || 'The provider could not finish the latest run. Review the model connection and try again when ready.'}</p></div>}
+      {activeRun && !providerActionRequired && <small className="agent-profile-run"><Spinner label="Run in progress" />{activeRun.error && <span>{activeRun.error}</span>}</small>}
+    </div>
+    <div className="drawer-tabs agent-profile-tabs" role="tablist" aria-label="Worker details" onKeyDown={event => {
+      const index = profileTabs.findIndex(item => item.id === tab);
+      const target = event.key === 'ArrowRight' ? (index + 1) % profileTabs.length : event.key === 'ArrowLeft' ? (index + profileTabs.length - 1) % profileTabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? profileTabs.length - 1 : null;
+      if (target === null) return;
+      event.preventDefault();
+      const selected = profileTabs[target]!.id;
+      setTab(selected);
+      document.getElementById(tabId(selected))?.focus();
+    }}>
+      {profileTabs.map(({ id, label, icon: Icon }) => <button key={id} id={tabId(id)} type="button" role="tab" aria-selected={tab === id} aria-controls={panelId} tabIndex={tab === id ? 0 : -1} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}><Icon size={14} />{label}{id === 'tasks' && <span>{relatedTasks.length}</span>}</button>)}
+    </div>
+
+    {tab === 'overview' && <div id={panelId} role="tabpanel" aria-labelledby={tabId('overview')} className="drawer-scroll agent-profile-panel">
+      <section className="agent-profile-section"><h3>Profile</h3>
+        <dl className="agent-profile-facts">
+          <div><dt>Department</dt><dd><span className="agent-profile-department">{worker.department || 'Unassigned'}</span></dd></div>
+          <div><dt>Reports to</dt><dd>{manager ? <button className="agent-profile-manager" onClick={() => onOpenWorker(manager.id)}><AgentAvatar name={manager.name} color={manager.color} avatar={manager.avatar} size={22} />{manager.name}</button> : 'Not assigned'}</dd></div>
+          <div><dt>Workspace</dt><dd>{worker.workspace || 'Unassigned'}</dd></div>
+          <div><dt>Completed tasks</dt><dd><span className="agent-profile-completed">{completedTasks}{completedTasks > 0 && <CheckCheck size={13} />}</span></dd></div>
+        </dl>
+      </section>
+      <section className="agent-profile-section"><div className="agent-profile-section-heading"><h3>Direct reports</h3><span>{directReports.length}</span></div>
+        {directReports.length ? <div className="agent-profile-reports">{directReports.map(report => <button key={report.id} className="agent-profile-report" onClick={() => onOpenWorker(report.id)}><AgentAvatar name={report.name} color={report.color} avatar={report.avatar} size={30} /><span><strong>{report.name}</strong><small>{report.jobTitle || report.role}</small></span><ArrowUpRight size={13} /></button>)}</div> : <p className="agent-profile-empty">No direct reports assigned.</p>}
+      </section>
+      <section className="agent-profile-section"><div className="agent-profile-section-heading"><h3>Model</h3><button className="inline-link" onClick={() => onEdit('model')}>Configure <ArrowUpRight size={12} /></button></div>
+        <div className="agent-profile-model"><Sparkles size={15} /><div><strong>{worker.model || 'No model selected'}</strong><span>{connection?.name || 'No provider connection'}</span><small>{runtimeLabels[worker.runtime]}</small></div></div>
+        {!connected && <button className="button button-soft agent-profile-model-setup" onClick={() => connections.length ? onEdit('model') : onConnect()}>{connections.length ? 'Choose a connection and model' : 'Connect a model provider'}<ArrowUpRight size={13} /></button>}
+      </section>
+      <section className="agent-profile-section"><h3>Instructions</h3><p className="agent-profile-instructions" dir="auto">{worker.instructions || 'No instructions have been added yet.'}</p></section>
+      <div className="worker-pause agent-profile-availability"><div><strong>{worker.status === 'paused' ? 'Resume this worker' : 'Pause new work'}</strong><p>{activeRun ? 'The current provider run continues until it finishes.' : 'Keep the conversation intact while controlling new work.'}</p></div><button className="button button-ghost" disabled={busy || !!activeRun} onClick={changeAvailability}>{worker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}{worker.status === 'paused' ? 'Resume' : 'Pause'}</button></div>
+    </div>}
+
+    {tab === 'chat' && <div id={panelId} role="tabpanel" aria-labelledby={tabId('chat')} className="agent-profile-chat">
+      <div className="drawer-model"><span className="model-symbol"><Sparkles size={13} /></span><span>{worker.model || 'No model selected'}</span><span>{runtimeLabels[worker.runtime]}</span><button className="icon-button" aria-label="Configure worker model" onClick={() => onEdit('model')}><ChevronDown size={14} /></button></div>
+      <div className="chat-history">
+        {loading ? <div className="chat-loading"><Spinner label="Opening conversation" /></div> : loadError ? <div className="inline-warning">{loadError}</div> : !messages.length ? <div className="chat-intro"><span className="chat-intro-icon"><Bot size={26} /></span><h3>Meet {worker.name}.</h3><p>{worker.instructions || `${worker.name} is your ${(worker.jobTitle || worker.role).toLowerCase()}. Start a conversation, provide context, and give it a focused task.`}</p><div><CircleHelp size={13} /> This conversation belongs only to this worker and office.</div></div> : messages.map(message => <article className={`chat-message message-${message.role}`} key={message.id}>
+          <div className="message-byline">{message.role === 'assistant' ? <AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={25} /> : <span className="user-message-avatar">{message.role === 'system' ? 'O' : 'Y'}</span>}<strong>{message.role === 'assistant' ? worker.name : message.role === 'system' ? 'Office' : 'You'}</strong><time>{relativeTime(message.createdAt)}</time></div>
+          <div className="message-content" dir="auto">{message.content}</div>
+          {message.role === 'assistant' && <button className="share-reply" disabled={busy || sharedMessages.has(message.id)} title="Make this reply shared context for workers in this office" onClick={() => { void shareToMemory(message); }}><Share2 size={12} />{sharedMessages.has(message.id) ? 'Shared to office memory' : 'Share to office memory'}</button>}
+        </article>)}
+        {activeRun && <div className={`active-run ${providerActionRequired ? 'active-run-waiting' : ''}`} role="status">{providerActionRequired ? <><span className="provider-action-label"><ShieldCheck size={14} /> Waiting for provider action</span><span>Review the requirement in the activity panel above.</span></> : <><Spinner label={`${worker.name} is working`} /><span>Progress is saved with this office.</span></>}</div>}
+        <div ref={end} />
+      </div>
+      {!connected && <div className="chat-connection-notice"><Sparkles size={17} /><div><strong>Give {worker.name} a model.</strong><p>{connections.length ? 'Choose a connection and model in the agent editor.' : 'Connect a provider to start this conversation.'}</p></div><button className="inline-link" onClick={() => connections.length ? onEdit('model') : onConnect()}>Set up <ArrowUpRight size={13} /></button></div>}
+      {worker.status === 'paused' && <div className="inline-warning drawer-warning">This worker is paused. Resume it from Overview to start a new run.</div>}
+      <div className="chat-composer"><textarea dir="auto" rows={3} aria-label={`Message ${worker.name}`} placeholder={connected ? `Message ${worker.name}…` : 'Connect a model to start a conversation…'} value={draft} maxLength={32000} disabled={!connected || worker.status === 'paused' || sending} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); } }} /><div><span>{activeRun ? 'A run is in progress' : 'Enter to send · Shift + Enter for a new line'}</span><button className="send-button" aria-label="Send message" onClick={() => { void send(); }} disabled={busy || sending || !connected || !draft.trim() || worker.status === 'paused' || !!activeRun}>{sending ? <Spinner label="" /> : <Send size={17} />}</button></div></div>
+    </div>}
+
+    {tab === 'tasks' && <div id={panelId} role="tabpanel" aria-labelledby={tabId('tasks')} className="drawer-scroll agent-profile-panel"><div className="drawer-section-heading"><h3>{worker.name}'s tasks</h3><button className="inline-link" onClick={() => onOpenTasks(worker.id)}>Task board <ArrowUpRight size={14} /></button></div>{!relatedTasks.length ? <Empty icon={<ListTodo size={25} />} title="Ready for a clear brief." action={<button className="button button-soft" onClick={() => onOpenTasks(worker.id)}>Open task board</button>}>Create a task and assign it to {worker.name} to keep work focused.</Empty> : <div className="worker-task-list">{relatedTasks.map(task => <button key={task.id} onClick={() => onOpenTasks(worker.id)}><span className={`task-state-dot ${task.status}`} /><div><strong>{task.title}</strong><p>{task.description || 'No additional instructions'}</p></div>{task.status === 'done' && <CheckCheck size={17} />}</button>)}</div>}</div>}
   </aside>;
 }

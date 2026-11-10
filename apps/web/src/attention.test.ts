@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectDetail, Run, Worker } from '@amp/office-contracts';
 import { officeAlerts } from './attention';
 
-const worker: Worker = { id: 'worker-a', projectId: 'project-a', name: 'Log analyst', role: 'Analysis', instructions: '', connectionId: null, provider: null, runtime: 'chat', model: '', color: '#80a080', avatar: 0, isManager: false, status: 'idle', currentTask: null, createdAt: '2026-11-10T08:00:00Z' };
+const worker: Worker = { id: 'worker-a', projectId: 'project-a', name: 'Log analyst', role: 'Analysis', jobTitle: '', department: '', reportingManagerId: null, workspace: '', instructions: '', connectionId: null, provider: null, runtime: 'chat', model: '', color: '#80a080', avatar: 0, isManager: false, status: 'idle', currentTask: null, createdAt: '2026-11-10T08:00:00Z' };
 const run: Run = { id: 'run-a', projectId: 'project-a', workerId: worker.id, taskId: null, status: 'failed', provider: 'openai', runtime: 'chat', model: 'selected-model', providerSessionId: null, output: '', error: 'The provider could not complete the request.', createdAt: '2026-11-10T08:00:00Z', finishedAt: '2026-11-10T08:01:00Z' };
 function office(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
-  return { project: { id: 'project-a', name: 'Logs', description: '', goal: '', theme: 'sage', repositoryUrl: null, archived: false, createdAt: worker.createdAt, updatedAt: worker.createdAt, workerCount: 1, runningCount: 0, pendingApprovalCount: 0 }, workers: [worker], tasks: [], approvals: [], runs: [], activity: [], memory: { content: '', updatedAt: null }, files: [], ...overrides };
+  return { project: { id: 'project-a', name: 'Logs', description: '', goal: '', theme: 'sage', categories: [], repositoryUrl: null, archived: false, createdAt: worker.createdAt, updatedAt: worker.createdAt, workerCount: 1, departmentCount: 0, runningCount: 0, pendingApprovalCount: 0 }, workers: [worker], tasks: [], approvals: [], runs: [], activity: [], memory: { content: '', updatedAt: null }, files: [], ...overrides };
 }
 describe('office system attention', () => {
   it('shows a recorded pending approval with the assigned worker and reason', () => {

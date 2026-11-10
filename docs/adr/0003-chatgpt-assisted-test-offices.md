@@ -43,6 +43,10 @@ connects this exact plugin through the native plugin UI.
 
 This is foreground assisted testing while the conversation is active. It is not a
 background scheduler, subscription OAuth integration or an always-on model service.
+The shared delivery policy asks every worker to check, repair and retest within its
+available capabilities, and to report real blockers and execution evidence. It adds
+no executor or autonomous retry service. Updating this server-side policy changes
+the task context hash; old approvals must be refreshed and decided again.
 Real responses must be generated from the claimed context; fixtures in automated
 tests do not demonstrate live inference. SQL/migration, MCP boundary, integration
 and component-render tests verify the implementation. A successful native tool call

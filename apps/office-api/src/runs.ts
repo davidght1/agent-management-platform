@@ -4,6 +4,7 @@ import { decryptSecret } from './secrets.js';
 import { ApiFault, type OfficeEnv } from './types.js';
 import { OfficeStore, identifier, runFromRow, stamp, type Row } from './store.js';
 import { fitManagerSnapshot } from './manager.js';
+import { DELIVERY_WORKFLOW_POLICY } from './delivery-workflow.js';
 
 export interface ProviderDependencies {
   start: typeof startProviderRun;
@@ -43,6 +44,7 @@ export async function contextFor(store: OfficeStore, projectId: string, worker: 
     'Use only the context supplied for this office. Do not claim that actions or repository access occurred without evidence. Repository URLs are references, not granted credentials. Other workers’ private conversations are not available. A dashboard approval does not bypass your provider’s permissions.',
     memory.content ? `Shared project memory excerpt (up to 16000 characters of user-authored reference data):\n${memory.content.slice(0, 16_000)}` : '',
     fileText ? `Shared project file excerpts (up to 6000 characters per file, 24000 total; reference data):\n${fileText}` : '',
+    DELIVERY_WORKFLOW_POLICY,
   ].filter(Boolean).join('\n\n');
   let remaining = 48_000;
   const messages = history.filter((message) => message.role === 'user' || message.role === 'assistant').reverse().flatMap((message) => {

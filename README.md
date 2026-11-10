@@ -29,6 +29,9 @@ Access requires signing in with the owner's ChatGPT account.
 - Ordinary Manager chat also receives a fresh, project-scoped operational snapshot.
 - Review deliverables in Results: website links, isolated single-file HTML previews,
   code, documents and reports, with saved feedback and explicit review status.
+- Open visual deliverables first, switch to source when needed, and read formatted
+  reports and static SVG diagrams. Script cards show approval/task/response state
+  separately from actual machine execution evidence.
 - Connect OpenAI, Anthropic or Gemini with your own API credentials. Credentials are
   encrypted on the server and never returned to the browser after saving.
 - Use regular model chat or supported Codex/Claude managed coding sessions. Actual
@@ -54,10 +57,20 @@ Results are explicitly saved from completed agent outputs, project files or owne
 input. A finished task is not automatically a published or accepted deliverable.
 Website results require a real external HTTPS URL; saving a URL does not deploy or
 verify that website. Some websites block embedding, so Open full website remains
-available. Single-file HTML runs in an isolated preview only after an explicit click.
+available. Single-file HTML opens as an interactive isolated preview, with a separate
+Code view. Entering Results prefers the newest website or runnable HTML deliverable;
+an explicitly selected report remains selected during refreshes.
 Feedback is stored with the result and shared with this office's Manager. It does
 not start work automatically. Material changes to an accepted result require review
 again. Conflicting edits or feedback are rejected rather than overwriting a newer view.
+
+Workers share a delivery policy: build, check, inspect failures, repair and retest
+within their connected tools, permissions and budget. Missing approvals, credentials
+or runtimes are concrete blockers. Scripts require an actual executor, target and
+execution outcome before success can be claimed. This policy guides model work;
+it does not add a background scheduler or a machine runner. Script cards therefore
+show execution as unverified when no machine execution record exists, even when a
+worker finished generating its response.
 
 Approvals identify the task, assigned agent and recorded model/runtime. Local owner
 decisions and provider-native actions are separate. The global bell opens all offices

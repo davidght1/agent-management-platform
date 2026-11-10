@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { ExternalTestRunView, ProjectDetail, Run, Worker } from '@amp/office-contracts';
-import { assistedOutputDraft, collectResultOutputs, ResultOutputList } from './ResultsPage';
+import type { ExternalTestRunView, ProjectDetail, ProjectResult, Run, Worker } from '@amp/office-contracts';
+import { assistedOutputDraft, collectResultOutputs, ResultDeliveryMaterial, ResultMaterial, ResultOutputList, selectResultForReview } from './ResultsPage';
 
 const createdAt = '2026-11-10T08:00:00Z';
 const worker: Worker = { id: 'worker-a', projectId: 'office-a', name: 'Test developer', role: 'Developer', jobTitle: '', department: 'Engineering', reportingManagerId: null, workspace: 'A-01', instructions: '', connectionId: null, provider: null, runtime: 'chat', model: 'configured-but-unverified-model', color: '#7c5cdb', avatar: 0, isManager: false, status: 'idle', currentTask: null, createdAt };
@@ -98,5 +98,141 @@ describe('assisted-test results', () => {
     const draft = assistedOutputDraft(detail, assisted.id)!;
     expect(draft.content).toBe(detail.externalTest!.runs[0]!.output);
     expect(new TextEncoder().encode(draft.content).length).toBeGreaterThan(80000);
+  });
+});
+
+const applicationOrigin = 'https://office.example.com';
+const interactiveHtml = '<!doctype html><html><body><button id="demo">Try the app</button><script>document.querySelector("button").onclick=()=>{document.querySelector("button").textContent="It works"}</script></body></html>';
+function result(overrides: Partial<ProjectResult> = {}): ProjectResult {
+  return { id: 'html-v1', projectId: 'office-a', title: 'Working website prototype', kind: 'code', status: 'ready_for_review', summary: '', content: interactiveHtml, url: null, workerId: worker.id, taskId: null, runId: null, fileId: null, createdAt, updatedAt: '2026-11-10T08:01:00Z', ...overrides };
+}
+function material(saved: ProjectResult) { return renderToStaticMarkup(createElement(ResultMaterial, { result: saved, applicationOrigin })); }
+
+describe('interactive result previews', () => {
+  it('opens standalone HTML as an interactive iframe immediately with an opaque sandbox', () => {
+    const html = material(result());
+    expect(html).toContain('Interactive preview');
+    expect(html).toContain('<iframe');
+    expect(html).toContain('src="/api/projects/office-a/results/html-v1/preview?version=2026-11-10T08%3A01%3A00Z"');
+    expect(html).not.toMatch(/srcdoc=/i);
+    expect(html).toContain('sandbox="allow-scripts"');
+    expect(html).not.toContain('allow-same-origin');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('document.querySelector');
+    expect(html).not.toContain('<pre class="result-content');
+    expect(html).toContain('Use the app here, then leave feedback below.');
+  });
+
+  it('offers clearly labeled Preview and Code controls with Preview selected initially', () => {
+    const html = material(result());
+    expect(html).toContain('aria-label="Deliverable view"');
+    const active = html.match(/<button[^>]*aria-pressed="true"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    const inactive = html.match(/<button[^>]*aria-pressed="false"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    expect(active).toContain('Preview');
+    expect(inactive).toContain('Code');
+  });
+
+  it('renders a complete fenced HTML file without showing the Markdown fence as app content', () => {
+    const html = material(result({ content: `\`\`\`html\n${interactiveHtml}\n\`\`\`` }));
+    expect(html).toContain('/api/projects/office-a/results/html-v1/preview?version=');
+    expect(html).not.toContain('```');
+  });
+
+  it('keeps non-HTML code readable without executing it', () => {
+    const html = material(result({ content: 'export function sum(a, b) { return a + b; }' }));
+    expect(html).toContain('result-content-code');
+    expect(html).toContain('export function sum(a, b)');
+    expect(html).not.toContain('<iframe');
+    expect(html).not.toContain('aria-label="Deliverable view"');
+  });
+
+  it.each(['document', 'report'] as const)('keeps a %s as escaped readable content even if its text contains HTML', kind => {
+    const html = material(result({ kind }));
+    expect(html).toContain(`result-content-${kind}`);
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<iframe');
+  });
+
+  it('preserves the external website opening action and embedded preview', () => {
+    const html = material(result({ kind: 'website', url: 'https://product.example.com/app', content: '' }));
+    expect(html).toContain('src="https://product.example.com/app"');
+    expect(html).toContain('Open full website');
+    expect(html).toContain('rel="noopener noreferrer"');
+  });
+
+  it('renders report headings and lists as readable text while preserving safe HTML escaping', () => {
+    const html = material(result({ kind: 'report', content: '# Review results\n\n- Checkout works\n- Keep testing\n\n<script>unsafe()</script>' }));
+    expect(html).toContain('<h1>Review results</h1>');
+    expect(html).toContain('<li>Checkout works</li>');
+    expect(html).toContain('&lt;script&gt;unsafe()&lt;/script&gt;');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<iframe');
+  });
+
+  it('shows a complete static SVG as an image preview, with source available behind Code', () => {
+    const html = material(result({ title: 'Delivery diagram', content: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="violet"/></svg>' }));
+    expect(html).toContain('Image preview');
+    expect(html).toContain('<img');
+    expect(html).toContain('data:image/svg+xml');
+    expect(html).toContain('alt="Delivery diagram"');
+    expect(html).toContain('aria-label="Deliverable view"');
+    expect(html).not.toContain('<iframe');
+  });
+
+  it('does not execute or preview an active SVG document', () => {
+    const html = material(result({ content: '<svg xmlns="http://www.w3.org/2000/svg"><script>unsafe()</script></svg>' }));
+    expect(html).toContain('result-content-code');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<iframe');
+  });
+
+  it('opens script delivery status with collapsed source instead of another expanded code pane', () => {
+    const script = result({ title: 'Check service health.sh', content: '#!/usr/bin/env bash\nprintf "ready\\n"', taskId: 'task-a' });
+    const html = renderToStaticMarkup(createElement(ResultDeliveryMaterial, { result: script, detail: office(), applicationOrigin }));
+    expect(html).toContain('Script delivery');
+    expect(html).toContain('Execution not verified');
+    expect(html).toContain('Not configured · machine runner required');
+    expect(html).toContain('<details class="script-delivery-source">');
+    expect(html).toContain('Copy');
+    expect(html).toContain('Download');
+    expect(html).not.toContain('result-content-code');
+    expect(html).not.toContain('<iframe');
+  });
+});
+
+describe('default result selection', () => {
+  const oldWebsite = result({ id: 'html-v1', title: 'Website v1', updatedAt: '2026-11-10T08:01:00Z' });
+  const newWebsite = result({ id: 'html-v2', title: 'Website v2', updatedAt: '2026-11-10T08:05:00Z' });
+  const managerReport = result({ id: 'manager-report', kind: 'report', title: 'Manager report', content: 'The current review is ready.', updatedAt: '2026-11-10T08:10:00Z' });
+
+  it('opens the newest runnable HTML result instead of a newer manager report on first entry', () => {
+    const results = [managerReport, oldWebsite, newWebsite];
+    expect(selectResultForReview(results, null, applicationOrigin)?.id).toBe('html-v2');
+    expect(results.map(saved => saved.id)).toEqual(['manager-report', 'html-v1', 'html-v2']);
+  });
+
+  it('keeps an explicitly selected report stable when a newer app arrives during refresh', () => {
+    expect(selectResultForReview([managerReport, oldWebsite], managerReport.id, applicationOrigin)).toBe(managerReport);
+    const newest = result({ id: 'html-v3', updatedAt: '2026-11-10T08:30:00Z' });
+    expect(selectResultForReview([newest, newWebsite, managerReport], managerReport.id, applicationOrigin)).toBe(managerReport);
+  });
+
+  it('prefers a more recent valid external website while ignoring a recursive dashboard URL', () => {
+    const live = result({ id: 'live-website', kind: 'website', content: '', url: 'https://product.example.com', updatedAt: '2026-11-10T08:20:00Z' });
+    const dashboard = result({ id: 'dashboard', kind: 'website', content: '', url: applicationOrigin, updatedAt: '2026-11-10T08:40:00Z' });
+    expect(selectResultForReview([dashboard, newWebsite, live], null, applicationOrigin)).toBe(live);
+  });
+
+  it('falls back to the latest readable result when no runnable website exists', () => {
+    const older = result({ id: 'source-only', content: 'const answer = 42;', updatedAt: '2026-11-10T08:01:00Z' });
+    expect(selectResultForReview([older, managerReport], null, applicationOrigin)).toBe(managerReport);
+    expect(selectResultForReview([], null, applicationOrigin)).toBeNull();
+  });
+
+  it('can open a newer safe SVG deliverable instead of an older website, without changing an explicit report selection', () => {
+    const graphic = result({ id: 'diagram', content: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect width="20" height="20"/></svg>', updatedAt: '2026-11-10T08:20:00Z' });
+    expect(selectResultForReview([managerReport, oldWebsite, graphic], null, applicationOrigin)).toBe(graphic);
+    expect(selectResultForReview([managerReport, oldWebsite, graphic], managerReport.id, applicationOrigin)).toBe(managerReport);
   });
 });

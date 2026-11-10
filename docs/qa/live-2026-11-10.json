@@ -1,0 +1,312 @@
+{
+  "capturedAt": "2026-11-10T14:57:00Z",
+  "scope": "owner-authenticated production assisted-test office",
+  "testedServerCommit": "9f8f131a880c7df38a9215d5e4e8e703aef1ffc5",
+  "site": "https://agent-offices-davidght1.davidght1.chatgpt.site",
+  "projectId": "405575e7-4b0c-4c8d-9513-1a0c8595c2ad",
+  "controlProjectId": "fa50ea9b-2f4b-483b-9332-4023da1b57e6",
+  "executionSource": "chatgpt_assisted_test",
+  "exactModelId": null,
+  "checks": [
+    {
+      "check": "Repeated office creation returns same office and 3 workers",
+      "passed": true
+    },
+    {
+      "check": "Test tools reject ordinary office",
+      "passed": true,
+      "code": "test_office_not_found"
+    },
+    {
+      "check": "Cross-office worker context rejected",
+      "passed": true,
+      "code": "not_found"
+    },
+    {
+      "check": "Closed control session blocks new work",
+      "passed": true,
+      "code": "test_office_closed"
+    },
+    {
+      "check": "Active run prevents closing office",
+      "passed": true,
+      "code": "test_runs_active"
+    },
+    {
+      "check": "Claim retry rotates lease and retains same run",
+      "passed": true
+    },
+    {
+      "check": "Previous lease rejected without writing output",
+      "passed": true
+    },
+    {
+      "check": "Actual model HTML persisted exactly and identical submission is idempotent",
+      "passed": true
+    },
+    {
+      "check": "Result adoption retries retain the same result",
+      "passed": true
+    },
+    {
+      "check": "Builder and Tester active concurrently with separate task/run state",
+      "passed": true
+    },
+    {
+      "check": "Public run status omits private reply bodies and lease proofs",
+      "passed": true
+    },
+    {
+      "check": "Tester private history is empty until explicit source sharing",
+      "passed": true
+    },
+    {
+      "check": "Completed Builder transitions to idle and task done with Ready result",
+      "passed": true
+    },
+    {
+      "check": "Approval required blocks task before and after proposal",
+      "passed": true
+    },
+    {
+      "check": "Repeated approval preparation reuses exact pending proposal",
+      "passed": true
+    },
+    {
+      "check": "Worker and task expose waiting approval state with one pending proposal",
+      "passed": true
+    },
+    {
+      "check": "A second task cannot claim a worker with an active test run",
+      "passed": true,
+      "code": "test_claim_conflict"
+    },
+    {
+      "check": "Actual browser-blocked test persists failed task/run and worker error",
+      "passed": true
+    },
+    {
+      "check": "Builder revision and Tester retest persisted as separate completed tasks/results",
+      "passed": true
+    },
+    {
+      "check": "Manager snapshot identifies exact pending approval and failed Tester attention",
+      "passed": true
+    },
+    {
+      "check": "Failed run cannot be adopted as completed deliverable",
+      "passed": true,
+      "code": "test_result_not_ready"
+    },
+    {
+      "check": "Actual Manager reply identifies exact worker, task, approval and QA blocker",
+      "passed": true
+    },
+    {
+      "check": "Manager reply and report persisted exactly; all completed work has no active lease",
+      "passed": true
+    }
+  ],
+  "workers": [
+    {
+      "id": "2b0a215c-c357-4ac7-8906-f85d05b01367",
+      "name": "Manager",
+      "role": "Office manager",
+      "status": "idle",
+      "currentTask": null
+    },
+    {
+      "id": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "name": "Builder",
+      "role": "Implementation engineer",
+      "status": "waiting_approval",
+      "currentTask": null
+    },
+    {
+      "id": "8f72a351-2de5-4644-a252-c47198a10315",
+      "name": "Tester",
+      "role": "Quality assurance",
+      "status": "error",
+      "currentTask": null
+    }
+  ],
+  "tasks": [
+    {
+      "id": "e7adae37-60dc-43be-9779-7212e5f39a8d",
+      "workerId": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "title": "בדיקת אישור — הפקת דוח מסירה סופי ל־v2",
+      "status": "needs_approval",
+      "requiresApproval": true
+    },
+    {
+      "id": "530b1141-a587-4e0d-b8b0-ad24da826cef",
+      "workerId": "2b0a215c-c357-4ac7-8906-f85d05b01367",
+      "title": "דוח מנהל חי — תוצרים, אישור Builder וחסימת בדיקת דפדפן",
+      "status": "done",
+      "requiresApproval": false
+    },
+    {
+      "id": "42978a37-0361-4ee2-b2b7-1fede9c196a9",
+      "workerId": "8f72a351-2de5-4644-a252-c47198a10315",
+      "title": "בדיקת דפדפן ל־v2 — תיעוד חסימת כלי הסביבה",
+      "status": "failed",
+      "requiresApproval": false
+    },
+    {
+      "id": "f5322d54-903d-4005-9a37-e1c749f1fc8e",
+      "workerId": "8f72a351-2de5-4644-a252-c47198a10315",
+      "title": "בדיקה חוזרת v2 — תיקון ארבע תקלות הניגודיות",
+      "status": "done",
+      "requiresApproval": false
+    },
+    {
+      "id": "c0a3cb19-33fc-4010-9701-aaa42dab3f9d",
+      "workerId": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "title": "תיקון v2 — ניגודיות טקסט לפי ממצאי Tester",
+      "status": "done",
+      "requiresApproval": false
+    },
+    {
+      "id": "e2a9cb97-861e-40b8-8ca3-dd703d8f01c0",
+      "workerId": "8f72a351-2de5-4644-a252-c47198a10315",
+      "title": "בדיקת תוצר Builder — פונקציות, נגישות ובטיחות טקסט",
+      "status": "done",
+      "requiresApproval": false
+    },
+    {
+      "id": "1c2f2ef6-bd69-4522-8c99-349e4535810e",
+      "workerId": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "title": "בנה לוח משימות אינטראקטיבי לבדיקת Results",
+      "status": "done",
+      "requiresApproval": false
+    }
+  ],
+  "runs": [
+    {
+      "id": "49e3ea63-acf4-42af-8270-57bf112d77db",
+      "workerId": "2b0a215c-c357-4ac7-8906-f85d05b01367",
+      "taskId": "530b1141-a587-4e0d-b8b0-ad24da826cef",
+      "approvalId": null,
+      "status": "completed",
+      "resultId": "54035381-66c1-49bf-a1e4-833f60e453b7"
+    },
+    {
+      "id": "a29288a2-35bf-45dc-8477-8af5728aa6ba",
+      "workerId": "8f72a351-2de5-4644-a252-c47198a10315",
+      "taskId": "42978a37-0361-4ee2-b2b7-1fede9c196a9",
+      "approvalId": null,
+      "status": "failed",
+      "resultId": null
+    },
+    {
+      "id": "b5ddeb73-4e65-4d44-9380-ab05457703f7",
+      "workerId": "8f72a351-2de5-4644-a252-c47198a10315",
+      "taskId": "f5322d54-903d-4005-9a37-e1c749f1fc8e",
+      "approvalId": null,
+      "status": "completed",
+      "resultId": "0821ded5-685e-4daa-9c23-be18e9689dd9"
+    },
+    {
+      "id": "3cddbd10-868f-4510-a7f1-ed20e643e207",
+      "workerId": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "taskId": "c0a3cb19-33fc-4010-9701-aaa42dab3f9d",
+      "approvalId": null,
+      "status": "completed",
+      "resultId": "a1804fcb-00e9-46a4-aefb-bf7b8e621a59"
+    },
+    {
+      "id": "ab919bff-5bf8-4559-b1ce-109ce441dc11",
+      "workerId": "8f72a351-2de5-4644-a252-c47198a10315",
+      "taskId": "e2a9cb97-861e-40b8-8ca3-dd703d8f01c0",
+      "approvalId": null,
+      "status": "completed",
+      "resultId": "9ffb3176-8f6d-48eb-aa3d-6a3da60b8f68"
+    },
+    {
+      "id": "eac46b37-cc26-470e-9776-dac4c35ee48e",
+      "workerId": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "taskId": "1c2f2ef6-bd69-4522-8c99-349e4535810e",
+      "approvalId": null,
+      "status": "completed",
+      "resultId": "8e5bba46-5c17-40f7-9eb1-6c20de009d55"
+    }
+  ],
+  "results": [
+    {
+      "id": "54035381-66c1-49bf-a1e4-833f60e453b7",
+      "title": "דוח מנהל — מה הושלם, אישור Builder וחסימת דפדפן",
+      "kind": "report",
+      "status": "ready_for_review",
+      "worker_id": "2b0a215c-c357-4ac7-8906-f85d05b01367",
+      "task_id": "530b1141-a587-4e0d-b8b0-ad24da826cef"
+    },
+    {
+      "id": "0821ded5-685e-4daa-9c23-be18e9689dd9",
+      "title": "דוח QA לגרסה 2 — 36 בדיקות עברו",
+      "kind": "report",
+      "status": "ready_for_review",
+      "worker_id": "8f72a351-2de5-4644-a252-c47198a10315",
+      "task_id": "f5322d54-903d-4005-9a37-e1c749f1fc8e"
+    },
+    {
+      "id": "a1804fcb-00e9-46a4-aefb-bf7b8e621a59",
+      "title": "לוח משימות בעברית v2 — ניגודיות מתוקנת",
+      "kind": "code",
+      "status": "ready_for_review",
+      "worker_id": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "task_id": "c0a3cb19-33fc-4010-9701-aaa42dab3f9d"
+    },
+    {
+      "id": "9ffb3176-8f6d-48eb-aa3d-6a3da60b8f68",
+      "title": "דוח QA לגרסה 1 — ארבע תקלות ניגודיות נמצאו",
+      "kind": "report",
+      "status": "ready_for_review",
+      "worker_id": "8f72a351-2de5-4644-a252-c47198a10315",
+      "task_id": "e2a9cb97-861e-40b8-8ca3-dd703d8f01c0"
+    },
+    {
+      "id": "8e5bba46-5c17-40f7-9eb1-6c20de009d55",
+      "title": "לוח משימות בעברית — תוצר Builder לבדיקה",
+      "kind": "code",
+      "status": "ready_for_review",
+      "worker_id": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "task_id": "1c2f2ef6-bd69-4522-8c99-349e4535810e"
+    }
+  ],
+  "approvals": [
+    {
+      "id": "3bff0cf1-6a06-4c15-889b-ead5cbb7a2d1",
+      "taskId": "e7adae37-60dc-43be-9779-7212e5f39a8d",
+      "workerId": "4c8beb61-b23a-4371-bfe8-81d6f37bdb3a",
+      "title": "בדיקת אישור — הפקת דוח מסירה סופי ל־v2",
+      "status": "pending"
+    }
+  ],
+  "artifactVerification": {
+    "v1": {
+      "checks": 33,
+      "passed": 29,
+      "failed": 4,
+      "sha256": "2fb9c385266d002abce20527d9b6133330865bfd91633c0c7458e82e71f20c4b"
+    },
+    "v2": {
+      "checks": 36,
+      "passed": 36,
+      "failed": 0,
+      "sha256": "88c7612f0831404933cf007df89afff5617bcb8411d4efd75978c538152b398f",
+      "contrastRatios": [
+        5.53,
+        5.4,
+        5.24,
+        4.88
+      ]
+    }
+  },
+  "notVerified": [
+    "Human owner approval decision and approved task execution",
+    "Human Result feedback and acceptance through website",
+    "Browser rendering, keyboard, screen reader and preview interaction",
+    "Normal paid provider/API execution"
+  ],
+  "browserBlocker": "the gaas-browser node_repl sandbox cannot be disabled"
+}

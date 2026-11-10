@@ -9,6 +9,7 @@ import { beginRun, approvalProposalHash, refreshTaskApproval, providerDependenci
 import { templates, workerColors } from './templates.js';
 import { managerSnapshot } from './manager.js';
 import { registerResultRoutes } from './results.js';
+import { registerResultPreviewRoutes } from './result-preview.js';
 import { registerMcpRoutes } from './mcp.js';
 import { externalTestSummary, synchronizeExternalTestOffice } from './external-test.js';
 
@@ -116,6 +117,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   });
   app.use('/api/*', bodyLimit({ maxSize: 400_000, onError: (c) => c.json({ error: { code: 'request_too_large', message: 'The request is too large.' } }, 413) }));
   registerResultRoutes(app);
+  registerResultPreviewRoutes(app);
   registerMcpRoutes(app);
   app.onError((error, c) => {
     if (error instanceof ApiFault) return c.json({ error: { code: error.code, message: error.message } }, error.status);

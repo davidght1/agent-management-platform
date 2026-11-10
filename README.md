@@ -14,10 +14,13 @@ Access requires signing in with the owner's ChatGPT account.
 ## Office alpha
 
 - Create separate offices, with blank, Log Monitor, Deployment and Inventory teams.
-- Explore an original interactive Three.js office, select workers and open their chats.
+- Explore an original interactive Three.js office with glass-partitioned rooms,
+  organized workstations and a lounge; select workers and open their chats.
 - Configure each worker's role, model and runtime. Different providers can share an office.
 - Save conversations, tasks, approvals, shared project memory, text files and activity.
-- Ask the office Manager for a briefing based on that project's own progress.
+- Every new office includes its own Manager, including the blank template.
+- Review automatic in-app system notices for approvals and worker problems, or ask
+  the Manager for a paid AI briefing based on that project's own progress.
 - Connect OpenAI, Anthropic or Gemini with your own API credentials. Credentials are
   encrypted on the server and never returned to the browser after saving.
 - Use regular model chat or supported Codex/Claude managed coding sessions. Actual
@@ -26,6 +29,12 @@ Access requires signing in with the owner's ChatGPT account.
 New offices and workers start idle. The interface does not manufacture activity or
 pretend that a provider is connected. Add a connection and select a model before
 running work. Templates create real editable records; they do not start paid runs.
+Idle and paused workers appear away from their desks; working workers sit at their
+own workstations. These positions visualize stored status, not simulated work.
+While the website is open, office lists and the selected office refresh status.
+System notices do not call a model. AI briefings require an explicit request and a
+configured Manager connection. Email, push and closed-site notifications are not
+implemented.
 
 ## Identity, data and model access
 
@@ -34,6 +43,9 @@ application API operation also checks identity and project ownership. Office dat
 uses a durable Cloudflare D1 database; it is not stored in browser localStorage.
 Worker prompts use their own conversation and explicitly shared project context.
 Other offices' files, memory and conversations are excluded.
+Activity feeds, public worker labels and Manager snapshots contain task/status
+summaries, not private worker prompts or responses. Share context through project
+memory or files when another worker should use it.
 
 Website sign-in and model usage authorization are separate. This alpha uses explicit
 provider API keys entered in the website's **Model connections** form. It does not
@@ -133,5 +145,8 @@ editing. Git preserves committed source; production database records remain in D
 
 The references informed the visual direction; no third-party office code or assets
 were copied. The office geometry and application are original. The original YouTube
-streams were inaccessible in the build environment; the first creator's transcript
-and the second project's runnable public demo were inspected instead.
+streams were inaccessible in the build environment; the first creator's transcript,
+the second project's runnable public demo, and the user's screenshots of the third
+reference were inspected instead. The third video's description identifies its
+walkthrough as a simulation; room visuals do not imply implemented autonomous
+meetings, departments or delegation in this alpha.

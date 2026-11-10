@@ -1,0 +1,45 @@
+import type { Project, Worker } from '@amp/office-contracts';
+import { OfficeStore, taskFromRow } from './store.js';
+
+const excerpt = (value: unknown, limit: number) => String(value ?? '').slice(0, limit);
+function safeErrorExcerpt(value: unknown) {
+  // Provider errors are already normalized at ingestion. Redact recognizable
+  // credential patterns again before sharing an error with the manager model.
+  return excerpt(value, 2_000)
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [REDACTED]')
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[REDACTED]')
+    .replace(/\bAIza[A-Za-z0-9_-]{20,}/g, '[REDACTED]')
+    .slice(0, 800);
+}
+
+/** Deliberately uses status summaries, never other workers' message histories. */
+export async function managerSnapshot(store: OfficeStore, projectId: string, project: Project, workers: Worker[]) {
+  const [taskRows, taskCounts, pending, failed, activeAttention] = await Promise.all([
+    store.collection('tasks', projectId, 20),
+    store.all(`SELECT t.status,count(*) AS count FROM tasks t JOIN projects p ON p.id=t.project_id WHERE t.project_id=? AND p.owner_id=? GROUP BY t.status`, [projectId, store.ownerId]),
+    store.all(`SELECT a.id,a.task_id,a.worker_id,a.title,a.description,t.title AS task_title,t.description AS task_description,w.name AS worker_name,w.role AS worker_role FROM approvals a JOIN projects p ON p.id=a.project_id JOIN tasks t ON t.project_id=a.project_id AND t.id=a.task_id LEFT JOIN workers w ON w.project_id=a.project_id AND w.id=a.worker_id WHERE a.project_id=? AND p.owner_id=? AND a.status='pending' ORDER BY a.created_at DESC,a.id DESC LIMIT 12`, [projectId, store.ownerId]),
+    store.all(`SELECT r.id,r.worker_id,r.task_id,r.error,r.created_at,r.finished_at,w.name AS worker_name,t.title AS task_title,t.description AS task_description FROM runs r JOIN projects p ON p.id=r.project_id JOIN workers w ON w.project_id=r.project_id AND w.id=r.worker_id LEFT JOIN tasks t ON t.project_id=r.project_id AND t.id=r.task_id WHERE r.project_id=? AND p.owner_id=? AND r.status='failed' ORDER BY r.created_at DESC,r.id DESC LIMIT 8`, [projectId, store.ownerId]),
+    store.all(`SELECT r.id,r.worker_id,r.task_id,r.status,r.error,w.name AS worker_name,t.title AS task_title FROM runs r JOIN projects p ON p.id=r.project_id JOIN workers w ON w.project_id=r.project_id AND w.id=r.worker_id LEFT JOIN tasks t ON t.project_id=r.project_id AND t.id=r.task_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') AND r.error IS NOT NULL AND length(trim(r.error))>0 ORDER BY COALESCE(r.last_polled_at,r.created_at) DESC,r.id DESC LIMIT 8`, [projectId, store.ownerId]),
+  ]);
+  const blocked = workers.filter((worker) => ['error', 'waiting_approval', 'paused'].includes(worker.status) || !worker.connectionId || !worker.model.trim());
+  const excerpts: Record<string, unknown[]> = {
+    rosterExcerptFirst20: workers.slice(0, 20).map(({ name, role, status, currentTask }) => ({ name: excerpt(name, 80), role: excerpt(role, 80), status, currentTask: currentTask === null ? null : excerpt(currentTask, 120) })),
+    recentTasksExcerptFirst20: taskRows.map(taskFromRow).map(({ title, description, status, workerId }) => ({ title: excerpt(title, 180), description: excerpt(description, 160), status, workerId })),
+    pendingApprovalsExcerptFirst12: pending.map((approval) => ({ approvalId: approval.id, taskId: approval.task_id, workerId: approval.worker_id, title: excerpt(approval.title, 180), description: excerpt(approval.description, 480), task: { title: excerpt(approval.task_title, 180), description: excerpt(approval.task_description, 160) }, worker: { name: excerpt(approval.worker_name, 80), role: excerpt(approval.worker_role, 80) } })),
+    recentFailedRunsExcerptFirst8: failed.map((run) => ({ runId: run.id, workerId: run.worker_id, workerName: excerpt(run.worker_name, 80), taskId: run.task_id, task: run.task_id === null ? null : { title: excerpt(run.task_title, 180), description: excerpt(run.task_description, 160) }, error: safeErrorExcerpt(run.error), createdAt: run.created_at, finishedAt: run.finished_at })),
+    activeRunAttentionExcerptFirst8: activeAttention.map((run) => ({ runId: run.id, workerId: run.worker_id, workerName: excerpt(run.worker_name, 80), task: run.task_id === null ? null : { id: run.task_id, title: excerpt(run.task_title, 180) }, status: run.status, error: safeErrorExcerpt(run.error) })),
+    workersNeedingAttentionExcerptFirst12: blocked.slice(0, 12).map((worker) => ({ workerId: worker.id, name: excerpt(worker.name, 80), role: excerpt(worker.role, 80), status: worker.status, currentTask: worker.currentTask === null ? null : excerpt(worker.currentTask, 120), reasons: [worker.status === 'waiting_approval' ? 'waiting_for_approval_or_provider_action' : null, worker.status === 'error' ? 'last_run_failed' : null, worker.status === 'paused' ? 'new_work_paused' : null, !worker.connectionId || !worker.model.trim() ? 'provider_or_model_not_configured' : null].filter((reason) => reason !== null) })),
+  };
+  const snapshot = { office: project.name, workerCount: project.workerCount, pendingApprovalCount: project.pendingApprovalCount, workersNeedingAttentionCount: blocked.length, taskCounts, ...excerpts };
+  let serialized = JSON.stringify(snapshot);
+  // Keep the generated prompt within the provider's current-user-message budget,
+  // including adversarial strings that expand when JSON-escaped. Preserve at
+  // least one item from each nonempty attention category.
+  while (serialized.length > 48_000) {
+    const largest = Object.keys(excerpts).filter((key) => excerpts[key]!.length > 1).sort((a, b) => JSON.stringify(excerpts[b]).length - JSON.stringify(excerpts[a]).length)[0];
+    if (!largest) break;
+    excerpts[largest]!.pop();
+    serialized = JSON.stringify(snapshot);
+  }
+  return serialized;
+}

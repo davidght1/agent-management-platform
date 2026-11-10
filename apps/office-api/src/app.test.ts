@@ -256,4 +256,149 @@ describe('durable office API', () => {
     expect(detail.data.runs[0]!.status).toBe('completed');
   });
 
+  it('refreshes both owned offices from the global index without touching another owner', async () => {
+    start.mockImplementation(async (input: { requestId: string }) => ({ status: 'running', providerSessionId: input.requestId, output: '', error: null }));
+    const a = await office('LOG MONITOR'), b = await office('DEPLOYMENT'), foreign = await office('FOREIGN OFFICE', 'owner-two');
+    const aw = await configuredWorker(a), bw = await configuredWorker(b), fw = await configuredWorker(foreign, 'owner-two');
+    const aRun = (await call<{ run: Run }>(`/api/projects/${a.project.id}/workers/${aw.worker.id}/messages`, 'POST', { content: 'First office work', requestId: crypto.randomUUID() })).data.run;
+    const bRun = (await call<{ run: Run }>(`/api/projects/${b.project.id}/workers/${bw.worker.id}/messages`, 'POST', { content: 'Second office work', requestId: crypto.randomUUID() })).data.run;
+    const foreignRun = (await call<{ run: Run }>(`/api/projects/${foreign.project.id}/workers/${fw.worker.id}/messages`, 'POST', { content: 'Another owner work', requestId: crypto.randomUUID() }, 'owner-two')).data.run;
+    const result = await call<{ projects: Project[] }>('/api/projects');
+    expect(result.status).toBe(200);
+    expect(result.data.projects.map((project) => project.name).sort()).toEqual(['DEPLOYMENT', 'LOG MONITOR']);
+    expect(result.data.projects.every((project) => project.runningCount === 0)).toBe(true);
+    expect(poll).toHaveBeenCalledTimes(2);
+    const polled = poll.mock.calls.map((args) => (args[0] as { providerSessionId: string }).providerSessionId).sort();
+    expect(polled).toEqual([aRun.providerSessionId, bRun.providerSessionId].sort());
+    expect(polled).not.toContain(foreignRun.providerSessionId);
+    expect(database.sqlite.prepare('SELECT status,last_polled_at FROM runs WHERE id=?').get(foreignRun.id)).toMatchObject({ status: 'running', last_polled_at: null });
+    expect(database.sqlite.prepare('SELECT status FROM workers WHERE id=?').get(fw.worker.id)!.status).toBe('working');
+    const serialized = JSON.stringify(result.data);
+    expect(serialized).not.toContain('providerSessionId'); expect(serialized).not.toContain('test-secret-never-in-response');
+  });
+  it('bounds global index polling to six sessions and fairly rotates across offices', async () => {
+    start.mockImplementation(async (input: { requestId: string }) => ({ status: 'running', providerSessionId: input.requestId, output: '', error: null }));
+    poll.mockImplementation(async (input: { providerSessionId: string }) => ({ status: 'running', providerSessionId: input.providerSessionId, output: '', error: null }));
+    const a = await office('A'), b = await office('B');
+    const { connection } = await configuredWorker(a);
+    const sessions: string[] = [];
+    for (let index = 0; index < 7; index++) {
+      const projectId = index % 2 ? b.project.id : a.project.id;
+      const worker = (await call<{ worker: Worker }>(`/api/projects/${projectId}/workers`, 'POST', { name: `Global worker ${index}`, role: 'Analyst', connectionId: connection.id, model: 'gpt-test' })).data.worker;
+      const result = await call<{ run: Run }>(`/api/projects/${projectId}/workers/${worker.id}/messages`, 'POST', { content: 'Global work', requestId: crypto.randomUUID() });
+      expect(result.status).toBe(200); sessions.push(result.data.run.providerSessionId!);
+    }
+    const first = await call<{ projects: Project[] }>('/api/projects');
+    expect(first.status).toBe(200); expect(poll).toHaveBeenCalledTimes(6);
+    expect(first.data.projects.reduce((sum, project) => sum + project.runningCount, 0)).toBe(7);
+    await call('/api/projects');
+    expect(poll).toHaveBeenCalledTimes(12);
+    const polled = new Set(poll.mock.calls.map((args) => (args[0] as { providerSessionId: string }).providerSessionId));
+    expect([...polled].sort()).toEqual(sessions.sort());
+  });
+
+  it('briefs the manager on scoped approvals, failures and blockers without private worker chats', async () => {
+    const own = await office('OWN OFFICE'), foreign = await office('OTHER PROJECT');
+    const ownManager = await configuredWorker(own), foreignManager = await configuredWorker(foreign);
+    const worker = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'OWN FAILURE WORKER', role: 'Analyst', connectionId: ownManager.connection.id, model: 'gpt-test' })).data.worker;
+    start.mockResolvedValueOnce({ ...completed, output: 'OWN_PRIVATE_WORKER_REPLY_NEVER' });
+    await call(`/api/projects/${own.project.id}/workers/${worker.id}/messages`, 'POST', { content: 'OWN_PRIVATE_WORKER_CHAT_NEVER', requestId: crypto.randomUUID() });
+    const pendingTask = (await call<{ task: Task }>(`/api/projects/${own.project.id}/tasks`, 'POST', { title: 'OWN APPROVAL TASK', description: 'OWN_PENDING_APPROVAL_DETAIL', workerId: worker.id, requiresApproval: true })).data.task;
+    const pending = await call<{ approval: Approval }>(`/api/projects/${own.project.id}/tasks/${pendingTask.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    expect(pending.data.approval.status).toBe('pending');
+    const failedTask = (await call<{ task: Task }>(`/api/projects/${own.project.id}/tasks`, 'POST', { title: 'OWN FAILED TASK', description: 'OWN_FAILED_TASK_SUMMARY', workerId: worker.id, requiresApproval: false })).data.task;
+    start.mockRejectedValueOnce(new ProviderError('provider_denied', 'OWN_FAILED_RUN_DETAIL', 503));
+    const failed = await call<{ run: Run }>(`/api/projects/${own.project.id}/tasks/${failedTask.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    expect(failed.data.run.status).toBe('failed');
+    database.sqlite.prepare('UPDATE runs SET error=? WHERE id=?').run('OWN_FAILED_RUN_DETAIL Bearer secret-token-never-share', failed.data.run.id);
+    const blocked = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'OWN BLOCKED WORKER', role: 'Waiting for setup' })).data.worker;
+    await call(`/api/projects/${own.project.id}/workers/${blocked.id}`, 'PATCH', { status: 'paused' });
+    const foreignPending = (await call<{ task: Task }>(`/api/projects/${foreign.project.id}/tasks`, 'POST', { title: 'FOREIGN_APPROVAL_NEVER', description: 'FOREIGN_PENDING_DETAIL_NEVER', workerId: foreignManager.worker.id, requiresApproval: true })).data.task;
+    await call(`/api/projects/${foreign.project.id}/tasks/${foreignPending.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    const foreignFailed = (await call<{ task: Task }>(`/api/projects/${foreign.project.id}/tasks`, 'POST', { title: 'FOREIGN_FAILED_TASK_NEVER', workerId: foreignManager.worker.id, requiresApproval: false })).data.task;
+    start.mockRejectedValueOnce(new ProviderError('provider_denied', 'FOREIGN_FAILED_RUN_NEVER', 503));
+    await call(`/api/projects/${foreign.project.id}/tasks/${foreignFailed.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    const startsBeforePolling = start.mock.calls.length;
+    await call(`/api/projects/${own.project.id}`);
+    expect(start).toHaveBeenCalledTimes(startsBeforePolling);
+    const response = await call<{ run: Run }>(`/api/projects/${own.project.id}/manager/briefing`, 'POST', { requestId: crypto.randomUUID() });
+    expect(response.status).toBe(200); expect(response.data.run.workerId).toBe(ownManager.worker.id);
+    expect(start).toHaveBeenCalledTimes(startsBeforePolling + 1);
+    const sent = start.mock.calls.at(-1)![0] as { instructions: string; messages: { role: string; content: string }[] };
+    const modelContext = JSON.stringify({ instructions: sent.instructions, messages: sent.messages });
+    for (const marker of ['OWN APPROVAL TASK', 'OWN_PENDING_APPROVAL_DETAIL', 'OWN FAILED TASK', 'OWN_FAILED_TASK_SUMMARY', 'OWN_FAILED_RUN_DETAIL', 'OWN FAILURE WORKER', 'OWN BLOCKED WORKER', 'new_work_paused', 'provider_or_model_not_configured']) expect(modelContext).toContain(marker);
+    for (const marker of ['FOREIGN_APPROVAL_NEVER', 'FOREIGN_PENDING_DETAIL_NEVER', 'FOREIGN_FAILED_TASK_NEVER', 'FOREIGN_FAILED_RUN_NEVER', 'OWN_PRIVATE_WORKER_CHAT_NEVER', 'OWN_PRIVATE_WORKER_REPLY_NEVER', 'secret-token-never-share']) expect(modelContext).not.toContain(marker);
+    expect(modelContext).toContain('[REDACTED]');
+  });
+
+  it('keeps private conversation text out of shared activity and live worker summaries', async () => {
+    const project = await office(); const { worker } = await configuredWorker(project);
+    start.mockResolvedValueOnce({ status: 'running', providerSessionId: 'private-conversation-session', output: '', error: null });
+    const started = await call<{ run: Run }>(`/api/projects/${project.project.id}/workers/${worker.id}/messages`, 'POST', { content: 'PRIVATE_PROMPT_MARKER do not copy to the office feed', requestId: crypto.randomUUID() });
+    expect(started.status).toBe(200);
+    const liveWorker = database.sqlite.prepare('SELECT current_task FROM workers WHERE id=?').get(worker.id)!;
+    expect(String(liveWorker.current_task)).toBe('Responding in worker conversation');
+    expect(String(liveWorker.current_task)).not.toContain('PRIVATE_PROMPT_MARKER');
+    database.sqlite.prepare('UPDATE workers SET current_task=? WHERE id=?').run('PRIVATE_PROMPT_MARKER legacy live chat summary', worker.id);
+    database.sqlite.prepare('UPDATE activity SET detail=? WHERE id=?').run('PRIVATE_PROMPT_MARKER legacy requested detail', `${started.data.run.id}:requested`);
+    poll.mockResolvedValueOnce({ status: 'running', providerSessionId: 'private-conversation-session', output: '', error: null });
+    const activeView = await call<ProjectDetail>(`/api/projects/${project.project.id}`);
+    expect(activeView.data.workers[0]!.currentTask).toBe('Responding in worker conversation');
+    expect(JSON.stringify(activeView.data.activity)).not.toContain('PRIVATE_PROMPT_MARKER');
+    poll.mockResolvedValueOnce({ ...completed, providerSessionId: 'private-conversation-session', output: 'PRIVATE_OUTPUT_MARKER belongs in the worker conversation' });
+    await call<ProjectDetail>(`/api/projects/${project.project.id}`);
+    database.sqlite.prepare('UPDATE activity SET detail=? WHERE id=?').run('PRIVATE_OUTPUT_MARKER legacy completed detail', `${started.data.run.id}:finished`);
+    const detail = await call<ProjectDetail>(`/api/projects/${project.project.id}`);
+    const activity = JSON.stringify(detail.data.activity);
+    expect(activity).not.toContain('PRIVATE_PROMPT_MARKER'); expect(activity).not.toContain('PRIVATE_OUTPUT_MARKER');
+    expect(activity).toContain('New conversation request'); expect(activity).toContain('Response saved in worker conversation.');
+    const messages = await call<{ messages: Message[] }>(`/api/projects/${project.project.id}/workers/${worker.id}/messages`);
+    expect(JSON.stringify(messages.data.messages)).toContain('PRIVATE_PROMPT_MARKER'); expect(JSON.stringify(messages.data.messages)).toContain('PRIVATE_OUTPUT_MARKER');
+  });
+
+  it('does not resend legacy generated manager briefings while preserving visible history', async () => {
+    const project = await office(); const { worker: manager } = await configuredWorker(project);
+    const legacyRunId = crypto.randomUUID(), now = new Date().toISOString();
+    database.sqlite.prepare("INSERT INTO runs (id,project_id,worker_id,request_id,provider,runtime,model,status,output,created_at,finished_at) VALUES (?,?,?,?,'openai','chat','gpt-test','completed',?,?,?)").run(legacyRunId, project.project.id, manager.id, 'briefing:legacy-generated-report', 'LEGACY_PRIVATE_ASSISTANT_MARKER', now, now);
+    database.sqlite.prepare("INSERT INTO messages (id,project_id,worker_id,role,content,run_id,created_at) VALUES (?,?,?,'user',?,?,?)").run(crypto.randomUUID(), project.project.id, manager.id, 'Legacy roster currentTask contained LEGACY_PRIVATE_PROMPT_MARKER', legacyRunId, now);
+    database.sqlite.prepare("INSERT INTO messages (id,project_id,worker_id,role,content,run_id,created_at) VALUES (?,?,?,'assistant',?,?,?)").run(crypto.randomUUID(), project.project.id, manager.id, 'LEGACY_PRIVATE_ASSISTANT_MARKER', legacyRunId, now);
+    start.mockResolvedValueOnce({ ...completed, output: 'REGULAR_MANAGER_REPLY_KEEP' });
+    const ordinary = await call<{ run: Run }>(`/api/projects/${project.project.id}/workers/${manager.id}/messages`, 'POST', { content: 'REGULAR_MANAGER_CHAT_KEEP', requestId: crypto.randomUUID() });
+    expect(ordinary.status).toBe(200);
+    const firstContext = JSON.stringify(start.mock.calls.at(-1)![0] as unknown);
+    expect(firstContext).not.toContain('LEGACY_PRIVATE_PROMPT_MARKER'); expect(firstContext).not.toContain('LEGACY_PRIVATE_ASSISTANT_MARKER');
+    const briefing = await call<{ run: Run }>(`/api/projects/${project.project.id}/manager/briefing`, 'POST', { requestId: crypto.randomUUID() });
+    expect(briefing.status).toBe(200);
+    const sent = start.mock.calls.at(-1)![0] as { instructions: string; messages: { role: string; content: string }[] };
+    const modelContext = JSON.stringify({ instructions: sent.instructions, messages: sent.messages });
+    expect(modelContext).not.toContain('LEGACY_PRIVATE_PROMPT_MARKER'); expect(modelContext).not.toContain('LEGACY_PRIVATE_ASSISTANT_MARKER');
+    expect(modelContext).toContain('REGULAR_MANAGER_CHAT_KEEP'); expect(modelContext).toContain('REGULAR_MANAGER_REPLY_KEEP');
+    expect(modelContext).toContain('Prepare an evidence-based office briefing');
+    const visible = await call<{ messages: Message[] }>(`/api/projects/${project.project.id}/workers/${manager.id}/messages`);
+    const visibleText = JSON.stringify(visible.data.messages);
+    expect(visibleText).toContain('LEGACY_PRIVATE_PROMPT_MARKER'); expect(visibleText).toContain('LEGACY_PRIVATE_ASSISTANT_MARKER');
+    expect(visibleText).toContain('REGULAR_MANAGER_CHAT_KEEP'); expect(visible.data.messages).toHaveLength(6);
+  });
+
+  it('includes concrete scoped provider-attention causes without active run output or foreign details', async () => {
+    const own = await office('Own managed office'), foreign = await office('Foreign managed office');
+    const ownManager = await configuredWorker(own), foreignManager = await configuredWorker(foreign);
+    const worker = (await call<{ worker: Worker }>(`/api/projects/${own.project.id}/workers`, 'POST', { name: 'OWN ATTENTION WORKER', role: 'Engineer', connectionId: ownManager.connection.id, model: 'gpt-test' })).data.worker;
+    const ownTask = (await call<{ task: Task }>(`/api/projects/${own.project.id}/tasks`, 'POST', { title: 'OWN MANAGED TASK', workerId: worker.id, requiresApproval: false })).data.task;
+    start.mockResolvedValueOnce({ status: 'running', providerSessionId: 'own-paused-session', output: 'PRIVATE_MANAGED_OUTPUT_NEVER', error: 'OWN_PROVIDER_ACTION_REQUIRED Bearer private-token-never-share', needsAction: true });
+    const ownRun = await call<{ run: Run }>(`/api/projects/${own.project.id}/tasks/${ownTask.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    expect(ownRun.data.run.status).toBe('running');
+    const foreignTask = (await call<{ task: Task }>(`/api/projects/${foreign.project.id}/tasks`, 'POST', { title: 'FOREIGN_MANAGED_TASK_NEVER', workerId: foreignManager.worker.id, requiresApproval: false })).data.task;
+    start.mockResolvedValueOnce({ status: 'running', providerSessionId: 'foreign-paused-session', output: 'FOREIGN_MANAGED_OUTPUT_NEVER', error: 'FOREIGN_PROVIDER_ACTION_NEVER', needsAction: true });
+    await call(`/api/projects/${foreign.project.id}/tasks/${foreignTask.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    const response = await call<{ run: Run }>(`/api/projects/${own.project.id}/manager/briefing`, 'POST', { requestId: crypto.randomUUID() });
+    expect(response.status).toBe(200);
+    const sent = start.mock.calls.at(-1)![0] as { instructions: string; messages: { role: string; content: string }[] };
+    const modelContext = JSON.stringify({ instructions: sent.instructions, messages: sent.messages });
+    for (const marker of ['activeRunAttentionExcerptFirst8', 'OWN ATTENTION WORKER', 'OWN MANAGED TASK', 'OWN_PROVIDER_ACTION_REQUIRED', ownRun.data.run.id]) expect(modelContext).toContain(marker);
+    for (const marker of ['PRIVATE_MANAGED_OUTPUT_NEVER', 'FOREIGN_MANAGED_TASK_NEVER', 'FOREIGN_MANAGED_OUTPUT_NEVER', 'FOREIGN_PROVIDER_ACTION_NEVER', 'private-token-never-share']) expect(modelContext).not.toContain(marker);
+    expect(modelContext).toContain('[REDACTED]');
+    expect(modelContext).toContain('Distinguish an active run needing attention from a failed run');
+  });
+
 });

@@ -8,11 +8,15 @@ const str = (row: Row, key: string) => String(row[key] ?? '');
 const nullable = (row: Row, key: string) => row[key] == null ? null : String(row[key]);
 const boolean = (row: Row, key: string) => Number(row[key]) === 1;
 export const projectFromRow = (r: Row): Project => ({ id: str(r, 'id'), name: str(r, 'name'), description: str(r, 'description'), goal: str(r, 'goal'), theme: str(r, 'theme'), repositoryUrl: nullable(r, 'repository_url'), archived: boolean(r, 'archived'), createdAt: str(r, 'created_at'), updatedAt: str(r, 'updated_at'), workerCount: Number(r.worker_count ?? 0), runningCount: Number(r.running_count ?? 0), pendingApprovalCount: Number(r.pending_approval_count ?? 0) });
-export const workerFromRow = (r: Row): Worker => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), name: str(r, 'name'), role: str(r, 'role'), instructions: str(r, 'instructions'), connectionId: nullable(r, 'connection_id'), provider: nullable(r, 'provider') as Worker['provider'], runtime: str(r, 'runtime') as Worker['runtime'], model: str(r, 'model'), color: str(r, 'color'), avatar: Number(r.avatar ?? 0), isManager: boolean(r, 'is_manager'), status: str(r, 'status') as Worker['status'], currentTask: nullable(r, 'current_task'), createdAt: str(r, 'created_at') });
+export const workerFromRow = (r: Row): Worker => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), name: str(r, 'name'), role: str(r, 'role'), instructions: str(r, 'instructions'), connectionId: nullable(r, 'connection_id'), provider: nullable(r, 'provider') as Worker['provider'], runtime: str(r, 'runtime') as Worker['runtime'], model: str(r, 'model'), color: str(r, 'color'), avatar: Number(r.avatar ?? 0), isManager: boolean(r, 'is_manager'), status: str(r, 'status') as Worker['status'], currentTask: Number(r.active_conversation ?? 0) === 1 ? 'Responding in worker conversation' : nullable(r, 'active_task_title'), createdAt: str(r, 'created_at') });
 export const messageFromRow = (r: Row): Message => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: str(r, 'worker_id'), role: str(r, 'role') as Message['role'], content: str(r, 'content'), runId: nullable(r, 'run_id'), createdAt: str(r, 'created_at') });
 export const taskFromRow = (r: Row): Task => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: nullable(r, 'worker_id'), title: str(r, 'title'), description: str(r, 'description'), status: str(r, 'status') as Task['status'], requiresApproval: boolean(r, 'requires_approval'), createdAt: str(r, 'created_at'), updatedAt: str(r, 'updated_at') });
 export const approvalFromRow = (r: Row): Approval => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), taskId: str(r, 'task_id'), workerId: nullable(r, 'worker_id'), title: str(r, 'title'), description: str(r, 'description'), status: str(r, 'status') as Approval['status'], createdAt: str(r, 'created_at'), decidedAt: nullable(r, 'decided_at') });
-export const activityFromRow = (r: Row): Activity => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: nullable(r, 'worker_id'), kind: str(r, 'kind'), title: str(r, 'title'), detail: str(r, 'detail'), createdAt: str(r, 'created_at') });
+export const activityFromRow = (r: Row): Activity => {
+  const kind = str(r, 'kind');
+  const detail = kind === 'run.requested' ? nullable(r, 'run_task_title') ?? 'New conversation request' : kind === 'run.completed' ? 'Response saved in worker conversation.' : kind === 'run.cancelled' ? 'The run was cancelled.' : str(r, 'detail');
+  return { id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: nullable(r, 'worker_id'), kind, title: str(r, 'title'), detail, createdAt: str(r, 'created_at') };
+};
 export const fileFromRow = (r: Row): ProjectFile => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), name: str(r, 'name'), mimeType: str(r, 'mime_type'), size: Number(r.size ?? 0), createdAt: str(r, 'created_at') });
 export const runFromRow = (r: Row): Run => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: str(r, 'worker_id'), taskId: nullable(r, 'task_id'), provider: str(r, 'provider') as Run['provider'], runtime: str(r, 'runtime') as Run['runtime'], model: str(r, 'model'), status: str(r, 'status') as Run['status'], providerSessionId: nullable(r, 'provider_session_id'), output: str(r, 'output'), error: nullable(r, 'error'), createdAt: str(r, 'created_at'), finishedAt: nullable(r, 'finished_at') });
 export const connectionFromRow = (r: Row): Connection => {
@@ -24,6 +28,7 @@ export const connectionFromRow = (r: Row): Connection => {
 const projectSelect = `SELECT p.*, (SELECT count(*) FROM workers w WHERE w.project_id=p.id) AS worker_count,
  (SELECT count(*) FROM runs r WHERE r.project_id=p.id AND r.status IN ('starting','running')) AS running_count,
  (SELECT count(*) FROM approvals a WHERE a.project_id=p.id AND a.status='pending') AS pending_approval_count FROM projects p`;
+const workerRunSummary = `EXISTS(SELECT 1 FROM runs ar WHERE ar.project_id=w.project_id AND ar.worker_id=w.id AND ar.task_id IS NULL AND ar.status IN ('starting','running')) AS active_conversation, (SELECT t.title FROM runs ar JOIN tasks t ON t.project_id=ar.project_id AND t.id=ar.task_id WHERE ar.project_id=w.project_id AND ar.worker_id=w.id AND ar.status IN ('starting','running') ORDER BY ar.created_at DESC LIMIT 1) AS active_task_title`;
 export class OfficeStore {
   constructor(public readonly db: D1Database, public readonly ownerId: string) {}
   statement(sql: string, values: unknown[] = []) { return this.db.prepare(sql).bind(...values); }
@@ -37,11 +42,12 @@ export class OfficeStore {
   }
   async projects() { return (await this.all(`${projectSelect} WHERE p.owner_id=? ORDER BY p.created_at DESC, p.id`, [this.ownerId])).map(projectFromRow); }
   async collection(table: 'tasks' | 'approvals' | 'activity' | 'files' | 'runs', projectId: string, limit = 200) {
+    if (table === 'activity') return this.all(`SELECT x.*,t.title AS run_task_title FROM activity x JOIN projects p ON p.id=x.project_id LEFT JOIN runs r ON r.id=substr(x.id,1,36) AND r.project_id=x.project_id AND x.id IN (r.id || ':requested',r.id || ':finished') LEFT JOIN tasks t ON t.id=r.task_id AND t.project_id=r.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC,x.id DESC LIMIT ?`, [projectId, this.ownerId, limit]);
     return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC, x.id DESC LIMIT ?`, [projectId, this.ownerId, limit]);
   }
-  async workers(projectId: string) { return (await this.all(`SELECT w.*, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.project_id=? AND p.owner_id=? ORDER BY w.is_manager DESC, w.created_at, w.id`, [projectId, this.ownerId])).map(workerFromRow); }
+  async workers(projectId: string) { return (await this.all(`SELECT w.*, ${workerRunSummary}, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.project_id=? AND p.owner_id=? ORDER BY w.is_manager DESC, w.created_at, w.id`, [projectId, this.ownerId])).map(workerFromRow); }
   async worker(projectId: string, id: string) {
-    const row = await this.first(`SELECT w.*, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.id=? AND w.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
+    const row = await this.first(`SELECT w.*, ${workerRunSummary}, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.id=? AND w.project_id=? AND p.owner_id=?`, [id, projectId, this.ownerId]);
     if (!row) throw new ApiFault(404, 'not_found', 'Worker not found in this office.');
     return workerFromRow(row);
   }
@@ -60,8 +66,13 @@ export class OfficeStore {
     if (!row) throw new ApiFault(404, 'not_found', 'Run not found in this office.');
     return row;
   }
-  async messages(projectId: string, workerId: string, limit = 200) {
-    const rows = await this.all(`SELECT m.* FROM messages m JOIN projects p ON p.id=m.project_id WHERE m.project_id=? AND m.worker_id=? AND p.owner_id=? ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?`, [projectId, workerId, this.ownerId, limit]);
+  async messages(projectId: string, workerId: string, limit = 200, excludeGeneratedBriefings = false) {
+    // Generated briefings are historical snapshots, not conversation context.
+    // Older snapshots may also contain private worker labels; retain them in
+    // the owner's visible history without sending them back to a model.
+    const briefingJoin = excludeGeneratedBriefings ? 'LEFT JOIN runs context_run ON context_run.id=m.run_id AND context_run.project_id=m.project_id AND context_run.worker_id=m.worker_id' : '';
+    const briefingFilter = excludeGeneratedBriefings ? "AND (context_run.request_id IS NULL OR substr(context_run.request_id,1,9)<>'briefing:')" : '';
+    const rows = await this.all(`SELECT m.* FROM messages m JOIN projects p ON p.id=m.project_id ${briefingJoin} WHERE m.project_id=? AND m.worker_id=? AND p.owner_id=? ${briefingFilter} ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?`, [projectId, workerId, this.ownerId, limit]);
     return rows.reverse().map(messageFromRow);
   }
   async memory(projectId: string): Promise<ProjectMemory> {

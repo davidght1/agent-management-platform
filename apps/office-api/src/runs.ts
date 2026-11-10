@@ -31,7 +31,7 @@ async function boundConnection(store: OfficeStore, env: OfficeEnv, worker: Worke
   return { connection, apiKey };
 }
 async function contextFor(store: OfficeStore, projectId: string, worker: Worker) {
-  const [project, memory, history, files] = await Promise.all([store.project(projectId), store.memory(projectId), store.messages(projectId, worker.id, 20), store.all(`SELECT f.name, f.content FROM files f JOIN projects p ON p.id=f.project_id WHERE f.project_id=? AND p.owner_id=? ORDER BY f.created_at DESC, f.id DESC LIMIT 5`, [projectId, store.ownerId])]);
+  const [project, memory, history, files] = await Promise.all([store.project(projectId), store.memory(projectId), store.messages(projectId, worker.id, 20, true), store.all(`SELECT f.name, f.content FROM files f JOIN projects p ON p.id=f.project_id WHERE f.project_id=? AND p.owner_id=? ORDER BY f.created_at DESC, f.id DESC LIMIT 5`, [projectId, store.ownerId])]);
   const fileText = files.map((file) => `File: ${String(file.name)}\n${String(file.content).slice(0, 6_000)}`).join('\n\n').slice(0, 24_000);
   const instructions = [
     `You are ${worker.name}, the ${worker.role}, working only in the project office ${project.name}.`,
@@ -99,7 +99,7 @@ export async function applyProviderResult(store: OfficeStore, projectId: string,
   if (isTerminal && before.task_id) statements.push(store.statement(`UPDATE tasks SET status=?,updated_at=? WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?) AND EXISTS(SELECT 1 FROM runs r WHERE r.id=? AND r.status=?) AND NOT EXISTS(SELECT 1 FROM runs r WHERE r.task_id=tasks.id AND r.id<>? AND r.status IN ('starting','running'))`, [result.status === 'completed' ? 'done' : 'failed', now, before.task_id, projectId, store.ownerId, runId, result.status, runId]));
   if (isTerminal) {
     if (output) statements.push(store.statement(`INSERT OR IGNORE INTO messages (id,project_id,worker_id,role,content,run_id,created_at) SELECT ?,r.project_id,r.worker_id,'assistant',r.output,r.id,? FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.project_id=? AND p.owner_id=? AND r.status=? AND NOT EXISTS(SELECT 1 FROM messages m WHERE m.run_id=r.id AND m.role='assistant')`, [identifier(), now, runId, projectId, store.ownerId, result.status]));
-    statements.push(store.statement(`INSERT OR IGNORE INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,r.project_id,r.worker_id,?,?,?,? FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.project_id=? AND p.owner_id=? AND r.status=?`, [`${runId}:finished`, `run.${result.status}`, result.status === 'completed' ? 'Work completed' : result.status === 'cancelled' ? 'Work cancelled' : 'Run needs attention', error ?? output.slice(0, 180), now, runId, projectId, store.ownerId, result.status]));
+    statements.push(store.statement(`INSERT OR IGNORE INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,r.project_id,r.worker_id,?,?,?,? FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.project_id=? AND p.owner_id=? AND r.status=?`, [`${runId}:finished`, `run.${result.status}`, result.status === 'completed' ? 'Work completed' : result.status === 'cancelled' ? 'Work cancelled' : 'Run needs attention', result.status === 'completed' ? 'Response saved in worker conversation.' : error ?? (result.status === 'cancelled' ? 'The run was cancelled.' : 'The run ended without a response.'), now, runId, projectId, store.ownerId, result.status]));
   }
   await store.db.batch(statements);
 }
@@ -131,9 +131,9 @@ export async function beginRun(store: OfficeStore, env: OfficeEnv, dependencies:
   if (approved) statements.push(store.statement(`UPDATE approvals SET consumed_run_id=? WHERE id=? AND project_id=? AND status='approved' AND consumed_run_id IS NULL AND EXISTS(SELECT 1 FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.project_id=approvals.project_id AND p.owner_id=?)`, [runId, approved.id, projectId, runId, store.ownerId]));
   statements.push(
     store.statement(`INSERT INTO messages (id,project_id,worker_id,role,content,run_id,created_at) SELECT ?,r.project_id,r.worker_id,'user',?,r.id,? FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND p.owner_id=?`, [identifier(), prompt, now, runId, store.ownerId]),
-    store.statement(`UPDATE workers SET status='working',current_task=? WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.worker_id=workers.id AND p.owner_id=?)`, [(task?.title ?? prompt).slice(0, 160), worker.id, projectId, runId, store.ownerId]),
+    store.statement(`UPDATE workers SET status='working',current_task=? WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.worker_id=workers.id AND p.owner_id=?)`, [task ? task.title.slice(0, 160) : 'Responding in worker conversation', worker.id, projectId, runId, store.ownerId]),
     store.statement(`UPDATE tasks SET status='running',updated_at=? WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.task_id=tasks.id AND p.owner_id=?)`, [now, task?.id ?? '', projectId, runId, store.ownerId]),
-    store.statement(`INSERT INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,r.project_id,r.worker_id,'run.requested',?,?,? FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND p.owner_id=?`, [`${runId}:requested`, `${worker.name} received a request`, (task?.title ?? prompt).slice(0, 200), now, runId, store.ownerId]),
+    store.statement(`INSERT INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,r.project_id,r.worker_id,'run.requested',?,?,? FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND p.owner_id=?`, [`${runId}:requested`, `${worker.name} received a request`, task ? task.title.slice(0, 200) : 'New conversation request', now, runId, store.ownerId]),
   );
   try {
     const result = await store.db.batch(statements);
@@ -177,4 +177,10 @@ export async function synchronizeProject(store: OfficeStore, env: OfficeEnv, dep
       await store.exec(`UPDATE runs SET error=? WHERE id=? AND project_id=? AND status='running' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=runs.project_id AND p.owner_id=?)`, ['Provider status could not be refreshed. It will be checked again.', run.id, projectId, store.ownerId]);
     }
   }));
+}
+
+/** Refresh a bounded, fair batch across every office owned by this user. */
+export async function synchronizeOwner(store: OfficeStore, env: OfficeEnv, dependencies: ProviderDependencies) {
+  const active = await store.all(`SELECT r.id,r.project_id FROM runs r JOIN projects p ON p.id=r.project_id WHERE p.owner_id=? AND p.archived=0 AND r.status IN ('starting','running') ORDER BY COALESCE(r.last_polled_at,r.created_at),r.created_at,r.id LIMIT 6`, [store.ownerId]);
+  await Promise.allSettled(active.map((run) => synchronizeProject(store, env, dependencies, String(run.project_id), String(run.id))));
 }

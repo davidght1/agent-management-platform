@@ -196,6 +196,9 @@ npm run desktop:build
 npm run desktop:start
 ```
 
+See [desktop verification](docs/desktop-validation.md) for real GUI/local-model evidence,
+reproduction commands, and native account/Windows verification limits.
+
 Package on Windows with `npm run desktop:package -- --win nsis --x64 --publish never`
 after building. Keep the local application data folder when updating. The SQLite
 migrator checks migration hashes, backs up existing data before schema changes and

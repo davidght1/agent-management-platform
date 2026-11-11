@@ -66,6 +66,101 @@ jobs:
           }
           $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -LiteralPath "$installer.sha256" -Encoding ascii
+      - name: Install and test the Windows application
+        timeout-minutes: 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $PWD 'outputs/desktop/Agent-Office-Setup-0.3.0.exe'
+          $installDirectory = Join-Path $env:RUNNER_TEMP 'agent-office-installed'
+          $evidenceDirectory = Join-Path $env:RUNNER_TEMP 'agent-office-acceptance'
+          New-Item -ItemType Directory -Path $evidenceDirectory -Force | Out-Null
+
+          # NSIS /D must be last and unquoted; it consumes the remaining command line.
+          $installation = Start-Process -FilePath $installer -ArgumentList "/S /currentuser /D=$installDirectory" -PassThru
+          $null = $installation.Handle
+          if (-not $installation.WaitForExit(180000)) {
+            $installation.Kill($true)
+            throw 'The Windows installer did not finish within three minutes.'
+          }
+          if ($installation.ExitCode -ne 0) {
+            throw "The Windows installer failed (exit $($installation.ExitCode))."
+          }
+          $executable = Join-Path $installDirectory 'agent-office.exe'
+          if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+            throw 'The installer did not produce agent-office.exe in its requested directory.'
+          }
+          $desktopDirectory = [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
+          if (-not $desktopDirectory) {
+            throw 'This Windows runner has no desktop directory, so desktop shortcut acceptance cannot be verified.'
+          }
+          $shortcutPath = Join-Path $desktopDirectory 'Agent Office.lnk'
+          if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) {
+            throw 'The installer did not create the Agent Office desktop shortcut.'
+          }
+          $shortcutShell = New-Object -ComObject WScript.Shell
+          $shortcut = $null
+          try {
+            $shortcut = $shortcutShell.CreateShortcut($shortcutPath)
+            $shortcutTarget = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($shortcut.TargetPath))
+            $expectedTarget = [IO.Path]::GetFullPath($executable)
+            if (-not [StringComparer]::OrdinalIgnoreCase.Equals($shortcutTarget, $expectedTarget)) {
+              throw 'The desktop shortcut does not target the installed Agent Office executable.'
+            }
+          }
+          finally {
+            if ($null -ne $shortcut) { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) | Out-Null }
+            [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcutShell) | Out-Null
+          }
+          Write-Host 'Verified the installed Agent Office desktop shortcut.'
+
+          function Test-NativeVersion {
+            param([string]$Executable, [string]$Label)
+            if (-not (Test-Path -LiteralPath $Executable -PathType Leaf)) {
+              throw "The installed $Label native executable is missing."
+            }
+            $stdout = Join-Path $evidenceDirectory "$Label-version.stdout.txt"
+            $stderr = Join-Path $evidenceDirectory "$Label-version.stderr.txt"
+            $native = Start-Process -FilePath $Executable -ArgumentList '--version' -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            $null = $native.Handle
+            if (-not $native.WaitForExit(20000)) {
+              $native.Kill($true)
+              throw "The installed $Label executable did not answer --version in time."
+            }
+            if ($native.ExitCode -ne 0) {
+              throw "The installed $Label executable failed --version (exit $($native.ExitCode))."
+            }
+            $version = (Get-Content -LiteralPath $stdout -Raw).Trim()
+            if (-not $version -or $version.Length -gt 200) {
+              throw "The installed $Label executable returned an unexpected version response."
+            }
+            Write-Host "$Label native version: $version"
+            return @{ tool = $Label; version = $version }
+          }
+
+          $resources = Join-Path $installDirectory 'resources/app/node_modules'
+          $codex = Test-NativeVersion (Join-Path $resources '@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe') 'codex'
+          $claude = Test-NativeVersion (Join-Path $resources '@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe') 'claude-code'
+          $installationEvidence = @{
+            platform = 'windows-x64'
+            sourceCommit = $env:GITHUB_SHA
+            installerSha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+            installerExitCode = $installation.ExitCode
+            installedExecutableFound = $true
+            shortcutVerified = $true
+            nativeVersions = @($codex, $claude)
+            nativeProviderLoginTested = $false
+            liveInferenceTested = $false
+          }
+          $installationEvidence | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $evidenceDirectory 'installation-evidence.json') -Encoding utf8
+
+          # This creates a new QA-only profile; never upload its database or configuration.
+          $env:AMP_DESKTOP_TEST_EXECUTABLE = $executable
+          $env:AMP_DESKTOP_TEST_OUTPUT = $evidenceDirectory
+          Remove-Item Env:AMP_DESKTOP_TEST_MODEL -ErrorAction SilentlyContinue
+          Remove-Item Env:AMP_DESKTOP_TEST_SOFTWARE_GL -ErrorAction SilentlyContinue
+          node scripts/test-desktop-ui.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Installed Windows UI checks failed (exit $LASTEXITCODE)." }
       - name: Save private download artifact
         uses: actions/upload-artifact@v4
         with:
@@ -74,4 +169,17 @@ jobs:
             outputs/desktop/Agent-Office-Setup-0.3.0.exe
             outputs/desktop/Agent-Office-Setup-0.3.0.exe.sha256
           if-no-files-found: error
+          retention-days: 30
+      - name: Save private Windows acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Office-Windows-acceptance
+          path: |
+            ${{ runner.temp }}/agent-office-acceptance/installation-evidence.json
+            ${{ runner.temp }}/agent-office-acceptance/evidence.json
+            ${{ runner.temp }}/agent-office-acceptance/interactive-result.png
+            ${{ runner.temp }}/agent-office-acceptance/office.png
+            ${{ runner.temp }}/agent-office-acceptance/failure.png
+          if-no-files-found: warn
           retention-days: 30

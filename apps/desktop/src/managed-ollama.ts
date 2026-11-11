@@ -26,6 +26,8 @@ export interface OllamaSignatureDiagnostic {
   notBefore: string;
   notAfter: string;
   timestampSubject: string;
+  failureId: string;
+  stderr: string;
   organization?: string;
   verified: boolean;
 }
@@ -116,12 +118,18 @@ $root=[IO.Path]::GetFullPath($env:AMP_OLLAMA_DEST); $prefix=$root.TrimEnd('\\')+
 try { foreach($entry in $zip.Entries) { $target=[IO.Path]::GetFullPath([IO.Path]::Combine($root,$entry.FullName)); if(!$target.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe archive path' }; if((($entry.ExternalAttributes -shr 16) -band 61440) -eq 40960 -or ($entry.ExternalAttributes -band 1024)) { throw 'Linked archive entry' } } } finally { $zip.Dispose() }
 Expand-Archive -LiteralPath $env:AMP_OLLAMA_ZIP -DestinationPath $root -Force
 foreach($item in Get-ChildItem -LiteralPath $root -Recurse -Force) { if($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Extracted reparse point' } }`;
-const signatureScript = `$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
-$signature=Get-AuthenticodeSignature -LiteralPath $env:AMP_OLLAMA_EXE; $certificate=$signature.SignerCertificate
-$result=@{status=$signature.Status.ToString();statusMessage=$signature.StatusMessage;subject='';issuer='';thumbprint='';notBefore='';notAfter='';timestampSubject=''}
-if($certificate) { $result.subject=$certificate.Subject; $result.issuer=$certificate.Issuer; $result.thumbprint=$certificate.Thumbprint; $result.notBefore=$certificate.NotBefore.ToUniversalTime().ToString('o'); $result.notAfter=$certificate.NotAfter.ToUniversalTime().ToString('o') }
-if($signature.TimeStamperCertificate) { $result.timestampSubject=$signature.TimeStamperCertificate.Subject }
-$result | ConvertTo-Json -Compress`;
+const signatureScript = String.raw`$ErrorActionPreference='Stop'
+$result=@{status='VerificationUnavailable';statusMessage='';failureId='';subject='';issuer='';thumbprint='';notBefore='';notAfter='';timestampSubject=''}
+try { [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false) } catch { $result.failureId='ConsoleEncoding: '+$_.FullyQualifiedErrorId; $result.statusMessage=$_.Exception.Message }
+try {
+  $signature=Get-AuthenticodeSignature -LiteralPath $env:AMP_OLLAMA_EXE; $certificate=$signature.SignerCertificate
+  $result.status=$signature.Status.ToString(); $result.statusMessage=$signature.StatusMessage
+  if($certificate) { $result.subject=$certificate.Subject; $result.issuer=$certificate.Issuer; $result.thumbprint=$certificate.Thumbprint; $result.notBefore=$certificate.NotBefore.ToUniversalTime().ToString('o'); $result.notAfter=$certificate.NotAfter.ToUniversalTime().ToString('o') }
+  if($signature.TimeStamperCertificate) { $result.timestampSubject=$signature.TimeStamperCertificate.Subject }
+} catch { $result.status='VerificationUnavailable'; $result.statusMessage=$_.Exception.Message; $result.failureId=$_.FullyQualifiedErrorId }
+# Avoid a Utility-module dependency while reporting Security-module failures.
+function JsonString($value) { $text=[string]$value; for($i=0;$i -lt 32;$i++) { $text=$text.Replace([string][char]$i,' ') }; return '"'+$text.Replace('\','\\').Replace('"','\"')+'"' }
+$parts=@(); foreach($key in $result.Keys) { $parts+=(JsonString $key)+':'+(JsonString $result[$key]) }; [Console]::Out.WriteLine('{'+($parts -join ',')+'}')`;
 const stopScript = `$ErrorActionPreference='Stop'; $owned=Get-Process -Id ([int]$env:AMP_OLLAMA_PID) -ErrorAction SilentlyContinue; if(!$owned) { exit 0 }; if($owned.Path -ne $env:AMP_OLLAMA_EXE -or [Math]::Abs(($owned.StartTime.ToUniversalTime()-[DateTime]::Parse($env:AMP_OLLAMA_STARTED).ToUniversalTime()).TotalSeconds) -gt 10) { throw 'Process ownership could not be verified' }; & ([IO.Path]::Combine($env:SystemRoot,'System32','taskkill.exe')) /PID $env:AMP_OLLAMA_PID /T /F | Out-Null; if($LASTEXITCODE -ne 0) { throw 'The owned process tree did not stop' }`;
 const portScript = `$ErrorActionPreference='Stop'; $listeners=@(Get-NetTCPConnection -State Listen -LocalPort ([int]$env:AMP_OLLAMA_PORT) -ErrorAction SilentlyContinue); if(!$listeners -or @($listeners | Where-Object { $_.LocalAddress -ne '127.0.0.1' -or $_.OwningProcess -ne [int]$env:AMP_OLLAMA_PID }).Count) { throw 'The listener is not owned by the managed process' }`;
 async function powershell(script: string, environment: Record<string, string>, signal?: AbortSignal, timeout = 60_000): Promise<void> {
@@ -139,22 +147,25 @@ export function normalizeOllamaSignatureResult(value: unknown): OllamaSignatureD
   const statuses = new Set(['Valid', 'UnknownError', 'NotSigned', 'HashMismatch', 'NotTrusted', 'NotSupportedFileFormat', 'Incompatible', 'VerificationUnavailable']);
   const status = statuses.has(field('status')) ? field('status') : 'VerificationUnavailable', subject = field('subject');
   const organization = /(?:^|,\s*)O=(?:"([^"]*)"|([^,]*))/.exec(subject);
-  return { status, statusMessage: field('statusMessage'), subject, issuer: field('issuer'), thumbprint: field('thumbprint'), notBefore: field('notBefore'), notAfter: field('notAfter'), timestampSubject: field('timestampSubject'), ...(organization ? { organization: organization[1] ?? organization[2] ?? '' } : {}), verified: status === 'Valid' && /(^|, )O=Ollama Inc\.(,|$)/.test(subject) };
+  return { status, statusMessage: field('statusMessage'), subject, issuer: field('issuer'), thumbprint: field('thumbprint'), notBefore: field('notBefore'), notAfter: field('notAfter'), timestampSubject: field('timestampSubject'), failureId: field('failureId'), stderr: field('stderr'), ...(organization ? { organization: organization[1] ?? organization[2] ?? '' } : {}), verified: status === 'Valid' && /(^|, )O=Ollama Inc\.(,|$)/.test(subject) };
 }
-async function signatureDiagnostic(executable: string, signal: AbortSignal): Promise<OllamaSignatureDiagnostic> {
+/** Native-host QA only; its file path is never exposed through renderer/HTTP input. */
+export async function signatureDiagnostic(executable: string, signal: AbortSignal): Promise<OllamaSignatureDiagnostic> {
+  let stderr = '';
   try {
     const output = await new Promise<string>((done, reject) => {
-      const child = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(signatureScript, 'utf16le').toString('base64')], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, AMP_OLLAMA_EXE: executable } });
+      const child = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(signatureScript, 'utf16le').toString('base64')], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, AMP_OLLAMA_EXE: executable } });
       let stdout = '', failure = ''; const stop = () => { failure = signal.aborted ? 'Verification cancelled.' : 'Windows signature verification timed out.'; child.kill(); };
       const timer = setTimeout(stop, 30_000); signal.addEventListener('abort', stop, { once: true }); child.stdout.setEncoding('utf8');
       child.stdout.on('data', (chunk: string) => { stdout += chunk; if (stdout.length > 64 * 1024) { failure = 'Windows verification returned oversized public diagnostic data.'; child.kill(); } });
+      child.stderr.setEncoding('utf8'); child.stderr.on('data', (chunk: string) => { stderr = (stderr + chunk).slice(0, 8_192); });
       child.once('error', () => { clearTimeout(timer); signal.removeEventListener('abort', stop); reject(new SignatureDiagnosticFailure('Windows signature verification could not start.')); });
       child.once('close', code => { clearTimeout(timer); signal.removeEventListener('abort', stop); if (!failure && code === 0 && !signal.aborted) done(stdout); else reject(new SignatureDiagnosticFailure(failure || `Windows signature verification exited with code ${typeof code === 'number' ? code : 'unknown'}.`)); });
       if (signal.aborted) stop();
     });
-    try { return normalizeOllamaSignatureResult(JSON.parse(output.replace(/^\uFEFF/, '').trim())); }
-    catch { return normalizeOllamaSignatureResult({ status: 'VerificationUnavailable', statusMessage: 'Windows signature verification returned invalid structured diagnostic data.' }); }
-  } catch (error) { return normalizeOllamaSignatureResult({ status: 'VerificationUnavailable', statusMessage: error instanceof SignatureDiagnosticFailure ? error.message : 'Windows signature verification was unavailable.' }); }
+    try { return normalizeOllamaSignatureResult({ ...JSON.parse(output.replace(/^\uFEFF/, '').trim()) as Record<string, unknown>, stderr }); }
+    catch { return normalizeOllamaSignatureResult({ status: 'VerificationUnavailable', failureId: 'InvalidStructuredOutput', statusMessage: 'Windows signature verification returned invalid structured diagnostic data.', stderr }); }
+  } catch (error) { return normalizeOllamaSignatureResult({ status: 'VerificationUnavailable', failureId: 'NativeHostInvocation', statusMessage: error instanceof SignatureDiagnosticFailure ? error.message : 'Windows signature verification was unavailable.', stderr }); }
 }
 async function hashFile(file: string) { const hash = createHash('sha256'); for await (const chunk of createReadStream(file)) hash.update(chunk); return hash.digest('hex'); }
 async function freePort() { const server = createServer(); await new Promise<void>((done, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', done); }); const address = server.address(); const port = typeof address === 'object' && address ? address.port : 0; await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done())); return port; }

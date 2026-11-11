@@ -26,6 +26,7 @@ on:
       - 'scripts/ensure-electron.mjs'
       - 'scripts/test-desktop-ui.mjs'
       - 'scripts/test-managed-ollama.mjs'
+      - 'scripts/probe-windows-signature.mjs'
       - 'scripts/start-desktop.ps1'
       - 'Launch-Agent-Office.cmd'
       - 'package.json'
@@ -44,6 +45,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows-signature-host-probe:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Probe the native signature host without dependency installation
+        env:
+          AMP_DESKTOP_SIGNATURE_PROBE_OUTPUT: ${{ runner.temp }}/agent-office-signature-probe
+        run: node scripts/probe-windows-signature.mjs
+      - name: Save private signature host evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Office-Windows-signature-host
+          path: ${{ runner.temp }}/agent-office-signature-probe/evidence.json
+          if-no-files-found: warn
+          retention-days: 30
   windows-installer:
     runs-on: windows-latest
     timeout-minutes: 45

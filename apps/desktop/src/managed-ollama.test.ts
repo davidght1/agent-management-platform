@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createManagedOllama, inspectOllamaZip, normalizeOllamaSignatureResult, type ManagedOllama, type ManagedOllamaOptions, type ManagedOllamaProcess } from './managed-ollama.js';
+import { createManagedOllama, inspectOllamaZip, normalizeOllamaSignatureResult, windowsPowerShellEnvironment, type ManagedOllama, type ManagedOllamaOptions, type ManagedOllamaProcess } from './managed-ollama.js';
 
 const engines: ManagedOllama[] = [], roots: string[] = [];
 afterEach(async () => { for (const engine of engines.splice(0)) await engine.dispose().catch(() => {}); for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); vi.restoreAllMocks(); });
@@ -153,6 +153,18 @@ describe('portable ZIP safety (actual binary central-directory parsing)', () => 
 });
 
 describe('safe Windows signature diagnostics (public certificate fixtures only)', () => {
+  it('replaces all case variants of inherited PowerShell 7 module paths with trusted WinPS system modules only', () => {
+    const source = { SystemRoot: 'C:\\Windows', PSModulePath: 'C:\\Program Files\\PowerShell\\7\\Modules', psmodulepath: 'C:\\untrusted', PsModulePATH: 'C:\\user-module', HOME: '/unchanged-home', CODEX_HOME: '/unchanged-codex', HTTPS_PROXY: 'https://proxy.example.test', USERPROFILE: 'C:\\Users\\Example', PATH: 'unchanged-path' };
+    const result = windowsPowerShellEnvironment(source, { AMP_OLLAMA_EXE: 'C:\\test path\\ollama.exe' });
+    expect(Object.keys(result).filter(key => key.toLowerCase() === 'psmodulepath')).toEqual(['PSModulePath']);
+    expect(result.PSModulePath).toBe('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules');
+    expect(result).toMatchObject({ HOME: source.HOME, CODEX_HOME: source.CODEX_HOME, USERPROFILE: source.USERPROFILE, HTTPS_PROXY: source.HTTPS_PROXY, PATH: source.PATH, AMP_OLLAMA_EXE: 'C:\\test path\\ollama.exe' });
+    expect(source.psmodulepath).toBe('C:\\untrusted');
+  });
+  it('uses case-insensitive SystemRoot and refuses relative system module locations', () => {
+    expect(windowsPowerShellEnvironment({ SYSTEMROOT: 'D:\\Windows' }).PSModulePath).toBe('D:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules');
+    expect(() => windowsPowerShellEnvironment({ SystemRoot: '.\\untrusted' })).toThrow('system directory');
+  });
   it('records public certificate facts and retains the existing exact trust/publisher gate', () => {
     const value = normalizeOllamaSignatureResult({ status: 'Valid', statusMessage: 'Signature verified.', subject: 'CN=Publisher fixture, O=Ollama Inc., C=US', issuer: 'CN=Public CA fixture', thumbprint: 'ABC123', notBefore: '2025-01-01', notAfter: '2027-01-01', timestampSubject: 'CN=Public timestamp fixture' });
     expect(value).toMatchObject({ status: 'Valid', organization: 'Ollama Inc.', verified: true, issuer: 'CN=Public CA fixture', timestampSubject: 'CN=Public timestamp fixture' });

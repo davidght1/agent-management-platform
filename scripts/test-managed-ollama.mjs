@@ -15,7 +15,7 @@ if (process.env.AMP_DESKTOP_TEST_MANAGED_DOWNLOAD !== '1') {
 }
 if (process.platform !== 'win32') throw new Error('This acceptance script verifies the actual Windows portable runtime.');
 
-const { createManagedOllama } = await import('../apps/desktop/src/managed-ollama.ts');
+const { createManagedOllama, windowsPowerShellEnvironment } = await import('../apps/desktop/src/managed-ollama.ts');
 const output = process.env.AMP_DESKTOP_TEST_MANAGED_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_MANAGED_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-managed-qa-'));
 await mkdir(output, { recursive: true });
 const scratch = await mkdtemp(join(output, 'runtime-'));
@@ -90,8 +90,8 @@ async function versionSignature(executable) {
   const literal = executable.replaceAll("'", "''");
   const script = `$s=Get-AuthenticodeSignature -LiteralPath '${literal}'; @{status=$s.Status.ToString();subject=$s.SignerCertificate.Subject;thumbprint=$s.SignerCertificate.Thumbprint;statusMessage=$s.StatusMessage} | ConvertTo-Json -Compress`;
   const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const { stdout } = await execFileAsync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, timeout: 30000, maxBuffer: 65536, env: windowsEnvironment() });
-  return JSON.parse(stdout.trim());
+  const { stdout } = await execFileAsync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, timeout: 30000, maxBuffer: 65536, env: windowsPowerShellEnvironment(windowsEnvironment()) });
+  return JSON.parse(stdout.replace(/^\uFEFF/, '').trim());
 }
 async function unusedPort() {
   const listener = createServer();

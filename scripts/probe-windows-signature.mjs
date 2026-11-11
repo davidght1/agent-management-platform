@@ -28,10 +28,17 @@ registerHooks({
 const output = process.env.AMP_DESKTOP_SIGNATURE_PROBE_OUTPUT ? resolve(process.env.AMP_DESKTOP_SIGNATURE_PROBE_OUTPUT) : join(tmpdir(), 'agent-office-signature-probe');
 await mkdir(output, { recursive: true });
 const executable = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const evidence = { mode: 'native-windows-signature-host-probe', sourceCommit: process.env.GITHUB_SHA ?? null, node: process.versions.node, inheritedEnvironmentPreserved: true, nativeProviderLoginTested: false, modelWeightDownloads: 0 };
+const evidence = { mode: 'native-windows-signature-host-probe', sourceCommit: process.env.GITHUB_SHA ?? null, node: process.versions.node, inheritedEnvironmentPreservedExceptInterpreterModulePath: true, interpreterModulePathSanitized: true, nativeProviderLoginTested: false, modelWeightDownloads: 0 };
 try {
-  const { signatureDiagnostic } = await import(pathToFileURL(join(root, 'apps/desktop/src/managed-ollama.ts')).href);
+  const { signatureDiagnostic, windowsPowerShellEnvironment } = await import(pathToFileURL(join(root, 'apps/desktop/src/managed-ollama.ts')).href);
   assert.equal(typeof signatureDiagnostic, 'function', 'The probe calls the exact exported production signature helper.');
+  assert.equal(typeof windowsPowerShellEnvironment, 'function', 'The probe uses the production native interpreter environment.');
+  const nativeEnvironment = windowsPowerShellEnvironment(process.env);
+  evidence.interpreterModulePath = {
+    inherited: Object.entries(process.env).filter(([key]) => key.toLowerCase() === 'psmodulepath').map(([key, value]) => ({ key, value: value.slice(0, 8192) })),
+    effective: Object.entries(nativeEnvironment).filter(([key]) => key.toLowerCase() === 'psmodulepath').map(([key, value]) => ({ key, value: value.slice(0, 8192) })),
+  };
+  console.info(`Native interpreter module path diagnostic: ${JSON.stringify(evidence.interpreterModulePath)}`);
   const diagnostic = await signatureDiagnostic(executable, AbortSignal.timeout(45000));
   evidence.signature = {};
   for (const [key, value] of Object.entries(diagnostic)) {
@@ -42,7 +49,7 @@ try {
 
   const script = `$ErrorActionPreference='Stop'; $command=$null; $commandError=$null; try { $command=Get-Command Get-AuthenticodeSignature -ErrorAction Stop } catch { $commandError=$_.Exception.Message }; @{PSVersion=$PSVersionTable.PSVersion.ToString();PSEdition=$PSVersionTable.PSEdition;PSHome=$PSHOME;PSModulePath=$env:PSModulePath;SignatureCommandAvailable=($null -ne $command);SignatureModuleName=$command.ModuleName;SignatureCommandError=$commandError} | ConvertTo-Json -Compress`;
   try {
-    const { stdout } = await promisify(execFile)(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, timeout: 30000, maxBuffer: 65536 });
+    const { stdout } = await promisify(execFile)(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, timeout: 30000, maxBuffer: 65536, env: nativeEnvironment });
     evidence.host = JSON.parse(stdout.replace(/^\uFEFF/, '').trim());
   } catch (error) {
     evidence.host = { error: 'The native host/module diagnostic failed.', stderr: String(error.stderr ?? '').slice(0, 4096), stdout: String(error.stdout ?? '').slice(0, 4096) };

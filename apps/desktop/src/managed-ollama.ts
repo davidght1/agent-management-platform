@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { createReadStream } from 'node:fs';
 import { lstat, mkdir, open, readFile, readdir, realpath, rename, rm, statfs, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve, sep, win32 } from 'node:path';
 import type { DesktopOllamaEngineStatus } from '@amp/office-contracts';
 import { compareOllamaVersions, fetchOfficialOllamaAsset, fetchOfficialOllamaRelease, type OfficialOllamaRelease } from './official-ollama.js';
 
@@ -132,9 +132,19 @@ function JsonString($value) { $text=[string]$value; for($i=0;$i -lt 32;$i++) { $
 $parts=@(); foreach($key in $result.Keys) { $parts+=(JsonString $key)+':'+(JsonString $result[$key]) }; [Console]::Out.WriteLine('{'+($parts -join ',')+'}')`;
 const stopScript = `$ErrorActionPreference='Stop'; $owned=Get-Process -Id ([int]$env:AMP_OLLAMA_PID) -ErrorAction SilentlyContinue; if(!$owned) { exit 0 }; if($owned.Path -ne $env:AMP_OLLAMA_EXE -or [Math]::Abs(($owned.StartTime.ToUniversalTime()-[DateTime]::Parse($env:AMP_OLLAMA_STARTED).ToUniversalTime()).TotalSeconds) -gt 10) { throw 'Process ownership could not be verified' }; & ([IO.Path]::Combine($env:SystemRoot,'System32','taskkill.exe')) /PID $env:AMP_OLLAMA_PID /T /F | Out-Null; if($LASTEXITCODE -ne 0) { throw 'The owned process tree did not stop' }`;
 const portScript = `$ErrorActionPreference='Stop'; $listeners=@(Get-NetTCPConnection -State Listen -LocalPort ([int]$env:AMP_OLLAMA_PORT) -ErrorAction SilentlyContinue); if(!$listeners -or @($listeners | Where-Object { $_.LocalAddress -ne '127.0.0.1' -or $_.OwningProcess -ne [int]$env:AMP_OLLAMA_PID }).Count) { throw 'The listener is not owned by the managed process' }`;
+/** WinPS 5 must not autoload incompatible modules inherited from a pwsh 7 host. */
+export function windowsPowerShellEnvironment(base: NodeJS.ProcessEnv = process.env, additional: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const systemRootKey = Object.keys(base).find(key => key.toLowerCase() === 'systemroot');
+  const systemRoot = systemRootKey ? base[systemRootKey] ?? 'C:\\Windows' : 'C:\\Windows';
+  if (!/^[a-z]:[\\/]/i.test(systemRoot)) throw new Error('The Windows system directory is invalid.');
+  const environment = { ...base, ...additional };
+  for (const key of Object.keys(environment)) if (key.toLowerCase() === 'psmodulepath') delete environment[key];
+  environment.PSModulePath = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'Modules');
+  return environment;
+}
 async function powershell(script: string, environment: Record<string, string>, signal?: AbortSignal, timeout = 60_000): Promise<void> {
   await new Promise<void>((done, reject) => {
-    const child = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { shell: false, windowsHide: true, stdio: 'ignore', env: { ...process.env, ...environment } });
+    const child = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { shell: false, windowsHide: true, stdio: 'ignore', env: windowsPowerShellEnvironment(process.env, environment) });
     const stop = () => child.kill(); const timer = setTimeout(stop, timeout); signal?.addEventListener('abort', stop, { once: true });
     child.once('error', () => { clearTimeout(timer); signal?.removeEventListener('abort', stop); reject(new Error('Windows verification could not start.')); });
     child.once('close', code => { clearTimeout(timer); signal?.removeEventListener('abort', stop); if (code === 0 && !signal?.aborted) done(); else reject(new Error('Windows verification or extraction failed.')); });
@@ -154,7 +164,7 @@ export async function signatureDiagnostic(executable: string, signal: AbortSigna
   let stderr = '';
   try {
     const output = await new Promise<string>((done, reject) => {
-      const child = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(signatureScript, 'utf16le').toString('base64')], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, AMP_OLLAMA_EXE: executable } });
+      const child = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(signatureScript, 'utf16le').toString('base64')], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: windowsPowerShellEnvironment(process.env, { AMP_OLLAMA_EXE: executable }) });
       let stdout = '', failure = ''; const stop = () => { failure = signal.aborted ? 'Verification cancelled.' : 'Windows signature verification timed out.'; child.kill(); };
       const timer = setTimeout(stop, 30_000); signal.addEventListener('abort', stop, { once: true }); child.stdout.setEncoding('utf8');
       child.stdout.on('data', (chunk: string) => { stdout += chunk; if (stdout.length > 64 * 1024) { failure = 'Windows verification returned oversized public diagnostic data.'; child.kill(); } });

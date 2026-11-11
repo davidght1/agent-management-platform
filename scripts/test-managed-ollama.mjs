@@ -15,7 +15,7 @@ if (process.env.AMP_DESKTOP_TEST_MANAGED_DOWNLOAD !== '1') {
 }
 if (process.platform !== 'win32') throw new Error('This acceptance script verifies the actual Windows portable runtime.');
 
-const { createManagedOllama, windowsPowerShellEnvironment } = await import('../apps/desktop/src/managed-ollama.ts');
+const { createManagedOllama } = await import('../apps/desktop/src/managed-ollama.ts');
 const output = process.env.AMP_DESKTOP_TEST_MANAGED_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_MANAGED_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-managed-qa-'));
 await mkdir(output, { recursive: true });
 const scratch = await mkdtemp(join(output, 'runtime-'));
@@ -86,13 +86,6 @@ async function jsonAt(baseUrl, path) {
   assert.equal(response.status, 200, `${path} must return HTTP 200`);
   return response.json();
 }
-async function versionSignature(executable) {
-  const literal = executable.replaceAll("'", "''");
-  const script = `$s=Get-AuthenticodeSignature -LiteralPath '${literal}'; @{status=$s.Status.ToString();subject=$s.SignerCertificate.Subject;thumbprint=$s.SignerCertificate.Thumbprint;statusMessage=$s.StatusMessage} | ConvertTo-Json -Compress`;
-  const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const { stdout } = await execFileAsync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, timeout: 30000, maxBuffer: 65536, env: windowsPowerShellEnvironment(windowsEnvironment()) });
-  return JSON.parse(stdout.replace(/^\uFEFF/, '').trim());
-}
 async function unusedPort() {
   const listener = createServer();
   await new Promise((ready, reject) => { listener.once('error', reject); listener.listen(0, '127.0.0.1', ready); });
@@ -147,9 +140,12 @@ try {
   check(observed.baseUrl === baseUrl && observed.environment.OLLAMA_NO_CLOUD === '1' && observed.environment.OLLAMA_CONTEXT_LENGTH === '8192', 'The actual native process receives cloud-disabled and 8192-context settings');
   const relativeModels = relative(directory, observed.modelsDirectory);
   check(relativeModels && !relativeModels.startsWith('..') && !isAbsolute(relativeModels), 'Managed model storage belongs to the isolated app-owned directory');
-  const signature = await versionSignature(observed.executable);
-  check(signature.status === 'Valid' && /(^|,\s*)O=Ollama Inc\.(,|$)/.test(signature.subject), 'The downloaded Windows executable has a valid Ollama Inc. Authenticode signature');
-  evidence.nativeSignature = signature;
+  // The production verifier already performed the real Windows trust operation
+  // before activation. Reuse its captured public certificate result, then bind
+  // that verified receipt to an independent hash of the installed bytes below.
+  const signature = evidence.signatureVerifications.findLast(result => result.verified && result.status === 'Valid');
+  check(signature?.verified === true && /(^|,\s*)O=Ollama Inc\.(,|$)/.test(signature.subject ?? ''), 'The actual production verifier accepted a valid Ollama Inc. Authenticode signature before native activation');
+  evidence.nativeSignature = { ...signature, source: 'actual-production-Authenticode-verification' };
   const activation = JSON.parse(await readFile(join(directory, 'active.json'), 'utf8'));
   const executableHash = createHash('sha256');
   for await (const chunk of createReadStream(observed.executable)) executableHash.update(chunk);

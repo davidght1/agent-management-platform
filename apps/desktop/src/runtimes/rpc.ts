@@ -1,5 +1,6 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { startProcess, type DesktopCommand } from './process.js';
+import { codexProcessArguments } from './codex-policy.js';
 
 export type RpcRecord = Record<string, unknown>;
 export const record = (value: unknown): RpcRecord => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as RpcRecord : {};
@@ -17,10 +18,12 @@ export class CodexRpc {
   readonly requests = new Set<(request: RpcRequest) => void>();
   readonly exits = new Set<(code: number | null) => void>();
   constructor(command: DesktopCommand, env?: NodeJS.ProcessEnv) {
-    this.child = startProcess(command, ['app-server'], env ? { env } : {});
+    this.child = startProcess(command, codexProcessArguments, env ? { env } : {});
     this.stopped = new Promise(done => this.child.once('close', () => done()));
-    this.child.stdout.on('data', (chunk: Buffer) => {
-      this.buffer += chunk.toString('utf8');
+    // Node's stream decoder retains incomplete UTF-8 code points across chunks.
+    this.child.stdout.setEncoding('utf8');
+    this.child.stdout.on('data', (chunk: string) => {
+      this.buffer += chunk;
       if (this.buffer.length > 4_000_000) { this.close(); return; }
       let end: number;
       while ((end = this.buffer.indexOf('\n')) >= 0) {

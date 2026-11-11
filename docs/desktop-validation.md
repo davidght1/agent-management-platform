@@ -1,13 +1,14 @@
 # Desktop alpha verification
 
-Verified on 2026-11-11. Application code: `17f4176874772ea244b73de5c2b721646e0f12f9`.
+Verified on 2026-11-11. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and release.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
 ## Evidence and limits
 
-- `npm run check`: lint, all workspace type checks, **253 tests passed** locally.
+- `npm run check`: lint, all workspace type checks, **256 tests passed** locally after the final native-runtime fixes.
   The [Linux CI run](https://github.com/davidght1/agent-management-platform/actions/runs/43001646346)
-  also exercised the disposable PostgreSQL service: **260/260 tests passed**.
+  also exercised the disposable PostgreSQL service: **260/260 tests passed** before
+  the three additional native-runtime regressions. Current source contains 263 cases.
 - `npm run build` and `npm run desktop:build`: passed.
 - Linux unpacked Electron package: built successfully, including SQLite and the actual
   platform Codex/Claude executables. Full native GUI flow also passed against that
@@ -31,7 +32,7 @@ The hosted v6 deployment is a separate build and was not replaced by this deskto
 - Official tools were discovered and their native version commands ran: Codex
   **0.167.1**, Claude Code **2.1.322**. Account login and paid subscription inference
   require the owner's native sign-in and remain unverified on the owner's computer.
-- Codex JSONL and Claude SDK permission/outcome tests use explicitly labeled protocol
+- The 23 native runtime tests, including Codex JSONL and Claude SDK permission/outcome tests use explicitly labeled protocol
   fixtures. These test pending/deny/allow-once, account/session scope, stale approval
   rejection and authoritative failed outcomes; they are not live paid-provider runs.
 
@@ -39,6 +40,15 @@ The managed Linux test display has no working hardware WebGL context. Its ordina
 launch displayed the accessible team fallback. The recorded 3D GUI test used
 SwiftShader flags **only in the test launcher**; production launchers do not enable
 those flags, disable the renderer sandbox or disable web security.
+
+The hosted Windows runner also uses a virtual graphics environment. Its first
+[installed-app acceptance run](https://github.com/davidght1/agent-management-platform/actions/runs/43002959260)
+verified the real installer, desktop shortcut, bundled native tool versions and
+interactive HTML review, then timed out while waiting for the office visualization.
+The selected evidence contains no office or failure screenshot, so it does not
+establish successful 3D rendering. The workflow now requests SwiftShader only for
+its isolated GUI test process; the production application retains normal graphics
+selection. A rerun must pass before recording full Windows GUI acceptance.
 
 The HTML preview test caught a real issue: a sandbox without `allow-forms` suppressed
 JavaScript submit handlers. The iframe and response now permit local form events;
@@ -73,7 +83,10 @@ The runner prints its evidence path. Share selected screenshots and `evidence.js
 only; the adjoining local profile contains private application configuration and
 must not be committed or included in a downloadable source backup.
 
-The Windows installer workflow separately checks PowerShell syntax, runs source tests,
-builds the NSIS x64 installer and emits a SHA-256 checksum. A successful artifact is
-packaging evidence; native Windows installation, browser account sign-in and a real
-subscription task on the owner's computer are the remaining platform acceptance steps.
+The Windows installer workflow checks PowerShell syntax, runs source tests, builds
+the NSIS x64 installer and emits a SHA-256 checksum. It then installs that artifact,
+checks the actual desktop shortcut and bundled native versions, and exercises the
+installed application with a new QA profile. The installer artifact is saved before
+acceptance, so its presence proves packaging rather than a successful GUI check;
+review the workflow conclusion and selected acceptance evidence separately. Browser
+account sign-in and a real subscription task on the owner's computer remain unverified.

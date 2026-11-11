@@ -22,7 +22,7 @@ on:
       - '.github/workflows/desktop.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: desktop-windows-${{ github.ref }}
@@ -66,6 +66,15 @@ jobs:
           }
           $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -LiteralPath "$installer.sha256" -Encoding ascii
+      - name: Save private built installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Office-Windows-x64
+          path: |
+            outputs/desktop/Agent-Office-Setup-0.3.0.exe
+            outputs/desktop/Agent-Office-Setup-0.3.0.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
       - name: Install and test the Windows application
         timeout-minutes: 7
         shell: pwsh
@@ -151,6 +160,7 @@ jobs:
             nativeVersions = @($codex, $claude)
             nativeProviderLoginTested = $false
             liveInferenceTested = $false
+            requestedGuiGraphicsBackend = 'swiftshader-test-only'
           }
           $installationEvidence | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $evidenceDirectory 'installation-evidence.json') -Encoding utf8
 
@@ -158,18 +168,40 @@ jobs:
           $env:AMP_DESKTOP_TEST_EXECUTABLE = $executable
           $env:AMP_DESKTOP_TEST_OUTPUT = $evidenceDirectory
           Remove-Item Env:AMP_DESKTOP_TEST_MODEL -ErrorAction SilentlyContinue
-          Remove-Item Env:AMP_DESKTOP_TEST_SOFTWARE_GL -ErrorAction SilentlyContinue
+          # Hosted Windows runners have virtual GPUs. These flags affect only the QA child.
+          $env:AMP_DESKTOP_TEST_SOFTWARE_GL = '1'
           node scripts/test-desktop-ui.mjs
           if ($LASTEXITCODE -ne 0) { throw "Installed Windows UI checks failed (exit $LASTEXITCODE)." }
-      - name: Save private download artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Agent-Office-Windows-x64
-          path: |
-            outputs/desktop/Agent-Office-Setup-0.3.0.exe
-            outputs/desktop/Agent-Office-Setup-0.3.0.exe.sha256
-          if-no-files-found: error
-          retention-days: 30
+      - name: Publish private desktop alpha
+        if: github.ref == 'refs/heads/main' && github.repository == 'davidght1/agent-management-platform'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $isPrivate = gh api "repos/$env:GITHUB_REPOSITORY" --jq '.private'
+          if ($LASTEXITCODE -ne 0 -or $isPrivate -ne 'true') { throw 'Desktop downloads must remain in the private project repository.' }
+          $desktopVersion = (Get-Content -LiteralPath 'apps/desktop/package.json' -Raw | ConvertFrom-Json).version
+          $releaseTag = "v$desktopVersion-desktop-alpha"
+          gh release view $releaseTag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host 'This version already has a release. Its assets remain unchanged; this build is available in Actions artifacts.'
+          } else {
+            $releaseNotes = Join-Path $env:RUNNER_TEMP 'agent-office-release.md'
+            @'
+          Local virtual AI offices for Windows x64, with an installer and desktop shortcut.
+
+          Connect official Codex with ChatGPT, Claude Code with Claude, or local Ollama models in Settings → AI Integration. Native subscription login and paid inference require your own sign-in; they were not performed by CI. Ollama and model weights are separate installations.
+
+          Installation, the shortcut, native tool versions and the installed app's GUI/persistence checks passed in Windows CI. Virtual-runner 3D tests use software graphics; the production launcher retains its normal graphics and sandbox settings.
+
+          Offices and chats are saved on this computer. Automatic synchronization between computers is not included. The alpha installer is not code-signed; verify its SHA-256 using the adjacent checksum file.
+
+          Hebrew instructions: https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-install.he.md
+          Verification details: https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-validation.md
+          '@ | Set-Content -LiteralPath $releaseNotes -Encoding utf8
+            gh release create $releaseTag "outputs/desktop/Agent-Office-Setup-$desktopVersion.exe" "outputs/desktop/Agent-Office-Setup-$desktopVersion.exe.sha256" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Agent Office $desktopVersion · Desktop Alpha" --notes-file $releaseNotes
+            if ($LASTEXITCODE -ne 0) { throw 'The private desktop release could not be saved. The checked installer is retained in Actions artifacts.' }
+          }
       - name: Save private Windows acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4

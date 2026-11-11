@@ -12,9 +12,14 @@ if (process.argv.includes('auth')) {
 }
 const send = value => process.stdout.write(`${JSON.stringify(value)}\n`);
 let threadId = '', turnId = '', requested = false;
-function completed(allowed) {
-  send({ method: 'item/agentMessage/delta', params: { threadId, turnId, itemId: 'message_fixture', delta: 'Protocol fixture ' } });
-  send({ method: 'item/agentMessage/delta', params: { threadId, turnId, itemId: 'message_fixture', delta: allowed ? 'allowed.' : 'denied.' } });
+async function completed(allowed) {
+  if (metadata().fragmentText) {
+    const frame = Buffer.from(JSON.stringify({ method: 'item/agentMessage/delta', params: { threadId, turnId, itemId: 'message_fixture', delta: metadata().fragmentText } }) + '\n');
+    for (const byte of frame) { process.stdout.write(Buffer.from([byte])); await new Promise(done => setTimeout(done, 2)); }
+  } else {
+    send({ method: 'item/agentMessage/delta', params: { threadId, turnId, itemId: 'message_fixture', delta: 'Protocol fixture ' } });
+    send({ method: 'item/agentMessage/delta', params: { threadId, turnId, itemId: 'message_fixture', delta: allowed ? 'allowed.' : 'denied.' } });
+  }
   send({ method: 'turn/completed', params: { threadId, turn: { id: turnId, status: metadata().turnStatus ?? 'completed', items: [] } } });
 }
 createInterface({ input: process.stdin }).on('line', line => {
@@ -23,6 +28,7 @@ createInterface({ input: process.stdin }).on('line', line => {
   if (request.method === 'initialize') response({ userAgent: 'protocol-fixture' });
   else if (request.method === 'account/read') { const account = metadata(); response({ account: Object.hasOwn(account, 'account') ? account.account : { type: 'chatgpt', email: 'fixture@example.test', planType: 'pro' }, requiresOpenaiAuth: false }); }
   else if (request.method === 'model/list') response({ data: [{ id: 'fixture-codex', model: 'fixture-codex' }], nextCursor: null });
+  else if (request.method === 'config/read') response({ config: metadata().nativeConfig ?? { mcp_servers: { 'fixture.inherited': { enabled: true, command: 'fixture-never-started' } }, features: { apps: false, plugins: false, hooks: false, mcp_connection_sharing: false, skill_mcp_dependency_install: false } } });
   else if (request.method === 'account/login/start') response({ type: 'chatgpt', loginId: 'fixture_login', authUrl: metadata().authUrl ?? 'https://auth.openai.com/authorize?state=fixture' });
   else if (request.method === 'account/logout') response({});
   else if (request.method === 'thread/start' || request.method === 'thread/resume') {

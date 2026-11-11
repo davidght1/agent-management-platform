@@ -5,6 +5,7 @@ import type { DesktopJobInfo, DesktopLogin, DesktopModelDownload, DesktopPermiss
 import type { ProviderPollInput, ProviderRunInput, ProviderRunResult } from '../../office-api/src/providers/index.js';
 import { CodexRpc, record, type RpcRecord, type RpcRequest } from './runtimes/rpc.js';
 import { commandOutput, findDesktopCommand, isOfficialAuthUrl, startProcess, subscriptionEnvironment, type DesktopCommand } from './runtimes/process.js';
+import { codexScopedConfiguration } from './runtimes/codex-policy.js';
 
 interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; }
 interface StoredJob extends DesktopJobInfo {
@@ -404,7 +405,10 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
         if (account.type !== 'chatgpt') throw new RuntimeError('Codex requires a native ChatGPT subscription sign-in. API-key fallback is disabled.');
         requireAccount(scope, account);
         const key = sessionKey('codex', scope, account);
-        const nativeOptions = { cwd: scope.workDirectory, ...(input.model !== 'default' ? { model: input.model } : {}), modelProvider: 'openai', approvalPolicy: 'on-request', approvalsReviewer: 'user', sandbox: 'workspace-write', developerInstructions: input.instructions };
+        let config: RpcRecord;
+        try { config = await codexScopedConfiguration(rpc, scope.workDirectory); }
+        catch { throw new RuntimeError('Codex native integration settings could not be verified. No task prompt was sent. Refresh or review the native configuration.'); }
+        const nativeOptions = { cwd: scope.workDirectory, ...(input.model !== 'default' ? { model: input.model } : {}), modelProvider: 'openai', approvalPolicy: 'on-request', approvalsReviewer: 'user', sandbox: 'workspace-write', developerInstructions: input.instructions, config };
         const savedSession = state.sessions[key];
         const response = savedSession
           ? await rpc.request('thread/resume', { ...nativeOptions, threadId: savedSession, excludeTurns: true })

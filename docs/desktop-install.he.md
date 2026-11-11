@@ -4,7 +4,7 @@ Agent Office מריץ במחשב שלך את הממשק, מסד הנתונים �
 
 ## אפשרות 1: מתקין מוכן
 
-1. התחבר לחשבון GitHub שיש לו גישה ל־[מאגר הפרויקט](https://github.com/davidght1/agent-management-platform).
+1. התחבר לחשבון GitHub שיש לו גישה ל־[מאגר הפרויקט](https://github.com/davidght1/agent-management-platform). אפשר להוריד מתקין שנבדק מ־[Desktop Alpha Releases](https://github.com/davidght1/agent-management-platform/releases), תחת Assets. מסלול Actions שלהלן מספק גם עותק זמני לכל בנייה.
 2. פתח **Actions → Windows desktop installer** ובחר ריצה ירוקה שהסתיימה בהצלחה. אם עדיין אין ריצה, בחר **Run workflow** והמתן לסיום הבנייה.
 3. תחת **Artifacts** הורד את **Agent-Office-Windows-x64**, וחלץ את קובץ ה־ZIP.
 4. הפעל את `Agent-Office-Setup-0.3.0.exe`. המתקין מיועד ל־Windows במעבד x64 ומוסיף קיצור דרך להפעלת האפליקציה. למחשב ARM64 השתמש בינתיים באפשרות ההפעלה מהקוד שלהלן.

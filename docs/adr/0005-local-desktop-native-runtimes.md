@@ -90,8 +90,15 @@ Office task approvals authorize only their concrete recorded proposals. Native
 command, file and tool requests are held for a separate owner decision, with the
 actual job, project, worker, command and paths visible. Allow once or Deny resolves
 only that request. The model cannot approve itself, and an office approval is not
-an allow-all for native tools. Project/user settings and external MCP servers are
-not silently inherited to expand the native tool surface.
+an allow-all for native tools. Claude runs with project/user settings excluded and
+an empty strict MCP configuration. Codex retains its official native configuration
+loading, including user/project settings; this is not full configuration isolation.
+Process-local feature overrides disable apps, plugins, lifecycle hooks, shared MCP
+connections and automatic skill MCP installation. Before every Codex start/resume,
+the native config API supplies the scoped MCP integration names, which are disabled
+for that thread. A configuration policy that cannot be verified blocks the task
+before a prompt is sent. The Office does not edit global native configuration or
+read native authentication files.
 
 Results retain interactive isolated HTML previews, website links, formatted reports,
 static SVG and source views. A website URL is not a deployment record. A script's

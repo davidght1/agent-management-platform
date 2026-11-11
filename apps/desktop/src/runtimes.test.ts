@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderRunInput } from '../../office-api/src/providers/index.js';
 import { createDesktopRuntimes, type DesktopClaudeQuery, type DesktopRuntimeOptions, type DesktopRuntimes } from './runtimes.js';
 import { findDesktopCommand, isOfficialAuthUrl, subscriptionEnvironment } from './runtimes/process.js';
+import { codexDisabledFeatures } from './runtimes/codex-policy.js';
 
 const fixtureFile = fileURLToPath(new URL('./runtimes/fixtures/native-protocol.mjs', import.meta.url));
 const roots: string[] = [];
@@ -131,6 +132,25 @@ describe('local runtime security boundaries (protocol fixtures, no live provider
     metadata({ account: { type: 'apiKey' } });
     const apiCredential = run('no-permission'); await service.start(apiCredential, ownerScope);
     expect(await finished(service, apiCredential)).toMatchObject({ status: 'failed', output: '', error: expect.stringContaining('API-key fallback is disabled') });
+  });
+  it('disables native integrations per process and inherited MCPs for both new and resumed threads', async () => {
+    const { service, root, logs } = setup(), ownerScope = scope(root);
+    for (let index = 0; index < 2; index++) { const input = run('no-permission'); await service.start(input, ownerScope); await finished(service, input); }
+    for (const entry of logs().filter(value => value.fixture)) for (const feature of codexDisabledFeatures) expect(entry.argv).toEqual(expect.arrayContaining(['--disable', feature]));
+    const threads = logs().filter(value => value.method === 'thread/start' || value.method === 'thread/resume'); expect(threads).toHaveLength(2);
+    for (const entry of threads) expect(entry.params).toMatchObject({ config: { mcp_servers: { 'fixture.inherited': { enabled: false } }, features: { apps: false, plugins: false, hooks: false, mcp_connection_sharing: false, skill_mcp_dependency_install: false } } });
+    expect(readFileSync(join(root, 'runtime/jobs.json'), 'utf8')).not.toContain('fixture-never-started');
+  });
+  it('fails closed before creating a thread if native integration configuration cannot be verified', async () => {
+    const { service, root, metadata, logs } = setup(); metadata({ nativeConfig: { mcp_servers: {}, features: { apps: true } } });
+    const input = run('no-permission'); await service.start(input, scope(root));
+    expect(await finished(service, input)).toMatchObject({ status: 'failed', output: '', error: expect.stringContaining('No task prompt was sent') });
+    expect(logs().some(value => value.method === 'thread/start' || value.method === 'turn/start')).toBe(false);
+  });
+  it('decodes native Hebrew and emoji JSONL split across individual output bytes', async () => {
+    const { service, root, metadata } = setup(); const fragmentText = 'שלום 👩🏽‍💻 עולם'; metadata({ fragmentText });
+    const input = run('no-permission'); await service.start(input, scope(root));
+    expect(await finished(service, input)).toMatchObject({ status: 'completed', output: fragmentText });
   });
 });
 

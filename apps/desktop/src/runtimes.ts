@@ -56,6 +56,9 @@ export interface DesktopRuntimeOptions {
   testOnlyClaudeSubscription?: boolean;
   baseEnvironment?: NodeJS.ProcessEnv;
   runTimeoutMs?: number;
+  getOllamaBaseUrl?: () => string;
+  beforeOllamaStart?: () => void | Promise<void>;
+  beforeOllamaDownload?: () => void | Promise<void>;
 }
 export interface DesktopRuntimes {
   status(): Promise<DesktopProviderStatus[]>;
@@ -71,6 +74,7 @@ export interface DesktopRuntimes {
   start(input: ProviderRunInput, scope: JobScope): Promise<ProviderRunResult>;
   poll(input: ProviderPollInput): Promise<ProviderRunResult>;
   jobInfo(id: string): DesktopJobInfo | undefined;
+  hasActiveWork(): boolean;
   dispose(): Promise<void>;
 }
 
@@ -143,6 +147,14 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const fetcher = options.fetcher ?? fetch;
   const claudeSubscriptionAllowed = options.testOnlyClaudeSubscription === true && typeof options.claudeQuery === 'function';
   let disposed = false, control: Promise<CodexRpc> | null = null, statusCache: { at: number; value: DesktopProviderStatus[] } | null = null;
+  let lastOllamaBaseUrl = '';
+  function ollamaBaseUrl() {
+    const url = new URL(options.getOllamaBaseUrl?.() ?? 'http://127.0.0.1:11434');
+    if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new RuntimeError('The local model service is not ready on its private loopback endpoint.');
+    const base = url.origin;
+    if (base !== lastOllamaBaseUrl) { lastOllamaBaseUrl = base; statusCache = null; modelMetadata.clear(); pendingMetadata.clear(); }
+    return base;
+  }
   const command = (provider: 'codex' | 'claude-code') => Object.hasOwn(options.commands ?? {}, provider) ? options.commands?.[provider] ?? null : findDesktopCommand(provider, options.toolPaths?.[provider]);
   const save = () => {
     state.jobs = [...jobs.values()];
@@ -251,7 +263,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     finally { controller.abort(); if (query) { query.close(); claudeProcesses.delete(query); } gate.cancel(); }
   }
   async function ollamaJson(path: string, init: RequestInit = {}, timeout = 5_000) {
-    const response = await fetcher(`http://127.0.0.1:11434${path}`, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(timeout) });
+    const response = await fetcher(`${ollamaBaseUrl()}${path}`, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(timeout) });
     if (!response.ok) throw new RuntimeError(response.status === 404 ? 'The local model is not installed. Download it first.' : 'The local Ollama service rejected the request.');
     return response;
   }
@@ -292,6 +304,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     } catch { return subscriptionStatus('ollama', 'Start or install Ollama on this computer to use free local models.', false); }
   }
   async function status(): Promise<DesktopProviderStatus[]> {
+    try { ollamaBaseUrl(); } catch { statusCache = null; }
     if (statusCache && Date.now() - statusCache.at < 4_000) return clone(statusCache.value);
     const value = await Promise.all([codexStatus(), claudeStatus(), ollamaStatus()]);
     for (const provider of value) {
@@ -405,6 +418,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   }
   async function pullModels(models: string[]): Promise<DesktopModelDownload[]> {
     if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
+    await options.beforeOllamaDownload?.();
     if (!Array.isArray(models) || !models.length || models.length > 8 || new Set(models).size !== models.length) throw new RuntimeError('Choose between one and eight distinct local models per batch.');
     if (models.some(model => typeof model !== 'string' || !localModel(model))) throw new RuntimeError('Choose a local Ollama model name, not a remote or cloud route.');
     const active = [...downloads.values()].filter(download => download.status === 'downloading' || download.status === 'queued');
@@ -594,6 +608,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   async function start(input: ProviderRunInput, scope: JobScope): Promise<ProviderRunResult> {
     if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
     const provider = nativeProvider(input);
+    if (provider === 'ollama') await options.beforeOllamaStart?.();
     if (provider === 'claude-code' && !claudeSubscriptionAllowed) throw new RuntimeError('Anthropic provider approval is required to run Claude subscription workers inside this app. No task was started.');
     if (!uuid.test(input.requestId) || !uuid.test(scope.projectId) || !uuid.test(scope.workerId) || !isAbsolute(scope.workDirectory) || !MODEL_PATTERN.test(input.model)) throw new RuntimeError('The desktop run scope or model is invalid.');
     const id = `desktop_${input.requestId}`;
@@ -643,6 +658,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     start,
     async poll(input) { const job = jobs.get(input.providerSessionId); if (!job) throw new RuntimeError('The local runtime session was not found.'); const expected = job.provider === 'codex' ? 'desktop-codex' : job.provider === 'claude-code' ? 'desktop-claude' : 'ollama'; if (input.runtime !== expected) throw new RuntimeError('The local session belongs to another runtime.'); return result(job); },
     jobInfo(id) { const job = jobs.get(id); if (!job) return undefined; const { provider, projectId, workerId, workDirectory, observations, nativeSessionId, processExitCode } = job; return clone({ id, provider, projectId, workerId, workDirectory, observations, ...(nativeSessionId ? { nativeSessionId } : {}), ...(processExitCode === undefined ? {} : { processExitCode }) }); },
+    hasActiveWork() { return [...jobs.values()].some(job => job.status === 'running') || [...downloads.values()].some(download => download.status === 'queued' || download.status === 'downloading'); },
     async dispose() {
       if (disposed) return; disposed = true;
       for (const permission of pending.values()) permission.answer(false);

@@ -1,20 +1,43 @@
-# Local model library — desktop v0.4
+# Local model library and maintenance — desktop v0.5
 
-Agent Office v0.4 includes an offline catalog of **30 local model tags** and three
+Agent Office includes an offline catalog of **30 local model tags** and three
 starting packs. Open **Settings → AI Integration → Free local model library** to browse models,
 compare download size and suggested RAM, and choose a download. Browsing the
 catalog works even when Ollama is missing or stopped.
 
-The catalog is bundled metadata. Ollama and model weights are separate
-installations; the application does not download them automatically. Install and
-start [Ollama](https://ollama.com/download), then explicitly download a model or
-pack. Once weights are installed, local inference does not require a provider
-account or API key. Internet access is still needed for downloads and explicit
-updates, and the computer supplies the memory, storage and compute.
+The catalog is bundled metadata. Ollama and model weights are separate downloads;
+neither is embedded in the Agent Office installer. The v0.5 source adds an explicit
+managed-engine setup and automatic maintenance of selected installed tags. Its
+delivery/acceptance status is recorded in [desktop validation](desktop-validation.md);
+the historical v0.4 installer does not contain this new maintenance behavior.
+Once weights are installed, local inference does not require a provider account
+or API key. Internet access is needed for downloads and update checks, and the
+computer supplies the memory, storage and compute.
+
+## Ollama engine setup
+
+On Windows x64/arm64, use the managed-engine setup button in AI Integration to
+download the official portable Ollama archive. The initial download is roughly
+1.6 GB, depending on the release and architecture, and is separate from model
+weights. Setup is explicit; launching a fresh Office installation does not silently
+download that runtime or a starter pack.
+
+The managed engine binds a private loopback port and runs as an app-owned child
+process with Ollama cloud access disabled. Versioned engine files are separate
+from its persistent model store, so switching engine versions does not replace
+downloaded weights. Archives are verified against the official release SHA-256
+before use. A failed runtime update retains the previous verified version.
+
+An existing [official Ollama installation](https://ollama.com/download) on port
+11434 remains supported, including platforms without managed-engine setup. Agent
+Office does not automatically upgrade that external installation, launch Ollama's
+global installer or stop unrelated processes. Update an external engine through
+its own supported installation route.
 
 ## Choosing and using a model
 
-1. Open Settings → AI Integration and confirm that local Ollama is running.
+1. Open Settings → AI Integration. Set up/start the managed engine on supported
+   Windows computers, or confirm that your external local Ollama is running.
 2. Browse the library. Search by family or use, filter by download size, or use the
    RAM-estimate filter. Open **Details** for source, licence, manifest reference and
    any listed minimum Ollama version.
@@ -62,12 +85,13 @@ predict either, because tags can use different quantization or precision.
 
 The app reports actual system RAM and available CPU parallelism. Its optional
 free-disk reading applies only to the **volume holding Agent Office's app data**.
-Ollama may store weights on another volume, including a custom `OLLAMA_MODELS`
-location. The app does not inspect that setting or detect GPU/VRAM capacity. Check
+An external Ollama installation may store weights on another volume, including a
+custom `OLLAMA_MODELS` location. The app does not inspect that external setting or
+detect GPU/VRAM capacity. Check
 Ollama's storage location and hardware requirements before a large download; the
 app-data disk estimate is advisory and does not block installation.
 
-## Downloads, cancellation and updates
+## Downloads and cancellation
 
 Both individual downloads and packs use one sequential queue. A batch accepts
 one to eight distinct tags, with at most eight downloads queued or active across
@@ -79,18 +103,69 @@ The queue displays Queued, Downloading, Completed, Failed or Cancelled, with
 progress from Ollama. Cancel stops an active transfer or removes a queued item.
 It preserves installed weights and resumable partial blobs; it does not uninstall
 a model. Use Ollama's own model management to remove weights. Closing Agent Office
-stops its downloads; choose the tag again to retry, allowing Ollama to reuse any
-available partial data.
+stops its downloads. Choose an interrupted first download again to retry, allowing
+Ollama to reuse any available partial data; tracked installed models can also be
+retried by a later enabled maintenance cycle.
 
-There is no unattended model updater. **Check / update** is an explicit pull of
-the selected tag. Tags can change upstream: a catalog manifest reference records
-what was checked, rather than pinning every later download to that digest. Actual
-transfer progress and local discovery determine the current state.
+## Automatic maintenance
+
+The owner authorized maintenance of selected installed tags. **Automatic checks**,
+**managed runtime updates** and **tracked model updates** default to enabled; the
+tracked-model list starts empty. A download of a reviewed library tag selects that
+exact tag for tracking. You can also explicitly track a reviewed tag already
+installed locally. A model present on the computer is not automatically enrolled
+just because discovery found it. Change the policies and tracked tags in Settings;
+preferences survive restart and cancellation.
+
+While Agent Office is open, maintenance checks run at startup and hourly. Failed
+checks retry with backoff from 15 minutes up to six hours. Idle work is considered
+every minute. Runtime updates apply only to an already installed managed engine;
+this policy never triggers the initial engine setup. Updates wait
+for active jobs/downloads to finish and for Ollama to report no loaded models.
+An external engine is checked as external and is never automatically replaced.
+
+Failed runtime installations also persist a 15-minute to six-hour retry backoff,
+so a failed archive does not download again every minute. An explicit retry can
+start sooner. Cancelling an existing managed update pauses its next automatic
+attempt for one hour; turning off its automatic-update setting pauses it indefinitely.
+The existing healthy engine remains available while that update waits.
+
+For each tracked tag, the check reads the exact public registry manifest and
+computes its SHA-256 from the returned bytes, then compares it with the installed
+digest. Before updating, it also verifies the referenced config digest and confirms
+local model layers rather than a remote/cloud model. A manifest/config mismatch,
+unavailable registry, failed local discovery or unverified response stays **unknown**
+or **failed**, rather than being presented as current. A tracked tag that is no
+longer installed is not silently downloaded again.
+
+Automatic updates also require the reviewed licence-layer digests to remain the
+same. If upstream terms change, maintenance pauses that update for review; the
+normal explicit library download remains available after checking the model's
+current source and terms.
+
+Available updates use the existing cancellable, sequential pull queue. Automatic
+maintenance follows the same exact tag: it does not select a new family, substitute
+a larger weight variant or download a newly added catalog entry. The bundled catalog
+is a reviewed snapshot, not a live feed of every model published upstream. Tags can
+change upstream; its recorded manifest references describe the reviewed metadata
+rather than pinning all future pulls. Actual transfer outcomes and discovery still
+determine installation and worker availability.
+
+Checking for an update does not itself download model weights. Downloads use network
+bandwidth and disk even though local inference has no provider token charge. Cancel
+an active model download without deleting installed weights; disable automatic model
+updates if you do not want a later maintenance cycle to retry an available update.
+
+“Current” means a successful comparison at the displayed check time. No updater
+can promise instant latest state when the computer is offline, the app is closed
+or an update is waiting for idle time. Agent Office application updates are separate:
+use the private GitHub source or installer artifact manually. This maintenance
+policy does not make the desktop application update itself.
 
 ## Ollama version requirements
 
-Use a current official Ollama installation. Some catalog sources specify the
-following minimum versions; the model's Details shows its recorded requirement.
+Use a current managed engine or official external Ollama installation. Some catalog
+sources specify the following minimum versions; the model's Details shows its recorded requirement.
 An entry without a recorded minimum is not a promise of compatibility with old
 Ollama versions.
 
@@ -139,8 +214,8 @@ execution is not a blanket commercial-use permission for every upstream model.
 
 ## Desktop, cloud and provider boundaries
 
-The library, local hardware readings and Ollama queue run in the desktop app on
-this computer. The hosted Site cannot use its own localhost to reach the user's
+The library, maintenance, local hardware readings and Ollama queue run in the
+desktop app on this computer. The hosted Site cannot use its own localhost to reach the user's
 Ollama, and these desktop routes are absent there. Local offices, model weights
 and downloads do not automatically synchronize through Git, another desktop or
 the hosted D1 database.

@@ -3,6 +3,52 @@
 Verified on 2026-11-11. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
+## Desktop v0.5 maintenance — Windows verification pending
+
+The owner authorized automatic maintenance of the app-managed Ollama runtime and
+selected installed model tags. The current v0.5 source direction is documented in
+[ADR 0005](adr/0005-local-desktop-native-runtimes.md) and the
+[local model guide](local-models.md). No new Windows binary, installer checksum,
+GUI pass count or live runtime-update success is established by this section.
+The v0.4 artifact and evidence below remain historical, independently verified
+records; that binary does not contain the v0.5 maintenance changes.
+
+Local source verification passed lint, all workspace type checks and 440 tests;
+seven PostgreSQL integration cases await their disposable CI database. Full build
+and desktop build passed. The [Linux GUI record](qa/desktop-v0.5-linux-2026-11-11.json)
+records the actual native application, saved maintenance preferences and a real
+local Qwen response. The [live maintenance comparison](qa/desktop-v0.5-maintenance-live-2026-11-11.json)
+passed 11 assertions against actual Ollama0.40.16 and the official model registry,
+with unchanged installed weights and no pulls. Changed-manifest auto-updates,
+retry backoff, signature/receipt rollback and cancellation have separate protocol
+fixtures; these Linux checks do not establish a real Windows bootstrap.
+
+Record verification of the following before claiming the new delivery complete:
+
+- Windows x64/arm64 managed portable setup uses official release archives and
+  verified SHA-256; initial setup is explicit and weights are not embedded in the EXE.
+- The managed engine uses its private loopback port, owned child process, disabled
+  cloud access and separate persistent model store. Updates preserve the previous
+  verified version on failure. External Ollama on port 11434 is neither upgraded
+  automatically nor stopped by process name.
+- Checks run at startup and hourly, with idle application work considered every minute
+  and failed-check retry backoff from 15 minutes up to six hours.
+  Default policies are enabled with no tracked tags. Model tracking enrolls only an
+  exact reviewed tag after an app download or explicit selection of an installed tag;
+  no automatic family/size selection or missing-model installation occurs.
+- Exact-tag manifest hashing and config/local-model verification reject mismatches
+  and remote models. Network failures stay unknown; active jobs, downloads and
+  loaded models defer application. Updated models use the cancellable sequential queue.
+- Settings, installed weights and local office data survive cancellation and restart.
+  The Claude provider-approval gate, hosted/local separation, renderer isolation and
+  native permission boundaries remain enforced.
+
+Unit fixtures for release/registry protocols, when recorded, establish the tested
+protocol behavior rather than a real multi-gigabyte download, Windows process
+transition or live model inference. Keep source checks, actual runtime download,
+native GUI acceptance and private artifact provenance distinct. The application
+update channel remains manual source/artifact installation through private GitHub.
+
 ## Desktop v0.4 local model catalog
 
 The v0.4 catalog contains 30 tags reviewed on 2026-11-11 against official Ollama

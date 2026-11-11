@@ -12,10 +12,12 @@ import { isDesktopRuntime, ProviderError, type ProviderPollInput, type ProviderR
 import { ApiFault, type OfficeEnv } from '../../office-api/src/types.js';
 import type { DesktopRuntimes } from './runtimes.js';
 import { createDesktopHardwareReader } from './hardware.js';
+import { MaintenanceError, type DesktopMaintenance } from './maintenance.js';
 
 const backendSchema = z.enum(['codex', 'claude-code', 'ollama']);
 const backendRequest = z.object({ provider: backendSchema }).strict();
 const modelTag = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/);
+const trackedTag = modelTag.refine(model => localModelCatalog.some(entry => entry.tag === model));
 const localHandle = /^desktop-connection:(codex|claude-code|ollama):([a-f0-9-]{36})$/;
 const providerFor: Record<DesktopProvider, Provider> = { codex: 'openai', 'claude-code': 'anthropic', ollama: 'ollama' };
 const runtimeFor: Record<DesktopProvider, Runtime> = { codex: 'desktop-codex', 'claude-code': 'desktop-claude', ollama: 'ollama' };
@@ -31,6 +33,7 @@ export interface DesktopOfficeOptions {
   version: string;
   platform: string;
   runtimes: DesktopRuntimes;
+  maintenance?: DesktopMaintenance;
 }
 
 async function jsonBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T>> {
@@ -125,6 +128,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       return providerDependencies.verify(provider, apiKey);
     },
     async start(input: ProviderRunInput) {
+      if (input.runtime === 'ollama' && options.maintenance?.applying()) throw new ProviderError('maintenance_in_progress', 'Local Ollama maintenance is applying an update. Wait for it to finish before starting local model work.', 409);
       if (!isDesktopRuntime(input.runtime)) {
         if (input.apiKey.startsWith('desktop-connection:') || input.provider === 'ollama') throw new ProviderError('desktop_runtime_required', 'Use this connection with its native desktop runtime.', 400);
         return providerDependencies.start(input);
@@ -139,7 +143,9 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
         if (!approval || approval.connection_id !== binding.connectionId || Number(approval.generation) !== binding.generation || (approval.account ?? null) !== (binding.account ?? null)) throw new ProviderError('desktop_approval_changed', 'The native sign-in changed after this task was approved. Request and review a fresh task approval before running it.', 400);
       }
       const projectId = String(run.project_id), workerId = String(run.worker_id);
-      return runtimes.start(input, { projectId, workerId, workDirectory: await workDirectory(projectId, workerId), ...(binding.account ? { expectedAccount: binding.account } : {}) });
+      const directory = await workDirectory(projectId, workerId);
+      if (input.runtime === 'ollama' && options.maintenance?.applying()) throw new ProviderError('maintenance_in_progress', 'Local Ollama maintenance is applying an update. Wait for it to finish before starting local model work.', 409);
+      return runtimes.start(input, { projectId, workerId, workDirectory: directory, ...(binding.account ? { expectedAccount: binding.account } : {}) });
     },
     async poll(input: ProviderPollInput) {
       if (!isDesktopRuntime(input.runtime)) {
@@ -235,6 +241,33 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
   }
 
   async function localRoute(request: Request, path: string): Promise<Response | null> {
+    if (path === '/api/desktop/maintenance' || path.startsWith('/api/desktop/maintenance/') || /^\/api\/desktop\/runtime\/(install|start|cancel)$/.test(path) || ['/api/desktop/models/track', '/api/desktop/models/update'].includes(path)) {
+      const maintenance = options.maintenance;
+      if (!maintenance) throw new ApiFault(503, 'maintenance_unavailable', 'Maintenance is unavailable in this desktop session. Restart an updated application.');
+      if (path === '/api/desktop/maintenance' && request.method === 'GET') return response(maintenance.status());
+      if (path === '/api/desktop/maintenance/check' && request.method === 'POST') {
+        if (request.body) await jsonBody(request, z.object({}).strict());
+        return response(await maintenance.check());
+      }
+      if (path === '/api/desktop/maintenance/settings' && request.method === 'POST') {
+        const input = await jsonBody(request, z.object({ autoCheck: z.boolean().optional(), autoRuntimeUpdates: z.boolean().optional(), autoModelUpdates: z.boolean().optional() }).strict());
+        return response(maintenance.updateSettings({ ...(input.autoCheck === undefined ? {} : { autoCheck: input.autoCheck }), ...(input.autoRuntimeUpdates === undefined ? {} : { autoRuntimeUpdates: input.autoRuntimeUpdates }), ...(input.autoModelUpdates === undefined ? {} : { autoModelUpdates: input.autoModelUpdates }) }));
+      }
+      const runtime = path.match(/^\/api\/desktop\/runtime\/(install|start|cancel)$/);
+      if (runtime && request.method === 'POST') {
+        if (request.body) await jsonBody(request, z.object({}).strict());
+        return response(await (runtime[1] === 'install' ? maintenance.installRuntime() : runtime[1] === 'start' ? maintenance.startRuntime() : maintenance.cancelRuntime()));
+      }
+      if (path === '/api/desktop/models/track' && request.method === 'POST') {
+        const { models, enabled } = await jsonBody(request, z.object({ models: z.array(trackedTag).min(1).max(200).refine(items => new Set(items).size === items.length), enabled: z.boolean() }).strict());
+        return response(await maintenance.trackModels(models, enabled));
+      }
+      if (path === '/api/desktop/models/update' && request.method === 'POST') {
+        const { models } = await jsonBody(request, z.object({ models: z.array(trackedTag).min(1).max(8).refine(items => new Set(items).size === items.length).optional() }).strict());
+        return response(await maintenance.updateModels(models));
+      }
+      throw new ApiFault(404, 'not_found', 'This maintenance operation was not found.');
+    }
     if (path === '/api/desktop/status' && request.method === 'GET') {
       const states = await runtimes.status(); await refreshNativeConnections(states);
       return response(await desktopStatus(states));
@@ -257,12 +290,19 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
     if (path === '/api/desktop/connections' && request.method === 'POST') return response({ connection: await connect((await jsonBody(request, backendRequest)).provider) }, 201);
     if (path === '/api/desktop/models/catalog' && request.method === 'GET') return response({ models: localModelCatalog, packs: localModelPacks, updatedAt: localModelCatalogUpdatedAt });
     if (path === '/api/desktop/models/pull' && request.method === 'POST') {
+      if (options.maintenance?.applying()) throw new ApiFault(409, 'maintenance_in_progress', 'Wait for the current maintenance update before downloading more models.');
       const { model } = await jsonBody(request, z.object({ model: modelTag }).strict());
-      return response({ download: await runtimes.pullModel(model) }, 202);
+      const download = await runtimes.pullModel(model);
+      if (options.maintenance && localModelCatalog.some(entry => entry.tag === model)) await options.maintenance.trackModels([model], true, 'download');
+      return response({ download }, 202);
     }
     if (path === '/api/desktop/models/pull-batch' && request.method === 'POST') {
+      if (options.maintenance?.applying()) throw new ApiFault(409, 'maintenance_in_progress', 'Wait for the current maintenance update before downloading more models.');
       const { models } = await jsonBody(request, z.object({ models: z.array(modelTag).min(1).max(8).refine(items => new Set(items).size === items.length) }).strict());
-      return response({ downloads: await runtimes.pullModels(models) }, 202);
+      const downloads = await runtimes.pullModels(models);
+      const selected = models.filter(model => localModelCatalog.some(entry => entry.tag === model));
+      if (options.maintenance && selected.length) await options.maintenance.trackModels(selected, true, 'download');
+      return response({ downloads }, 202);
     }
     const cancellation = path.match(/^\/api\/desktop\/models\/downloads\/([a-zA-Z0-9._:-]{1,200})\/cancel$/);
     if (cancellation && request.method === 'POST') {
@@ -319,6 +359,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       } catch (error) {
         if (error instanceof ApiFault) return response({ error: { code: error.code, message: error.message } }, error.status);
         if (error instanceof ProviderError) return response({ error: { code: error.code, message: error.message } }, error.status >= 400 && error.status <= 599 ? error.status : 503);
+        if (error instanceof MaintenanceError) return response({ error: { code: 'maintenance_not_ready', message: error.message } }, 409);
         return response({ error: { code: 'desktop_operation_failed', message: 'The desktop operation could not be completed. Refresh the tool status and try again.' } }, 503);
       }
     },

@@ -6,6 +6,8 @@ import { loadDesktopConfiguration, type DesktopSecretStorage } from './config.js
 import { openDesktopDatabase } from './database.js';
 import { createDesktopOffice } from './office.js';
 import { createDesktopRuntimes } from './runtimes.js';
+import { createManagedOllama } from './managed-ollama.js';
+import { createDesktopMaintenance } from './maintenance.js';
 import { createDesktopHttpServer, type DesktopHttpServer } from './server.js';
 import { externalWebsiteUrl, macosSignInCommand, nativeSignInEnvironment, officialAuthenticationUrl, posixSignInCommand, powershellSignInCommand, validateAuthTerminalRequest, type NativeAuthTerminalRequest } from './security.js';
 
@@ -17,6 +19,8 @@ let window: BrowserWindow | null = null;
 let server: DesktopHttpServer | undefined;
 let database: ReturnType<typeof openDesktopDatabase> | undefined;
 let runtimes: ReturnType<typeof createDesktopRuntimes> | undefined;
+let ollamaEngine: ReturnType<typeof createManagedOllama> | undefined;
+let maintenance: ReturnType<typeof createDesktopMaintenance> | undefined;
 let stopped = false, stopping = false, confirmedExit = false;
 
 async function openOfficialSignIn(value: string) {
@@ -73,7 +77,9 @@ function confirmExit(): boolean {
 async function shutdown() {
   if (stopped || stopping) return;
   stopping = true;
+  try { await maintenance?.dispose(); } catch { /* Maintenance cannot block workspace shutdown. */ }
   try { await runtimes?.dispose(); } catch { /* Exit continues; interrupted jobs are reconciled on restart. */ }
+  try { await ollamaEngine?.dispose(); } catch { /* Only the app-owned local engine is stopped. */ }
   try { await server?.close(); } catch { /* The process still owns the local listener. */ }
   try { database?.close(); } catch { /* A failed close must not loop app.quit. */ }
   stopped = true; stopping = false;
@@ -92,8 +98,22 @@ async function createWindow() {
   const webDirectory = app.isPackaged ? join(process.resourcesPath, 'web') : resolve(applicationPath, '../web/dist');
   const migrationsDirectory = app.isPackaged ? join(process.resourcesPath, 'drizzle') : resolve(applicationPath, '../office-api/drizzle');
   database = openDesktopDatabase(join(dataDirectory, 'office.sqlite'), migrationsDirectory);
-  runtimes = createDesktopRuntimes({ stateDirectory: join(dataDirectory, 'runtime'), openExternal: openOfficialSignIn, openTerminal: openNativeToolTerminal });
-  const office = createDesktopOffice({ database, encryptionKey: config.encryptionKey, userId: config.userId, userName: 'Local workspace', dataDirectory, version: app.getVersion(), platform: process.platform, runtimes });
+  const isIdle = () => activeRunCount() === 0 && !runtimes?.hasActiveWork() && !(runtimes?.downloads() ?? []).some(download => download.status === 'queued' || download.status === 'downloading');
+  ollamaEngine = createManagedOllama({ directory: join(dataDirectory, 'ollama-engine'), platform: process.platform, arch: process.arch, isIdle });
+  const ollamaBaseUrl = () => {
+    if (ollamaEngine?.status().mode !== 'managed') return 'http://127.0.0.1:11434';
+    const endpoint = ollamaEngine.baseUrl();
+    if (!endpoint) throw new Error('The managed Ollama engine is not ready. Start it in AI Integration.');
+    return endpoint;
+  };
+  runtimes = createDesktopRuntimes({
+    stateDirectory: join(dataDirectory, 'runtime'), openExternal: openOfficialSignIn, openTerminal: openNativeToolTerminal,
+    getOllamaBaseUrl: ollamaBaseUrl,
+    beforeOllamaStart: () => { if (maintenance?.applying()) throw new Error('Local model maintenance is applying an update. Wait for it to finish before starting another local task.'); },
+    beforeOllamaDownload: () => { if (ollamaEngine?.applying()) throw new Error('The local Ollama engine is restarting. Wait for it to become ready before downloading model weights.'); },
+  });
+  maintenance = createDesktopMaintenance({ directory: join(dataDirectory, 'maintenance'), runtimes, engine: ollamaEngine, isIdle, ollamaBaseUrl });
+  const office = createDesktopOffice({ database, encryptionKey: config.encryptionKey, userId: config.userId, userName: 'Local workspace', dataDirectory, version: app.getVersion(), platform: process.platform, runtimes, maintenance });
   server = await createDesktopHttpServer({ webDirectory, office, identity: { id: config.userId, name: 'Local workspace' } });
   window = new BrowserWindow({
     title: 'Agent Office', width: 1500, height: 950, minWidth: 900, minHeight: 650, backgroundColor: '#f8fafc', show: false,
@@ -130,6 +150,9 @@ async function createWindow() {
   });
   window.on('closed', () => { window = null; });
   await window.loadURL(server.url);
+  // Starting an already verified engine needs no internet. Initial installation
+  // remains an explicit UI action; checks never download a first runtime/model.
+  void ollamaEngine.initialize().catch(() => {}).finally(() => { if (!stopping && !stopped) maintenance?.start(); });
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

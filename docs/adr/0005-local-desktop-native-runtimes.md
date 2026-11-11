@@ -6,6 +6,8 @@ Status: Accepted and implemented as a desktop alpha. Codex account sign-in and l
 subscription inference on the user's Windows computer remain separate verification
 steps. Claude subscription integration is blocked pending prior Anthropic approval;
 source tests, packaging and user consent do not establish that provider approval.
+The v0.5 maintenance extension below records the current source direction; its
+release and acceptance evidence must be recorded separately from historical v0.4.
 
 ## Decision and scope
 
@@ -64,7 +66,7 @@ Codex uses its real native sandbox and approval policy.
 | Codex / ChatGPT | Official local Codex app-server | Native browser sign-in; subscription auth/account check and runtime-reported models |
 | Claude Code subscription in Office | Disabled pending prior Anthropic approval | No Office SDK sign-in, connection or inference; user approval cannot enable it |
 | Standalone Claude Code | Open unmodified official CLI in its own terminal | Its own native sign-in and conversations; no Office worker runs |
-| Ollama | Local loopback Ollama chat | Installed-model discovery from the actual local catalog; explicit model pull/update |
+| Ollama | Managed or external local loopback Ollama chat | Actual installed-model discovery; explicit initial downloads and selected-tag maintenance |
 | Provider API | Existing API chat/managed coding adapters | Explicit API key and separate provider billing |
 
 The Office never collects a ChatGPT/Claude password, clones a provider login form,
@@ -95,13 +97,49 @@ owner permission do not unlock the gate. Optional Anthropic API credentials rema
 available with separate API billing. Standalone terminal commands and conversations
 must not be imported or represented as Office runs automatically.
 
-Desktop v0.4 bundles an offline metadata catalog of 30 reviewed local model tags
+The desktop bundles an offline metadata catalog of 30 reviewed local model tags
 and three starting packs. The catalog can be browsed without a running Ollama
 service; it does not establish installation or model quality. Ollama itself and
-model weights are separate installations. A download or update requires an
-explicit pull request, with at most eight queued/active models and a single
-sequential download lane. Cancellation preserves installed weights and resumable
-partial blobs. There is no unattended model updater.
+model weights are separate downloads. Initial model/pack downloads require an
+explicit request, with at most eight queued/active models and a single sequential
+download lane. Cancellation preserves installed weights and resumable partial blobs.
+
+### v0.5 managed engine and selected-tag maintenance
+
+The owner explicitly authorized automatic maintenance of selected installed model
+tags and the app-managed Ollama engine. This supersedes v0.4's manual-only model
+update policy; it does not authorize new model families, larger variants, application
+self-updates or changes to external installations.
+
+On Windows x64/arm64, an explicit setup action downloads the official portable ZIP
+separately from the Office installer, roughly 1.6 GB depending on the release. The
+engine runs with cloud access disabled on a private loopback port as an app-owned
+child process. Versioned runtime directories are separate from persistent model
+data. Official release SHA-256 verification precedes extraction/use; an update is
+prepared as a new version and a failed transition preserves the previous verified
+runtime. Never invoke the global installer, which can stop processes by name.
+Externally installed Ollama on port 11434 remains supported and is not automatically
+upgraded, killed or treated as an app-owned child process.
+
+Maintenance settings persist locally. Automatic checks, managed-runtime updates
+and tracked-model updates default to enabled, with no tracked tags initially.
+An app download enrolls that exact reviewed catalog tag; enrolling an already
+installed reviewed tag is explicit. Discovery alone does not enroll everything.
+Checks run at startup and hourly while the app is open, with failed-check retries
+backing off from 15 minutes to at most six hours; idle application work is considered
+every minute. Existing managed-engine updates and selected model pulls
+wait for idle execution/download state and no loaded Ollama models. The policy
+does not perform the initial managed-engine installation or reinstall a missing tag.
+
+Model checks fetch the exact public registry manifest, hash the returned bytes and
+compare that digest with installed state. Before a pull, verify the config blob's
+digest and local model-layer metadata, excluding remote/cloud models. Network errors,
+missing or invalid metadata and digest mismatches are unknown/failed, never evidence
+that a tag is current. Selected updates reuse the bounded sequential pull queue and
+its cancellation behavior. Settings and installed weights survive cancellation.
+The reviewed catalog is still a bundled snapshot, not automatic discovery of new
+families or variants. Offline computers, closed apps and busy engines cannot promise
+instant latest state.
 
 Worker model selection comes from actual local discovery with text-generation
 capability and remote-model checks. Local-only routes exclude Ollama cloud models.
@@ -151,6 +189,12 @@ and packages a Windows x64 NSIS installer. Its `Agent-Office-Windows-x64` artifa
 contains the installer and SHA-256 checksum; it does not publish a public release.
 The current workflow does not configure code signing. Only a successful workflow
 with an actual artifact establishes installer availability.
+
+Agent Office application delivery remains a manual private GitHub source/artifact
+channel. Managed-engine and selected-model maintenance do not establish a signed
+application updater or publish a new binary. Ollama archives and weights are not
+included inside the application installer. Preserve local databases, model data and
+maintenance preferences across application updates.
 
 Desktop offices, chats, memory, files and job history stay on their original
 computer. Git synchronizes committed application source, not SQLite records or

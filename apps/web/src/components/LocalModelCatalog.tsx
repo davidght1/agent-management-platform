@@ -34,8 +34,8 @@ export function LocalModelCatalogView({ models, packs, installed, chatAvailable,
   return <section className="local-model-catalog" aria-label="Free local model library">
     <header className="local-model-heading"><div className="local-model-heading-icon"><Layers3 size={25} /></div><div><div className="local-model-eyebrow">YOUR COMPUTER. YOUR MODELS.</div><h2>Free local model library</h2><p>Download once and chat offline. No account, API key or paid plan required. Model weights stay installed on this computer until you remove them in Ollama.</p></div><Badge tone={chatAvailable.length ? 'green' : 'neutral'}>{installed.length} installed · {chatAvailable.length} chat-ready</Badge></header>
     <div className="local-model-context"><span><HardDrive size={15} />{hardware?.totalMemoryBytes ? `${Math.round(hardware.totalMemoryBytes / 1024 ** 3)} GB system RAM` : 'Hardware information unavailable'}</span>{!!hardware?.cpuCount && <span><Cpu size={15} />{hardware.cpuCount} CPU threads</span>}{hardware?.freeDiskBytes !== undefined && <span>{localModelSize(hardware.freeDiskBytes)} free on app data volume</span>}<small>RAM estimates cover one model. Larger context and parallel workers need more memory. GPU capacity is not detected here. Speed depends on your CPU/GPU; Ollama may store its models on a different volume.</small></div>
-    {!ready && <div className="inline-warning" role="status">Start Ollama on this computer to download and use these models. The library remains available to browse.</div>}
-    <div className="local-model-packs-heading"><div><h3>Choose a starting pack</h3><p>Each pack shows its models and estimated download before you start. Install one pack or choose individual models below.</p></div><span>Explicit downloads · no automatic updates</span></div>
+    {!ready && <div className="inline-warning" role="status">Set up or start the local engine in Local engine & updates above to download and use these models. The library remains available to browse.</div>}
+    <div className="local-model-packs-heading"><div><h3>Choose a starting pack</h3><p>Each pack shows its models and estimated download before you start. Install one pack or choose individual models below.</p></div><span>Choose new models · tracked tags can update automatically</span></div>
     <div className="local-model-packs">{packSummaries.map(({ pack, summary }, index) => {
       const PackIcon = index === 0 ? Zap : index === 1 ? Sparkles : Cpu;
       return <article className={`local-model-pack${recommendedPack === pack.id ? ' is-recommended' : ''}`} key={pack.id}>
@@ -63,7 +63,7 @@ export function LocalModelCatalogView({ models, packs, installed, chatAvailable,
       </article>;
     })}</div> : <div className="local-model-empty"><Search size={24} /><h4>No models match these filters</h4><p>Try a different model family or remove a size or RAM filter.</p></div>}
     {shown.length > pageSize && <button className="button button-ghost local-model-show-more" onClick={() => setPageSize(current => current + 12)}>Show more models ({shown.length - pageSize} remaining)<ChevronDown size={14} /></button>}
-    <p className="local-model-footnote">Models run locally after their weights are downloaded. Keep Ollama running. Downloads and explicit updates need internet access; the catalog does not automatically install or update anything.</p>
+    <p className="local-model-footnote">Models run locally after their weights are downloaded. Keep Ollama running. New models and packs install only when you choose them. Automatic maintenance can update the same installed library tags according to its settings. Downloads and update checks need internet access.</p>
   </section>;
 }
 

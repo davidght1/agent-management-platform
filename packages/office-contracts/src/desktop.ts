@@ -66,6 +66,42 @@ export interface DesktopStatus {
   permissions: DesktopPermission[];
   downloads: DesktopModelDownload[];
 }
+
+export interface DesktopMaintenanceSettings {
+  autoCheck: boolean;
+  autoRuntimeUpdates: boolean;
+  autoModelUpdates: boolean;
+  trackedModels: string[];
+}
+export interface DesktopOllamaEngineStatus {
+  supported: boolean;
+  mode: 'external' | 'managed';
+  status: 'not-installed' | 'stopped' | 'starting' | 'ready' | 'downloading' | 'verifying' | 'installing' | 'waiting-idle' | 'failed';
+  installedVersion?: string;
+  latestVersion?: string;
+  downloadBytes?: number;
+  completedBytes?: number;
+  /** Failed automatic setup attempts back off; explicit retry remains available. */
+  updateRetryAt?: string;
+  updateError?: string;
+  lastCheckedAt?: string;
+  message: string;
+}
+export interface DesktopModelUpdate {
+  model: string;
+  installedDigest?: string;
+  latestDigest?: string;
+  state: 'current' | 'available' | 'queued' | 'updating' | 'failed' | 'not-installed' | 'unknown';
+  message?: string;
+}
+export interface DesktopMaintenanceStatus {
+  settings: DesktopMaintenanceSettings;
+  engine: DesktopOllamaEngineStatus;
+  models: DesktopModelUpdate[];
+  checking: boolean;
+  lastCheckedAt?: string;
+  error?: string;
+}
 export interface DesktopJobInfo {
   id: string;
   provider: DesktopProvider;

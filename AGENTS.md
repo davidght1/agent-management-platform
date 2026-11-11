@@ -67,14 +67,42 @@ product behavior as implemented or verified.
   never collect provider passwords, scrape browser sessions or proxy native tokens
   through the renderer. Retain explicit subscription-vs-API auth checks, account
   binding, inherited API override removal and no automatic paid API fallback.
-- Local Ollama discovery uses its actual loopback installed-model catalog. Pull/update
-  only on explicit request; exclude cloud routes and do not promise an installed,
-  free or up-to-date model before actual discovery. Do not expose Ollama publicly.
+- Local Ollama discovery uses its actual loopback installed-model catalog. The owner
+  explicitly authorized v0.5 automatic maintenance of selected installed model tags
+  and the app-managed Ollama runtime. Initial managed-engine setup and new model/pack
+  downloads still require an explicit action. Default maintenance checks and runtime/
+  model updates are enabled, but the tracked-model list starts empty. Track exact
+  reviewed catalog tags after an app download or an explicit choice to track an
+  installed tag; never automatically add a model family, larger variant or new tag.
+  Check at startup and hourly, with failed-check retries backing off from 15 minutes
+  to at most six hours; poll for idle application every minute. Apply only while
+  idle, with no active native jobs, queued/active downloads or loaded Ollama models.
+  Persist runtime-install failure backoff (15 minutes to six hours); cancelling a
+  managed update pauses automatic retry for one hour. Never loop large failed
+  downloads every idle tick. Explicit retries may bypass that timer. Guard Ollama
+  inference during maintenance; unrelated provider work must remain available.
+  Registry manifest/config hashes, unchanged reviewed licence-layer digests
+  and local-weight checks must succeed before automatic model updates. Changed
+  licence metadata pauses maintenance for explicit review. Offline/failed checks
+  are unknown, not current. Do not promise instant latest state with the app closed.
+  Managed Windows Ollama uses official portable archives for x64/arm64, verified
+  SHA-256, a private loopback port, an owned child process, disabled cloud routes and
+  a separate persistent model directory. Preserve the previous verified runtime on
+  a failed versioned update. Never run the global installer, kill processes by name
+  or automatically upgrade/stop an external Ollama installation on port 11434.
+  Exclude cloud routes and do not promise an installed, free or up-to-date model
+  before actual discovery. Do not expose Ollama publicly.
   The bundled catalog in office-contracts is a reviewed metadata snapshot, separate
   from installed state. Keep provenance, exact tag/bytes/license and text-only scope;
   do not imply all catalog models passed inference tests. Starter packs require
   explicit download, bounded sequential queues and cancellation. RAM guidance is
   advisory for one loaded model, not GPU detection or a speed guarantee.
+- Runtime/model maintenance is separate from Agent Office application delivery.
+  The private GitHub application update channel remains manual source/artifact
+  installation; do not claim automatic application updates, a new binary or Windows
+  acceptance without recorded evidence. Preserve data and maintenance preferences
+  across restarts and cancellation. Historical v0.4 manual-only update evidence does
+  not describe the owner-authorized v0.5 maintenance policy.
 - Native work directories and prompt/context isolation do not establish OS isolation.
   Native Windows Claude Code has tool permissions, not an OS sandbox; never label it
   sandboxed. Codex uses its real native sandbox/approval configuration. Do not bypass

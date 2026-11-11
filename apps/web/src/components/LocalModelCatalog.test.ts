@@ -116,7 +116,7 @@ describe('honest hardware and local capability guidance', () => {
     expect(html).toContain('No account, API key or paid plan required');
     expect(html).toContain('Model weights stay installed on this computer');
     expect(html).toContain('Download once and chat offline');
-    expect(html).toContain('Explicit downloads · no automatic updates');
+    expect(html).toContain('Choose new models · tracked tags can update automatically');
     expect(html).toContain('This Office connection supports text conversations.');
     expect(html).toContain('Image input, embeddings and local tool execution are not provided by this adapter.');
     expect(html).not.toContain('Vision family');
@@ -125,7 +125,7 @@ describe('honest hardware and local capability guidance', () => {
 
   it('disables downloads when Ollama is unavailable without hiding the catalog', () => {
     const html = render({ ready: false });
-    expect(html).toContain('Start Ollama on this computer');
+    expect(html).toContain('Set up or start the local engine');
     expect(html).toContain('Compact Code');
     expect(button(html, 'Download model')).toContain('disabled=""');
   });

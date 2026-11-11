@@ -10,7 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-gui-'));
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(output, 'profile-'));
-const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [] };
+const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [], engineMutationRequests: [] };
 let application, page;
 const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
 async function launch() {
@@ -22,6 +22,7 @@ async function launch() {
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
     if (request.method() === 'POST' && /^\/api\/desktop\/models\/pull(?:-batch)?$/.test(path)) evidence.modelPullRequests.push({ path, body: request.postDataJSON() });
+    if (request.method() === 'POST' && /^\/api\/desktop\/runtime\/(?:install|start|cancel)$/.test(path)) evidence.engineMutationRequests.push({ path });
   });
   page.on('console', message => { if (message.type() === 'error') console.info('RENDERER', message.text().slice(0,600)); });
   await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor({ timeout: 30000 });
@@ -45,6 +46,52 @@ async function waitForRun(projectId, id) {
     await new Promise(done => setTimeout(done, 1000));
   }
   throw new Error('Local inference did not finish within three minutes.');
+}
+async function checkLocalMaintenance() {
+  const panel = page.getByRole('region', { name: 'Local engine and update maintenance', exact: true });
+  await panel.getByRole('heading', { name: 'Local engine & updates', exact: true }).waitFor();
+  if (await panel.getByRole('button', { name: 'Show local engine updates', exact: true }).count()) await panel.getByRole('button', { name: 'Show local engine updates', exact: true }).click();
+  const enginePanel = panel.getByRole('region', { name: 'Local Ollama engine status', exact: true });
+  await enginePanel.waitFor();
+  let initial = await api('/api/desktop/maintenance');
+  const settleBy = Date.now() + 20000;
+  while (initial.checking && Date.now() < settleBy) { await new Promise(done => setTimeout(done, 250)); initial = await api('/api/desktop/maintenance'); }
+  check(initial.settings.trackedModels.length === 0 && initial.engine.mode === 'external', 'A fresh office does not claim an app-managed engine or silently adopt existing model weights');
+  check(!['downloading', 'verifying', 'installing', 'starting', 'waiting-idle'].includes(initial.engine.status), 'Opening local engine maintenance never begins a runtime download or activation');
+  const installedField = enginePanel.locator('.desktop-engine-versions > div').filter({ has: page.getByText('Installed version', { exact: true }) }).locator('dd');
+  await installedField.waitFor();
+  check((await installedField.innerText()).trim() === (initial.engine.installedVersion ?? 'Not reported'), 'The maintenance panel reports the actual external version when known and keeps an unreported installation unknown');
+  const latestField = enginePanel.locator('.desktop-engine-versions > div').filter({ has: page.getByText('Latest checked stable', { exact: true }) }).locator('dd');
+  await latestField.getByText(initial.engine.latestVersion ?? 'Not yet checked', { exact: true }).waitFor({ timeout: 15000 });
+  check((await latestField.innerText()).trim() === (initial.engine.latestVersion ?? 'Not yet checked'), 'Engine version fields use recorded metadata and keep an unreported installation unknown');
+  check(await panel.getByText(/Automatic engine or tracked-model maintenance does not update the app or its bundled catalog/).count() === 1, 'Maintenance distinguishes engine and model updates from the private application updater');
+  const policies = [
+    ['autoCheck', 'Check for updates automatically'],
+    ['autoRuntimeUpdates', 'Update app-managed Ollama when idle'],
+    ['autoModelUpdates', 'Update tracked model weights automatically'],
+  ];
+  for (const [key, label] of policies) {
+    const checkbox = panel.getByRole('checkbox', { name: label, exact: false });
+    check(await checkbox.isChecked() === initial.settings[key], `${label} reflects its stored initial preference`);
+    // Preferences belong to this new QA profile, never to a user's workspace.
+    if (await checkbox.isChecked()) await checkbox.click();
+    await page.waitForFunction(async key => {
+      const response = await fetch('/api/desktop/maintenance');
+      return response.ok && (await response.json()).settings[key] === false;
+    }, key, { timeout: 15000 });
+    await checkbox.waitFor({ state: 'visible' });
+    await page.waitForFunction(label => [...document.querySelectorAll('.desktop-update-policies label')].some(element => element.textContent.includes(label) && !element.querySelector('input').disabled && !element.querySelector('input').checked), label, { timeout: 15000 });
+  }
+  const changed = await api('/api/desktop/maintenance');
+  check(policies.every(([key]) => changed.settings[key] === false), 'Automatic maintenance preferences can be changed through the UI and are persisted');
+  await panel.getByRole('button', { name: 'Hide local engine updates', exact: true }).click();
+  check(await panel.getByRole('region', { name: 'Local Ollama engine status', exact: true }).count() === 0, 'Local maintenance can be collapsed without starting setup');
+  await panel.getByRole('button', { name: 'Show local engine updates', exact: true }).click();
+  await enginePanel.waitFor();
+  await panel.locator('.desktop-maintenance-header, header').first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(output, 'local-model-maintenance.png'), animations: 'disabled' });
+  check(evidence.engineMutationRequests.length === 0 && evidence.modelPullRequests.length === 0, 'Inspecting maintenance and changing preferences never installs an engine or downloads model weights');
+  evidence.maintenance = { initialEngine: initial.engine, initialSettings: initial.settings, savedSettings: changed.settings };
 }
 async function checkLocalCatalog(initialStatus) {
   const catalog = await api('/api/desktop/models/catalog');
@@ -71,6 +118,7 @@ async function checkLocalCatalog(initialStatus) {
   check(actualTags.every(tag => byTag.has(tag)), 'Every rendered model card corresponds to a catalog model tag');
   check(await library.getByText(`${installed.length} installed · ${chatAvailable.length} chat-ready`, { exact: true }).count() === 1, 'Library distinguishes physically installed weights from verified Office chat models');
   check(await library.getByText('No account, API key or paid plan required.', { exact: false }).count() > 0 && await library.getByText(/Image input, embeddings and local tool execution are not provided/).count() === 1, 'Library explains no account requirement and the actual text-only adapter capability');
+  check(await library.getByText('Choose new models · tracked tags can update automatically', { exact: true }).count() === 1, 'The library distinguishes selected new downloads from automatic updates to tracked installed tags');
   const hardware = initialStatus.hardware;
   if (hardware?.totalMemoryBytes) {
     await library.getByText(`${Math.round(hardware.totalMemoryBytes / 1024 ** 3)} GB system RAM`, { exact: true }).waitFor();
@@ -90,7 +138,7 @@ async function checkLocalCatalog(initialStatus) {
     const text = await card.innerText();
     check(missing.length ? text.includes(`≈ ${formattedBytes} download`) : text.includes('Models installed'), `${pack.name} pack displays only its missing download weights before any action`);
     const button = card.getByRole('button');
-    check(await button.count() === 1 && (missing.length && ollama?.status === 'ready' ? await button.isEnabled() : await button.isDisabled()), `${pack.name} pack requires an explicit download choice and never re-downloads an installed pack automatically`);
+    check(await button.count() === 1 && (missing.length && ollama?.status === 'ready' ? await button.isEnabled() : await button.isDisabled()), `${pack.name} pack requires a new installation choice and keeps an installed pack button disabled`);
     evidence.localCatalog.packs.push({ id: pack.id, name: pack.name, tags: members.map(model => model.tag), missingTags: missing.map(model => model.tag), estimatedMissingDownloadBytes: bytes });
   }
   await page.locator('.toast').waitFor({ state: 'hidden', timeout: 15000 });
@@ -186,6 +234,7 @@ try {
   const claudeCard = page.locator('.desktop-provider-claude-code');
   await claudeCard.getByText('Requires Anthropic approval', { exact: true }).waitFor();
   check(await claudeCard.getByRole('button', { name: /Sign in to|Use in my offices/ }).count() === 0 && await claudeCard.getByRole('button', { name: 'Open official Claude Code', exact: true }).count() === 1, 'Claude UI offers the standalone official tool without an Office subscription login');
+  await checkLocalMaintenance();
   await checkLocalCatalog(desktopStatus);
   if (evidence.model) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -268,6 +317,9 @@ try {
   const restored = await api(`/api/projects/${project.id}`);
   const restoredResults = await api(`/api/projects/${project.id}/results`);
   check(restored.workers.length === 2 && restoredResults.results.some(item => item.id === saved.id && item.status === 'accepted') && restoredResults.feedback.length === 1, 'Office, workers, deliverable and feedback survive a full native app restart');
+  const restoredMaintenance = await api('/api/desktop/maintenance');
+  check(JSON.stringify(restoredMaintenance.settings) === JSON.stringify(evidence.maintenance.savedSettings), 'User-selected maintenance preferences survive a full native application restart');
+  check(restoredMaintenance.engine.mode === 'external' && evidence.engineMutationRequests.length === 0, 'Restarting a fresh QA office does not silently install an app-managed runtime');
   check(evidence.modelPullRequests.length === 0, 'The full GUI suite never downloads additional model weights');
   check(evidence.errors.length === 0, `No uncaught renderer errors (${evidence.errors.length})`);
   evidence.passed = true;

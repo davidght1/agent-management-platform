@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderRunInput } from '../../office-api/src/providers/index.js';
-import { createDesktopRuntimes, type DesktopRuntimes } from './runtimes.js';
+import { createDesktopRuntimes, type DesktopRuntimes, type DesktopRuntimeOptions } from './runtimes.js';
 import { ollamaMetadata, ollamaPullProgress, ollamaThinking } from './runtimes/ollama.js';
 
 const services: DesktopRuntimes[] = [], directories: string[] = [];
@@ -13,9 +13,9 @@ const json = (value: unknown) => new Response(JSON.stringify(value));
 const encoder = new TextEncoder();
 const lines = (value: unknown[]) => new Response(value.map(event => JSON.stringify(event)).join('\n') + '\n');
 const completion = { capabilities: ['completion'], details: { family: 'ordinary-fixture' } };
-function setup(fetcher: typeof fetch) {
+function setup(fetcher: typeof fetch, options: Partial<DesktopRuntimeOptions> = {}) {
   const root = mkdtempSync(join(tmpdir(), 'ollama-runtime-fixture-')); directories.push(root);
-  const service = createDesktopRuntimes({ stateDirectory: join(root, 'runtime'), openExternal: async () => {}, commands: { codex: null, 'claude-code': null }, fetcher }); services.push(service);
+  const service = createDesktopRuntimes({ stateDirectory: join(root, 'runtime'), openExternal: async () => {}, commands: { codex: null, 'claude-code': null }, fetcher, ...options }); services.push(service);
   return { service, root };
 }
 function run(model: string): ProviderRunInput { return { provider: 'ollama', runtime: 'ollama', model, apiKey: 'desktop:local-fixture-handle', instructions: 'Protocol fixture only.', messages: [{ role: 'user', content: 'Fixture request.' }], requestId: randomUUID() }; }
@@ -41,6 +41,23 @@ function controlledPulls() {
 }
 
 describe('Ollama model capability and efficiency boundaries (protocol fixtures)', () => {
+  it('uses only injected private loopback endpoints and invalidates catalog caches when the owned endpoint changes', async () => {
+    let port = 45_001;
+    const { service } = setup(async url => {
+      const address = new URL(String(url)); expect(address.hostname).toBe('127.0.0.1');
+      if (address.pathname === '/api/tags') return json({ models: [{ name: 'chat', digest: 'same-digest' }] });
+      return json(address.port === '45001' ? completion : { capabilities: ['embedding'] });
+    }, { getOllamaBaseUrl: () => `http://127.0.0.1:${port}` });
+    expect((await service.status()).find(provider => provider.provider === 'ollama')?.models).toEqual(['chat']); port = 45_002;
+    expect((await service.status()).find(provider => provider.provider === 'ollama')?.models).toEqual([]);
+  });
+  it('keeps inference and model-download maintenance guards separate and reports local active work', async () => {
+    const fixture = controlledPulls(), beforeStart = vi.fn(async () => { throw new Error('Fixture inference maintenance lock'); }), beforeDownload = vi.fn(async () => {});
+    const { service, root } = setup(fixture.fetcher, { beforeOllamaStart: beforeStart, beforeOllamaDownload: beforeDownload });
+    expect(service.hasActiveWork()).toBe(false); await service.pullModel('fixture-local'); expect(beforeDownload).toHaveBeenCalledTimes(1); expect(beforeStart).not.toHaveBeenCalled(); expect(service.hasActiveWork()).toBe(true);
+    const input = run('fixture-local'), projectId = randomUUID(), workerId = randomUUID(); await expect(service.start(input, { projectId, workerId, workDirectory: join(root, workerId) })).rejects.toThrow('maintenance lock');
+    await service.cancelDownload(service.downloads()[0]!.id); expect(service.hasActiveWork()).toBe(false); expect(service.jobInfo(`desktop_${input.requestId}`)).toBeUndefined();
+  });
   it('advertises only actual local text completion models and labels unknown old metadata honestly', async () => {
     const capabilities: Record<string, unknown> = { chat: { capabilities: ['completion', 'vision'] }, embeddings: { capabilities: ['embedding'] }, images: { capabilities: ['vision'] }, old: {}, aliasremote: { capabilities: ['completion'], remote_host: 'https://remote.example.test' } };
     const queried: string[] = [];

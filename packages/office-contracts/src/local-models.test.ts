@@ -17,6 +17,8 @@ describe('bundled local model catalog integrity', () => {
       expect(model.recommendedRamGb).toBeGreaterThanOrEqual(4);
       expect(model.categories.length).toBeGreaterThan(0);
       expect(model.manifestDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
+      expect(model.licenseDigests?.length).toBeGreaterThan(0);
+      for (const digest of model.licenseDigests ?? []) expect(digest).toMatch(/^sha256:[a-f0-9]{64}$/);
       for (const source of [model.sourceUrl, model.licenseUrl]) {
         const url = new URL(source);
         expect(url.protocol).toBe('https:');

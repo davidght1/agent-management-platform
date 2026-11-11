@@ -3,13 +3,15 @@ import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Approval, Connection, DesktopJobInfo, DesktopModelDownload, DesktopPermission, DesktopProviderStatus, Project, ProjectDetail, Run, Task, Worker } from '@amp/office-contracts';
+import type { Approval, Connection, DesktopJobInfo, DesktopMaintenanceStatus, DesktopModelDownload, DesktopOllamaEngineStatus, DesktopPermission, DesktopProviderStatus, Project, ProjectDetail, Run, Task, Worker } from '@amp/office-contracts';
 import { createApp } from '../../office-api/src/app.js';
+import { providerDependencies } from '../../office-api/src/runs.js';
 import { startProviderRun, type ProviderRunResult } from '../../office-api/src/providers/index.js';
 import { createTestDatabase } from '../../office-api/tests/d1-adapter.js';
 import { openDesktopDatabase } from './database.js';
 import { createDesktopOffice } from './office.js';
 import type { DesktopRuntimes } from './runtimes.js';
+import { createDesktopMaintenance, type DesktopMaintenance } from './maintenance.js';
 
 const key = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 const owner = 'local-owner-test';
@@ -24,6 +26,8 @@ describe('local desktop office integration', () => {
   let downloads: DesktopModelDownload[];
   let jobs: Map<string, { info: DesktopJobInfo; result: ProviderRunResult }>;
   let service: DesktopRuntimes;
+  let maintenance: DesktopMaintenance;
+  let engine: { status: () => DesktopOllamaEngineStatus; baseUrl: () => undefined; check: ReturnType<typeof vi.fn>; install: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn>; applying: () => boolean };
 
   beforeEach(async () => {
     directory = await realpath(await mkdtemp(join(tmpdir(), 'office-desktop-api-')));
@@ -62,11 +66,18 @@ describe('local desktop office integration', () => {
       }),
       poll: vi.fn(async input => jobs.get(input.providerSessionId)!.result),
       jobInfo: id => jobs.get(id)?.info,
+      hasActiveWork: () => [...jobs.values()].some(job => job.result.status === 'running'),
       dispose: vi.fn(async () => undefined),
     };
-    office = createDesktopOffice({ database, encryptionKey: key, userId: owner, userName: 'Local tester', dataDirectory: directory, version: 'test', platform: 'test', runtimes: service });
+    engine = { status: () => ({ supported: true, mode: 'external', status: 'not-installed', message: 'No fixture engine installed' }), baseUrl: () => undefined, check: vi.fn(async () => {}), install: vi.fn(async () => {}), start: vi.fn(async () => {}), cancel: vi.fn(async () => {}), applying: () => false };
+    maintenance = createDesktopMaintenance({ directory: join(directory, 'maintenance'), runtimes: service, engine, isIdle: () => !service.hasActiveWork(), fetcher: vi.fn(async input => {
+      if (String(input).endsWith('/api/tags')) return Response.json({ models: [{ name: 'qwen3:0.6b', digest: 'a'.repeat(64) }] });
+      if (String(input).endsWith('/api/show')) return Response.json({ capabilities: ['completion'] });
+      throw new Error('This API fixture never contacts public update servers.');
+    }) });
+    office = createDesktopOffice({ database, encryptionKey: key, userId: owner, userName: 'Local tester', dataDirectory: directory, version: 'test', platform: 'test', runtimes: service, maintenance });
   });
-  afterEach(async () => { await office.dispose(); database.close(); await rm(directory, { recursive: true, force: true }); });
+  afterEach(async () => { await maintenance.dispose(); await office.dispose(); database.close(); await rm(directory, { recursive: true, force: true }); });
 
   async function call<T>(path: string, method = 'GET', input?: unknown, user: string | null = owner, origin?: string) {
     const response = await office.fetch(new Request('http://127.0.0.1:8000' + path, { method, headers: { ...(user ? { 'oai-authenticated-user-id': user } : {}), ...(input === undefined ? {} : { 'content-type': 'application/json' }), ...(origin ? { origin } : {}) }, ...(input === undefined ? {} : { body: JSON.stringify(input) }) }));
@@ -211,6 +222,61 @@ describe('local desktop office integration', () => {
     expect((await call('/api/desktop/models/catalog', 'GET', undefined, null)).response.status).toBe(401);
   });
 
+  it('protects maintenance controls, persists owner preferences and never accepts endpoint or tracked-list injection', async () => {
+    const initial = (await call<DesktopMaintenanceStatus>('/api/desktop/maintenance')).data;
+    expect(initial.settings).toEqual({ autoCheck: true, autoRuntimeUpdates: true, autoModelUpdates: true, trackedModels: [] });
+    expect(engine.install).not.toHaveBeenCalled(); expect(engine.check).not.toHaveBeenCalled();
+    expect((await call('/api/desktop/maintenance', 'GET', undefined, null)).response.status).toBe(401);
+    expect((await call('/api/desktop/maintenance/settings', 'POST', { autoCheck: false }, owner, 'https://foreign.example')).response.status).toBe(403);
+    expect((await call('/api/desktop/maintenance/settings', 'POST', { endpoint: 'http://external.example' })).response.status).toBe(400);
+    expect((await call('/api/desktop/maintenance/settings', 'POST', { trackedModels: ['qwen3:0.6b'] })).response.status).toBe(400);
+    const updated = await call<DesktopMaintenanceStatus>('/api/desktop/maintenance/settings', 'POST', { autoCheck: false, autoModelUpdates: false });
+    expect(updated.response.status).toBe(200); expect(updated.data.settings.autoCheck).toBe(false);
+    expect(JSON.parse(await readFile(join(directory, 'maintenance/maintenance.json'), 'utf8')).settings.autoModelUpdates).toBe(false);
+    expect((await call('/api/desktop/runtime/install', 'POST', { url: 'https://untrusted.example/installer' })).response.status).toBe(400);
+    expect(engine.install).not.toHaveBeenCalled();
+    expect((await call('/api/desktop/runtime/install', 'POST', {})).response.status).toBe(200);
+    expect(engine.install).toHaveBeenCalledOnce();
+  });
+
+  it('tracks only explicit installed or accepted curated selections and blocks Ollama work while maintenance applies', async () => {
+    expect((await call('/api/desktop/models/track', 'POST', { models: ['not-in-the-catalog:latest'], enabled: true })).response.status).toBe(400);
+    expect((await call('/api/desktop/models/track', 'POST', { models: ['qwen3:0.6b'], enabled: true, source: 'download' })).response.status).toBe(400);
+    const tracked = await call<DesktopMaintenanceStatus>('/api/desktop/models/track', 'POST', { models: ['qwen3:0.6b'], enabled: true });
+    expect(tracked.data.settings.trackedModels).toEqual(['qwen3:0.6b']);
+    await call('/api/desktop/models/track', 'POST', { models: ['qwen3:0.6b'], enabled: false });
+    vi.mocked(service.pullModel).mockRejectedValueOnce(new Error('Protocol fixture rejected download'));
+    expect((await call('/api/desktop/models/pull', 'POST', { model: 'qwen3:0.6b' })).response.status).toBe(503);
+    expect(maintenance.status().settings.trackedModels).toEqual([]);
+    expect((await call('/api/desktop/models/pull-batch', 'POST', { models: ['qwen3:0.6b', 'custom-fixture:latest'] })).response.status).toBe(202);
+    expect(maintenance.status().settings.trackedModels).toEqual(['qwen3:0.6b']);
+    const { project, worker } = await setup('ollama');
+    vi.spyOn(maintenance, 'applying').mockReturnValue(true);
+    expect((await call('/api/desktop/models/pull', 'POST', { model: 'qwen3:0.6b' })).response.status).toBe(409);
+    const run = await startChat(project, worker);
+    expect(run.status).toBe('failed'); expect(run.error).toContain('maintenance');
+    expect(service.start).not.toHaveBeenCalled();
+  });
+
+  it('allows unrelated Codex and provider API work while Ollama maintenance applies', async () => {
+    const { project, worker } = await setup();
+    vi.spyOn(maintenance, 'applying').mockReturnValue(true);
+    const native = await startChat(project, worker);
+    expect(native.status).toBe('running');
+    expect(service.start).toHaveBeenCalledOnce();
+    const verify = vi.spyOn(providerDependencies, 'verify').mockResolvedValue({ models: ['fixture-api-model'] });
+    const start = vi.spyOn(providerDependencies, 'start').mockResolvedValue({ status: 'completed', providerSessionId: null, output: 'Explicit mocked API response; no provider request was made.', error: null });
+    try {
+      const connected = await call<{ connection: Connection }>('/api/connections', 'POST', { name: 'API protocol fixture', provider: 'openai', apiKey: 'fixture-only-no-credential' });
+      expect(connected.response.status).toBe(201);
+      const created = await call<{ worker: Worker }>(`/api/projects/${project.id}/workers`, 'POST', { name: 'API worker', role: 'Separate API fixture', connectionId: connected.data.connection.id, runtime: 'chat', model: 'fixture-api-model' });
+      expect(created.response.status).toBe(201);
+      const apiRun = await startChat(project, created.data.worker, 'separate-api-work');
+      expect(apiRun).toMatchObject({ status: 'completed', executionSource: 'provider-api', output: 'Explicit mocked API response; no provider request was made.' });
+      expect(start).toHaveBeenCalledOnce();
+    } finally { verify.mockRestore(); start.mockRestore(); }
+  });
+
   it('queues only an explicit, valid batch and scopes cancellation to a known download', async () => {
     expect(service.pullModels).not.toHaveBeenCalled();
     const batch = await call<{ downloads: DesktopModelDownload[] }>('/api/desktop/models/pull-batch', 'POST', { models: ['qwen3:0.6b', 'gemma3:1b'] });
@@ -323,6 +389,8 @@ describe('hosted runtime boundary', () => {
       expect((await app.request('/api/desktop/models/catalog', { headers: { 'oai-authenticated-user-id': owner } }, env)).status).toBe(404);
       expect((await request('/api/desktop/models/pull-batch', { models: ['qwen3:0.6b'] })).status).toBe(404);
       expect((await request(`/api/desktop/models/downloads/${crypto.randomUUID()}/cancel`, {})).status).toBe(404);
+      expect((await app.request('/api/desktop/maintenance', { headers: { 'oai-authenticated-user-id': owner } }, env)).status).toBe(404);
+      for (const route of ['/api/desktop/maintenance/check', '/api/desktop/maintenance/settings', '/api/desktop/runtime/install', '/api/desktop/runtime/start', '/api/desktop/runtime/cancel', '/api/desktop/models/track', '/api/desktop/models/update']) expect((await request(route, {})).status).toBe(404);
       await expect(startProviderRun({ provider: 'ollama', runtime: 'ollama', model: 'fixture-model', apiKey: 'fixture-not-a-key', instructions: '', messages: [{ role: 'user', content: 'Test' }], requestId: 'test' })).rejects.toMatchObject({ code: 'desktop_runtime_required' });
     } finally { database.close(); }
   });

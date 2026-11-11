@@ -44,9 +44,11 @@ the hosted deployment or migrate its records.
 - Open visual deliverables first, switch to source when needed, and read formatted
   reports and static SVG diagrams. Script cards show approval/task/response state
   separately from actual machine execution evidence.
-- On desktop, connect native Codex/ChatGPT or discover and explicitly download/update
-  local Ollama models. Open official Claude Code as a separate standalone tool; its
-  subscription integration into Office workers is gated on prior Anthropic approval.
+- On desktop, connect native Codex/ChatGPT or discover and download local Ollama
+  models. The v0.5 maintenance direction keeps selected installed tags and the
+  app-managed Ollama runtime updated while idle. Open official Claude Code as a
+  separate standalone tool; its subscription integration into Office workers is
+  gated on prior Anthropic approval.
 - Optional OpenAI, Anthropic or Gemini API connections remain available separately.
   Credentials are encrypted and never returned to the browser after saving.
 - Distinguish native local coding, local model chat, provider API chat and hosted
@@ -116,20 +118,38 @@ with separate billing. See Anthropic's [SDK quickstart](https://platform.claude.
 [Claude Code legal guidance](https://code.claude.com/docs/en/legal-and-compliance).
 
 The desktop model list comes from the actual runtime; Ollama lists installed local
-models, and model downloads/updates occur only when requested. Discovery must succeed
-before a local model is shown as available; it does not establish that its installed
-weights are the latest remote version.
+models. Discovery must succeed before a local model is shown as available; a local
+installation alone does not establish that its weights match the latest remote tag.
 
-Desktop 0.4 includes a searchable, bundled catalog of 30 local weight downloads,
+The desktop includes a searchable, bundled catalog of 30 local weight downloads,
 reviewed on 2026-11-11, plus Small, Balanced and Powerful starter packs. It shows
 verified registry sizes, licenses, required Ollama versions and advisory RAM guidance.
 Hardware information comes from this computer; GPU capacity is not detected.
-Catalog browsing works without Ollama or internet, while downloads and updates require
-an explicit action. A cancellable queue downloads at most eight selected models,
+Catalog browsing works without Ollama or internet. Initial model/pack downloads
+require an explicit action. A cancellable queue downloads at most eight selected models,
 one at a time. Installed models are discovered separately and must advertise text
 completion before they can be assigned to workers. No paid account or API key is
 required for these local weights. See the [local model guide](docs/local-models.md)
 for memory, license and verification limits.
+
+The v0.5 source adds managed Ollama setup and maintenance; release/acceptance evidence
+is tracked separately in [desktop verification](docs/desktop-validation.md). On
+Windows x64/arm64, an explicit setup button downloads the official portable Ollama
+runtime separately from the application installer (about 1.6 GB, depending on the
+release). The managed service uses its own loopback port, child process and persistent
+model directory, with Ollama cloud access disabled. An existing external installation
+on port 11434 is also supported; Agent Office does not automatically upgrade it or
+stop unrelated Ollama processes.
+
+Maintenance checks run at startup and hourly while the app is open, with failed
+checks backing off from 15 minutes up to six hours. Automatic runtime/model updates
+are enabled by default, with an initially empty model tracking list. Downloading a
+reviewed library tag in the app, or explicitly tracking an
+already installed tag, selects that exact tag for maintenance. Updates wait for idle
+time and verify upstream metadata; they do not add new families or larger variants.
+You can disable checks or either update policy in Settings. Offline or failed checks
+remain unknown. Application updates still use the private GitHub source/installer
+channel manually; neither a closed app nor an offline computer can stay instantly current.
 
 Desktop projects, messages, memory, files, results and history persist in local SQLite
 under the application data directory shown in AI Integration. Native coding runs use
@@ -211,7 +231,8 @@ Windows users can download the private **Windows desktop installer** workflow's
 `Agent-Office-Windows-x64` artifact after a successful run, or extract the repository
 and double-click `Launch-Agent-Office.cmd`. The launcher prepares Node.js 24/npm 11,
 installs locked dependencies, builds and starts the app, and attempts to create an
-Agent Office desktop shortcut. Ollama and model weights are separate installations.
+Agent Office desktop shortcut. Ollama and model weights are separate downloads;
+the v0.5 managed-engine setup is initiated inside the app.
 The workflow builds an x64 NSIS installer without publishing a public release. An
 installer checksum is supplied; code signing is not configured. Availability of a
 ready installer depends on the actual Actions run, not this documentation.

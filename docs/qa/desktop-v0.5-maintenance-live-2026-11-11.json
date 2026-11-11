@@ -1,0 +1,136 @@
+{
+  "mode": "real-local-maintenance-v05-smoke",
+  "timestamp": "2026-11-11T16:37:17.375Z",
+  "platform": "linux",
+  "arch": "x64",
+  "nativeProviderLoginTested": false,
+  "paidInferenceTested": false,
+  "model": "qwen3:0.6b",
+  "modelWeightDownloads": 0,
+  "pullRequestsAttempted": 0,
+  "localRequests": [
+    {
+      "path": "/api/version",
+      "method": "GET"
+    },
+    {
+      "path": "/api/version",
+      "method": "GET"
+    },
+    {
+      "path": "/api/version",
+      "method": "GET"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/show",
+      "method": "POST"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/show",
+      "method": "POST"
+    },
+    {
+      "path": "/api/version",
+      "method": "GET"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    }
+  ],
+  "publicRequests": [
+    {
+      "origin": "https://registry.ollama.ai",
+      "path": "/v2/library/qwen3/manifests/0.6b",
+      "method": "GET"
+    }
+  ],
+  "assertions": [
+    "The actual private QA server reports Ollama 0.40.16",
+    "The real Linux engine controller preserves and discovers the external QA runtime",
+    "The actual runtime adapter discovers the cached tag as local text completion",
+    "A fresh maintenance profile starts with no tracked models",
+    "Real official registry manifest remained below the metadata size bound",
+    "The real installed digest matches the current official registry manifest",
+    "The compared digest equals SHA-256 of the actual registry response bytes",
+    "Current metadata starts no pull and downloads no model weights",
+    "The selected tag and changed preference survive a real controller restart",
+    "Controller reopening preserves the saved settings without reseeding",
+    "All existing weight blob names, byte sizes and modification times are unchanged"
+  ],
+  "version": {
+    "version": "0.40.16"
+  },
+  "engine": {
+    "supported": false,
+    "mode": "external",
+    "status": "ready",
+    "message": "Your external Ollama is running. Managed portable setup is optional; this app never updates or stops the external service.",
+    "installedVersion": "0.40.16"
+  },
+  "ollama": {
+    "provider": "ollama",
+    "installed": true,
+    "authenticated": true,
+    "authMode": "local",
+    "status": "ready",
+    "models": [
+      "qwen3:0.6b"
+    ],
+    "installedModels": [
+      "qwen3:0.6b"
+    ],
+    "message": "Local text chat models are available on this computer. No provider inference key is used."
+  },
+  "registryManifest": {
+    "bytes": 858,
+    "sha256": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+    "headerDigest": null
+  },
+  "maintenance": {
+    "settings": {
+      "autoCheck": true,
+      "autoRuntimeUpdates": true,
+      "autoModelUpdates": true,
+      "trackedModels": [
+        "qwen3:0.6b"
+      ]
+    },
+    "engine": {
+      "supported": false,
+      "mode": "external",
+      "status": "ready",
+      "message": "Your external Ollama is running. Managed portable setup is optional; this app never updates or stops the external service.",
+      "installedVersion": "0.40.16"
+    },
+    "models": [
+      {
+        "model": "qwen3:0.6b",
+        "installedDigest": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+        "latestDigest": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+        "state": "current"
+      }
+    ],
+    "checking": false,
+    "lastCheckedAt": "2026-11-11T16:37:17.829Z"
+  },
+  "reopenedSettings": {
+    "autoCheck": false,
+    "autoRuntimeUpdates": true,
+    "autoModelUpdates": true,
+    "trackedModels": [
+      "qwen3:0.6b"
+    ]
+  },
+  "success": true,
+  "weightBlobInventoryUnchanged": true,
+  "scope": "Actual read-only comparison of installed qwen3:0.6b with the official registry; no runtime install or model update downloaded. Protocol fixtures verify changed-manifest updates separately."
+}

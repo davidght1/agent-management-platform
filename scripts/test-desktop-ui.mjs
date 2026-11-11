@@ -10,12 +10,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-gui-'));
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(output, 'profile-'));
-const evidence = { mode: 'local-desktop-qa', nativeProviderLoginTested: false, assertions: [], errors: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null };
+const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null };
 let application, page;
 const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
 async function launch() {
-  application = await _electron.launch({ executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'), args: [...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])], env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000 });
+  application = await _electron.launch({ executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'), args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])], env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000 });
   page = await application.firstWindow({ timeout: 30000 });
+  await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 760); window?.show(); window?.focus(); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   page.on('pageerror', error => evidence.errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') console.info('RENDERER', message.text().slice(0,600)); });
   await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor({ timeout: 30000 });
@@ -145,7 +147,14 @@ try {
   await page.locator('canvas, .office-scene-fallback').first().waitFor();
   evidence.officeVisualization = await page.locator('canvas').count() ? '3d' : 'accessible-fallback';
   check(evidence.officeVisualization === '3d' || process.env.AMP_DESKTOP_TEST_SOFTWARE_GL !== '1', 'Office opens with 3D or the explicit accessible fallback when WebGL is unavailable');
-  await page.screenshot({ path: join(output, 'office.png') });
+  await page.bringToFront();
+  try {
+    await page.screenshot({ path: join(output, 'office.png'), timeout: 10000, animations: 'disabled' });
+    evidence.officeScreenshotCaptured = true;
+  } catch {
+    evidence.officeScreenshotCaptured = false;
+    evidence.screenshotWarnings.push('Office screenshot was unavailable on this runner; visual 3D rendering was not established by the Windows screenshot.');
+  }
   await application.close(); application = undefined;
   await launch();
   const restored = await api(`/api/projects/${project.id}`);

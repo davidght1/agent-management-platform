@@ -2,6 +2,12 @@ name: Windows desktop installer
 
 on:
   workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: 'Optional completed Windows workflow run whose exact installer will be tested again'
+        required: false
+        default: ''
+        type: string
   push:
     paths:
       - 'apps/desktop/**'
@@ -23,6 +29,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: desktop-windows-${{ github.ref }}
@@ -40,6 +47,42 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Verify private repository and installer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_DESKTOP_REUSE_RUN_ID: ${{ inputs.artifact_run_id }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repository = gh api "repos/$env:GITHUB_REPOSITORY" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or -not $repository.private) {
+            throw 'Desktop installers and acceptance evidence must remain in the private project repository.'
+          }
+          $sourceCommit = $env:GITHUB_SHA
+          if ($env:AMP_DESKTOP_REUSE_RUN_ID) {
+            if ($env:AMP_DESKTOP_REUSE_RUN_ID -notmatch '^[1-9][0-9]{0,19}$') {
+              throw 'artifact_run_id must contain a numeric GitHub Actions run ID only.'
+            }
+            $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:AMP_DESKTOP_REUSE_RUN_ID" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or $run.repository.full_name -ne $env:GITHUB_REPOSITORY -or $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY -or $run.status -ne 'completed' -or $run.path.Split('@')[0] -ne '.github/workflows/desktop.yml' -or $run.head_sha -notmatch '^[a-fA-F0-9]{40}$') {
+              throw 'The requested source must be a completed Windows installer run from this private repository.'
+            }
+            $jobs = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:AMP_DESKTOP_REUSE_RUN_ID/jobs?per_page=100" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { throw 'The original packaging step could not be verified.' }
+            $packagingSteps = @($jobs.jobs | ForEach-Object { $_.steps } | Where-Object { $_.name -eq 'Package Windows x64 installer' -and $_.conclusion -eq 'success' })
+            if ($packagingSteps.Count -ne 1) {
+              throw 'Choose the original run that packaged this installer, rather than a later artifact-reuse run.'
+            }
+            $artifacts = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:AMP_DESKTOP_REUSE_RUN_ID/artifacts?per_page=100" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0) { throw 'The original installer artifacts could not be read.' }
+            $installerArtifacts = @($artifacts.artifacts | Where-Object { $_.name -eq 'Agent-Office-Windows-x64' -and -not $_.expired })
+            if ($installerArtifacts.Count -ne 1) { throw 'The requested run must have one unexpired private Windows installer artifact.' }
+            $sourceCommit = $run.head_sha
+            "AMP_DESKTOP_INSTALLER_SOURCE_RUN=$($run.id)" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+            "AMP_DESKTOP_INSTALLER_SOURCE_ARTIFACT=$($installerArtifacts[0].id)" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+          }
+          "AMP_DESKTOP_INSTALLER_SOURCE_COMMIT=$sourceCommit" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+          Write-Host "Installer source commit: $sourceCommit"
       - name: Install locked dependencies
         run: npm ci
       - name: Validate Windows launcher syntax
@@ -54,9 +97,37 @@ jobs:
       - name: Check source and tests
         run: npm run check
       - name: Build desktop application
+        if: github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == ''
         run: npm run desktop:build
       - name: Package Windows x64 installer
+        if: github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == ''
         run: npm run desktop:package -- --win nsis --x64 --publish never
+      - name: Download original private installer
+        if: github.event_name == 'workflow_dispatch' && inputs.artifact_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: Agent-Office-Windows-x64
+          path: outputs/desktop
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify original installer bytes
+        if: github.event_name == 'workflow_dispatch' && inputs.artifact_run_id != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = 'outputs/desktop/Agent-Office-Setup-0.3.0.exe'
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf) -or -not (Test-Path -LiteralPath "$installer.sha256" -PathType Leaf)) {
+            throw 'The original artifact must contain both the installer and its adjacent SHA-256 file.'
+          }
+          $checksum = (Get-Content -LiteralPath "$installer.sha256" -Raw).Trim()
+          if ($checksum -notmatch '^([a-fA-F0-9]{64})\s+\*?Agent-Office-Setup-0\.3\.0\.exe$') {
+            throw 'The original SHA-256 file does not identify the expected installer.'
+          }
+          $expectedHash = $Matches[1]
+          $actualHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+          if ($actualHash -ne $expectedHash) { throw 'Original installer checksum verification failed. It will not be installed or published.' }
+          Write-Host 'Verified the original installer bytes against their adjacent SHA-256 file.'
       - name: Calculate installer checksum
         shell: pwsh
         run: |
@@ -152,7 +223,10 @@ jobs:
           $claude = Test-NativeVersion (Join-Path $resources '@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe') 'claude-code'
           $installationEvidence = @{
             platform = 'windows-x64'
-            sourceCommit = $env:GITHUB_SHA
+            sourceCommit = $env:AMP_DESKTOP_INSTALLER_SOURCE_COMMIT
+            validationCommit = $env:GITHUB_SHA
+            sourceArtifactRunId = $env:AMP_DESKTOP_INSTALLER_SOURCE_RUN
+            sourceArtifactId = $env:AMP_DESKTOP_INSTALLER_SOURCE_ARTIFACT
             installerSha256 = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
             installerExitCode = $installation.ExitCode
             installedExecutableFound = $true
@@ -199,7 +273,7 @@ jobs:
           Hebrew instructions: https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-install.he.md
           Verification details: https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-validation.md
           '@ | Set-Content -LiteralPath $releaseNotes -Encoding utf8
-            gh release create $releaseTag "outputs/desktop/Agent-Office-Setup-$desktopVersion.exe" "outputs/desktop/Agent-Office-Setup-$desktopVersion.exe.sha256" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Agent Office $desktopVersion · Desktop Alpha" --notes-file $releaseNotes
+            gh release create $releaseTag "outputs/desktop/Agent-Office-Setup-$desktopVersion.exe" "outputs/desktop/Agent-Office-Setup-$desktopVersion.exe.sha256" --repo $env:GITHUB_REPOSITORY --target $env:AMP_DESKTOP_INSTALLER_SOURCE_COMMIT --prerelease --title "Agent Office $desktopVersion · Desktop Alpha" --notes-file $releaseNotes
             if ($LASTEXITCODE -ne 0) { throw 'The private desktop release could not be saved. The checked installer is retained in Actions artifacts.' }
           }
       - name: Save private Windows acceptance evidence

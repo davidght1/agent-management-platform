@@ -15,6 +15,8 @@ export interface DesktopProviderStatus {
   authMode: 'subscription' | 'api-key' | 'local' | 'none';
   status: 'missing' | 'signed-out' | 'ready' | 'error';
   models: string[];
+  /** Physically installed local tags; may include weights without verified text chat. */
+  installedModels?: string[];
   message: string;
   version?: string;
   /** Native provider-reported display identity, never a credential. */
@@ -39,16 +41,27 @@ export interface DesktopPermission {
 export interface DesktopModelDownload {
   id: string;
   model: string;
-  status: 'downloading' | 'completed' | 'failed';
+  status: 'queued' | 'downloading' | 'completed' | 'failed' | 'cancelled';
   completed: number;
   total: number;
   message: string;
+}
+/** Local OS observations; disk refers to app data, not a custom Ollama model directory. */
+export interface DesktopHardware {
+  totalMemoryBytes: number;
+  freeMemoryBytes: number;
+  freeDiskBytes?: number;
+  cpuCount: number;
+  platform: string;
+  arch: string;
+  diskScope: 'app-data-volume';
 }
 export interface DesktopStatus {
   mode: 'desktop';
   platform: string;
   version: string;
   dataDirectory: string;
+  hardware?: DesktopHardware;
   providers: DesktopProviderStatus[];
   permissions: DesktopPermission[];
   downloads: DesktopModelDownload[];

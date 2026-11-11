@@ -3,7 +3,7 @@ import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Approval, Connection, DesktopJobInfo, DesktopPermission, DesktopProviderStatus, Project, ProjectDetail, Run, Task, Worker } from '@amp/office-contracts';
+import type { Approval, Connection, DesktopJobInfo, DesktopModelDownload, DesktopPermission, DesktopProviderStatus, Project, ProjectDetail, Run, Task, Worker } from '@amp/office-contracts';
 import { createApp } from '../../office-api/src/app.js';
 import { startProviderRun, type ProviderRunResult } from '../../office-api/src/providers/index.js';
 import { createTestDatabase } from '../../office-api/tests/d1-adapter.js';
@@ -21,6 +21,7 @@ describe('local desktop office integration', () => {
   let office: ReturnType<typeof createDesktopOffice>;
   let states: DesktopProviderStatus[];
   let pending: DesktopPermission[];
+  let downloads: DesktopModelDownload[];
   let jobs: Map<string, { info: DesktopJobInfo; result: ProviderRunResult }>;
   let service: DesktopRuntimes;
 
@@ -32,14 +33,19 @@ describe('local desktop office integration', () => {
       { provider: 'claude-code', installed: true, authenticated: true, authMode: 'subscription', status: 'ready', models: ['sonnet'], message: 'Protocol fixture signed in', account: 'owner@example.test' },
       { provider: 'ollama', installed: true, authenticated: true, authMode: 'local', status: 'ready', models: ['qwen3:0.6b'], message: 'Protocol fixture local service' },
     ];
-    jobs = new Map(); pending = [];
+    jobs = new Map(); pending = []; downloads = [];
     service = {
       status: vi.fn(async () => structuredClone(states)),
       login: vi.fn(async provider => ({ id: crypto.randomUUID(), provider, status: 'waiting', message: 'Continue in the official browser' })),
       logout: vi.fn(async () => undefined),
       openOfficialTool: vi.fn(async () => undefined),
       pullModel: vi.fn(async model => ({ id: crypto.randomUUID(), model, status: 'downloading', completed: 0, total: 100, message: 'Fixture download' })),
-      downloads: () => [], permissions: () => structuredClone(pending),
+      pullModels: vi.fn(async models => {
+        const batch: DesktopModelDownload[] = models.map(model => ({ id: crypto.randomUUID(), model, status: 'queued', completed: 0, total: 0, message: 'Queued fixture download' }));
+        downloads.push(...batch); return structuredClone(batch);
+      }),
+      cancelDownload: vi.fn(async id => { downloads.find(item => item.id === id)!.status = 'cancelled'; }),
+      downloads: () => structuredClone(downloads), permissions: () => structuredClone(pending),
       decidePermission: vi.fn(async (id, decision) => {
         const permission = pending.find(item => item.id === id)!;
         const job = jobs.get(permission.jobId)!;
@@ -192,6 +198,55 @@ describe('local desktop office integration', () => {
     expect(connections.find(item => item.id === connection.id)!.models).toEqual(['qwen3:0.6b', 'another-local:latest']);
   });
 
+  it('serves the built-in catalog while native services are unavailable without installing anything', async () => {
+    vi.mocked(service.status).mockRejectedValue(new Error('Native services are unavailable'));
+    const catalog = await call<{ models: unknown[]; packs: unknown[]; updatedAt: string }>('/api/desktop/models/catalog');
+    expect(catalog.response.status).toBe(200);
+    expect(catalog.data.models.length).toBeGreaterThan(0);
+    expect(catalog.data.packs.length).toBeGreaterThan(0);
+    expect(catalog.data.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}/);
+    expect(service.status).not.toHaveBeenCalled();
+    expect(service.pullModel).not.toHaveBeenCalled();
+    expect(service.pullModels).not.toHaveBeenCalled();
+    expect((await call('/api/desktop/models/catalog', 'GET', undefined, null)).response.status).toBe(401);
+  });
+
+  it('queues only an explicit, valid batch and scopes cancellation to a known download', async () => {
+    expect(service.pullModels).not.toHaveBeenCalled();
+    const batch = await call<{ downloads: DesktopModelDownload[] }>('/api/desktop/models/pull-batch', 'POST', { models: ['qwen3:0.6b', 'gemma3:1b'] });
+    expect(batch.response.status).toBe(202);
+    expect(service.pullModels).toHaveBeenCalledExactlyOnceWith(['qwen3:0.6b', 'gemma3:1b']);
+    expect(batch.data.downloads.map(item => item.status)).toEqual(['queued', 'queued']);
+    const id = batch.data.downloads[0]!.id;
+    expect((await call(`/api/desktop/models/downloads/${id}/cancel`, 'POST', undefined, owner, 'https://foreign.example')).response.status).toBe(403);
+    expect((await call(`/api/desktop/models/downloads/${id}/cancel`, 'POST', undefined, 'foreign-owner')).response.status).toBe(401);
+    expect(service.cancelDownload).not.toHaveBeenCalled();
+    expect((await call(`/api/desktop/models/downloads/${crypto.randomUUID()}/cancel`, 'POST')).response.status).toBe(404);
+    expect((await call(`/api/desktop/models/downloads/${id}/cancel`, 'POST')).response.status).toBe(200);
+    expect(service.cancelDownload).toHaveBeenCalledWith(id);
+    expect((await call(`/api/desktop/models/downloads/${id}/cancel`, 'POST', {})).response.status).toBe(200);
+    const status = (await call<{ downloads: DesktopModelDownload[]; hardware: { diskScope: string; totalMemoryBytes: number; cpuCount: number } }>('/api/desktop/status')).data;
+    expect(status.downloads[0]!.status).toBe('cancelled');
+    expect(status.hardware.diskScope).toBe('app-data-volume');
+    expect(status.hardware.totalMemoryBytes).toBeGreaterThan(0);
+    expect(status.hardware.cpuCount).toBeGreaterThan(0);
+    downloads[1]!.status = 'completed';
+    expect((await call(`/api/desktop/models/downloads/${downloads[1]!.id}/cancel`, 'POST')).response.status).toBe(409);
+    expect(service.start).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { models: [] },
+    { models: ['qwen3:0.6b', 'qwen3:0.6b'] },
+    { models: Array.from({ length: 9 }, (_, index) => `fixture:${index}`) },
+    { models: ['model;command'] },
+    { models: ['a'.repeat(201)] },
+    { models: ['qwen3:0.6b'], autoUpdate: true },
+  ])('rejects malformed or oversized batch requests before downloading: %j', async input => {
+    expect((await call('/api/desktop/models/pull-batch', 'POST', input)).response.status).toBe(400);
+    expect(service.pullModels).not.toHaveBeenCalled();
+  });
+
   it('restores native connection and scoped job metadata after reopening the local database', async () => {
     const { project, worker, connection } = await setup();
     const run = await startChat(project, worker);
@@ -265,6 +320,9 @@ describe('hosted runtime boundary', () => {
       }
       const local = await request('/api/connections', { name: 'Not an API provider', provider: 'ollama', apiKey: 'fixture-not-a-key' });
       expect(local.status).toBe(400);
+      expect((await app.request('/api/desktop/models/catalog', { headers: { 'oai-authenticated-user-id': owner } }, env)).status).toBe(404);
+      expect((await request('/api/desktop/models/pull-batch', { models: ['qwen3:0.6b'] })).status).toBe(404);
+      expect((await request(`/api/desktop/models/downloads/${crypto.randomUUID()}/cancel`, {})).status).toBe(404);
       await expect(startProviderRun({ provider: 'ollama', runtime: 'ollama', model: 'fixture-model', apiKey: 'fixture-not-a-key', instructions: '', messages: [{ role: 'user', content: 'Test' }], requestId: 'test' })).rejects.toMatchObject({ code: 'desktop_runtime_required' });
     } finally { database.close(); }
   });

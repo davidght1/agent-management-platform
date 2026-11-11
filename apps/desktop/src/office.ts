@@ -3,6 +3,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import type { Connection, DesktopProvider, DesktopStatus, Provider, Run, Runtime } from '@amp/office-contracts';
+import { localModelCatalog, localModelPacks, localModelCatalogUpdatedAt } from '@amp/office-contracts';
 import { createApp } from '../../office-api/src/app.js';
 import { encryptSecret } from '../../office-api/src/secrets.js';
 import { connectionFromRow, identifier, OfficeStore, stamp } from '../../office-api/src/store.js';
@@ -10,9 +11,11 @@ import { providerDependencies } from '../../office-api/src/runs.js';
 import { isDesktopRuntime, ProviderError, type ProviderPollInput, type ProviderRunInput } from '../../office-api/src/providers/index.js';
 import { ApiFault, type OfficeEnv } from '../../office-api/src/types.js';
 import type { DesktopRuntimes } from './runtimes.js';
+import { createDesktopHardwareReader } from './hardware.js';
 
 const backendSchema = z.enum(['codex', 'claude-code', 'ollama']);
 const backendRequest = z.object({ provider: backendSchema }).strict();
+const modelTag = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/);
 const localHandle = /^desktop-connection:(codex|claude-code|ollama):([a-f0-9-]{36})$/;
 const providerFor: Record<DesktopProvider, Provider> = { codex: 'openai', 'claude-code': 'anthropic', ollama: 'ollama' };
 const runtimeFor: Record<DesktopProvider, Runtime> = { codex: 'desktop-codex', 'claude-code': 'desktop-claude', ollama: 'ollama' };
@@ -48,6 +51,7 @@ function response(value: unknown, status = 200) {
 /** The Electron host authenticates the loopback capability before calling this factory. */
 export function createDesktopOffice(options: DesktopOfficeOptions) {
   const { database, runtimes } = options;
+  const hardware = createDesktopHardwareReader(options.dataDirectory);
   const store = new OfficeStore(database.db, options.userId);
   const env: OfficeEnv = { DB: database.db, OFFICE_ENCRYPTION_KEY: options.encryptionKey, DESKTOP_MODE: true };
   database.sqlite.exec(`CREATE TABLE IF NOT EXISTS desktop_connections (
@@ -160,7 +164,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       const scope = await store.first(`SELECT p.name AS project_name,w.name AS worker_name FROM projects p JOIN workers w ON w.project_id=p.id WHERE p.id=? AND w.id=? AND p.owner_id=? AND EXISTS(SELECT 1 FROM runs r WHERE r.project_id=p.id AND r.worker_id=w.id AND r.provider_session_id=? AND r.status IN ('starting','running'))`, [job.projectId, job.workerId, options.userId, permission.jobId]);
       if (scope) permissions.push({ ...permission, projectId: job.projectId, workerId: job.workerId, projectName: String(scope.project_name), workerName: String(scope.worker_name) });
     }
-    return { mode: 'desktop', platform: options.platform, version: options.version, dataDirectory: options.dataDirectory, providers: providerStates, permissions, downloads: runtimes.downloads() };
+    return { mode: 'desktop', platform: options.platform, version: options.version, dataDirectory: options.dataDirectory, providers: providerStates, permissions, downloads: runtimes.downloads(), hardware: await hardware() };
   }
 
   async function assertIdleBackend(backend: DesktopProvider) {
@@ -251,9 +255,22 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       await runtimes.openOfficialTool(provider); return response({ opened: true });
     }
     if (path === '/api/desktop/connections' && request.method === 'POST') return response({ connection: await connect((await jsonBody(request, backendRequest)).provider) }, 201);
+    if (path === '/api/desktop/models/catalog' && request.method === 'GET') return response({ models: localModelCatalog, packs: localModelPacks, updatedAt: localModelCatalogUpdatedAt });
     if (path === '/api/desktop/models/pull' && request.method === 'POST') {
-      const { model } = await jsonBody(request, z.object({ model: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/) }).strict());
+      const { model } = await jsonBody(request, z.object({ model: modelTag }).strict());
       return response({ download: await runtimes.pullModel(model) }, 202);
+    }
+    if (path === '/api/desktop/models/pull-batch' && request.method === 'POST') {
+      const { models } = await jsonBody(request, z.object({ models: z.array(modelTag).min(1).max(8).refine(items => new Set(items).size === items.length) }).strict());
+      return response({ downloads: await runtimes.pullModels(models) }, 202);
+    }
+    const cancellation = path.match(/^\/api\/desktop\/models\/downloads\/([a-zA-Z0-9._:-]{1,200})\/cancel$/);
+    if (cancellation && request.method === 'POST') {
+      if (request.body) await jsonBody(request, z.object({}).strict());
+      const download = runtimes.downloads().find(item => item.id === cancellation[1]);
+      if (!download) throw new ApiFault(404, 'download_not_found', 'This local model download was not found.');
+      if (!['queued', 'downloading', 'cancelled'].includes(download.status)) throw new ApiFault(409, 'download_finished', 'This download is no longer queued or downloading. Refresh its current status.');
+      await runtimes.cancelDownload(download.id); return response({ cancelled: true });
     }
     const permission = path.match(/^\/api\/desktop\/permissions\/([a-zA-Z0-9._:-]{1,200})\/decision$/);
     if (permission && request.method === 'POST') {

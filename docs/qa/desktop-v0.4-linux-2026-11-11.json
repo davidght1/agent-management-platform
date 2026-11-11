@@ -1,0 +1,137 @@
+{
+  "mode": "local-desktop-qa",
+  "reducedMotionForQa": true,
+  "nativeProviderLoginTested": false,
+  "assertions": [
+    "Native local session opens without a hosted login",
+    "Renderer has no Node require",
+    "Loopback API rejects an anonymous HTTP client",
+    "Creates an office through the desktop UI",
+    "Every empty office automatically receives its own Manager",
+    "UI-created worker reports to the office Manager",
+    "A worker conversation cannot be read through another office",
+    "Claude Office subscription stays blocked without Anthropic product approval",
+    "Claude UI offers the standalone official tool without an Office subscription login",
+    "The bundled local library offers a substantial catalog and three explicit starter packs",
+    "Catalog entries have real weight sizes and local text-only tags rather than cloud routes",
+    "Catalog initially shows models without starting a download",
+    "Every rendered model card corresponds to a catalog model tag",
+    "Library distinguishes physically installed weights from verified Office chat models",
+    "Library explains no account requirement and the actual text-only adapter capability",
+    "Hardware guidance shows actual RAM and CPU without inventing GPU capacity or the Ollama disk volume",
+    "Small pack resolves to at most eight concrete models",
+    "Small pack displays only its missing download weights before any action",
+    "Small pack requires an explicit download choice and never re-downloads an installed pack automatically",
+    "Balanced pack resolves to at most eight concrete models",
+    "Balanced pack displays only its missing download weights before any action",
+    "Balanced pack requires an explicit download choice and never re-downloads an installed pack automatically",
+    "Powerful pack resolves to at most eight concrete models",
+    "Powerful pack displays only its missing download weights before any action",
+    "Powerful pack requires an explicit download choice and never re-downloads an installed pack automatically",
+    "Model search filters by the exact local model tag",
+    "Coding category shows only the actual catalog coding entries",
+    "Download-size filter selects 2\u20136 GB model weights",
+    "Installed-only filter uses actual Ollama discovery rather than catalog membership",
+    "qwen3:0.6b displays its actual Office chat compatibility separately from installation",
+    "RAM filter compares advisory model requirements with reported system memory",
+    "RAM guidance remains a user-selected filter",
+    "Clearing filters restores the full model library",
+    "Smallest-download sorting follows the catalog weight sizes",
+    "More models can be explored without installing their weights",
+    "Model details expose the recorded official source and licence links",
+    "Browsing, filtering and inspecting packs never starts an automatic model pull",
+    "Catalog acceptance testing leaves the installed Ollama weights unchanged",
+    "Ollama connection discovers the actual installed model",
+    "Native connection selects its matching local runtime",
+    "Approval request shows its worker and blocks inference before a decision",
+    "A real free local model completes the approved UI task",
+    "Actual completion updates the task and returns the worker to idle",
+    "Saved HTML opens automatically and its JavaScript adds a task",
+    "The embedded product is functional, including task completion",
+    "Result frame cannot read the office DOM",
+    "Result frame has no Node access",
+    "Visual feedback and acceptance are persisted with the result",
+    "Office opens with 3D or the explicit accessible fallback when WebGL is unavailable",
+    "Office, workers, deliverable and feedback survive a full native app restart",
+    "The full GUI suite never downloads additional model weights",
+    "No uncaught renderer errors (0)"
+  ],
+  "errors": [],
+  "screenshotWarnings": [],
+  "model": "qwen3:0.6b",
+  "modelPullRequests": [],
+  "localCatalog": {
+    "reviewedAt": "2026-11-11",
+    "modelCount": 30,
+    "hardware": {
+      "totalMemoryBytes": 18882662400,
+      "freeMemoryBytes": 17429762048,
+      "cpuCount": 4,
+      "platform": "linux",
+      "arch": "x64",
+      "diskScope": "app-data-volume",
+      "freeDiskBytes": 22481182720
+    },
+    "installedTags": [
+      "qwen3:0.6b"
+    ],
+    "chatAvailableTags": [
+      "qwen3:0.6b"
+    ],
+    "packs": [
+      {
+        "id": "small",
+        "name": "Small",
+        "tags": [
+          "qwen3.5:2b-q4_K_M",
+          "qwen2.5-coder:1.5b"
+        ],
+        "missingTags": [
+          "qwen3.5:2b-q4_K_M",
+          "qwen2.5-coder:1.5b"
+        ],
+        "estimatedMissingDownloadBytes": 2931843447
+      },
+      {
+        "id": "balanced",
+        "name": "Balanced",
+        "tags": [
+          "qwen3.5:4b-q4_K_M",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "missingTags": [
+          "qwen3.5:4b-q4_K_M",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "estimatedMissingDownloadBytes": 5816050708
+      },
+      {
+        "id": "powerful",
+        "name": "Powerful",
+        "tags": [
+          "qwen3.5:9b-q4_K_M",
+          "qwen2.5-coder:14b",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "missingTags": [
+          "qwen3.5:9b-q4_K_M",
+          "qwen2.5-coder:14b",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "estimatedMissingDownloadBytes": 18030826622
+      }
+    ]
+  },
+  "localInference": {
+    "provider": "ollama",
+    "model": "qwen3:0.6b",
+    "runtime": "ollama",
+    "status": "completed",
+    "output": "READY"
+  },
+  "officeVisualization": "3d",
+  "officeScreenshotCaptured": true,
+  "passed": true,
+  "verifiedAt": "2026-11-11",
+  "scope": "Linux Electron0.4 source build, fresh isolated QA profile; SwiftShader test launcher, renderer sandbox enabled. No user subscription login."
+}

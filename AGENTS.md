@@ -70,6 +70,11 @@ product behavior as implemented or verified.
 - Local Ollama discovery uses its actual loopback installed-model catalog. Pull/update
   only on explicit request; exclude cloud routes and do not promise an installed,
   free or up-to-date model before actual discovery. Do not expose Ollama publicly.
+  The bundled catalog in office-contracts is a reviewed metadata snapshot, separate
+  from installed state. Keep provenance, exact tag/bytes/license and text-only scope;
+  do not imply all catalog models passed inference tests. Starter packs require
+  explicit download, bounded sequential queues and cancellation. RAM guidance is
+  advisory for one loaded model, not GPU detection or a speed guarantee.
 - Native work directories and prompt/context isolation do not establish OS isolation.
   Native Windows Claude Code has tool permissions, not an OS sandbox; never label it
   sandboxed. Codex uses its real native sandbox/approval configuration. Do not bypass

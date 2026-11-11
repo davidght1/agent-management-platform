@@ -34,3 +34,5 @@ export interface TestOfficeInfo { projectId: string; executionSource: 'chatgpt_a
 export type ExternalTestRunStatus = 'working' | 'completed' | 'failed' | 'cancelled' | 'expired';
 /** Safe display metadata: lease proofs, input snapshots and hashes are never public fields. */
 export interface ExternalTestRunView { id: string; projectId: string; workerId: string; taskId: string | null; approvalId: string | null; executionSource: 'chatgpt_assisted_test'; modelId: null; status: ExternalTestRunStatus; output: string; error: string | null; resultId: string | null; createdAt: string; finishedAt: string | null; leaseExpiresAt: string; }
+
+export * from './local-models.js';

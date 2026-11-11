@@ -1,0 +1,1335 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-11-11T15:38:08.523902+00:00",
+  "catalogUpdatedAt": "2026-11-11",
+  "catalogSource": "packages/office-contracts/src/local-models.ts",
+  "modelCount": 30,
+  "method": "Read public official Ollama registry manifests, small model configs and license blobs without authentication. Compute each manifest SHA-256 and sum its config size plus all layer sizes. Do not download model weights for catalog verification. Runtime and quality testing are separate.",
+  "metadataOnly": true,
+  "downloadBytesMeaning": "Total bytes declared by the verified manifest, including config, model weights, projectors, draft models and other layers. Actual transfer can be lower when Ollama reuses existing blobs.",
+  "ramGuidance": "Suggested whole-system RAM assumes one loaded model with roughly 4K–8K context. This is planning guidance, not a measured minimum, benchmark or performance guarantee. Operating system and application overhead, context, multimodal input and parallel models or workers increase memory use. Packs recommend at least 8 GB.",
+  "tagsMutable": "Manifest digests and exact byte sums were checked on 2026-11-11. Tags may change; retrieve current metadata and progress before installation.",
+  "localVerification": "Every entry has at least one nonzero local model-weight layer, GGUF format, and no remote_host or remote_model value in the inspected official registry config.",
+  "capabilityScope": "The current Office adapter accepts text messages. A model family having vision, audio or tools capabilities does not establish image or audio inputs or native tool execution in this application.",
+  "runtimeVerification": {
+    "model": "qwen3:0.6b",
+    "manifestDigest": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+    "serverVersion": "0.40.16",
+    "scope": "Prior direct local Ollama backend tests only. These results do not validate every catalog model or application integration.",
+    "cpuOnly": true,
+    "cloudDisabled": true,
+    "checks": [
+      {
+        "contextLength": 512,
+        "httpStatus": 200,
+        "prompt": "Reply only READY.",
+        "think": false,
+        "maximumPredictedTokens": 16,
+        "actualResponse": "READY.",
+        "durationSeconds": 1.175
+      },
+      {
+        "contextLength": 8192,
+        "httpStatus": 200,
+        "prompt": "Reply only READY.",
+        "think": false,
+        "maximumPredictedTokens": 16,
+        "actualResponse": "READY.",
+        "durationSeconds": 2.472
+      }
+    ],
+    "otherCatalogModels": "Metadata was inspected without downloading or executing their weights during this catalog verification."
+  },
+  "models": [
+    {
+      "id": "qwen3-0-6b",
+      "tag": "qwen3:0.6b",
+      "verifiedAt": "2026-11-11T15:38:04.599195+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3:0.6b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3/manifests/0.6b",
+      "manifestDigest": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "downloadBytes": 522653767,
+      "downloadSizeBreakdown": {
+        "configBytes": 490,
+        "modelWeightBytes": 522640096,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13181
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3:0.6b/blobs/d18a5cc71b84",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3/blobs/sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 4,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-1-7b",
+      "tag": "qwen3:1.7b",
+      "verifiedAt": "2026-11-11T15:38:04.699521+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3:1.7b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3/manifests/1.7b",
+      "manifestDigest": "sha256:8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+      "downloadBytes": 1359293444,
+      "downloadSizeBreakdown": {
+        "configBytes": 487,
+        "modelWeightBytes": 1359279776,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13181
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3:1.7b/blobs/d18a5cc71b84",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3/blobs/sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 8,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-4b-instruct-2507-q4-k-m",
+      "tag": "qwen3:4b-instruct-2507-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:04.444538+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3/manifests/4b-instruct-2507-q4_K_M",
+      "manifestDigest": "sha256:0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+      "downloadBytes": 2497293803,
+      "downloadSizeBreakdown": {
+        "configBytes": 487,
+        "modelWeightBytes": 2497280480,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 12836
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3:4b-instruct-2507-q4_K_M/blobs/d18a5cc71b84",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3/blobs/sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-8b",
+      "tag": "qwen3:8b",
+      "verifiedAt": "2026-11-11T15:38:04.598400+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3:8b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3/manifests/8b",
+      "manifestDigest": "sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "downloadBytes": 5225388164,
+      "downloadSizeBreakdown": {
+        "configBytes": 487,
+        "modelWeightBytes": 5225374496,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13181
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3:8b/blobs/d18a5cc71b84",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3/blobs/sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-5-0-8b",
+      "tag": "qwen3.5:0.8b",
+      "verifiedAt": "2026-11-11T15:38:04.646252+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3.5:0.8b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/0.8b",
+      "manifestDigest": "sha256:de63045f29755d4721c09d54c9b45c2dadb644f4fd7d604d4cac90d96049971c",
+      "downloadBytes": 1322069277,
+      "downloadSizeBreakdown": {
+        "configBytes": 234,
+        "modelWeightBytes": 811843520,
+        "projectorBytes": 207346304,
+        "draftModelBytes": 302867776,
+        "otherLayerBytes": 11443
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q8_0",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3.5:0.8b/blobs/50cbab8a892c",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3.5/blobs/sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+          "digest": "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": "0.30.0",
+      "recommendedRamGb": 8,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-5-2b-q4-k-m",
+      "tag": "qwen3.5:2b-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:05.157061+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3.5:2b-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/2b-q4_K_M",
+      "manifestDigest": "sha256:1e2d21a4f03ab9e4a9c1976a4b7e88f21de61d65f2c5485d8fde8942be73f1e7",
+      "downloadBytes": 1945781358,
+      "downloadSizeBreakdown": {
+        "configBytes": 177,
+        "modelWeightBytes": 1274396992,
+        "projectorBytes": 671372768,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 11421
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3.5:2b-q4_K_M/blobs/50cbab8a892c",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3.5/blobs/sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+          "digest": "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": "0.30.0",
+      "recommendedRamGb": 8,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-5-4b-q4-k-m",
+      "tag": "qwen3.5:4b-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:05.057360+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3.5:4b-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/4b-q4_K_M",
+      "manifestDigest": "sha256:d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+      "downloadBytes": 3324173934,
+      "downloadSizeBreakdown": {
+        "configBytes": 177,
+        "modelWeightBytes": 2648593216,
+        "projectorBytes": 675569120,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 11421
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3.5:4b-q4_K_M/blobs/50cbab8a892c",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3.5/blobs/sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+          "digest": "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": "0.30.0",
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-5-9b-q4-k-m",
+      "tag": "qwen3.5:9b-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:05.104462+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3.5:9b-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/9b-q4_K_M",
+      "manifestDigest": "sha256:56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "downloadBytes": 6550825550,
+      "downloadSizeBreakdown": {
+        "configBytes": 177,
+        "modelWeightBytes": 5629109120,
+        "projectorBytes": 921704832,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 11421
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3.5:9b-q4_K_M/blobs/50cbab8a892c",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3.5/blobs/sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+          "digest": "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": "0.30.0",
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-8-27b-q4-k-m",
+      "tag": "qwen3.8:27b-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:05.426149+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3.8:27b-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3.8/manifests/27b-q4_K_M",
+      "manifestDigest": "sha256:25b843619e944cd0ae6069f94ff4e5e26a16e109ccbc0a66a0f05979ed70098e",
+      "downloadBytes": 17741872132,
+      "downloadSizeBreakdown": {
+        "configBytes": 215,
+        "modelWeightBytes": 16810714464,
+        "projectorBytes": 931146016,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 11437
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3.8:27b-q4_K_M/blobs/4c6a8e842ef0",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3.8/blobs/sha256:4c6a8e842ef0d8504549facfb03f1273a8d0022991519bc1888522cc1a5517d1",
+          "digest": "sha256:4c6a8e842ef0d8504549facfb03f1273a8d0022991519bc1888522cc1a5517d1"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": "0.32.12",
+      "recommendedRamGb": 48,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen2-5-coder-0-5b",
+      "tag": "qwen2.5-coder:0.5b",
+      "verifiedAt": "2026-11-11T15:38:05.425284+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen2.5-coder:0.5b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/0.5b",
+      "manifestDigest": "sha256:4ff64a7f502a08b7616edb8ca0a79eb1853fc363d842b7df4b46915d11a3fb09",
+      "downloadBytes": 397821516,
+      "downloadSizeBreakdown": {
+        "configBytes": 490,
+        "modelWeightBytes": 397808000,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13026
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen2.5-coder:0.5b/blobs/832dd9e00a68",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/blobs/sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "digest": "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 4,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen2-5-coder-1-5b",
+      "tag": "qwen2.5-coder:1.5b",
+      "verifiedAt": "2026-11-11T15:38:05.565602+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen2.5-coder:1.5b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/1.5b",
+      "manifestDigest": "sha256:d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "downloadBytes": 986062089,
+      "downloadSizeBreakdown": {
+        "configBytes": 487,
+        "modelWeightBytes": 986048576,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13026
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen2.5-coder:1.5b/blobs/832dd9e00a68",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/blobs/sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "digest": "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 8,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen2-5-coder-7b",
+      "tag": "qwen2.5-coder:7b",
+      "verifiedAt": "2026-11-11T15:38:05.694917+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen2.5-coder:7b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/7b",
+      "manifestDigest": "sha256:dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "downloadBytes": 4683087561,
+      "downloadSizeBreakdown": {
+        "configBytes": 487,
+        "modelWeightBytes": 4683074048,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13026
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen2.5-coder:7b/blobs/832dd9e00a68",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/blobs/sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "digest": "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen2-5-coder-14b",
+      "tag": "qwen2.5-coder:14b",
+      "verifiedAt": "2026-11-11T15:38:05.933104+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen2.5-coder:14b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/14b",
+      "manifestDigest": "sha256:9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+      "downloadBytes": 8988124298,
+      "downloadSizeBreakdown": {
+        "configBytes": 488,
+        "modelWeightBytes": 8988110784,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13026
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen2.5-coder:14b/blobs/832dd9e00a68",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/blobs/sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+          "digest": "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "qwen3-coder-30b-a3b-q4-k-m",
+      "tag": "qwen3-coder:30b-a3b-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:06.237887+00:00",
+      "sourceUrl": "https://ollama.com/library/qwen3-coder:30b-a3b-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen3-coder/manifests/30b-a3b-q4_K_M",
+      "manifestDigest": "sha256:06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+      "downloadBytes": 18556700761,
+      "downloadSizeBreakdown": {
+        "configBytes": 539,
+        "modelWeightBytes": 18556688736,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 11486
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/qwen3-coder:30b-a3b-q4_K_M/blobs/d18a5cc71b84",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/qwen3-coder/blobs/sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 48,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "gemma4-e2b-it-q4-k-m",
+      "tag": "gemma4:e2b-it-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:06.382201+00:00",
+      "sourceUrl": "https://ollama.com/library/gemma4:e2b-it-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/gemma4/manifests/e2b-it-q4_K_M",
+      "manifestDigest": "sha256:b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2",
+      "downloadBytes": 4587156505,
+      "downloadSizeBreakdown": {
+        "configBytes": 241,
+        "modelWeightBytes": 3502493472,
+        "projectorBytes": 986833664,
+        "draftModelBytes": 97817696,
+        "otherLayerBytes": 11432
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/gemma4:e2b-it-q4_K_M/blobs/7339fa418c9a",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/gemma4/blobs/sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2",
+          "digest": "sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": "0.30.9",
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "gemma4-e4b-it-q4-k-m",
+      "tag": "gemma4:e4b-it-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:06.500252+00:00",
+      "sourceUrl": "https://ollama.com/library/gemma4:e4b-it-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/gemma4/manifests/e4b-it-q4_K_M",
+      "manifestDigest": "sha256:dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c",
+      "downloadBytes": 6583656505,
+      "downloadSizeBreakdown": {
+        "configBytes": 241,
+        "modelWeightBytes": 5493439296,
+        "projectorBytes": 991552256,
+        "draftModelBytes": 98653280,
+        "otherLayerBytes": 11432
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/gemma4:e4b-it-q4_K_M/blobs/7339fa418c9a",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/gemma4/blobs/sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2",
+          "digest": "sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": "0.30.9",
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "gemma3-4b-it-q4-k-m",
+      "tag": "gemma3:4b-it-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:06.754045+00:00",
+      "sourceUrl": "https://ollama.com/library/gemma3:4b-it-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/gemma3/manifests/4b-it-q4_K_M",
+      "manifestDigest": "sha256:68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "downloadBytes": 3350272403,
+      "downloadSizeBreakdown": {
+        "configBytes": 144,
+        "modelWeightBytes": 2499012288,
+        "projectorBytes": 851251104,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 8867
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Gemma-custom",
+      "licenseUrl": "https://ollama.com/library/gemma3:4b-it-q4_K_M/blobs/dd084c7d92a3",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/gemma3/blobs/sha256:dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc",
+          "digest": "sha256:dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc"
+        }
+      ],
+      "licenseNotes": "Custom Gemma Terms apply, including prohibited-use and redistribution obligations. This is not an Apache or MIT license.",
+      "minimumOllamaVersion": "0.30.0",
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "phi4-mini-3-8b-q4-k-m",
+      "tag": "phi4-mini:3.8b-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:06.655893+00:00",
+      "sourceUrl": "https://ollama.com/library/phi4-mini:3.8b-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/phi4-mini/manifests/3.8b-q4_K_M",
+      "manifestDigest": "sha256:78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+      "downloadBytes": 2491876774,
+      "downloadSizeBreakdown": {
+        "configBytes": 411,
+        "modelWeightBytes": 2491874624,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 1739
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "MIT",
+      "licenseUrl": "https://ollama.com/library/phi4-mini:3.8b-q4_K_M/blobs/fa8235e5b48f",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/phi4-mini/blobs/sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d",
+          "digest": "sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the MIT license and applicable copyright and notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "phi4-mini-reasoning-3-8b-q4-k-m",
+      "tag": "phi4-mini-reasoning:3.8b-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:06.950313+00:00",
+      "sourceUrl": "https://ollama.com/library/phi4-mini-reasoning:3.8b-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/phi4-mini-reasoning/manifests/3.8b-q4_K_M",
+      "manifestDigest": "sha256:3ca8c2865ce91b6be853a25e56edfefa4f473db55a391611989b753ecf0fa419",
+      "downloadBytes": 3152479391,
+      "downloadSizeBreakdown": {
+        "configBytes": 485,
+        "modelWeightBytes": 3152477440,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 1466
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "MIT",
+      "licenseUrl": "https://ollama.com/library/phi4-mini-reasoning:3.8b-q4_K_M/blobs/fa8235e5b48f",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/phi4-mini-reasoning/blobs/sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d",
+          "digest": "sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the MIT license and applicable copyright and notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "ministral-3-3b-instruct-2512-q4-k-m",
+      "tag": "ministral-3:3b-instruct-2512-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:07.280847+00:00",
+      "sourceUrl": "https://ollama.com/library/ministral-3:3b-instruct-2512-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/ministral-3/manifests/3b-instruct-2512-q4_K_M",
+      "manifestDigest": "sha256:f04aa1c738f64e13c625b82ae92504fc0260fa6723b509ed1ece0fa188179b1d",
+      "downloadBytes": 2953840808,
+      "downloadSizeBreakdown": {
+        "configBytes": 514,
+        "modelWeightBytes": 2953825504,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 14790
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/ministral-3:3b-instruct-2512-q4_K_M/blobs/43070e2d4e53",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/ministral-3/blobs/sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+          "digest": "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "ministral-3-8b-instruct-2512-q4-k-m",
+      "tag": "ministral-3:8b-instruct-2512-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:07.248164+00:00",
+      "sourceUrl": "https://ollama.com/library/ministral-3:8b-instruct-2512-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/ministral-3/manifests/8b-instruct-2512-q4_K_M",
+      "manifestDigest": "sha256:1922accd5827ebe6829e536369195db25eaf664528dc66206d646ea3bb386b71",
+      "downloadBytes": 6022236616,
+      "downloadSizeBreakdown": {
+        "configBytes": 514,
+        "modelWeightBytes": 6022221312,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 14790
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/ministral-3:8b-instruct-2512-q4_K_M/blobs/43070e2d4e53",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/ministral-3/blobs/sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+          "digest": "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "granite4-350m",
+      "tag": "granite4:350m",
+      "verifiedAt": "2026-11-11T15:38:07.372483+00:00",
+      "sourceUrl": "https://ollama.com/library/granite4:350m",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/granite4/manifests/350m",
+      "manifestDigest": "sha256:5eee845b49c4b72ef9e385463a1e2ea9f6f937e08b019f3bbecec12bc1927221",
+      "downloadBytes": 708458314,
+      "downloadSizeBreakdown": {
+        "configBytes": 418,
+        "modelWeightBytes": 708439456,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 18440
+      },
+      "modelFormat": "gguf",
+      "quantization": "BF16",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/granite4:350m/blobs/cfc7749b96f6",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/granite4/blobs/sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "digest": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 8,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "granite4-1b",
+      "tag": "granite4:1b",
+      "verifiedAt": "2026-11-11T15:38:07.550627+00:00",
+      "sourceUrl": "https://ollama.com/library/granite4:1b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/granite4/manifests/1b",
+      "manifestDigest": "sha256:26e4cb132798939e63dbeae925ff3dd999aeac034edebefd325b6c5ff44df58c",
+      "downloadBytes": 3267420327,
+      "downloadSizeBreakdown": {
+        "configBytes": 415,
+        "modelWeightBytes": 3267401472,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 18440
+      },
+      "modelFormat": "gguf",
+      "quantization": "BF16",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/granite4:1b/blobs/cfc7749b96f6",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/granite4/blobs/sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "digest": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "granite4-3b",
+      "tag": "granite4:3b",
+      "verifiedAt": "2026-11-11T15:38:07.429187+00:00",
+      "sourceUrl": "https://ollama.com/library/granite4:3b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/granite4/manifests/3b",
+      "manifestDigest": "sha256:89962fcc75239ac434cdebceb6b7e0669397f92eaef9c487774b718bc36a3e5f",
+      "downloadBytes": 2099521385,
+      "downloadSizeBreakdown": {
+        "configBytes": 417,
+        "modelWeightBytes": 2099502528,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 18440
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/granite4:3b/blobs/cfc7749b96f6",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/granite4/blobs/sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "digest": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 16,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "smollm2-135m",
+      "tag": "smollm2:135m",
+      "verifiedAt": "2026-11-11T15:38:08.011454+00:00",
+      "sourceUrl": "https://ollama.com/library/smollm2:135m",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/smollm2/manifests/135m",
+      "manifestDigest": "sha256:9077fe9d2ae1a4a41a868836b56b8163731a8fe16621397028c2c76f838c6907",
+      "downloadBytes": 270898672,
+      "downloadSizeBreakdown": {
+        "configBytes": 561,
+        "modelWeightBytes": 270885952,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 12159
+      },
+      "modelFormat": "gguf",
+      "quantization": "F16",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/smollm2:135m/blobs/58d1e17ffe51",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/smollm2/blobs/sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "digest": "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 4,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "smollm2-360m",
+      "tag": "smollm2:360m",
+      "verifiedAt": "2026-11-11T15:38:07.997023+00:00",
+      "sourceUrl": "https://ollama.com/library/smollm2:360m",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/smollm2/manifests/360m",
+      "manifestDigest": "sha256:297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+      "downloadBytes": 725566512,
+      "downloadSizeBreakdown": {
+        "configBytes": 561,
+        "modelWeightBytes": 725553792,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 12159
+      },
+      "modelFormat": "gguf",
+      "quantization": "F16",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/smollm2:360m/blobs/58d1e17ffe51",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/smollm2/blobs/sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "digest": "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 4,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "smollm2-1-7b",
+      "tag": "smollm2:1.7b",
+      "verifiedAt": "2026-11-11T15:38:08.166839+00:00",
+      "sourceUrl": "https://ollama.com/library/smollm2:1.7b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/smollm2/manifests/1.7b",
+      "manifestDigest": "sha256:cef4a1e09247f018ca0c482ad4c2ce1474aba5e87f245dacf97f07948d05d8b4",
+      "downloadBytes": 1820428533,
+      "downloadSizeBreakdown": {
+        "configBytes": 559,
+        "modelWeightBytes": 1820414656,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 13318
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q8_0",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/smollm2:1.7b/blobs/58d1e17ffe51",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/smollm2/blobs/sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "digest": "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 8,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "mistral-nemo-12b",
+      "tag": "mistral-nemo:12b",
+      "verifiedAt": "2026-11-11T15:38:08.224093+00:00",
+      "sourceUrl": "https://ollama.com/library/mistral-nemo:12b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/mistral-nemo/manifests/12b",
+      "manifestDigest": "sha256:e7e06d107c6c86ed0cf45445f1790720b5092149c4c95f4d965844e9afbfdc89",
+      "downloadBytes": 7071713227,
+      "downloadSizeBreakdown": {
+        "configBytes": 486,
+        "modelWeightBytes": 7071700672,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 12069
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_0",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://ollama.com/library/mistral-nemo:12b/blobs/43070e2d4e53",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/mistral-nemo/blobs/sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+          "digest": "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the Apache 2.0 license and applicable notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "deepseek-r1-1-5b",
+      "tag": "deepseek-r1:1.5b",
+      "verifiedAt": "2026-11-11T15:38:08.300230+00:00",
+      "sourceUrl": "https://ollama.com/library/deepseek-r1:1.5b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/deepseek-r1/manifests/1.5b",
+      "manifestDigest": "sha256:e0979632db5a88d1a53884cb2a941772d10ff5d055aabaa6801c4e36f3a6c2d7",
+      "downloadBytes": 1117322768,
+      "downloadSizeBreakdown": {
+        "configBytes": 487,
+        "modelWeightBytes": 1117320512,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 1769
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "MIT",
+      "licenseUrl": "https://ollama.com/library/deepseek-r1:1.5b/blobs/6e4c38e1172f",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/deepseek-r1/blobs/sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4",
+          "digest": "sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the MIT license and applicable copyright and notice obligations. The distilled Qwen base also has applicable Apache 2.0 notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 8,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    },
+    {
+      "id": "deepseek-r1-8b-0528-qwen3-q4-k-m",
+      "tag": "deepseek-r1:8b-0528-qwen3-q4_K_M",
+      "verifiedAt": "2026-11-11T15:38:08.523902+00:00",
+      "sourceUrl": "https://ollama.com/library/deepseek-r1:8b-0528-qwen3-q4_K_M",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/deepseek-r1/manifests/8b-0528-qwen3-q4_K_M",
+      "manifestDigest": "sha256:6995872bfe4c521a67b32da386cd21d5c6e819b6e0d62f79f64ec83be99f5763",
+      "downloadBytes": 5225376047,
+      "downloadSizeBreakdown": {
+        "configBytes": 487,
+        "modelWeightBytes": 5225373760,
+        "projectorBytes": 0,
+        "draftModelBytes": 0,
+        "otherLayerBytes": 1800
+      },
+      "modelFormat": "gguf",
+      "quantization": "Q4_K_M",
+      "license": "MIT",
+      "licenseUrl": "https://ollama.com/library/deepseek-r1:8b-0528-qwen3-q4_K_M/blobs/6e4c38e1172f",
+      "licenseVerificationSources": [
+        {
+          "url": "https://registry.ollama.ai/v2/library/deepseek-r1/blobs/sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4",
+          "digest": "sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4"
+        }
+      ],
+      "licenseNotes": "Commercial use is permitted subject to the MIT license and applicable copyright and notice obligations. The distilled Qwen base also has applicable Apache 2.0 notice obligations.",
+      "minimumOllamaVersion": null,
+      "recommendedRamGb": 24,
+      "ramRecommendationMeasured": false,
+      "textOnly": true,
+      "verification": {
+        "publicManifestFetched": true,
+        "configAndLicenseMetadataFetched": true,
+        "manifestSha256Computed": true,
+        "downloadBytesEqualsConfigPlusAllLayers": true,
+        "nonzeroLocalModelWeightLayerCount": 1,
+        "remoteHostPresent": false,
+        "remoteModelPresent": false,
+        "modelWeightsDownloadedForCatalogCheck": false,
+        "modelQualityBenchmarkedForCatalogCheck": false
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "tag": "qwen2.5-coder:3b",
+      "reason": "Its Qwen Research License permits noncommercial research or evaluation only. Commercial use requires a separate license, so it is excluded from the default catalog.",
+      "sourceUrl": "https://ollama.com/library/qwen2.5-coder:3b",
+      "manifestUrl": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/3b",
+      "manifestDigest": "sha256:f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "licenseVerificationSources": [
+        "https://registry.ollama.ai/v2/library/qwen2.5-coder/blobs/sha256:45fc3ea7579acf3021044fc8c4c5dd5969ebc3ca2a68219b5075662cc949a4f1"
+      ]
+    },
+    {
+      "tag": "smollm3:3b",
+      "reason": "An official library tag could not be verified. The public registry manifest endpoint returned HTTP 404.",
+      "sourceUrl": "https://registry.ollama.ai/v2/library/smollm3/manifests/3b"
+    },
+    {
+      "category": "Cloud, MLX-only, audio-only, embedding-only, decision-only and impractically large models",
+      "reason": "Outside the current Windows CPU text-generation adapter or practical baseline hardware."
+    }
+  ],
+  "sourceNotes": {
+    "hebrewExplicit": "https://huggingface.co/microsoft/Phi-4-mini-instruct",
+    "phiReasoningEnglish": "https://huggingface.co/microsoft/Phi-4-mini-reasoning",
+    "gemma4Apache": "https://ai.google.dev/gemma/docs/core/model_card_4",
+    "gemma3Terms": "https://ai.google.dev/gemma/terms",
+    "qwenCurrentLibrary": "https://ollama.com/library/qwen3.8",
+    "thinkingControls": "https://docs.ollama.com/capabilities/thinking"
+  },
+  "minimumVersionMeaning": "A per-model minimumOllamaVersion comes from the inspected registry config requires field. Null means the config did not declare a minimum; it does not establish compatibility with old Ollama versions."
+}

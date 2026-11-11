@@ -10,7 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-gui-'));
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(output, 'profile-'));
-const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null };
+const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [] };
 let application, page;
 const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
 async function launch() {
@@ -19,6 +19,10 @@ async function launch() {
   await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 760); window?.show(); window?.focus(); });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   page.on('pageerror', error => evidence.errors.push(error.message));
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === 'POST' && /^\/api\/desktop\/models\/pull(?:-batch)?$/.test(path)) evidence.modelPullRequests.push({ path, body: request.postDataJSON() });
+  });
   page.on('console', message => { if (message.type() === 'error') console.info('RENDERER', message.text().slice(0,600)); });
   await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor({ timeout: 30000 });
 }
@@ -41,6 +45,109 @@ async function waitForRun(projectId, id) {
     await new Promise(done => setTimeout(done, 1000));
   }
   throw new Error('Local inference did not finish within three minutes.');
+}
+async function checkLocalCatalog(initialStatus) {
+  const catalog = await api('/api/desktop/models/catalog');
+  const ollama = initialStatus.providers.find(provider => provider.provider === 'ollama');
+  const installed = ollama?.installedModels ?? ollama?.models ?? [];
+  const chatAvailable = ollama?.models ?? [];
+  const isInstalled = model => installed.includes(model.tag) || !model.tag.includes(':') && installed.includes(`${model.tag}:latest`);
+  const library = page.locator('.local-model-catalog');
+  await library.locator('.local-model-grid').waitFor({ timeout: 15000 });
+  const byTag = new Map(catalog.models.map(model => [model.tag, model]));
+  const search = library.getByRole('searchbox', { name: 'Search local models', exact: true });
+  async function expectModels(expected, description) {
+    await page.waitForFunction(({ count, tags }) => {
+      const rendered = [...document.querySelectorAll('.local-model-card .local-model-tag')].map(element => element.textContent);
+      return document.querySelector('.local-model-results-heading > span')?.textContent?.startsWith(`${count} model`) && rendered.length === Math.min(count, 12) && rendered.every(tag => tags.includes(tag));
+    }, { count: expected.length, tags: expected.map(model => model.tag) }, { timeout: 5000 });
+    const tags = await library.locator('.local-model-card .local-model-tag').allTextContents();
+    check(tags.length === Math.min(expected.length, 12) && tags.every(tag => expected.some(model => model.tag === tag)), description);
+    return tags;
+  }
+  check(catalog.models.length >= 12 && catalog.packs.length === 3, 'The bundled local library offers a substantial catalog and three explicit starter packs');
+  check(catalog.models.every(model => model.textOnly === true && model.downloadBytes > 0 && !/(?:^|[-:])cloud(?:$|[-:])/i.test(model.tag)), 'Catalog entries have real weight sizes and local text-only tags rather than cloud routes');
+  const actualTags = await expectModels(catalog.models, 'Catalog initially shows models without starting a download');
+  check(actualTags.every(tag => byTag.has(tag)), 'Every rendered model card corresponds to a catalog model tag');
+  check(await library.getByText(`${installed.length} installed · ${chatAvailable.length} chat-ready`, { exact: true }).count() === 1, 'Library distinguishes physically installed weights from verified Office chat models');
+  check(await library.getByText('No account, API key or paid plan required.', { exact: false }).count() > 0 && await library.getByText(/Image input, embeddings and local tool execution are not provided/).count() === 1, 'Library explains no account requirement and the actual text-only adapter capability');
+  const hardware = initialStatus.hardware;
+  if (hardware?.totalMemoryBytes) {
+    await library.getByText(`${Math.round(hardware.totalMemoryBytes / 1024 ** 3)} GB system RAM`, { exact: true }).waitFor();
+    await library.getByText(`${hardware.cpuCount} CPU threads`, { exact: true }).waitFor();
+    check(await library.getByText(/GPU capacity is not detected here/).count() === 1 && await library.getByText(/Ollama may store its models on a different volume/).count() === 1, 'Hardware guidance shows actual RAM and CPU without inventing GPU capacity or the Ollama disk volume');
+  } else check(await library.getByText('Hardware information unavailable', { exact: true }).count() === 1, 'Missing hardware remains explicitly unknown');
+  evidence.localCatalog = { reviewedAt: catalog.updatedAt, modelCount: catalog.models.length, hardware: hardware ?? null, installedTags: installed, chatAvailableTags: chatAvailable, packs: [] };
+  for (const pack of catalog.packs) {
+    const members = pack.modelIds.map(id => catalog.models.find(model => model.id === id));
+    check(members.length > 0 && members.length <= 8 && members.every(Boolean), `${pack.name} pack resolves to at most eight concrete models`);
+    const card = library.locator('.local-model-pack').filter({ has: page.getByRole('heading', { name: pack.name, exact: true }) });
+    await card.waitFor();
+    for (const model of members) await card.locator('li').getByText(model.name, { exact: true }).waitFor();
+    const missing = members.filter(model => !isInstalled(model));
+    const bytes = missing.reduce((sum, model) => sum + model.downloadBytes, 0);
+    const formattedBytes = bytes < 1_000_000_000 ? `${Math.round(bytes / 1_000_000)} MB` : `${(bytes / 1_000_000_000).toFixed(bytes < 10_000_000_000 ? 1 : 0)} GB`;
+    const text = await card.innerText();
+    check(missing.length ? text.includes(`≈ ${formattedBytes} download`) : text.includes('Models installed'), `${pack.name} pack displays only its missing download weights before any action`);
+    const button = card.getByRole('button');
+    check(await button.count() === 1 && (missing.length && ollama?.status === 'ready' ? await button.isEnabled() : await button.isDisabled()), `${pack.name} pack requires an explicit download choice and never re-downloads an installed pack automatically`);
+    evidence.localCatalog.packs.push({ id: pack.id, name: pack.name, tags: members.map(model => model.tag), missingTags: missing.map(model => model.tag), estimatedMissingDownloadBytes: bytes });
+  }
+  await page.locator('.toast').waitFor({ state: 'hidden', timeout: 15000 });
+  await library.locator('.local-model-packs').evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.screenshot({ path: join(output, 'local-model-packs.png'), animations: 'disabled' });
+  const searchTarget = catalog.models.find(model => model.categories.includes('coding')) ?? catalog.models[0];
+  await search.fill(searchTarget.tag);
+  await expectModels(catalog.models.filter(model => [model.name, model.family, model.tag, model.description, model.license, ...model.categories].join(' ').toLowerCase().includes(searchTarget.tag.toLowerCase())), 'Model search filters by the exact local model tag');
+  await library.locator('.local-model-browser-heading').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(output, 'local-model-search.png'), animations: 'disabled' });
+  await search.fill('');
+  const uses = library.getByRole('group', { name: 'Model uses', exact: true });
+  const coding = catalog.models.filter(model => model.categories.includes('coding'));
+  await uses.getByRole('button', { name: /^Coding\s*\d+$/ }).click();
+  await expectModels(coding, 'Coding category shows only the actual catalog coding entries');
+  await uses.getByRole('button', { name: /^All uses\s*\d+$/ }).click();
+  await library.getByRole('combobox', { name: 'Filter models by download size', exact: true }).selectOption('medium');
+  await expectModels(catalog.models.filter(model => model.downloadBytes > 2_000_000_000 && model.downloadBytes <= 6_000_000_000), 'Download-size filter selects 2–6 GB model weights');
+  await library.getByRole('combobox', { name: 'Filter models by download size', exact: true }).selectOption('all');
+  const installedOnly = library.getByRole('checkbox', { name: 'Installed only', exact: true });
+  await installedOnly.check();
+  await expectModels(catalog.models.filter(isInstalled), 'Installed-only filter uses actual Ollama discovery rather than catalog membership');
+  for (const card of await library.locator('.local-model-card').all()) {
+    const tag = await card.locator('.local-model-tag').innerText();
+    const verifiedChat = chatAvailable.includes(tag) || !tag.includes(':') && chatAvailable.includes(`${tag}:latest`);
+    check(await card.getByText('Chat compatibility unverified or unsupported', { exact: true }).count() === Number(!verifiedChat), `${tag} displays its actual Office chat compatibility separately from installation`);
+  }
+  await installedOnly.uncheck();
+  const fitsRam = library.getByRole('checkbox', { name: 'Fits my RAM estimate', exact: true });
+  if (hardware?.totalMemoryBytes) {
+    await fitsRam.check();
+    const fits = catalog.models.filter(model => model.recommendedRamGb > 0 && model.recommendedRamGb <= hardware.totalMemoryBytes / 1024 ** 3);
+    await expectModels(fits, 'RAM filter compares advisory model requirements with reported system memory');
+    check(await fitsRam.isChecked(), 'RAM guidance remains a user-selected filter');
+    await fitsRam.uncheck();
+  } else check(await fitsRam.isDisabled(), 'Unknown RAM cannot be presented as a model fit');
+  await library.getByRole('combobox', { name: 'Sort local models', exact: true }).selectOption('size');
+  await expectModels(catalog.models, 'Clearing filters restores the full model library');
+  const sizeTags = await library.locator('.local-model-card .local-model-tag').allTextContents();
+  check(sizeTags.every((tag, index) => index === 0 || byTag.get(sizeTags[index - 1]).downloadBytes <= byTag.get(tag).downloadBytes), 'Smallest-download sorting follows the catalog weight sizes');
+  if (catalog.models.length > 12) {
+    await library.getByRole('button', { name: /^Show more models/ }).click();
+    await page.waitForFunction(count => document.querySelectorAll('.local-model-card').length === count, Math.min(24, catalog.models.length));
+    check(await library.locator('.local-model-card').count() === Math.min(24, catalog.models.length), 'More models can be explored without installing their weights');
+  }
+  const firstCard = library.locator('.local-model-card').first();
+  const firstModel = byTag.get(await firstCard.locator('.local-model-tag').innerText());
+  await firstCard.locator('summary').click();
+  await firstCard.getByRole('link', { name: 'Model source', exact: true }).waitFor();
+  check(await firstCard.getByRole('link', { name: 'Model source', exact: true }).getAttribute('href') === new URL(firstModel.sourceUrl).href && await firstCard.getByRole('link', { name: 'Licence details', exact: true }).getAttribute('href') === new URL(firstModel.licenseUrl).href, 'Model details expose the recorded official source and licence links');
+  if (firstModel.minimumOllamaVersion) check(await firstCard.getByText(`Requires Ollama ${firstModel.minimumOllamaVersion} or later.`, { exact: true }).count() === 1, 'Models disclose their minimum Ollama version');
+  await library.locator('.local-model-browser-heading').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(output, 'local-model-filters-and-details.png'), animations: 'disabled' });
+  const after = await api('/api/desktop/status');
+  check(evidence.modelPullRequests.length === 0 && JSON.stringify(after.downloads) === JSON.stringify(initialStatus.downloads), 'Browsing, filtering and inspecting packs never starts an automatic model pull');
+  check(JSON.stringify([...(after.providers.find(provider => provider.provider === 'ollama')?.installedModels ?? after.providers.find(provider => provider.provider === 'ollama')?.models ?? [])].sort()) === JSON.stringify([...installed].sort()), 'Catalog acceptance testing leaves the installed Ollama weights unchanged');
+  await library.getByRole('combobox', { name: 'Sort local models', exact: true }).selectOption('recommended');
 }
 const html = '<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>QA task board</title><style>body{font:18px system-ui;background:#f7f5ff;padding:24px;color:#222}button,input{font:inherit;padding:10px}li{padding:12px}.done{text-decoration:line-through}</style><h1>לוח בדיקה מקומי</h1><form id="task-form"><input id="task-input" aria-label="משימה חדשה" required><button>הוספה</button></form><p id="count">0</p><ul id="tasks"></ul><script>const form=document.querySelector("form"),input=document.querySelector("input"),list=document.querySelector("ul");form.onsubmit=e=>{e.preventDefault();let row=document.createElement("li"),button=document.createElement("button");button.textContent=input.value;button.onclick=()=>row.classList.toggle("done");row.append(button);list.append(row);input.value="";document.querySelector("#count").textContent=list.children.length}</script></html>';
 try {
@@ -79,6 +186,7 @@ try {
   const claudeCard = page.locator('.desktop-provider-claude-code');
   await claudeCard.getByText('Requires Anthropic approval', { exact: true }).waitFor();
   check(await claudeCard.getByRole('button', { name: /Sign in to|Use in my offices/ }).count() === 0 && await claudeCard.getByRole('button', { name: 'Open official Claude Code', exact: true }).count() === 1, 'Claude UI offers the standalone official tool without an Office subscription login');
+  await checkLocalCatalog(desktopStatus);
   if (evidence.model) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
@@ -160,6 +268,7 @@ try {
   const restored = await api(`/api/projects/${project.id}`);
   const restoredResults = await api(`/api/projects/${project.id}/results`);
   check(restored.workers.length === 2 && restoredResults.results.some(item => item.id === saved.id && item.status === 'accepted') && restoredResults.feedback.length === 1, 'Office, workers, deliverable and feedback survive a full native app restart');
+  check(evidence.modelPullRequests.length === 0, 'The full GUI suite never downloads additional model weights');
   check(evidence.errors.length === 0, `No uncaught renderer errors (${evidence.errors.length})`);
   evidence.passed = true;
 } catch (error) {

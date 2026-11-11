@@ -120,6 +120,17 @@ models, and model downloads/updates occur only when requested. Discovery must su
 before a local model is shown as available; it does not establish that its installed
 weights are the latest remote version.
 
+Desktop 0.4 includes a searchable, bundled catalog of 30 local weight downloads,
+reviewed on 2026-11-11, plus Small, Balanced and Powerful starter packs. It shows
+verified registry sizes, licenses, required Ollama versions and advisory RAM guidance.
+Hardware information comes from this computer; GPU capacity is not detected.
+Catalog browsing works without Ollama or internet, while downloads and updates require
+an explicit action. A cancellable queue downloads at most eight selected models,
+one at a time. Installed models are discovered separately and must advertise text
+completion before they can be assigned to workers. No paid account or API key is
+required for these local weights. See the [local model guide](docs/local-models.md)
+for memory, license and verification limits.
+
 Desktop projects, messages, memory, files, results and history persist in local SQLite
 under the application data directory shown in AI Integration. Native coding runs use
 scoped office/worker work directories and retain reported session IDs. Native tools manage provider

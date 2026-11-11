@@ -66,6 +66,7 @@ jobs:
             throw 'Desktop installers and acceptance evidence must remain in the private project repository.'
           }
           $sourceCommit = $env:GITHUB_SHA
+          $desktopVersion = (Get-Content -LiteralPath 'apps/desktop/package.json' -Raw | ConvertFrom-Json).version
           if ($env:AMP_DESKTOP_REUSE_RUN_ID) {
             if ($env:AMP_DESKTOP_REUSE_RUN_ID -notmatch '^[1-9][0-9]{0,19}$') {
               throw 'artifact_run_id must contain a numeric GitHub Actions run ID only.'
@@ -85,11 +86,20 @@ jobs:
             $installerArtifacts = @($artifacts.artifacts | Where-Object { $_.name -eq 'Agent-Office-Windows-x64' -and -not $_.expired })
             if ($installerArtifacts.Count -ne 1) { throw 'The requested run must have one unexpired private Windows installer artifact.' }
             $sourceCommit = $run.head_sha
+            $sourceManifest = gh api "repos/$env:GITHUB_REPOSITORY/contents/apps/desktop/package.json?ref=$sourceCommit" --jq '.content'
+            if ($LASTEXITCODE -ne 0 -or -not $sourceManifest) { throw 'The original installer package version could not be read.' }
+            $sourcePackage = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($sourceManifest -join ''))) | ConvertFrom-Json
+            $desktopVersion = $sourcePackage.version
             "AMP_DESKTOP_INSTALLER_SOURCE_RUN=$($run.id)" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
             "AMP_DESKTOP_INSTALLER_SOURCE_ARTIFACT=$($installerArtifacts[0].id)" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
           }
+          if ($desktopVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$') {
+            throw 'The installer source package must declare a valid application version.'
+          }
+          "AMP_DESKTOP_VERSION=$desktopVersion" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
           "AMP_DESKTOP_INSTALLER_SOURCE_COMMIT=$sourceCommit" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
           Write-Host "Installer source commit: $sourceCommit"
+          Write-Host "Installer package version: $desktopVersion"
       - name: Install locked dependencies
         run: npm ci
       - name: Validate Windows launcher syntax
@@ -123,12 +133,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = 'outputs/desktop/Agent-Office-Setup-0.3.0.exe'
+          $installerName = "Agent-Office-Setup-$env:AMP_DESKTOP_VERSION.exe"
+          $installer = Join-Path 'outputs/desktop' $installerName
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf) -or -not (Test-Path -LiteralPath "$installer.sha256" -PathType Leaf)) {
             throw 'The original artifact must contain both the installer and its adjacent SHA-256 file.'
           }
           $checksum = (Get-Content -LiteralPath "$installer.sha256" -Raw).Trim()
-          if ($checksum -notmatch '^([a-fA-F0-9]{64})\s+\*?Agent-Office-Setup-0\.3\.0\.exe$') {
+          $checksumPattern = '^([a-fA-F0-9]{64})\s+\*?' + [regex]::Escape($installerName) + '$'
+          if ($checksum -notmatch $checksumPattern) {
             throw 'The original SHA-256 file does not identify the expected installer.'
           }
           $expectedHash = $Matches[1]
@@ -138,7 +150,7 @@ jobs:
       - name: Calculate installer checksum
         shell: pwsh
         run: |
-          $installer = 'outputs/desktop/Agent-Office-Setup-0.3.0.exe'
+          $installer = "outputs/desktop/Agent-Office-Setup-$env:AMP_DESKTOP_VERSION.exe"
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {
             throw "Installer was not produced at $installer"
           }
@@ -149,8 +161,8 @@ jobs:
         with:
           name: Agent-Office-Windows-x64
           path: |
-            outputs/desktop/Agent-Office-Setup-0.3.0.exe
-            outputs/desktop/Agent-Office-Setup-0.3.0.exe.sha256
+            outputs/desktop/Agent-Office-Setup-${{ env.AMP_DESKTOP_VERSION }}.exe
+            outputs/desktop/Agent-Office-Setup-${{ env.AMP_DESKTOP_VERSION }}.exe.sha256
           if-no-files-found: error
           retention-days: 30
       - name: Install and test the Windows application
@@ -158,7 +170,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $installer = Join-Path $PWD 'outputs/desktop/Agent-Office-Setup-0.3.0.exe'
+          $installer = Join-Path $PWD "outputs/desktop/Agent-Office-Setup-$env:AMP_DESKTOP_VERSION.exe"
           $installDirectory = Join-Path $env:RUNNER_TEMP 'agent-office-installed'
           $evidenceDirectory = Join-Path $env:RUNNER_TEMP 'agent-office-acceptance'
           New-Item -ItemType Directory -Path $evidenceDirectory -Force | Out-Null
@@ -230,6 +242,7 @@ jobs:
           $claude = Test-NativeVersion (Join-Path $resources '@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe') 'claude-code'
           $installationEvidence = @{
             platform = 'windows-x64'
+            installerVersion = $env:AMP_DESKTOP_VERSION
             sourceCommit = $env:AMP_DESKTOP_INSTALLER_SOURCE_COMMIT
             validationCommit = $env:GITHUB_SHA
             sourceArtifactRunId = $env:AMP_DESKTOP_INSTALLER_SOURCE_RUN
@@ -261,7 +274,7 @@ jobs:
         run: |
           $isPrivate = gh api "repos/$env:GITHUB_REPOSITORY" --jq '.private'
           if ($LASTEXITCODE -ne 0 -or $isPrivate -ne 'true') { throw 'Desktop downloads must remain in the private project repository.' }
-          $desktopVersion = (Get-Content -LiteralPath 'apps/desktop/package.json' -Raw | ConvertFrom-Json).version
+          $desktopVersion = $env:AMP_DESKTOP_VERSION
           $releaseTag = "v$desktopVersion-desktop-alpha"
           gh release view $releaseTag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {

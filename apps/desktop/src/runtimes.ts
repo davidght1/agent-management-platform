@@ -6,6 +6,7 @@ import type { ProviderPollInput, ProviderRunInput, ProviderRunResult } from '../
 import { CodexRpc, record, type RpcRecord, type RpcRequest } from './runtimes/rpc.js';
 import { commandOutput, findDesktopCommand, isOfficialAuthUrl, startProcess, subscriptionEnvironment, type DesktopCommand } from './runtimes/process.js';
 import { codexScopedConfiguration } from './runtimes/codex-policy.js';
+import { concurrencyLimit, ollamaMetadata, ollamaPullProgress, ollamaRemote, ollamaThinking, type OllamaModelMetadata } from './runtimes/ollama.js';
 
 interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; }
 interface StoredJob extends DesktopJobInfo {
@@ -62,6 +63,8 @@ export interface DesktopRuntimes {
   openOfficialTool(provider: 'claude-code'): Promise<void>;
   logout(provider: DesktopProvider): Promise<void>;
   pullModel(model: string): Promise<DesktopModelDownload>;
+  pullModels(models: string[]): Promise<DesktopModelDownload[]>;
+  cancelDownload(id: string): Promise<void>;
   downloads(): DesktopModelDownload[];
   permissions(): DesktopPermission[];
   decidePermission(id: string, decision: PermissionDecision): Promise<void>;
@@ -78,7 +81,7 @@ const text = (value: unknown) => typeof value === 'string' ? value : '';
 const records = (value: unknown) => Array.isArray(value) ? value.map(record) : [];
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const localModel = (model: string) => MODEL_PATTERN.test(model) && !model.includes('/') && !/(?:^|[.:_-])cloud(?:$|[.:_-])/i.test(model);
-const remoteModel = (model: RpcRecord) => !!text(model.remote_model) || !!text(model.remote_host);
+const remoteModel = ollamaRemote;
 const accountIdentity = (account: RpcRecord) => text(account.email) || text(account.accountId) || text(account.id);
 function requireAccount(scope: JobScope, account: RpcRecord) {
   if (!accountIdentity(account)) throw new RuntimeError('The native provider did not identify its signed-in account. Refresh or reconnect this provider.');
@@ -128,6 +131,11 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const pending = new Map<string, PendingPermission>();
   const logins = new Map<DesktopProvider, DesktopLogin>();
   const downloads = new Map<string, DesktopModelDownload>();
+  const downloadQueue: string[] = [];
+  let downloadPump: Promise<void> | null = null;
+  const modelMetadata = new Map<string, { key: string; at: number; value: OllamaModelMetadata }>();
+  const pendingMetadata = new Map<string, Promise<OllamaModelMetadata>>();
+  const inspectModel = concurrencyLimit(3);
   const cancellation = new Map<string, () => void>();
   const nativeProcesses = new Set<CodexRpc>();
   const claudeProcesses = new Set<ClaudeQueryLike>();
@@ -252,8 +260,35 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       const response = await ollamaJson('/api/tags');
       const payload = record(await response.json());
       if (!Array.isArray(payload.models)) throw new Error('invalid local model catalog');
-      const models = records(payload.models).filter(model => !remoteModel(model)).map(model => text(model.name)).filter(localModel);
-      return { provider: 'ollama', installed: true, authenticated: true, authMode: 'local', status: 'ready', models, message: models.length ? 'Local models are available on this computer. No provider inference key is used.' : 'Ollama is running. Download a local model to start working.' };
+      const entries = [...new Map(records(payload.models).filter(model => !remoteModel(model) && localModel(text(model.name))).map(model => [text(model.name), model])).values()].slice(0, 200);
+      const deadline = AbortSignal.timeout(15_000);
+      const inspected = await Promise.all(entries.map(async entry => {
+        const name = text(entry.name), key = text(entry.digest) || `${text(entry.modified_at)}:${String(entry.size ?? '')}`;
+        const cached = modelMetadata.get(name);
+        if (cached?.key === key && Date.now() - cached.at < 60_000) return { name, metadata: cached.value };
+        const identity = `${name}\0${key}`;
+        try {
+          let reading = pendingMetadata.get(identity);
+          if (!reading) {
+            reading = inspectModel(async () => {
+              if (deadline.aborted || disposed) throw new Error('Metadata discovery stopped.');
+              return ollamaMetadata(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: name }), signal: deadline })).json());
+            });
+            pendingMetadata.set(identity, reading);
+          }
+          const metadata = await reading;
+          if (metadata.capabilities) modelMetadata.set(name, { key, at: Date.now(), value: metadata });
+          return { name, metadata };
+        } catch { return { name, metadata: null }; }
+        finally { pendingMetadata.delete(identity); }
+      }));
+      const present = new Set(entries.map(entry => text(entry.name)));
+      for (const name of modelMetadata.keys()) if (!present.has(name)) modelMetadata.delete(name);
+      const models = inspected.filter(entry => entry.metadata && !entry.metadata.remote && entry.metadata.capabilities?.includes('completion')).map(entry => entry.name);
+      const installedModels = inspected.filter(entry => !entry.metadata?.remote).map(entry => entry.name);
+      const unavailable = entries.length - models.length;
+      const message = models.length ? `Local text chat models are available on this computer. No provider inference key is used.${unavailable ? ' Models without verified local text completion are excluded.' : ''}` : entries.length ? 'No installed model has verified local text completion support. Embedding-only, image-only and unknown models cannot be used in worker chat. Update Ollama or download a supported chat model.' : 'Ollama is running. Download a local text chat model to start working.';
+      return { provider: 'ollama', installed: true, authenticated: true, authMode: 'local', status: 'ready', models, installedModels, message };
     } catch { return subscriptionStatus('ollama', 'Start or install Ollama on this computer to use free local models.', false); }
   }
   async function status(): Promise<DesktopProviderStatus[]> {
@@ -329,29 +364,68 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       buffer += decoder.decode(); if (buffer.trim()) consume(record(JSON.parse(buffer)));
     } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
   }
-  async function pullModel(model: string): Promise<DesktopModelDownload> {
-    if (!localModel(model)) throw new RuntimeError('Choose a local Ollama model name, not a remote or cloud route.');
-    if ([...downloads.values()].some(download => download.status === 'downloading' && download.model === model)) return clone([...downloads.values()].find(download => download.status === 'downloading' && download.model === model)!);
-    const download: DesktopModelDownload = { id: randomUUID(), model, status: 'downloading', completed: 0, total: 0, message: 'Downloading from the official Ollama model registry.' };
-    downloads.set(download.id, download);
+  async function downloadModel(download: DesktopModelDownload) {
+    download.status = 'downloading'; download.message = 'Downloading from the official Ollama model registry.';
     const controller = new AbortController(); cancellation.set(`download_${download.id}`, () => controller.abort());
-    void (async () => {
-      let completed = false;
-      try {
-        const response = await ollamaJson('/api/pull', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, stream: true }), signal: controller.signal }, 60_000);
-        await readLines(response, event => {
-          if (event.error) throw new RuntimeError('Ollama could not download this model. Check its name, connection and disk space.');
-          if (typeof event.completed === 'number') download.completed = event.completed;
-          if (typeof event.total === 'number') download.total = event.total;
-          download.message = text(event.status).slice(0, 240) || download.message;
-          if (event.status === 'success') completed = true;
-        });
-        if (!completed) throw new RuntimeError('The model download ended without completion evidence.');
-        download.status = 'completed'; download.message = 'Local model download completed. Refresh the model list.'; statusCache = null;
-      } catch (error) { download.status = 'failed'; download.message = safeMessage(error, 'The local model download stopped before completion.'); }
-      finally { cancellation.delete(`download_${download.id}`); }
-    })();
-    return clone(download);
+    let completed = false;
+    const progress = ollamaPullProgress();
+    try {
+      const tags = record(await (await ollamaJson('/api/tags', { signal: controller.signal })).json());
+      if (!Array.isArray(tags.models)) throw new RuntimeError('The local model catalog could not be verified before downloading.');
+      const aliases = new Set([download.model, download.model.includes(':') ? download.model : `${download.model}:latest`]);
+      if (records(tags.models).some(model => aliases.has(text(model.name)) && remoteModel(model))) throw new RuntimeError('This installed tag routes to a cloud model. Choose a local model instead.');
+      if (controller.signal.aborted || disposed) return;
+      const response = await ollamaJson('/api/pull', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: download.model, stream: true }), signal: controller.signal }, 60_000);
+      await readLines(response, event => {
+        if (remoteModel(event)) throw new RuntimeError('The model download reported a cloud route. Only local models are supported here.');
+        if (event.error) throw new RuntimeError('Ollama could not download this model. Check its name, connection and disk space.');
+        Object.assign(download, progress(event));
+        download.message = text(event.status).slice(0, 240) || download.message;
+        if (event.status === 'success') completed = true;
+      });
+      if (!completed) throw new RuntimeError('The model download ended without completion evidence.');
+      const metadata = ollamaMetadata(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: download.model }), signal: controller.signal })).json());
+      if (metadata.remote) throw new RuntimeError('The downloaded tag routes to a cloud model. It is not available as a local worker model.');
+      if (disposed || controller.signal.aborted) return;
+      download.status = 'completed'; download.message = metadata.capabilities?.includes('completion') ? 'Local model download completed. Refresh the model list.' : 'Model download completed. Its text chat compatibility is not verified, so it is excluded from worker chat.';
+      statusCache = null; modelMetadata.delete(download.model);
+    } catch (error) {
+      if (controller.signal.aborted) { download.status = 'cancelled'; download.message = 'Download cancelled. Installed model weights and resumable partial blobs were preserved.'; }
+      else { download.status = 'failed'; download.message = safeMessage(error, 'The local model download stopped before completion.'); }
+    } finally { cancellation.delete(`download_${download.id}`); }
+  }
+  function pumpDownloads() {
+    if (downloadPump || disposed) return;
+    downloadPump = (async () => {
+      while (downloadQueue.length && !disposed) {
+        const item = downloads.get(downloadQueue.shift()!);
+        if (item?.status === 'queued') await downloadModel(item);
+      }
+    })().finally(() => { downloadPump = null; if (downloadQueue.length && !disposed) pumpDownloads(); });
+  }
+  async function pullModels(models: string[]): Promise<DesktopModelDownload[]> {
+    if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
+    if (!Array.isArray(models) || !models.length || models.length > 8 || new Set(models).size !== models.length) throw new RuntimeError('Choose between one and eight distinct local models per batch.');
+    if (models.some(model => typeof model !== 'string' || !localModel(model))) throw new RuntimeError('Choose a local Ollama model name, not a remote or cloud route.');
+    const active = [...downloads.values()].filter(download => download.status === 'downloading' || download.status === 'queued');
+    const newModels = models.filter(model => !active.some(download => download.model === model));
+    if (active.length + newModels.length > 8) throw new RuntimeError('Eight model downloads are already queued or active. Wait or cancel queued downloads first.');
+    const batch = models.map(model => {
+      const previous = active.find(download => download.model === model); if (previous) return previous;
+      const download: DesktopModelDownload = { id: randomUUID(), model, status: 'queued', completed: 0, total: 0, message: 'Queued. Models download one at a time to limit resource use.' };
+      downloads.set(download.id, download); downloadQueue.push(download.id); return download;
+    });
+    pumpDownloads(); return clone(batch);
+  }
+  async function pullModel(model: string): Promise<DesktopModelDownload> { return (await pullModels([model]))[0]!; }
+  async function cancelDownload(id: string) {
+    const download = downloads.get(id);
+    if (!download) throw new RuntimeError('The model download was not found.');
+    if (download.status === 'cancelled') return;
+    if (download.status === 'completed' || download.status === 'failed') throw new RuntimeError('A finished download cannot be cancelled. Installed weights were not removed.');
+    download.status = 'cancelled'; download.message = 'Download cancelled. Installed model weights and resumable partial blobs were preserved.';
+    const index = downloadQueue.indexOf(id); if (index >= 0) downloadQueue.splice(index, 1);
+    cancellation.get(`download_${id}`)?.();
   }
   async function codexJob(job: StoredJob, input: ProviderRunInput, scope: JobScope, signal: AbortSignal) {
     const tool = command('codex'); if (!tool) throw new RuntimeError('The official Codex runtime is not installed.');
@@ -500,9 +574,10 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     if (!localModel(input.model)) throw new RuntimeError('Choose a downloaded local Ollama model, not a cloud model.');
     const catalog = await ollamaStatus();
     if (!catalog.models.includes(input.model)) throw new RuntimeError('Download and select this model on the local Ollama service first.');
-    const modelInfo = record(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }) })).json());
-    if (remoteModel(modelInfo)) throw new RuntimeError('This Ollama model is routed to a cloud service. Select a model stored and executed locally.');
-    const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, think: false, messages: [{ role: 'system', content: input.instructions }, ...input.messages] }) });
+    const modelInfo = ollamaMetadata(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }), signal: controller.signal })).json());
+    if (modelInfo.remote) throw new RuntimeError('This Ollama model is routed to a cloud service. Select a model stored and executed locally.');
+    if (!modelInfo.capabilities?.includes('completion')) throw new RuntimeError('This model does not have verified local text completion support. Choose a supported chat model or update Ollama.');
+    const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, ...ollamaThinking(modelInfo), messages: [{ role: 'system', content: input.instructions }, ...input.messages] }) });
     let done = false;
     await readLines(response, event => {
       if (remoteModel(event)) throw new RuntimeError('Ollama reported remote execution. This desktop lane only accepts local models.');
@@ -512,6 +587,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       save();
     });
     if (!done) throw new RuntimeError('The local model stream ended without completion evidence.');
+    if (!job.output.trim()) throw new RuntimeError('The local model completed without a visible answer. Try another chat model or simplify the request.');
     if (controller.signal.aborted) throw new RuntimeError('The local model turn was stopped.');
     addObservation(job, 'The local Ollama service returned a completed response; no machine tools were executed by this adapter.'); update(job, 'completed');
   }
@@ -546,7 +622,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     return result(job);
   }
   return {
-    status, login, logout, pullModel,
+    status, login, logout, pullModel, pullModels, cancelDownload,
     async openOfficialTool(provider) {
       if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
       if (provider !== 'claude-code') throw new RuntimeError('Only the separate official Claude Code tool is supported.');
@@ -571,10 +647,13 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       if (disposed) return; disposed = true;
       for (const permission of pending.values()) permission.answer(false);
       pending.clear(); for (const cancel of cancellation.values()) cancel(); cancellation.clear();
+      downloadQueue.length = 0;
+      for (const download of downloads.values()) if (download.status === 'queued' || download.status === 'downloading') { download.status = 'cancelled'; download.message = 'The desktop app closed. Installed weights and partial blobs were preserved.'; }
       for (const job of jobs.values()) if (job.status === 'running') { job.status = 'cancelled'; job.error = 'The desktop app closed before this run completed.'; }
       save(); const processes = [...nativeProcesses]; for (const rpc of processes) rpc.close();
       for (const query of claudeProcesses) query.close(); claudeProcesses.clear(); control = null;
       await bounded(Promise.all(processes.map(rpc => rpc.stopped)), 'The native processes did not stop in time.', 2_000).catch(() => {});
+      if (downloadPump) await bounded(downloadPump, 'The model download did not stop in time.', 2_000).catch(() => {});
       nativeProcesses.clear();
     },
   };

@@ -1,0 +1,93 @@
+{
+  "verifiedAt": "2026-11-11",
+  "scope": "Actual local Ollama0.40.16 CPU runtime adapter; no paid provider sign-in, no account credentials or new model weights. Other catalog models have metadata-only verification.",
+  "inference": {
+    "at": "2026-11-11T15:45:23.057Z",
+    "mode": "actual local Ollama, existing model weights, no paid provider",
+    "provider": {
+      "provider": "ollama",
+      "installed": true,
+      "authenticated": true,
+      "authMode": "local",
+      "status": "ready",
+      "models": [
+        "qwen3:0.6b"
+      ],
+      "message": "Local text chat models are available on this computer. No provider inference key is used."
+    },
+    "result": {
+      "status": "completed",
+      "providerSessionId": "desktop_d0ac3ad1-d6a8-44a8-adb0-eb389913a9d1",
+      "output": "Ready.",
+      "error": null
+    },
+    "metadata": {
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "family": "qwen3",
+      "thinking": {
+        "values": [
+          false,
+          true
+        ],
+        "default": true
+      }
+    },
+    "downloads": []
+  },
+  "inferenceLimit": "The requested exact uppercase READY was returned as Ready.; a strict casing probe failed. The adapter completed with a real visible answer. This is not evidence of complex coding or manager quality.",
+  "cachedPull": {
+    "at": "2026-11-11T15:50:01.197Z",
+    "mode": "actual cached-model pullModels queue adapter, no new model tags",
+    "model": "qwen3:0.6b",
+    "manifestDigestMatchedBeforePull": true,
+    "accepted": [
+      {
+        "id": "affaf5b5-8e04-4b55-afc1-8d5a700fa686",
+        "model": "qwen3:0.6b",
+        "status": "downloading",
+        "completed": 0,
+        "total": 0,
+        "message": "Downloading from the official Ollama model registry."
+      }
+    ],
+    "download": {
+      "id": "affaf5b5-8e04-4b55-afc1-8d5a700fa686",
+      "model": "qwen3:0.6b",
+      "status": "completed",
+      "completed": 522653767,
+      "total": 522653767,
+      "message": "Local model download completed. Refresh the model list."
+    },
+    "provider": {
+      "provider": "ollama",
+      "installed": true,
+      "authenticated": true,
+      "authMode": "local",
+      "status": "ready",
+      "models": [
+        "qwen3:0.6b"
+      ],
+      "installedModels": [
+        "qwen3:0.6b"
+      ],
+      "message": "Local text chat models are available on this computer. No provider inference key is used."
+    },
+    "metadata": {
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "family": "qwen3",
+      "remote": false
+    },
+    "blobCountBefore": 6,
+    "blobCountAfter": 6,
+    "weightBlobInventoryUnchanged": true
+  },
+  "cancellation": "Active/queued cancellation and failure recovery verified with protocol fixtures; not a claim of cancelling a fresh real large-weight transfer."
+}

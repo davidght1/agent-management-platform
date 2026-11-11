@@ -3,6 +3,25 @@
 Use Node.js 24 and npm 11. The current product is the virtual-office application;
 the original remote-machine agent domain is retained separately.
 
+## Desktop application
+
+```sh
+npm ci
+npm run desktop:build
+npm run desktop:start
+```
+
+The Electron app serves local offices from its protected loopback host and local
+SQLite database. Desktop v0.4 includes the offline 30-tag local model catalog;
+Ollama and model weights remain separate, explicit installations. The sequential
+download queue, hardware observations and local model routes are desktop-only.
+See [the local model guide](local-models.md) for packs, minimum Ollama versions,
+licences and the metadata-versus-inference boundary, and
+[the Windows installation guide](desktop-install.he.md) for the launcher/installer.
+The hosted development mode below does not launch desktop native runtimes or
+reach a user's local Ollama. Claude subscription integration remains gated pending
+prior Anthropic approval; separate official CLI login does not unlock it.
+
 ## Office application
 
 ```sh

@@ -3,7 +3,50 @@
 Verified on 2026-11-11. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and release.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
-## Evidence and limits
+## Desktop v0.4 local model catalog
+
+The v0.4 catalog contains 30 tags reviewed on 2026-11-11 against official Ollama
+registry manifests, small configs and licence blobs. The review records exact
+byte sums, digest references, local-weight metadata and tag-specific licences;
+it did not download all 30 weight sets or test inference/quality on all 30 models.
+The live local inference evidence below concerns `qwen3:0.6b` only.
+
+The source now includes offline catalog browsing, explicit individual/pack pulls,
+an eight-item sequential queue, cancellation and advisory local hardware readings.
+Local `npm run check` passed lint, all workspace type checks and 327 tests.
+Seven PostgreSQL tests were skipped because their disposable database was not
+configured. The v0.4 source build also passed; CI verifies its database separately.
+
+A real CPU-only `qwen3:0.6b` call through the new runtime metadata path completed
+with `Ready.`. The prompt requested uppercase `READY`, so that response has a
+format mismatch; it is evidence of a completed adapter response, not exact
+instruction compliance or a quality benchmark.
+
+The real queue adapter also completed an explicit pull of the same already-cached
+tag, with 522,653,767 aggregate bytes accounted for and all six existing blobs
+unchanged. This verifies the real pull protocol, not a fresh multi-gigabyte transfer.
+See the [v0.4 local runtime record](qa/local-runtime-v0.4-2026-11-11.json).
+
+Native Linux Electron acceptance passed 52 assertions with a fresh QA profile,
+zero renderer errors and an actual `READY` worker response. It exercised all
+catalog filters, installed/chat-ready distinctions, pack contents and sizes,
+source/licence details, real hardware guidance and the absence of automatic pulls.
+The baseline office/Manager, approval/task, interactive HTML preview, feedback and
+restart-persistence checks also passed. Installed Ollama weights stayed unchanged.
+The renderer sandbox stayed enabled; SwiftShader was used only by the QA launcher.
+These checks do not establish that an older v0.3 installer contains these features.
+The Windows artifact requires its own installed-app acceptance evidence.
+The [Linux GUI record](qa/desktop-v0.4-linux-2026-11-11.json) contains the selected
+assertions and model/catalog facts, without the disposable local data profile.
+
+See the [local model guide](local-models.md) and
+[metadata review record](qa/local-model-catalog-2026-11-11.json) for licence/version
+details and the scope of verification. App-data-volume free disk is not a reading
+of a custom Ollama model store; RAM recommendations assume one loaded model.
+The Claude subscription provider-approval gate and hosted/local separation remain
+unchanged.
+
+## Historical v0.3 evidence and limits
 
 - `npm run check`: lint, all workspace type checks, **263 tests passed** locally after the native-runtime and provider-approval fixes.
   The [Linux CI run](https://github.com/davidght1/agent-management-platform/actions/runs/43005590835)

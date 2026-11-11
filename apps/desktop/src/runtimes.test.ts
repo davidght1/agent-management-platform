@@ -41,7 +41,7 @@ function ollamaFetcher(overrides: { chat?: unknown[]; show?: unknown; tags?: unk
   return vi.fn(async (url: string | URL | Request, request?: RequestInit) => {
     expect(String(url).startsWith('http://127.0.0.1:11434/')).toBe(true); expect(request?.redirect).toBe('error');
     if (String(url).endsWith('/api/tags')) return json({ models: overrides.tags ?? [{ name: 'fixture-local:small' }] });
-    if (String(url).endsWith('/api/show')) return json(overrides.show ?? { details: { family: 'fixture' } });
+    if (String(url).endsWith('/api/show')) return json(overrides.show ?? { details: { family: 'fixture' }, capabilities: ['completion'] });
     if (String(url).endsWith('/api/chat')) return stream(overrides.chat ?? [{ message: { content: 'Fixture ' }, done: false }, { message: { content: 'response.' }, done: true }]);
     if (String(url).endsWith('/api/pull')) return stream(overrides.pull ?? [{ status: 'pulling', completed: 1, total: 2 }, { status: 'success' }]);
     throw new Error('Unexpected fixture route.');
@@ -160,7 +160,8 @@ describe('Ollama local HTTP adapter (fixture streams, no hosted model or credent
     const input = run('local model fixture', { provider: 'ollama', runtime: 'ollama', model: 'fixture-local:small' });
     await service.start(input, scope(root)); expect(await finished(service, input)).toMatchObject({ status: 'completed', output: 'Fixture response.' });
     const request = vi.mocked(fetcher).mock.calls.find(([url]) => String(url).endsWith('/api/chat'))!;
-    expect(JSON.parse(String(request[1]!.body))).toMatchObject({ model: 'fixture-local:small', stream: true, think: false });
+    expect(JSON.parse(String(request[1]!.body))).toMatchObject({ model: 'fixture-local:small', stream: true });
+    expect(JSON.parse(String(request[1]!.body))).not.toHaveProperty('think');
     expect(service.jobInfo(`desktop_${input.requestId}`)?.observations.join()).toContain('no machine tools');
   });
   it.each([

@@ -95,12 +95,22 @@ owner permission do not unlock the gate. Optional Anthropic API credentials rema
 available with separate API billing. Standalone terminal commands and conversations
 must not be imported or represented as Office runs automatically.
 
-Ollama itself and model weights are separate installations. No model is promised
-to be permanently free, installed or current. The UI lists actual installed models
-and download progress. Refresh reads the installed catalog; a download or update
-requires an explicit pull request. Local-only routes exclude Ollama cloud models.
-Hardware, storage and model licences remain properties of the selected model and
-computer; there is no unattended model updater.
+Desktop v0.4 bundles an offline metadata catalog of 30 reviewed local model tags
+and three starting packs. The catalog can be browsed without a running Ollama
+service; it does not establish installation or model quality. Ollama itself and
+model weights are separate installations. A download or update requires an
+explicit pull request, with at most eight queued/active models and a single
+sequential download lane. Cancellation preserves installed weights and resumable
+partial blobs. There is no unattended model updater.
+
+Worker model selection comes from actual local discovery with text-generation
+capability and remote-model checks. Local-only routes exclude Ollama cloud models.
+The adapter accepts text and does not execute native tools. RAM guidance assumes
+one loaded model; observed free disk refers only to the app-data volume, which
+can differ from Ollama storage. GPU capacity is not detected. Metadata, licences,
+recorded minimum Ollama versions and verification limits are documented in the
+[local model guide](../local-models.md). Reviewed registry metadata is not evidence
+that every catalog model was downloaded, benchmarked or run successfully.
 
 ## Human permissions and usable results
 

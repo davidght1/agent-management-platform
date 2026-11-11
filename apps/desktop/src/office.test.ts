@@ -37,6 +37,7 @@ describe('local desktop office integration', () => {
       status: vi.fn(async () => structuredClone(states)),
       login: vi.fn(async provider => ({ id: crypto.randomUUID(), provider, status: 'waiting', message: 'Continue in the official browser' })),
       logout: vi.fn(async () => undefined),
+      openOfficialTool: vi.fn(async () => undefined),
       pullModel: vi.fn(async model => ({ id: crypto.randomUUID(), model, status: 'downloading', completed: 0, total: 100, message: 'Fixture download' })),
       downloads: () => [], permissions: () => structuredClone(pending),
       decidePermission: vi.fn(async (id, decision) => {
@@ -102,6 +103,21 @@ describe('local desktop office integration', () => {
     const rejected = await call<{ error: { code: string } }>('/api/desktop/connections', 'POST', { provider: 'claude-code' });
     expect(rejected.response.status).toBe(409); expect(rejected.data.error.code).toBe('desktop_sign_in_required');
     expect(service.start).not.toHaveBeenCalled();
+  });
+
+  it('opens only the unmodified standalone Claude tool without accepting an office task or model', async () => {
+    states[1] = { ...states[1]!, authenticated: false, authMode: 'none', status: 'signed-out', models: [], requiresProviderApproval: true };
+    const connection = await call<{ error: { code: string; message: string } }>('/api/desktop/connections', 'POST', { provider: 'claude-code' });
+    expect(connection.response.status).toBe(409);
+    expect(connection.data.error.code).toBe('provider_approval_required');
+    expect(connection.data.error.message).toContain('Native CLI sign-in or an office owner approval cannot unlock');
+    expect((await call('/api/desktop/open-tool', 'POST', { provider: 'claude-code' })).response.status).toBe(200);
+    expect(service.openOfficialTool).toHaveBeenCalledExactlyOnceWith('claude-code');
+    for (const input of [{ provider: 'codex' }, { provider: 'claude-code', prompt: 'Office task' }, { provider: 'claude-code', model: 'any-model' }, { provider: 'claude-code', args: ['-p', 'Office task'] }]) expect((await call('/api/desktop/open-tool', 'POST', input)).response.status).toBe(400);
+    expect(service.openOfficialTool).toHaveBeenCalledTimes(1);
+    expect(service.start).not.toHaveBeenCalled();
+    expect(database.sqlite.prepare('SELECT count(*) AS n FROM runs').get()!.n).toBe(0);
+    expect(database.sqlite.prepare('SELECT count(*) AS n FROM provider_connections').get()!.n).toBe(0);
   });
 
   it('runs through the persisted office lifecycle in a scoped directory and preserves actual local metadata', async () => {

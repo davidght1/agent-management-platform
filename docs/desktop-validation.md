@@ -5,22 +5,24 @@ The hosted v6 deployment is a separate build and was not replaced by this deskto
 
 ## Evidence and limits
 
-- `npm run check`: lint, all workspace type checks, **256 tests passed** locally after the final native-runtime fixes.
-  The [Linux CI run](https://github.com/davidght1/agent-management-platform/actions/runs/43001646346)
-  also exercised the disposable PostgreSQL service: **260/260 tests passed** before
-  the three additional native-runtime regressions. Current source contains 263 cases.
+- `npm run check`: lint, all workspace type checks, **263 tests passed** locally after the native-runtime and provider-approval fixes.
+  The [Linux CI run](https://github.com/davidght1/agent-management-platform/actions/runs/43005590835)
+  exercised the disposable PostgreSQL service: **263/263 tests passed** before
+  the additional provider-approval regressions. Current source contains 270 cases.
 - `npm run build` and `npm run desktop:build`: passed.
 - Linux unpacked Electron package: built successfully, including SQLite and the actual
   platform Codex/Claude executables. Full native GUI flow also passed against that
   packaged application, not just the development source tree.
-- Native Electron GUI: **20 checks passed** with a fresh, isolated QA workspace.
+- Native Electron GUI: **22 checks passed** with a fresh, isolated QA workspace.
   Created an office through the UI; confirmed its automatic Manager; added a worker
   through the editor; checked cross-office rejection; discovered and bound Ollama;
   created a task, reviewed its concrete test-owner approval, then explicitly ran it;
   received a real local response and observed Done/idle states; opened an HTML test
   product, added and completed a task inside its preview, saved feedback/acceptance;
   restarted the native app and verified persisted workers/results/feedback. Renderer
-  Node access and anonymous loopback access were rejected. No uncaught renderer errors.
+  Node access and anonymous loopback access were rejected. The final GUI run also
+  verified the production Claude approval gate and absence of an Office subscription
+  login while retaining the standalone official tool action. No uncaught renderer errors.
 - Actual free local inference: **Ollama 0.40.16**, CPU-only **qwen3:0.6b**, cloud disabled.
   The runtime adapter and the approved desktop task both returned actual `READY`
   responses. This is not evidence of a paid Codex/Claude subscription connection.
@@ -30,9 +32,12 @@ The hosted v6 deployment is a separate build and was not replaced by this deskto
   test-server configuration truncated the office context and produced an irrelevant
   reply; a successful model response alone is not proof of a correct briefing.
 - Official tools were discovered and their native version commands ran: Codex
-  **0.167.1**, Claude Code **2.1.322**. Account login and paid subscription inference
-  require the owner's native sign-in and remain unverified on the owner's computer.
-- The 23 native runtime tests, including Codex JSONL and Claude SDK permission/outcome tests use explicitly labeled protocol
+  **0.167.1**, Claude Code **2.1.322**. Codex subscription inference requires the
+  owner's native sign-in and remains unverified on the owner's computer. Claude
+  Office subscription login/inference is disabled: this third-party SDK product
+  has no prior Anthropic approval. Opening the unmodified standalone CLI is a
+  separate path, does not create Office runs and does not establish that approval.
+- The native runtime tests, including Codex JSONL and Claude SDK permission/outcome tests use explicitly labeled protocol
   fixtures. These test pending/deny/allow-once, account/session scope, stale approval
   rejection and authoritative failed outcomes; they are not live paid-provider runs.
 
@@ -88,5 +93,7 @@ the NSIS x64 installer and emits a SHA-256 checksum. It then installs that artif
 checks the actual desktop shortcut and bundled native versions, and exercises the
 installed application with a new QA profile. The installer artifact is saved before
 acceptance, so its presence proves packaging rather than a successful GUI check;
-review the workflow conclusion and selected acceptance evidence separately. Browser
+review the workflow conclusion and selected acceptance evidence separately. Codex browser
 account sign-in and a real subscription task on the owner's computer remain unverified.
+Claude SDK subscription integration remains blocked pending Anthropic product approval;
+its fixture protocol tests are not an available production login/inference route.

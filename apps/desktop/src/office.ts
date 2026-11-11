@@ -17,6 +17,7 @@ const localHandle = /^desktop-connection:(codex|claude-code|ollama):([a-f0-9-]{3
 const providerFor: Record<DesktopProvider, Provider> = { codex: 'openai', 'claude-code': 'anthropic', ollama: 'ollama' };
 const runtimeFor: Record<DesktopProvider, Runtime> = { codex: 'desktop-codex', 'claude-code': 'desktop-claude', ollama: 'ollama' };
 const nameFor: Record<DesktopProvider, string> = { codex: 'Codex · signed in on this computer', 'claude-code': 'Claude Code · signed in on this computer', ollama: 'Ollama · local models' };
+const providerApprovalMessage = 'Anthropic has not approved this product to use Claude subscriptions through the SDK. Native CLI sign-in or an office owner approval cannot unlock this integration. Open the separate official Claude Code tool, or use an API-key connection.';
 
 export interface DesktopOfficeOptions {
   database: { db: D1Database; sqlite: DatabaseSync };
@@ -71,9 +72,13 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
     const backend = match[1] as DesktopProvider;
     const row = await store.first(`SELECT d.id,d.backend,d.account,d.generation,c.status FROM desktop_connections d JOIN provider_connections c ON c.id=d.id WHERE d.id=? AND c.owner_id=?`, [match[2], options.userId]);
     if (!row || row.backend !== backend || expectedProvider !== providerFor[backend] || expectedRuntime !== runtimeFor[backend]) throw new ProviderError('desktop_connection_mismatch', 'This local connection does not match the worker runtime. Reconnect the tool and select its native runtime.', 400);
-    if (requireConnected && row.status !== 'connected') throw new ProviderError('desktop_sign_in_required', 'Reconnect this native tool before starting work.', 400);
     if (requireConnected) {
       const current = (await runtimes.status()).find(state => state.provider === backend);
+      if (current?.requiresProviderApproval) {
+        await invalidateNativeApprovals(backend);
+        throw new ProviderError('provider_approval_required', providerApprovalMessage, 409);
+      }
+      if (row.status !== 'connected') throw new ProviderError('desktop_sign_in_required', 'Reconnect this native tool before starting work.', 400);
       if (!current?.installed || !current.authenticated || current.status !== 'ready' || current.authMode !== (backend === 'ollama' ? 'local' : 'subscription')) {
         await invalidateNativeApprovals(backend);
         throw new ProviderError('desktop_sign_in_required', 'Sign in to this native tool and refresh before starting work.', 400);
@@ -176,6 +181,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
   async function connect(backend: DesktopProvider) {
     await assertIdleBackend(backend);
     const state = (await runtimes.status()).find(item => item.provider === backend);
+    if (state?.requiresProviderApproval) throw new ApiFault(409, 'provider_approval_required', providerApprovalMessage);
     const requiredAuth = backend === 'ollama' ? 'local' : 'subscription';
     if (!state?.installed || !state.authenticated || state.status !== 'ready' || state.authMode !== requiredAuth) throw new ApiFault(409, 'desktop_sign_in_required', 'Finish signing in with the official tool, or start Ollama, then refresh its status.');
     const models = state.models.filter(model => /^[a-zA-Z0-9][a-zA-Z0-9._:/+-]{0,159}$/.test(model)).slice(0, 200);
@@ -239,6 +245,10 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       const { provider } = await jsonBody(request, backendRequest);
       await assertIdleBackend(provider); await invalidateNativeApprovals(provider);
       await runtimes.logout(provider); return response({ loggedOut: true });
+    }
+    if (path === '/api/desktop/open-tool' && request.method === 'POST') {
+      const { provider } = await jsonBody(request, z.object({ provider: z.literal('claude-code') }).strict());
+      await runtimes.openOfficialTool(provider); return response({ opened: true });
     }
     if (path === '/api/desktop/connections' && request.method === 'POST') return response({ connection: await connect((await jsonBody(request, backendRequest)).provider) }, 201);
     if (path === '/api/desktop/models/pull' && request.method === 'POST') {

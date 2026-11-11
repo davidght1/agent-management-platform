@@ -17,13 +17,21 @@ describe('native desktop browser and terminal boundaries', () => {
     for (const value of ['file:///etc/passwd', 'javascript:alert(1)', 'https://localhost/result', 'https://127.0.0.1/result', 'https://[::1]/result', 'https://[::ffff:127.0.0.1]/result', 'https://user:pass@example.com']) expect(externalWebsiteUrl(value)).toBeNull();
   });
 
-  it('allows a fixed native Claude sign-in command while rejecting a general shell bridge', () => {
+  it('allows only the unmodified native Claude CLI and its fixed sign-in action', () => {
     const command = join(process.cwd(), 'tools', process.platform === 'win32' ? 'claude.exe' : 'claude');
+    expect(() => validateAuthTerminalRequest({ command, args: [] }, process.execPath)).not.toThrow();
     expect(() => validateAuthTerminalRequest({ command, args: ['auth', 'login'] }, process.execPath)).not.toThrow();
-    expect(() => validateAuthTerminalRequest({ command, args: ['-p', 'run anything'] }, process.execPath)).toThrow('Only the official');
+    for (const args of [['-p', 'run anything'], ['Office task'], ['--resume'], ['--dangerously-skip-permissions'], ['auth', 'login', '--extra'], ['auth', 'logout']]) expect(() => validateAuthTerminalRequest({ command, args }, process.execPath)).toThrow('Only the official');
     expect(() => validateAuthTerminalRequest({ command: '/bin/sh', args: ['auth', 'login'] }, process.execPath)).toThrow('could not be verified');
+    expect(() => validateAuthTerminalRequest({ command: '/bin/sh', args: [] }, process.execPath)).toThrow('could not be verified');
     expect(() => validateAuthTerminalRequest({ command: 'claude', args: ['auth', 'login'] }, process.execPath)).toThrow('Invalid');
     expect(powershellSignInCommand({ command: "C:\\O'Brien\\claude.exe", args: ['auth', 'login'] })).toBe("& 'C:\\O''Brien\\claude.exe' 'auth' 'login'");
+  });
+
+  it('permits only an official Node CLI bootstrap with no task arguments or the fixed sign-in action', () => {
+    const script = join(process.cwd(), 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js');
+    for (const args of [[script], [script, 'auth', 'login']]) expect(() => validateAuthTerminalRequest({ command: process.execPath, args }, process.execPath)).not.toThrow();
+    for (const args of [[], ['-e', 'anything'], [script, '-p', 'Office task'], [script, '--resume'], [script, 'auth', 'login', '--extra'], [join(process.cwd(), 'untrusted', 'cli.js')]]) expect(() => validateAuthTerminalRequest({ command: process.execPath, args }, process.execPath)).toThrow();
   });
 
   it('preserves only the sanitized runtime environment for native sign-in', () => {

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import type { DesktopJobInfo, DesktopLogin, DesktopModelDownload, DesktopPermission, DesktopProvider, DesktopProviderStatus } from '@amp/office-contracts';
 import type { ProviderPollInput, ProviderRunInput, ProviderRunResult } from '../../office-api/src/providers/index.js';
@@ -51,12 +51,15 @@ export interface DesktopRuntimeOptions {
   commands?: Partial<Record<'codex' | 'claude-code', DesktopCommand | null>>;
   fetcher?: typeof fetch;
   claudeQuery?: DesktopClaudeQuery;
+  /** Protocol-fixture opt-in only; also requires an injected query implementation. */
+  testOnlyClaudeSubscription?: boolean;
   baseEnvironment?: NodeJS.ProcessEnv;
   runTimeoutMs?: number;
 }
 export interface DesktopRuntimes {
   status(): Promise<DesktopProviderStatus[]>;
   login(provider: DesktopProvider): Promise<DesktopLogin>;
+  openOfficialTool(provider: 'claude-code'): Promise<void>;
   logout(provider: DesktopProvider): Promise<void>;
   pullModel(model: string): Promise<DesktopModelDownload>;
   downloads(): DesktopModelDownload[];
@@ -130,6 +133,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const claudeProcesses = new Set<ClaudeQueryLike>();
   const env = subscriptionEnvironment(options.baseEnvironment);
   const fetcher = options.fetcher ?? fetch;
+  const claudeSubscriptionAllowed = options.testOnlyClaudeSubscription === true && typeof options.claudeQuery === 'function';
   let disposed = false, control: Promise<CodexRpc> | null = null, statusCache: { at: number; value: DesktopProviderStatus[] } | null = null;
   const command = (provider: 'codex' | 'claude-code') => Object.hasOwn(options.commands ?? {}, provider) ? options.commands?.[provider] ?? null : findDesktopCommand(provider, options.toolPaths?.[provider]);
   const save = () => {
@@ -209,8 +213,9 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     } catch { return { ready: false, message: 'Claude Code could not verify its native sign-in. Complete native sign-in and refresh.' }; }
   }
   async function claudeFactory() {
+    if (!claudeSubscriptionAllowed || !options.claudeQuery) throw new RuntimeError('Anthropic provider approval is required before this third-party app can offer Claude subscription sessions.');
     if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
-    const factory = options.claudeQuery ?? (await import('@anthropic-ai/claude-agent-sdk')).query as unknown as DesktopClaudeQuery;
+    const factory = options.claudeQuery;
     return (input: Parameters<DesktopClaudeQuery>[0]) => { if (disposed) throw new RuntimeError('The desktop runtime is shutting down.'); const query = factory(input); claudeProcesses.add(query); return query; };
   }
   function claudeOptions(cwd: string, controller: AbortController): ClaudeOptions {
@@ -218,6 +223,10 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     return { cwd, ...(tool && tool.args.length === 0 ? { pathToClaudeCodeExecutable: tool.command } : {}), permissionMode: 'default', systemPrompt: { type: 'preset', preset: 'claude_code', append: '' }, settingSources: [], strictMcpConfig: true, mcpServers: {}, env, abortController: controller, includePartialMessages: true, maxTurns: 30, canUseTool: async (_name, _input, context) => ({ behavior: 'deny', message: 'No desktop request is active.', interrupt: true, toolUseID: context.toolUseID }) };
   }
   async function claudeStatus(): Promise<DesktopProviderStatus> {
+    if (!claudeSubscriptionAllowed) {
+      const installed = !!command('claude-code');
+      return { ...subscriptionStatus('claude-code', 'Anthropic provider approval is required to connect Claude subscriptions inside this third-party app. You can open the unmodified official Claude Code tool separately.', installed), requiresProviderApproval: true };
+    }
     if (!command('claude-code')) return subscriptionStatus('claude-code', 'The official Claude Code runtime is not installed.', false);
     const auth = await claudeAuth(); if (!auth.ready) return subscriptionStatus('claude-code', auth.message);
     const controller = new AbortController();
@@ -260,6 +269,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     statusCache = { at: Date.now(), value }; return clone(value);
   }
   async function login(provider: DesktopProvider): Promise<DesktopLogin> {
+    if (provider === 'claude-code' && !claudeSubscriptionAllowed) throw new RuntimeError('Anthropic provider approval is required for Claude subscription login inside this app. Open the official Claude Code tool separately.');
     statusCache = null;
     if (provider === 'ollama') throw new RuntimeError('Local Ollama models do not use a subscription login.');
     if (provider === 'codex') {
@@ -296,6 +306,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     return clone(view);
   }
   async function logout(provider: DesktopProvider) {
+    if (provider === 'claude-code' && !claudeSubscriptionAllowed) throw new RuntimeError('Manage Claude sign-in directly in the separate official Claude Code tool. This app does not offer Claude subscription sessions.');
     if ([...jobs.values()].some(job => job.provider === provider && job.status === 'running')) throw new RuntimeError('Finish or stop this provider’s active work before signing out.');
     if (provider === 'codex') await (await codexControl()).request('account/logout', {});
     else if (provider === 'claude-code') {
@@ -507,6 +518,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   async function start(input: ProviderRunInput, scope: JobScope): Promise<ProviderRunResult> {
     if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
     const provider = nativeProvider(input);
+    if (provider === 'claude-code' && !claudeSubscriptionAllowed) throw new RuntimeError('Anthropic provider approval is required to run Claude subscription workers inside this app. No task was started.');
     if (!uuid.test(input.requestId) || !uuid.test(scope.projectId) || !uuid.test(scope.workerId) || !isAbsolute(scope.workDirectory) || !MODEL_PATTERN.test(input.model)) throw new RuntimeError('The desktop run scope or model is invalid.');
     const id = `desktop_${input.requestId}`;
     const previous = jobs.get(id);
@@ -535,6 +547,20 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   }
   return {
     status, login, logout, pullModel,
+    async openOfficialTool(provider) {
+      if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
+      if (provider !== 'claude-code') throw new RuntimeError('Only the separate official Claude Code tool is supported.');
+      const tool = command(provider);
+      if (!tool || tool.args.length) throw new RuntimeError('The official native Claude Code executable is unavailable. Install the official tool and try again.');
+      if (!options.openTerminal) throw new RuntimeError('A native terminal is unavailable. Open the official Claude Code application yourself.');
+      const standalone = join(options.stateDirectory, 'official-claude');
+      mkdirSync(standalone, { recursive: true, mode: 0o700 });
+      // Do not inherit Office workspaces or erase files the user created in a
+      // previous official-tool session. Every launch starts in an empty folder.
+      const cwd = readdirSync(standalone).length ? join(standalone, randomUUID()) : standalone;
+      mkdirSync(cwd, { recursive: true, mode: 0o700 });
+      await options.openTerminal({ command: tool.command, args: [], cwd, env });
+    },
     downloads: () => clone([...downloads.values()]),
     permissions: () => clone([...pending.values()].map(item => item.view)),
     async decidePermission(id, decision) { if (!['allow-once', 'deny'].includes(decision)) throw new RuntimeError('Choose allow-once or deny.'); const permission = pending.get(id); if (!permission) throw new RuntimeError('This native request is no longer waiting.'); permission.answer(decision === 'allow-once'); },

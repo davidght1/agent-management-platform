@@ -190,7 +190,7 @@ jobs:
             @'
           Local virtual AI offices for Windows x64, with an installer and desktop shortcut.
 
-          Connect official Codex with ChatGPT, Claude Code with Claude, or local Ollama models in Settings → AI Integration. Native subscription login and paid inference require your own sign-in; they were not performed by CI. Ollama and model weights are separate installations.
+          Connect official Codex with ChatGPT or local Ollama models in Settings → AI Integration. Claude Code can open in its unmodified native interface; using a Claude subscription for agents in this SDK-based app requires prior Anthropic approval and is disabled. Anthropic API connections remain explicitly optional and billed separately. Native subscription login and paid inference were not performed by CI. Ollama and model weights are separate installations.
 
           Installation, the shortcut, native tool versions and the installed app's GUI/persistence checks passed in Windows CI. Virtual-runner 3D tests use software graphics; the production launcher retains its normal graphics and sandbox settings.
 

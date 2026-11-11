@@ -2,17 +2,20 @@
 
 Date: 2026-11-11
 
-Status: Accepted and implemented as a desktop alpha. Native account sign-in and
-live subscription inference on the user's Windows computer remain separate
-verification steps; source tests and packaging do not establish that verification.
+Status: Accepted and implemented as a desktop alpha. Codex account sign-in and live
+subscription inference on the user's Windows computer remain separate verification
+steps. Claude subscription integration is blocked pending prior Anthropic approval;
+source tests, packaging and user consent do not establish that provider approval.
 
 ## Decision and scope
 
 The owner clarified the delivery target: download the private Git repository or
 an installer, launch Agent Office with a desktop icon, and use the existing virtual
 office interface on that physical computer. A hosted server is not required for
-this version. Existing ChatGPT/Codex and Claude Code subscriptions are the primary
-native routes, with local Ollama models and explicitly optional paid provider APIs.
+this version. Existing ChatGPT/Codex subscriptions and local Ollama models are
+supported routes, with explicitly optional paid provider APIs. The requested Claude
+subscription route requires prior Anthropic approval, which this product does not
+have. Its official CLI can be opened as a separate standalone tool.
 
 The existing hosted v6 office and its owner-private Cloudflare D1 records remain
 separate and preserved. This decision implements the local route anticipated by
@@ -50,32 +53,47 @@ Every Project remains a separate large office with its own Manager. Workers reta
 their own conversation/context, tasks, permissions and scoped working directory.
 Provider-native session identifiers and actual job observations are associated with
 the run. This logical separation must not be represented as OS process isolation:
-native Windows Claude Code uses tool permissions and working-directory/context
-scoping, not an OS sandbox. Codex uses its real native sandbox and approval policy.
+native Windows Claude Code, used standalone or in a future approved integration,
+uses tool permissions and working-directory/context scoping, not an OS sandbox.
+Codex uses its real native sandbox and approval policy.
 
 ## Connections and actual execution
 
 | Route | Desktop implementation | Authorization and catalog |
 | --- | --- | --- |
 | Codex / ChatGPT | Official local Codex app-server | Native browser sign-in; subscription auth/account check and runtime-reported models |
-| Claude Code | Official Claude Code through the Agent SDK | Native official sign-in, including visible terminal when needed; subscription auth/account check and runtime-reported models |
+| Claude Code subscription in Office | Disabled pending prior Anthropic approval | No Office SDK sign-in, connection or inference; user approval cannot enable it |
+| Standalone Claude Code | Open unmodified official CLI in its own terminal | Its own native sign-in and conversations; no Office worker runs |
 | Ollama | Local loopback Ollama chat | Installed-model discovery from the actual local catalog; explicit model pull/update |
 | Provider API | Existing API chat/managed coding adapters | Explicit API key and separate provider billing |
 
 The Office never collects a ChatGPT/Claude password, clones a provider login form,
 scrapes browser sessions or treats Site/GitHub sign-in as model authorization.
-Native sign-in URLs open in the system browser; the official Claude flow may also
-open a visible terminal. Bundled native tools and their actual installation/auth
+Codex sign-in URLs open in the system browser. Standalone Claude Code opens a
+visible terminal and manages its own sign-in outside the Office. Native tools and their actual installation/auth
 states determine availability. A missing tool, rejected sign-in, missing entitlement
 or unavailable model is shown as a real blocker.
 
-Native subscription adapters reject an API-key-authenticated account and remove
+The enabled Codex subscription adapter rejects an API-key-authenticated account and removes
 inherited provider API overrides from their execution environments. Native account
 identity is bound to its connection; sign-out, account changes and reconnects
 invalidate affected execution-context approvals. There is no automatic paid API
 fallback. Existing plan quotas apply to the Manager and every worker; multiple
 workers can consume those quotas faster. The UI distinguishes local native coding,
 Ollama chat and paid provider API/hosted managed coding runtimes.
+
+Anthropic's [Agent SDK quickstart](https://platform.claude.com/docs/en/agent-sdk/quickstart),
+[SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) and
+[Claude Code legal guidance](https://code.claude.com/docs/en/legal-and-compliance)
+require prior approval before third-party products offer Claude.ai login or route
+subscription usage through the SDK. This app has no such approval. Production
+Claude subscription SDK login, connection and inference paths therefore remain
+gated, with an explicit `requiresProviderApproval` status. Protocol implementations
+may be exercised by controlled test fixtures; that is not a production authorization
+switch or evidence of Anthropic approval. Manual login in the standalone CLI and
+owner permission do not unlock the gate. Optional Anthropic API credentials remain
+available with separate API billing. Standalone terminal commands and conversations
+must not be imported or represented as Office runs automatically.
 
 Ollama itself and model weights are separate installations. No model is promised
 to be permanently free, installed or current. The UI lists actual installed models
@@ -90,8 +108,9 @@ Office task approvals authorize only their concrete recorded proposals. Native
 command, file and tool requests are held for a separate owner decision, with the
 actual job, project, worker, command and paths visible. Allow once or Deny resolves
 only that request. The model cannot approve itself, and an office approval is not
-an allow-all for native tools. Claude runs with project/user settings excluded and
-an empty strict MCP configuration. Codex retains its official native configuration
+an allow-all for native tools. The gated Claude SDK implementation uses project/user
+settings excluded and an empty strict MCP configuration in controlled tests; no
+production Claude subscription run is enabled. Codex retains its official native configuration
 loading, including user/project settings; this is not full configuration isolation.
 Process-local feature overrides disable apps, plugins, lifecycle hooks, shared MCP
 connections and automatic skill MCP installation. Before every Codex start/resume,
@@ -140,3 +159,5 @@ owner or prove live provider entitlements, model output, Windows tool availabili
 or a successful installer workflow. Verify those outcomes on the actual target
 machine and record the evidence separately. Never turn missing live verification
 into a fabricated connected account, model list, script result or download link.
+Claude's provider-approval gate remains in force independently of a successful
+standalone CLI installation/login or these checks.

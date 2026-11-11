@@ -69,6 +69,14 @@ try {
   const other = (await api('/api/projects', 'POST', { name: 'ISOLATED QA OFFICE', template: 'blank' })).project;
   const wrong = await page.evaluate(async ({ projectId, workerId }) => (await fetch(`/api/projects/${projectId}/workers/${workerId}/messages`)).status, { projectId: other.id, workerId: worker.id });
   check(wrong === 404, 'A worker conversation cannot be read through another office');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
+  const desktopStatus = await api('/api/desktop/status');
+  const claudeStatus = desktopStatus.providers.find(provider => provider.provider === 'claude-code');
+  check(claudeStatus?.requiresProviderApproval === true && !claudeStatus.authenticated && claudeStatus.models.length === 0, 'Claude Office subscription stays blocked without Anthropic product approval');
+  const claudeCard = page.locator('.desktop-provider-claude-code');
+  await claudeCard.getByText('Requires Anthropic approval', { exact: true }).waitFor();
+  check(await claudeCard.getByRole('button', { name: /Sign in to|Use in my offices/ }).count() === 0 && await claudeCard.getByRole('button', { name: 'Open official Claude Code', exact: true }).count() === 1, 'Claude UI offers the standalone official tool without an Office subscription login');
   if (evidence.model) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'AI Integration', exact: true }).click();

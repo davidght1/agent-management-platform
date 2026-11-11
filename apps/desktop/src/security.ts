@@ -26,16 +26,20 @@ export function nativeSignInEnvironment(request: NativeAuthTerminalRequest, exec
   return { ...request.env, ...(request.command === executablePath ? { ELECTRON_RUN_AS_NODE: '1' } : {}) };
 }
 
-/** Only native Claude login is delegated to a visible terminal; this is not a shell bridge. */
+/** Only the unmodified Claude CLI or its fixed sign-in action may open a terminal. */
 export function validateAuthTerminalRequest(request: NativeAuthTerminalRequest, executablePath: string): void {
   const hasControl = (value: string) => Array.from(value).some(character => character.charCodeAt(0) < 32);
   if (!isAbsolute(request.command) || hasControl(request.command) || request.cwd !== undefined && (!isAbsolute(request.cwd) || hasControl(request.cwd))) throw new Error('Invalid native sign-in command.');
-  const tail = request.args.slice(-2);
-  if (tail[0] !== 'auth' || tail[1] !== 'login' || request.args.some(hasControl)) throw new Error('Only the official Claude sign-in command can open a terminal.');
-  if (request.args.length === 2 && ['claude', 'claude.exe'].includes(basename(request.command).toLowerCase())) return;
-  if (request.command === executablePath && request.args.length === 3) {
+  if (request.args.some(hasControl)) throw new Error('Only the official Claude CLI or its fixed sign-in action can open a terminal.');
+  const fixedAction = (args: string[]) => args.length === 0 || args.length === 2 && args[0] === 'auth' && args[1] === 'login';
+  if (['claude', 'claude.exe'].includes(basename(request.command).toLowerCase())) {
+    if (fixedAction(request.args)) return;
+    throw new Error('Only the official Claude CLI or its fixed sign-in action can open a terminal.');
+  }
+  if (request.command === executablePath && request.args.length > 0) {
     const script = request.args[0]!;
-    if (isAbsolute(script) && /[\\/]@anthropic-ai[\\/](?:claude-code|claude-agent-sdk)[\\/]/.test(script) && basename(script) === 'cli.js') return;
+    if (isAbsolute(script) && /[\\/]@anthropic-ai[\\/](?:claude-code|claude-agent-sdk)[\\/]/.test(script) && basename(script) === 'cli.js' && fixedAction(request.args.slice(1))) return;
+    throw new Error('Only the official Claude CLI or its fixed sign-in action can open a terminal.');
   }
   throw new Error('The native sign-in runtime could not be verified.');
 }

@@ -9,9 +9,12 @@ is the source of truth. The desktop app, cloud website and disposable developmen
 checkouts are built from committed source; the Sites Git repository is a deployment mirror.
 
 The primary current delivery is a **local desktop app**: download it from this
-private repository, open Agent Office, and connect official Codex/ChatGPT or Claude
-Code with native sign-in, or install a local Ollama model. A cloud server and a paid
-provider API key are not required for those desktop routes. See the
+private repository, open Agent Office, and connect official Codex/ChatGPT with native
+sign-in or install a local Ollama model. A cloud server and a paid provider API key
+are not required for those routes. Claude subscription integration inside Office
+workers requires prior Anthropic approval, which this app does not have; the app
+can open the standalone official Claude Code terminal instead. Claude in Office
+workers remains available through an optional separately billed Anthropic API key. See the
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
 Existing hosted office (v6): [Agent Office](https://agent-offices-davidght1.davidght1.chatgpt.site).
@@ -41,8 +44,9 @@ the hosted deployment or migrate its records.
 - Open visual deliverables first, switch to source when needed, and read formatted
   reports and static SVG diagrams. Script cards show approval/task/response state
   separately from actual machine execution evidence.
-- On desktop, connect native Codex/ChatGPT and Claude Code subscription runtimes,
-  or discover and explicitly download/update local Ollama models.
+- On desktop, connect native Codex/ChatGPT or discover and explicitly download/update
+  local Ollama models. Open official Claude Code as a separate standalone tool; its
+  subscription integration into Office workers is gated on prior Anthropic approval.
 - Optional OpenAI, Anthropic or Gemini API connections remain available separately.
   Credentials are encrypted and never returned to the browser after saving.
 - Distinguish native local coding, local model chat, provider API chat and hosted
@@ -94,11 +98,23 @@ in the working queue alongside bounded recent history.
 ## Identity, data and model access
 
 The desktop app implements the **subscription-first** direction with official local
-Codex and Claude Code tooling. Sign-in opens the provider's native flow in the system
-browser or terminal; the Office does not collect ChatGPT/Claude passwords or copy
+Codex tooling and local models. Codex sign-in opens its official flow in the system
+browser; the Office does not collect ChatGPT/Claude passwords or copy
 browser sessions. Existing plan quotas and provider eligibility still apply. Several
 workers share those limits and may consume them faster. No automatic paid API
 fallback is enabled. Optional API connections have their own credentials and billing.
+
+Anthropic requires prior approval for third-party products to offer Claude.ai login
+or route Claude subscription usage through the Agent SDK. This app has no such
+approval. Its Claude subscription SDK login, connection and Office inference paths
+are disabled by default; owner consent does not substitute for provider approval.
+**Open official Claude Code** launches the unmodified CLI in its own terminal, where
+its own sign-in and conversations remain outside Office runs. Manual CLI login does
+not unlock Office integration. An optional Anthropic API connection remains available
+with separate billing. See Anthropic's [SDK quickstart](https://platform.claude.com/docs/en/agent-sdk/quickstart),
+[SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) and
+[Claude Code legal guidance](https://code.claude.com/docs/en/legal-and-compliance).
+
 The desktop model list comes from the actual runtime; Ollama lists installed local
 models, and model downloads/updates occur only when requested. Discovery must succeed
 before a local model is shown as available; it does not establish that its installed
@@ -153,10 +169,13 @@ Never commit it, provider keys, `.env` or `.dev.vars` files.
 - Hosted managed coding runtimes run in separate provider-hosted sandboxes with
   networking disabled. Their work can continue independently of an open browser; the office
   refreshes persisted status when reopened. Chat-only calls are request-based.
-- Desktop Codex and Claude Code run on the current computer. Native tool requests
+- Desktop Codex runs on the current computer. Claude Code can be opened separately;
+  its Agent SDK subscription integration is unavailable without Anthropic approval.
+  Enabled native tool requests
   appear with their actual job, office, worker, command and paths for Allow once or
   Deny. Task approval and native tool permission are separate. Claude Code on native
-  Windows uses tool permissions and scoped working directories, not an OS sandbox;
+  Windows, when used as a standalone tool or in a future approved integration, uses
+  tool permissions and scoped working directories, not an OS sandbox;
   prompt/context isolation is not a filesystem security boundary.
 - Approving a task authorizes its recorded proposal; press Run afterwards. Changes
   to its execution context require a new approval. Provider-native approvals are

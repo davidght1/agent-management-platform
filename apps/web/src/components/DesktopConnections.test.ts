@@ -46,6 +46,29 @@ describe('native account and model setup', () => {
     expect(html).toContain('Use in my offices');
     expect(html).not.toContain('Added to your connections');
   });
+  it('gates Claude subscription integration on Anthropic approval despite stale ready metadata', () => {
+    const claude = { provider: 'claude-code' as const, installed: true, authenticated: true, authMode: 'subscription' as const, status: 'ready' as const, models: ['STALE MODEL'], account: 'STALE ACCOUNT', requiresProviderApproval: true, message: 'Anthropic approval is required for third-party subscription integration.' };
+    const connection: Connection = { id: 'legacy-claude', name: 'Legacy Claude', provider: 'anthropic', status: 'connected', models: ['STALE MODEL'], createdAt: '2026-11-11T00:00:00Z', desktopProvider: 'claude-code', authMode: 'subscription' };
+    const html = render({ ...status, providers: [claude] }, [connection]);
+    expect(html).toContain('Requires Anthropic approval');
+    expect(html).toContain('Open official Claude Code');
+    expect(html).toContain('do not become Office worker runs');
+    expect(html).toContain('separate API billing');
+    expect(html).not.toContain('Sign in to Claude Code');
+    expect(html).not.toContain('Use in my offices');
+    expect(html).not.toContain('Added to your connections');
+    expect(html).not.toContain('Sign out');
+    expect(html).not.toContain('STALE MODEL');
+    expect(html).not.toContain('STALE ACCOUNT');
+  });
+  it('keeps a gated Claude provider error visible without presenting it as connected', () => {
+    const html = render({ ...status, providers: [{ ...status.providers[1]!, installed: true, status: 'error', requiresProviderApproval: true, message: 'Standalone Claude Code could not open its terminal.' }] });
+    expect(html).toContain('Standalone Claude Code could not open its terminal.');
+    expect(html).toContain('Requires Anthropic approval');
+    expect(html).not.toContain('>Ready<');
+    expect(html).not.toContain('Sign in to Claude Code');
+    expect(html).not.toContain('Use in my offices');
+  });
 });
 
 describe('local action owner decisions', () => {

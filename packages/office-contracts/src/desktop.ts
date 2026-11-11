@@ -11,6 +11,7 @@ export interface DesktopProviderStatus {
   provider: DesktopProvider;
   installed: boolean;
   authenticated: boolean;
+  requiresProviderApproval?: boolean;
   authMode: 'subscription' | 'api-key' | 'local' | 'none';
   status: 'missing' | 'signed-out' | 'ready' | 'error';
   models: string[];

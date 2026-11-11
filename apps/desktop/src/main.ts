@@ -7,7 +7,7 @@ import { openDesktopDatabase } from './database.js';
 import { createDesktopOffice } from './office.js';
 import { createDesktopRuntimes } from './runtimes.js';
 import { createDesktopHttpServer, type DesktopHttpServer } from './server.js';
-import { externalWebsiteUrl, macosSignInCommand, nativeSignInEnvironment, officialAuthenticationUrl, posixSignInInvocation, powershellSignInCommand, validateAuthTerminalRequest, type NativeAuthTerminalRequest } from './security.js';
+import { externalWebsiteUrl, macosSignInCommand, nativeSignInEnvironment, officialAuthenticationUrl, posixSignInCommand, powershellSignInCommand, validateAuthTerminalRequest, type NativeAuthTerminalRequest } from './security.js';
 
 app.setName('Agent Office');
 app.setAppUserModelId('com.agentoffice.desktop');
@@ -33,7 +33,7 @@ function commandOnPath(name: string): string | undefined {
   return undefined;
 }
 
-async function openNativeSignInTerminal(request: NativeAuthTerminalRequest) {
+async function openNativeToolTerminal(request: NativeAuthTerminalRequest) {
   validateAuthTerminalRequest(request, process.execPath);
   const environment = nativeSignInEnvironment(request, process.execPath);
   let command: string, args: string[];
@@ -46,9 +46,10 @@ async function openNativeSignInTerminal(request: NativeAuthTerminalRequest) {
   } else {
     const candidates = [['x-terminal-emulator', '-e'], ['gnome-terminal', '--'], ['konsole', '-e'], ['xterm', '-e']];
     const available = candidates.map(([name, flag]) => ({ command: commandOnPath(name!), flag: flag! })).find(candidate => candidate.command);
-    if (!available?.command) throw new Error('No visible terminal is installed. Run claude auth login in your terminal, then refresh the connection.');
-    const invocation = posixSignInInvocation(request, process.execPath);
-    command = available.command; args = [available.flag, invocation.command, ...invocation.args];
+    if (!available?.command) throw new Error('No visible terminal is installed. Open Claude Code in your own terminal.');
+    // A terminal server can ignore spawn.cwd. The quoted fixed command enters
+    // the standalone folder itself before starting the unmodified native CLI.
+    command = available.command; args = [available.flag, '/bin/sh', '-c', posixSignInCommand(request, process.execPath)];
   }
   await new Promise<void>((done, reject) => {
     const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: false, env: environment, ...(request.cwd ? { cwd: request.cwd } : {}) });
@@ -91,7 +92,7 @@ async function createWindow() {
   const webDirectory = app.isPackaged ? join(process.resourcesPath, 'web') : resolve(applicationPath, '../web/dist');
   const migrationsDirectory = app.isPackaged ? join(process.resourcesPath, 'drizzle') : resolve(applicationPath, '../office-api/drizzle');
   database = openDesktopDatabase(join(dataDirectory, 'office.sqlite'), migrationsDirectory);
-  runtimes = createDesktopRuntimes({ stateDirectory: join(dataDirectory, 'runtime'), openExternal: openOfficialSignIn, openTerminal: openNativeSignInTerminal });
+  runtimes = createDesktopRuntimes({ stateDirectory: join(dataDirectory, 'runtime'), openExternal: openOfficialSignIn, openTerminal: openNativeToolTerminal });
   const office = createDesktopOffice({ database, encryptionKey: config.encryptionKey, userId: config.userId, userName: 'Local workspace', dataDirectory, version: app.getVersion(), platform: process.platform, runtimes });
   server = await createDesktopHttpServer({ webDirectory, office, identity: { id: config.userId, name: 'Local workspace' } });
   window = new BrowserWindow({

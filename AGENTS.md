@@ -55,8 +55,15 @@ product behavior as implemented or verified.
   provider errors to the frontend or logs. Never request provider keys in chat.
 - Keep chat model calls, HTTP-managed agent sessions, and CLI/SDK runner execution
   distinct. Missing credentials or entitlements must be shown as connection states.
-- Desktop subscription routes invoke unmodified official Codex app-server and Claude
-  Code/Agent SDK. Use their native sign-in and account-reported model/status data;
+- Desktop Codex subscription execution invokes the unmodified official app-server.
+  Claude subscription login/connection/Agent SDK inference is gated off by default:
+  third-party Claude.ai login/subscription use requires prior Anthropic approval,
+  which this app does not have. User approval or standalone manual login is not
+  provider approval. Keep requiresProviderApproval visible and block those endpoints.
+  Opening the official standalone Claude Code CLI is permitted as a separate tool;
+  never track its terminal commands as Office runs or claim it unlocks integration.
+  Anthropic API remains an explicit separately billed route. See the SDK quickstart,
+  overview and legal guidance linked from ADR 0005. Use actual model/status data;
   never collect provider passwords, scrape browser sessions or proxy native tokens
   through the renderer. Retain explicit subscription-vs-API auth checks, account
   binding, inherited API override removal and no automatic paid API fallback.
@@ -83,8 +90,9 @@ product behavior as implemented or verified.
   manufacture script success, deployment URLs or live provider verification.
 - Site sign-in does not grant provider plan usage. Hosted plan-sharing OAuth remains
   a separate registered integration. Desktop native subscription sign-in is a
-  distinct implemented route; its implementation/tests do not prove a real user
-  sign-in or successful live task on the target Windows computer.
+  distinct implemented Codex route; Claude subscription integration remains gated
+  on provider approval. Implementation/tests do not prove real user sign-in or a
+  successful live task on the target Windows computer.
 - GitHub is canonical. The Sites managed source repository is only a deployment
   mirror; commit and push every important source/configuration change to GitHub.
 

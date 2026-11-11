@@ -217,7 +217,7 @@ describe('Claude official SDK bridge (controlled SDK protocol fixture)', () => {
   }
   function setupClaude(extra: Partial<DesktopRuntimeOptions> = {}, scenario = {}) {
     const fixture = claudeFixture(scenario);
-    const result = setup({ ...extra, claudeQuery: fixture.query });
+    const result = setup({ ...extra, testOnlyClaudeSubscription: true, claudeQuery: fixture.query });
     // Recreate with the Node native-status fixture, retaining the trusted env.
     const service = createDesktopRuntimes({ ...result.options, commands: { codex: null, 'claude-code': { command: process.execPath, args: [fixtureFile] } } }); services.push(service);
     return { ...result, service, fixture };
@@ -245,5 +245,36 @@ describe('Claude official SDK bridge (controlled SDK protocol fixture)', () => {
     const { service, root, fixture } = setupClaude({}, { apiProvider: 'bedrock' }), input = run('SDK fixture', { provider: 'anthropic', runtime: 'desktop-claude', model: 'fixture-claude' });
     await service.start(input, scope(root)); expect(await finished(service, input)).toMatchObject({ status: 'failed', output: '' });
     expect(fixture.calls.every(call => call.sent.length === 0)).toBe(true); expect(service.permissions()).toEqual([]);
+  });
+  it('blocks production subscription status/login/start without running native auth or SDK discovery', async () => {
+    const fixture = claudeFixture();
+    const { service, root, options, logs } = setup({ commands: { codex: null, 'claude-code': { command: process.execPath, args: [fixtureFile] } }, claudeQuery: fixture.query });
+    const state = (await service.status()).find(value => value.provider === 'claude-code');
+    expect(state).toMatchObject({ installed: true, authenticated: false, authMode: 'none', models: [], requiresProviderApproval: true });
+    await expect(service.login('claude-code')).rejects.toThrow('provider approval is required');
+    const input = run('Must never be sent', { provider: 'anthropic', runtime: 'desktop-claude', model: 'fixture-claude' });
+    await expect(service.start(input, scope(root))).rejects.toThrow('No task was started');
+    expect(service.jobInfo(`desktop_${input.requestId}`)).toBeUndefined();
+    expect(options.openExternal).not.toHaveBeenCalled(); expect(fixture.calls).toEqual([]); expect(logs()).toEqual([]);
+  });
+  it('cannot enable production subscription use with only the test flag and no injected SDK fixture', async () => {
+    const { service, logs } = setup({ testOnlyClaudeSubscription: true, commands: { codex: null, 'claude-code': { command: process.execPath, args: [fixtureFile] } } });
+    expect((await service.status()).find(value => value.provider === 'claude-code')).toMatchObject({ authenticated: false, models: [], requiresProviderApproval: true });
+    expect(logs()).toEqual([]);
+  });
+  it('opens only the standalone unmodified official tool, with no Office prompt, args or workspace', async () => {
+    const openTerminal = vi.fn<NonNullable<DesktopRuntimeOptions['openTerminal']>>(async () => {});
+    const { root, options } = setup({ openTerminal });
+    const nativeFixture = join(root, process.platform === 'win32' ? 'claude.exe' : 'claude');
+    const service = createDesktopRuntimes({ ...options, commands: { codex: null, 'claude-code': { command: nativeFixture, args: [] } } }); services.push(service);
+    await service.openOfficialTool('claude-code');
+    expect(openTerminal).toHaveBeenCalledWith({ command: nativeFixture, args: [], cwd: join(root, 'runtime/official-claude'), env: expect.any(Object) });
+    // Never erase user-created standalone output or reuse it as an Office run.
+    writeFileSync(join(root, 'runtime/official-claude/user-file.txt'), 'standalone output');
+    await service.openOfficialTool('claude-code');
+    const next = openTerminal.mock.calls[1]![0] as { cwd: string; args: string[] };
+    expect(next.cwd).not.toBe(join(root, 'runtime/official-claude')); expect(next.args).toEqual([]);
+    expect(readFileSync(join(root, 'runtime/official-claude/user-file.txt'), 'utf8')).toBe('standalone output');
+    expect(service.permissions()).toEqual([]);
   });
 });

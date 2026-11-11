@@ -1,6 +1,6 @@
 # Desktop alpha verification
 
-Verified on 2026-11-11. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and release.
+Verified on 2026-11-11. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
 ## Desktop v0.4 local model catalog
@@ -16,6 +16,9 @@ an eight-item sequential queue, cancellation and advisory local hardware reading
 Local `npm run check` passed lint, all workspace type checks and 327 tests.
 Seven PostgreSQL tests were skipped because their disposable database was not
 configured. The v0.4 source build also passed; CI verifies its database separately.
+The [Linux CI run](https://github.com/davidght1/agent-management-platform/actions/runs/43052850735)
+passed **334/334 tests**, including all seven PostgreSQL integration checks, and
+the complete workspace build at `3197c5f655ba2aaea0e228825fae3f89ec63e068`.
 
 A real CPU-only `qwen3:0.6b` call through the new runtime metadata path completed
 with `Ready.`. The prompt requested uppercase `READY`, so that response has a
@@ -35,7 +38,20 @@ The baseline office/Manager, approval/task, interactive HTML preview, feedback a
 restart-persistence checks also passed. Installed Ollama weights stayed unchanged.
 The renderer sandbox stayed enabled; SwiftShader was used only by the QA launcher.
 These checks do not establish that an older v0.3 installer contains these features.
-The Windows artifact requires its own installed-app acceptance evidence.
+The [Windows v0.4 workflow](https://github.com/davidght1/agent-management-platform/actions/runs/43052850263)
+completed successfully with actual NSIS installation, shortcut and both native
+tool version checks. Its installed application passed **46 GUI assertions**,
+including the full 30-model catalog without Ollama installed, a functioning HTML
+preview and restart persistence. No renderer errors or screenshot warnings occurred;
+the 3D office was captured. No subscription login or inference ran on Windows CI.
+The [selected Windows record](qa/desktop-v0.4-windows-2026-11-11.json) retains those
+limits and the exact installation/GUI results. Binary source and validation source
+are both `3197c5f655ba2aaea0e228825fae3f89ec63e068`, installer version `0.4.0`.
+The installer SHA-256 is
+`143fb25210b15ef1591aaf502172c94a62ffc6f818148bb97a88979c27117c65`.
+The [private installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43052850263/artifacts/13870453106)
+has 30-day Actions retention; source and the repository launcher remain the permanent
+installation route. The workflow did not request a Release publication.
 The [Linux GUI record](qa/desktop-v0.4-linux-2026-11-11.json) contains the selected
 assertions and model/catalog facts, without the disposable local data profile.
 

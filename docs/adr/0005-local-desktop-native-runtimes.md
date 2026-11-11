@@ -6,8 +6,8 @@ Status: Accepted and implemented as a desktop alpha. Codex account sign-in and l
 subscription inference on the user's Windows computer remain separate verification
 steps. Claude subscription integration is blocked pending prior Anthropic approval;
 source tests, packaging and user consent do not establish that provider approval.
-The v0.5 maintenance extension below records the current source direction; its
-release and acceptance evidence must be recorded separately from historical v0.4.
+The v0.5 maintenance extension has verified Windows installation/runtime evidence
+in [desktop verification](../desktop-validation.md), separate from historical v0.4.
 
 ## Decision and scope
 
@@ -108,8 +108,8 @@ download lane. Cancellation preserves installed weights and resumable partial bl
 
 The owner explicitly authorized automatic maintenance of selected installed model
 tags and the app-managed Ollama engine. This supersedes v0.4's manual-only model
-update policy; it does not authorize new model families, larger variants, application
-self-updates or changes to external installations.
+update policy. New families and larger variants remain explicit choices. Application
+self-updates and changes to external installations are separate delivery paths.
 
 On Windows x64/arm64, an explicit setup action downloads the official portable ZIP
 separately from the Office installer, roughly 1.6 GB depending on the release. The

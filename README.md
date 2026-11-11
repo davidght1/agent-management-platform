@@ -45,7 +45,7 @@ the hosted deployment or migrate its records.
   reports and static SVG diagrams. Script cards show approval/task/response state
   separately from actual machine execution evidence.
 - On desktop, connect native Codex/ChatGPT or discover and download local Ollama
-  models. The v0.5 maintenance direction keeps selected installed tags and the
+  models. Desktop v0.5 maintenance keeps selected installed tags and the
   app-managed Ollama runtime updated while idle. Open official Claude Code as a
   separate standalone tool; its subscription integration into Office workers is
   gated on prior Anthropic approval.
@@ -132,8 +132,8 @@ completion before they can be assigned to workers. No paid account or API key is
 required for these local weights. See the [local model guide](docs/local-models.md)
 for memory, license and verification limits.
 
-The v0.5 source adds managed Ollama setup and maintenance; release/acceptance evidence
-is tracked separately in [desktop verification](docs/desktop-validation.md). On
+Desktop v0.5 includes managed Ollama setup and maintenance; verified Windows delivery
+evidence is recorded in [desktop verification](docs/desktop-validation.md). On
 Windows x64/arm64, an explicit setup button downloads the official portable Ollama
 runtime separately from the application installer (about 1.6 GB, depending on the
 release). The managed service uses its own loopback port, child process and persistent

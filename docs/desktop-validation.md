@@ -3,51 +3,67 @@
 Verified on 2026-11-11. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
-## Desktop v0.5 maintenance — Windows verification pending
+## Desktop v0.5 maintenance — verified Windows delivery
 
-The owner authorized automatic maintenance of the app-managed Ollama runtime and
-selected installed model tags. The current v0.5 source direction is documented in
-[ADR 0005](adr/0005-local-desktop-native-runtimes.md) and the
-[local model guide](local-models.md). No new Windows binary, installer checksum,
-GUI pass count or live runtime-update success is established by this section.
-The v0.4 artifact and evidence below remain historical, independently verified
-records; that binary does not contain the v0.5 maintenance changes.
+Verified application and validation source: `af7f8391dbbfaa6f3cff4770d19f86ec4d156182`.
+The [Windows workflow](https://github.com/davidght1/agent-management-platform/actions/runs/43067008203)
+completed successfully. Its [private installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43067008203/artifacts/13876832737)
+contains Agent Office **0.5.0**, with 30-day Actions retention. Source and the
+repository launcher remain the permanent installation route. Installer SHA-256:
+`8a01539ad729bc5c2b5349f7f3af62453bc09ee1d15a0f5587ada3b10e73cbb3`.
 
-Local source verification passed lint, all workspace type checks and 440 tests;
-seven PostgreSQL integration cases await their disposable CI database. Full build
-and desktop build passed. The [Linux GUI record](qa/desktop-v0.5-linux-2026-11-11.json)
-records the actual native application, saved maintenance preferences and a real
-local Qwen response. The [live maintenance comparison](qa/desktop-v0.5-maintenance-live-2026-11-11.json)
-passed 11 assertions against actual Ollama0.40.16 and the official model registry,
-with unchanged installed weights and no pulls. Changed-manifest auto-updates,
-retry backoff, signature/receipt rollback and cancellation have separate protocol
-fixtures; these Linux checks do not establish a real Windows bootstrap.
+- [Linux CI](https://github.com/davidght1/agent-management-platform/actions/runs/43067008089)
+  passed **460/460 tests**, all workspace type checks, lint and the complete build,
+  including seven actual disposable PostgreSQL integration checks.
+- Native Linux Electron GUI passed **66 assertions**, including an actual local
+  Qwen response, maintenance preferences and persistence. No renderer errors,
+  screenshot warnings or automatic runtime/model downloads occurred.
+- Actual Windows portable-runtime acceptance passed **18 assertions**. It downloaded
+  the official **Ollama 0.40.16** amd64 ZIP (1,618,244,995 bytes), verified its official
+  SHA-256 and actual **Valid / Ollama Inc.** Authenticode result, then independently
+  matched the installed executable hash to its signature-verified activation receipt.
+  Its own private port, actual API/CLI version, cloud-disabled environment, separate
+  model store, restart without public metadata/download requests, and preservation
+  of an independent native Ollama process all passed. No model weights were downloaded and no inference
+  was performed by this Windows runtime check. A QA marker tested model-store
+  preservation; it is not a claim of running every catalog model. OS-wide network
+  isolation was not tested.
+- Actual NSIS installation, desktop shortcut and both bundled native-tool version
+  commands passed. The installed app passed **60 GUI assertions**, including the
+  maintenance panel/policies, the bundled catalog, working HTML preview, feedback
+  and persistence after restart. It captured the 3D office with no renderer errors
+  or screenshot warnings. SwiftShader and occlusion flags were test-launcher-only;
+  production graphics, renderer sandbox and web security remain unchanged.
+- Actual read-only maintenance comparison passed **11 assertions** against local
+  Ollama 0.40.16 and the official Qwen registry manifest. Installed weights were
+  unchanged and no pull occurred. Changed-manifest updates, licence changes,
+  hourly scheduling, persisted retry backoff, busy/cancelled transitions and
+  rollback have separate protocol-fixture coverage. A real cross-version native
+  upgrade and paid Codex/Claude subscription inference were not performed here.
 
-Record verification of the following before claiming the new delivery complete:
+A real Windows test exposed inherited PowerShell 7 modules being loaded by the
+Windows PowerShell 5 child. Native helpers now select the system interpreter's
+module environment; signature requirements and OS trust settings remain unchanged.
+The fast signature-host probe passed, including rejection of Microsoft's valid
+certificate as an Ollama publisher. The native runtime check records the actual
+production certificate verification once and binds it to an independently checked
+file hash; it avoids a redundant online certificate query.
 
-- Windows x64/arm64 managed portable setup uses official release archives and
-  verified SHA-256; initial setup is explicit and weights are not embedded in the EXE.
-- The managed engine uses its private loopback port, owned child process, disabled
-  cloud access and separate persistent model store. Updates preserve the previous
-  verified version on failure. External Ollama on port 11434 is neither upgraded
-  automatically nor stopped by process name.
-- Checks run at startup and hourly, with idle application work considered every minute
-  and failed-check retry backoff from 15 minutes up to six hours.
-  Default policies are enabled with no tracked tags. Model tracking enrolls only an
-  exact reviewed tag after an app download or explicit selection of an installed tag;
-  no automatic family/size selection or missing-model installation occurs.
-- Exact-tag manifest hashing and config/local-model verification reject mismatches
-  and remote models. Network failures stay unknown; active jobs, downloads and
-  loaded models defer application. Updated models use the cancellable sequential queue.
-- Settings, installed weights and local office data survive cancellation and restart.
-  The Claude provider-approval gate, hosted/local separation, renderer isolation and
-  native permission boundaries remain enforced.
+Selected evidence, without runtime binaries, model weights or local profiles:
 
-Unit fixtures for release/registry protocols, when recorded, establish the tested
-protocol behavior rather than a real multi-gigabyte download, Windows process
-transition or live model inference. Keep source checks, actual runtime download,
-native GUI acceptance and private artifact provenance distinct. The application
-update channel remains manual source/artifact installation through private GitHub.
+- [Windows installation and GUI](qa/desktop-v0.5-windows-2026-11-11.json)
+- [Actual managed Ollama runtime](qa/desktop-v0.5-managed-ollama-windows-2026-11-11.json)
+- [Native signature-host check](qa/desktop-v0.5-signature-host-2026-11-11.json)
+- [Linux GUI](qa/desktop-v0.5-linux-2026-11-11.json)
+- [Live maintenance comparison](qa/desktop-v0.5-maintenance-live-2026-11-11.json)
+
+Automatic maintenance starts no first engine/model installation. Explicit setup
+prepares the managed engine; selected installed tags then update while idle.
+Checks run on startup and hourly while the app is open. Failures and cancelled
+managed updates have persistent retry pauses. Unknown/offline state never proves
+latest status. Application self-updates remain a separate manual private GitHub
+installer/source channel. Claude subscription approval and hosted/local data
+boundaries are unchanged.
 
 ## Desktop v0.4 local model catalog
 

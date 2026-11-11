@@ -1,0 +1,186 @@
+{
+  "verifiedAt": "2026-11-11",
+  "workflowUrl": "https://github.com/davidght1/agent-management-platform/actions/runs/43067008203",
+  "workflowConclusion": "success",
+  "installation": {
+    "sourceArtifactId": null,
+    "nativeVersions": [
+      {
+        "tool": "codex",
+        "version": "codex-cli 0.167.1"
+      },
+      {
+        "tool": "claude-code",
+        "version": "2.1.322 (Claude Code)"
+      }
+    ],
+    "installedExecutableFound": true,
+    "sourceArtifactRunId": null,
+    "requestedGuiGraphicsBackend": "swiftshader-test-only",
+    "liveInferenceTested": false,
+    "installerExitCode": 0,
+    "nativeProviderLoginTested": false,
+    "installerSha256": "8a01539ad729bc5c2b5349f7f3af62453bc09ee1d15a0f5587ada3b10e73cbb3",
+    "platform": "windows-x64",
+    "installerVersion": "0.5.0",
+    "validationCommit": "af7f8391dbbfaa6f3cff4770d19f86ec4d156182",
+    "shortcutVerified": true,
+    "sourceCommit": "af7f8391dbbfaa6f3cff4770d19f86ec4d156182"
+  },
+  "gui": {
+    "mode": "local-desktop-qa",
+    "reducedMotionForQa": true,
+    "nativeProviderLoginTested": false,
+    "assertions": [
+      "Native local session opens without a hosted login",
+      "Renderer has no Node require",
+      "Loopback API rejects an anonymous HTTP client",
+      "Creates an office through the desktop UI",
+      "Every empty office automatically receives its own Manager",
+      "UI-created worker reports to the office Manager",
+      "A worker conversation cannot be read through another office",
+      "Claude Office subscription stays blocked without Anthropic product approval",
+      "Claude UI offers the standalone official tool without an Office subscription login",
+      "A fresh office does not claim an app-managed engine or silently adopt existing model weights",
+      "Opening local engine maintenance never begins a runtime download or activation",
+      "The maintenance panel reports the actual external version when known and keeps an unreported installation unknown",
+      "Engine version fields use recorded metadata and keep an unreported installation unknown",
+      "Maintenance distinguishes engine and model updates from the private application updater",
+      "Check for updates automatically reflects its stored initial preference",
+      "Update app-managed Ollama when idle reflects its stored initial preference",
+      "Update tracked model weights automatically reflects its stored initial preference",
+      "Automatic maintenance preferences can be changed through the UI and are persisted",
+      "Local maintenance can be collapsed without starting setup",
+      "Inspecting maintenance and changing preferences never installs an engine or downloads model weights",
+      "The bundled local library offers a substantial catalog and three explicit starter packs",
+      "Catalog entries have real weight sizes and local text-only tags rather than cloud routes",
+      "Catalog initially shows models without starting a download",
+      "Every rendered model card corresponds to a catalog model tag",
+      "Library distinguishes physically installed weights from verified Office chat models",
+      "Library explains no account requirement and the actual text-only adapter capability",
+      "The library distinguishes selected new downloads from automatic updates to tracked installed tags",
+      "Hardware guidance shows actual RAM and CPU without inventing GPU capacity or the Ollama disk volume",
+      "Small pack resolves to at most eight concrete models",
+      "Small pack displays only its missing download weights before any action",
+      "Small pack requires a new installation choice and keeps an installed pack button disabled",
+      "Balanced pack resolves to at most eight concrete models",
+      "Balanced pack displays only its missing download weights before any action",
+      "Balanced pack requires a new installation choice and keeps an installed pack button disabled",
+      "Powerful pack resolves to at most eight concrete models",
+      "Powerful pack displays only its missing download weights before any action",
+      "Powerful pack requires a new installation choice and keeps an installed pack button disabled",
+      "Model search filters by the exact local model tag",
+      "Coding category shows only the actual catalog coding entries",
+      "Download-size filter selects 2\u20136 GB model weights",
+      "Installed-only filter uses actual Ollama discovery rather than catalog membership",
+      "RAM filter compares advisory model requirements with reported system memory",
+      "RAM guidance remains a user-selected filter",
+      "Clearing filters restores the full model library",
+      "Smallest-download sorting follows the catalog weight sizes",
+      "More models can be explored without installing their weights",
+      "Model details expose the recorded official source and licence links",
+      "Browsing, filtering and inspecting packs never starts an automatic model pull",
+      "Catalog acceptance testing leaves the installed Ollama weights unchanged",
+      "Saved HTML opens automatically and its JavaScript adds a task",
+      "The embedded product is functional, including task completion",
+      "Result frame cannot read the office DOM",
+      "Result frame has no Node access",
+      "Visual feedback and acceptance are persisted with the result",
+      "Office opens with 3D or the explicit accessible fallback when WebGL is unavailable",
+      "Office, workers, deliverable and feedback survive a full native app restart",
+      "User-selected maintenance preferences survive a full native application restart",
+      "Restarting a fresh QA office does not silently install an app-managed runtime",
+      "The full GUI suite never downloads additional model weights",
+      "No uncaught renderer errors (0)"
+    ],
+    "errors": [],
+    "screenshotWarnings": [],
+    "model": null,
+    "modelPullRequests": [],
+    "engineMutationRequests": [],
+    "maintenance": {
+      "initialEngine": {
+        "supported": true,
+        "mode": "external",
+        "status": "not-installed",
+        "message": "External Ollama is not reachable. Start it yourself, or explicitly set up the managed portable engine on supported Windows systems.",
+        "latestVersion": "0.40.16",
+        "downloadBytes": 1618244995,
+        "lastCheckedAt": "2026-11-11T17:29:57.886Z"
+      },
+      "initialSettings": {
+        "autoCheck": true,
+        "autoRuntimeUpdates": true,
+        "autoModelUpdates": true,
+        "trackedModels": []
+      },
+      "savedSettings": {
+        "autoCheck": false,
+        "autoRuntimeUpdates": false,
+        "autoModelUpdates": false,
+        "trackedModels": []
+      }
+    },
+    "localCatalog": {
+      "reviewedAt": "2026-11-11",
+      "modelCount": 30,
+      "hardware": {
+        "totalMemoryBytes": 8584425472,
+        "freeMemoryBytes": 5903237120,
+        "cpuCount": 2,
+        "platform": "win32",
+        "arch": "x64",
+        "diskScope": "app-data-volume",
+        "freeDiskBytes": 74055487488
+      },
+      "installedTags": [],
+      "chatAvailableTags": [],
+      "packs": [
+        {
+          "id": "small",
+          "name": "Small",
+          "tags": [
+            "qwen3.5:2b-q4_K_M",
+            "qwen2.5-coder:1.5b"
+          ],
+          "missingTags": [
+            "qwen3.5:2b-q4_K_M",
+            "qwen2.5-coder:1.5b"
+          ],
+          "estimatedMissingDownloadBytes": 2931843447
+        },
+        {
+          "id": "balanced",
+          "name": "Balanced",
+          "tags": [
+            "qwen3.5:4b-q4_K_M",
+            "phi4-mini:3.8b-q4_K_M"
+          ],
+          "missingTags": [
+            "qwen3.5:4b-q4_K_M",
+            "phi4-mini:3.8b-q4_K_M"
+          ],
+          "estimatedMissingDownloadBytes": 5816050708
+        },
+        {
+          "id": "powerful",
+          "name": "Powerful",
+          "tags": [
+            "qwen3.5:9b-q4_K_M",
+            "qwen2.5-coder:14b",
+            "phi4-mini:3.8b-q4_K_M"
+          ],
+          "missingTags": [
+            "qwen3.5:9b-q4_K_M",
+            "qwen2.5-coder:14b",
+            "phi4-mini:3.8b-q4_K_M"
+          ],
+          "estimatedMissingDownloadBytes": 18030826622
+        }
+      ]
+    },
+    "officeVisualization": "3d",
+    "officeScreenshotCaptured": true,
+    "passed": true
+  }
+}

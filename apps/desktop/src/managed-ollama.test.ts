@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createManagedOllama, inspectOllamaZip, type ManagedOllama, type ManagedOllamaOptions, type ManagedOllamaProcess } from './managed-ollama.js';
+import { createManagedOllama, inspectOllamaZip, normalizeOllamaSignatureResult, type ManagedOllama, type ManagedOllamaOptions, type ManagedOllamaProcess } from './managed-ollama.js';
 
 const engines: ManagedOllama[] = [], roots: string[] = [];
 afterEach(async () => { for (const engine of engines.splice(0)) await engine.dispose().catch(() => {}); for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); vi.restoreAllMocks(); });
@@ -149,5 +149,23 @@ describe('portable ZIP safety (actual binary central-directory parsing)', () => 
   it('rejects symbolic links, reparse points and decompression bombs before extraction', async () => {
     const root = mkdtempSync(join(tmpdir(), 'zip-guard-')); roots.push(root); const archive = join(root, 'test.zip');
     for (const bytes of [zip('ollama.exe', 0xa0000000), zip('ollama.exe', 0x400), zip('ollama.exe', 0, 1024 ** 3)]) { writeFileSync(archive, bytes); await expect(inspectOllamaZip(archive)).rejects.toThrow(); }
+  });
+});
+
+describe('safe Windows signature diagnostics (public certificate fixtures only)', () => {
+  it('records public certificate facts and retains the existing exact trust/publisher gate', () => {
+    const value = normalizeOllamaSignatureResult({ status: 'Valid', statusMessage: 'Signature verified.', subject: 'CN=Publisher fixture, O=Ollama Inc., C=US', issuer: 'CN=Public CA fixture', thumbprint: 'ABC123', notBefore: '2025-01-01', notAfter: '2027-01-01', timestampSubject: 'CN=Public timestamp fixture' });
+    expect(value).toMatchObject({ status: 'Valid', organization: 'Ollama Inc.', verified: true, issuer: 'CN=Public CA fixture', timestampSubject: 'CN=Public timestamp fixture' });
+  });
+  it.each(['NotSigned', 'UnknownError', 'HashMismatch', 'NotTrusted', 'VerificationUnavailable'])('preserves status %s without authorizing execution', status => {
+    expect(normalizeOllamaSignatureResult({ status, subject: 'O=Ollama Inc.', statusMessage: 'Public trust diagnostic.' })).toMatchObject({ status, verified: false });
+  });
+  it.each(['CN=Ollama Inc., O=Unrelated Publisher, C=US', 'O=Ollama IncX, C=US', 'O="Ollama, Inc.", C=US', 'O="Ollama Inc.", C=US'])('does not silently weaken the publisher gate for diagnostic subject %s', subject => {
+    expect(normalizeOllamaSignatureResult({ status: 'Valid', subject }).verified).toBe(false);
+  });
+  it('bounds/sanitizes public fields and treats malformed output as unavailable', () => {
+    expect(normalizeOllamaSignatureResult(null)).toMatchObject({ status: 'VerificationUnavailable', verified: false });
+    const value = normalizeOllamaSignatureResult({ status: 'Unexpected', subject: 'X'.repeat(3_000), statusMessage: 'public\nmessage\u0000' });
+    expect(value.subject).toHaveLength(2_000); expect(value.statusMessage).toBe('publicmessage'); expect(value.verified).toBe(false);
   });
 });

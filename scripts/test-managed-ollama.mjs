@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
+import { createReadStream, writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,7 @@ const directory = join(scratch, "managed engine's data");
 const evidence = {
   mode: 'real-windows-managed-ollama-qa', sourceCommit: process.env.GITHUB_SHA ?? null,
   platform: process.platform, arch: process.arch, assertions: [], modelWeightDownloads: 0,
-  nativeProviderLoginTested: false, paidInferenceTested: false, states: [],
+  nativeProviderLoginTested: false, paidInferenceTested: false, states: [], signatureVerifications: [],
 };
 const check = (condition, message) => { assert.ok(condition, message); evidence.assertions.push(message); console.info(`PASS ${message}`); };
 const localRequests = [], publicRequests = [], spawned = [];
@@ -52,6 +52,17 @@ function controller(fetcher = observedFetch) {
   return createManagedOllama({
     directory, platform: process.platform, arch: process.arch, isIdle: () => true, fetcher,
     onSpawn(info) { spawned.push(info); },
+    onSignatureVerification(result) {
+      const diagnostic = { verified: result.verified === true };
+      for (const key of ['status', 'subject', 'organization', 'thumbprint', 'statusMessage']) {
+        if (typeof result[key] === 'string') diagnostic[key] = result[key].slice(0, 2048);
+      }
+      evidence.signatureVerifications.push(diagnostic);
+      console.info(`Public Authenticode diagnostic: ${JSON.stringify(diagnostic)}`);
+      // Persist before failed candidate cleanup, without raw logs or certificate bytes.
+      try { writeFileSync(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2)); }
+      catch { console.info('The intermediate QA evidence snapshot could not be saved.'); }
+    },
   });
 }
 async function waitForReady(timeout = 11 * 60_000) {
@@ -77,7 +88,7 @@ async function jsonAt(baseUrl, path) {
 }
 async function versionSignature(executable) {
   const literal = executable.replaceAll("'", "''");
-  const script = `$s=Get-AuthenticodeSignature -LiteralPath '${literal}'; @{status=$s.Status.ToString();subject=$s.SignerCertificate.Subject} | ConvertTo-Json -Compress`;
+  const script = `$s=Get-AuthenticodeSignature -LiteralPath '${literal}'; @{status=$s.Status.ToString();subject=$s.SignerCertificate.Subject;thumbprint=$s.SignerCertificate.Thumbprint;statusMessage=$s.StatusMessage} | ConvertTo-Json -Compress`;
   const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const { stdout } = await execFileAsync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, timeout: 30000, maxBuffer: 65536, env: windowsEnvironment() });
   return JSON.parse(stdout.trim());

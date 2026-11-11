@@ -80,6 +80,14 @@ in the working queue alongside bounded recent history.
 
 ## Identity, data and model access
 
+The requested product direction is **subscription-first**: use the owner's eligible
+ChatGPT/Codex and Claude Code subscriptions, and support free local models, with API
+billing as an explicit optional route. These new adapters are not connected yet.
+Hosted OpenAI plan sharing needs an eligible registered client; Claude Code and
+local models need a durable private runner. See [ADR 0004](docs/adr/0004-subscription-first-connections.md)
+for supported routes and external prerequisites. The API implementation described
+below is the current alpha, not a requirement that every future connection use a key.
+
 For owner-requested testing with the current ChatGPT conversation, the Site also
 provides a private MCP connection. Its tools create a separate **test office**,
 read a worker's isolated context and save actual replies generated in the active
@@ -195,6 +203,7 @@ editing. Git preserves committed source; production database records remain in D
 - [Office workflow QA and verification limits](docs/qa-office-workflow.he.md)
 - [Office architecture decision](docs/adr/0002-virtual-office-control-plane.md)
 - [Foreground ChatGPT-assisted tests](docs/adr/0003-chatgpt-assisted-test-offices.md)
+- [Subscription-first connections](docs/adr/0004-subscription-first-connections.md)
 - [Original remote-agent requirements](docs/requirements.he.md)
 - [Architecture](docs/architecture.md) · [Remote-agent database](docs/database.md)
 - [Cloud development and deployment](docs/cloud-deployment.md)

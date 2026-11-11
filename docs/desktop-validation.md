@@ -46,14 +46,26 @@ launch displayed the accessible team fallback. The recorded 3D GUI test used
 SwiftShader flags **only in the test launcher**; production launchers do not enable
 those flags, disable the renderer sandbox or disable web security.
 
-The hosted Windows runner also uses a virtual graphics environment. Its first
-[installed-app acceptance run](https://github.com/davidght1/agent-management-platform/actions/runs/43002959260)
-verified the real installer, desktop shortcut, bundled native tool versions and
-interactive HTML review, then timed out while waiting for the office visualization.
-The selected evidence contains no office or failure screenshot, so it does not
-establish successful 3D rendering. The workflow now requests SwiftShader only for
-its isolated GUI test process; the production application retains normal graphics
-selection. A rerun must pass before recording full Windows GUI acceptance.
+The hosted Windows runner uses a virtual graphics environment. The final
+[installed-app acceptance](https://github.com/davidght1/agent-management-platform/actions/runs/43010392157)
+passed **17 GUI checks**, actual NSIS installation, the desktop shortcut and both
+native version commands. It also captured the 3D office successfully and verified
+saved data after a full native restart. The installer SHA-256 is
+`d23f7cc782816fdc6ce4efce330914b8c43bc57d51c6689341909058e8fc8104`.
+
+The tested binary is the unchanged build from `313062420d2ed8cb8243e89790a9545f3bd38bdf`;
+its acceptance harness is `92965fb09d29b315c90728382571cf14999ac8ea`. The reuse workflow
+checks original artifact provenance and the adjacent checksum before installation,
+recording binary source and test source separately. Windows QA uses SwiftShader,
+reduced motion and test-only occlusion flags; production graphics and sandbox
+settings remain unchanged. Early virtual-GPU/capture failures are not counted as
+passes. Capture warnings are recorded separately and do not replace persistence
+checks; the final evidence has no warnings and a captured office image.
+
+That workflow's installation/GUI step passed, but its later automated Release
+publication returned GitHub 403. The tested installer and selected evidence are
+retained as private Actions artifacts. Overall publication status must be assessed
+separately from the successful native acceptance step.
 
 The HTML preview test caught a real issue: a sandbox without `allow-forms` suppressed
 JavaScript submit handlers. The iframe and response now permit local form events;

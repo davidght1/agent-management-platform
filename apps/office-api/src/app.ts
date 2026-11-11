@@ -24,8 +24,8 @@ const workspaceName = profileText.transform((value) => {
 });
 const categories = z.array(z.string().trim().max(50)).max(8).transform((items) => [...new Set(items.filter(Boolean))]);
 const id = z.string().uuid();
-const provider = z.enum(['openai', 'anthropic', 'gemini']);
-const runtime = z.enum(['chat', 'codex', 'claude-managed']);
+const provider = z.enum(['openai', 'anthropic', 'gemini', 'ollama']);
+const runtime = z.enum(['chat', 'codex', 'claude-managed', 'desktop-codex', 'desktop-claude', 'ollama']);
 const repo = z.string().max(2048).refine((value) => {
   if (!value) return true;
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash; } catch { return false; }
@@ -68,10 +68,12 @@ function userFromHeaders(c: OfficeContext) {
   }
   return { id: userId, email, name: (fullName || email.split('@')[0] || 'Your workspace').slice(0, 160) };
 }
-async function validateWorkerConnection(store: OfficeStore, connectionId: string | null | undefined, selectedRuntime: string) {
+async function validateWorkerConnection(store: OfficeStore, connectionId: string | null | undefined, selectedRuntime: string, desktopMode = false) {
+  if (['desktop-codex', 'desktop-claude', 'ollama'].includes(selectedRuntime) && !desktopMode) throw new ApiFault(400, 'desktop_runtime_required', 'This runtime is available in the local desktop app.');
   if (!connectionId) return;
   const connection = await store.connection(connectionId);
-  if ((selectedRuntime === 'codex' && connection.provider !== 'openai') || (selectedRuntime === 'claude-managed' && connection.provider !== 'anthropic')) throw new ApiFault(400, 'runtime_mismatch', 'Choose a provider connection that supports this runtime.');
+  if (connection.provider === 'ollama' && !desktopMode) throw new ApiFault(400, 'desktop_runtime_required', 'Local models require the desktop app.');
+  if ((['codex', 'desktop-codex'].includes(selectedRuntime) && connection.provider !== 'openai') || (['claude-managed', 'desktop-claude'].includes(selectedRuntime) && connection.provider !== 'anthropic') || (selectedRuntime === 'ollama' && connection.provider !== 'ollama') || (connection.provider === 'ollama' && selectedRuntime !== 'ollama')) throw new ApiFault(400, 'runtime_mismatch', 'Choose a provider connection that supports this runtime.');
 }
 async function validateReportingManager(store: OfficeStore, projectId: string, workerId: string, managerId: string | null | undefined) {
   if (!managerId) return;
@@ -134,6 +136,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
   app.get('/api/connections', async (c) => c.json({ connections: await storeFor(c).connections(), secretStorageReady: isSecretStorageReady(c.env.OFFICE_ENCRYPTION_KEY) }));
   app.post('/api/connections', async (c) => {
     const input = await body(c, z.object({ name, provider, apiKey: z.string().trim().min(8).max(16_384) }).strict());
+    if (input.provider === 'ollama') throw new ApiFault(400, 'desktop_runtime_required', 'Connect local models through the desktop app setup.');
     if (!isSecretStorageReady(c.env.OFFICE_ENCRYPTION_KEY)) throw new ApiFault(503, 'secret_storage_unavailable', 'Secure provider storage is not configured.');
     const store = storeFor(c), connectionId = identifier();
     let models: string[];
@@ -195,7 +198,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     const rawInput = await body(c, workerCreate), store = storeFor(c), projectId = routeId(c, 'projectId'), project = await store.project(projectId);
     if (project.isTestOffice) validateTestWorkerBinding(rawInput);
     const input = project.isTestOffice ? { ...rawInput, connectionId: null, runtime: 'chat' as const, model: CHATGPT_TEST_MODEL_LABEL } : rawInput;
-    await validateWorkerConnection(store, input.connectionId, input.runtime ?? 'chat');
+    await validateWorkerConnection(store, input.connectionId, input.runtime ?? 'chat', c.env.DESKTOP_MODE === true);
     if (input.isManager && (await store.workers(projectId)).some((worker) => worker.isManager)) throw new ApiFault(409, 'manager_exists', 'This office already has a manager.');
     const profile = await newWorkerProfile(store, projectId, input);
     const created = workerStatement(store, projectId, profile);
@@ -215,7 +218,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     if (existing.isManager && input.isManager === false) throw new ApiFault(409, 'manager_required', 'Keep the office manager assigned to this office.');
     await validateReportingManager(store, projectId, workerId, input.reportingManagerId === undefined ? existing.reportingManagerId : input.reportingManagerId);
     await validateWorkspace(store, projectId, workerId, input.workspace);
-    await validateWorkerConnection(store, input.connectionId === undefined ? existing.connectionId : input.connectionId, input.runtime ?? existing.runtime);
+    await validateWorkerConnection(store, input.connectionId === undefined ? existing.connectionId : input.connectionId, input.runtime ?? existing.runtime, c.env.DESKTOP_MODE === true);
     if (input.isManager && !existing.isManager && (await store.workers(projectId)).some((worker) => worker.isManager)) throw new ApiFault(409, 'manager_exists', 'This office already has a manager.');
     if (input.status === 'idle') {
       const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.worker_id=? AND r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') LIMIT 1`, [workerId, projectId, store.ownerId]);
@@ -335,7 +338,7 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     if (active || activeTest) throw new ApiFault(409, 'worker_busy', 'Wait for this worker’s active run before refreshing a task proposal.');
     if (!(await store.project(projectId)).isTestOffice) {
       if (!worker.connectionId || !worker.model.trim()) throw new ApiFault(409, 'connection_required', 'Choose a connected provider and model in this worker’s settings first.');
-      await validateWorkerConnection(store, worker.connectionId, worker.runtime);
+      await validateWorkerConnection(store, worker.connectionId, worker.runtime, c.env.DESKTOP_MODE === true);
     }
     const proposal = await refreshTaskApproval(store, projectId, task, worker);
     if (!proposal.pending) throw new ApiFault(409, 'approval_changed', 'The task changed. Refresh it before requesting a new proposal.');

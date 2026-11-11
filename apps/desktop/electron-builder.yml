@@ -1,0 +1,38 @@
+appId: com.agentoffice.desktop
+productName: Agent Office
+executableName: agent-office
+asar: false
+npmRebuild: false
+directories:
+  output: ../../outputs/desktop
+files:
+  - dist/**/*
+  - package.json
+extraResources:
+  - from: ../web/dist
+    to: web
+  - from: ../office-api/drizzle
+    to: drizzle
+  - from: ../../assets/desktop
+    to: icons
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: ../../assets/desktop/icon.ico
+  artifactName: Agent-Office-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Agent Office
+  deleteAppDataOnUninstall: false
+linux:
+  target: dir
+  category: Development
+  icon: ../../assets/desktop/icon.png
+mac:
+  target: dir

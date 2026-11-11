@@ -1,0 +1,29 @@
+{
+  "name": "@amp/desktop",
+  "version": "0.3.0",
+  "description": "Local virtual offices with native Codex, Claude Code and Ollama runtimes",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "author": "Agent Office",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node ../../scripts/build-desktop.mjs --main-only",
+    "typecheck": "tsc --noEmit",
+    "prestart": "node ../../scripts/ensure-electron.mjs",
+    "start": "electron .",
+    "package": "electron-builder --config electron-builder.yml"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.322",
+    "@openai/codex": "0.167.1"
+  },
+  "devDependencies": {
+    "electron": "45.3.0",
+    "electron-builder": "26.18.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/davidght1/agent-management-platform.git"
+  }
+}

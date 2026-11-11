@@ -5,11 +5,19 @@ A private virtual workspace for AI teams. **Each Project is its own independent
 model and run history. A Manager belongs to that office and reviews its progress.
 
 The [private GitHub repository](https://github.com/davidght1/agent-management-platform)
-is the source of truth. The cloud website and disposable development checkouts are
-built from committed source; the Sites Git repository is a deployment mirror.
+is the source of truth. The desktop app, cloud website and disposable development
+checkouts are built from committed source; the Sites Git repository is a deployment mirror.
 
-Hosted office: [Agent Office](https://agent-offices-davidght1.davidght1.chatgpt.site).
-Access requires signing in with the owner's ChatGPT account.
+The primary current delivery is a **local desktop app**: download it from this
+private repository, open Agent Office, and connect official Codex/ChatGPT or Claude
+Code with native sign-in, or install a local Ollama model. A cloud server and a paid
+provider API key are not required for those desktop routes. See the
+[Windows installation guide in Hebrew](docs/desktop-install.he.md).
+
+Existing hosted office (v6): [Agent Office](https://agent-offices-davidght1.davidght1.chatgpt.site).
+Access requires signing in with the owner's ChatGPT account. The hosted app and its
+D1 data remain separate from the desktop app; this desktop delivery does not replace
+the hosted deployment or migrate its records.
 
 ## Office alpha
 
@@ -25,17 +33,21 @@ Access requires signing in with the owner's ChatGPT account.
 - Save conversations, tasks, approvals, shared project memory, text files and activity.
 - Every new office includes its own Manager, including the blank template.
 - Review automatic in-app system notices for approvals and worker problems, or ask
-  the Manager for a paid AI briefing based on that project's own progress.
+  the Manager for an AI briefing using its configured connection and that project's
+  own progress.
 - Ordinary Manager chat also receives a fresh, project-scoped operational snapshot.
 - Review deliverables in Results: website links, isolated single-file HTML previews,
   code, documents and reports, with saved feedback and explicit review status.
 - Open visual deliverables first, switch to source when needed, and read formatted
   reports and static SVG diagrams. Script cards show approval/task/response state
   separately from actual machine execution evidence.
-- Connect OpenAI, Anthropic or Gemini with your own API credentials. Credentials are
-  encrypted on the server and never returned to the browser after saving.
-- Use regular model chat or supported Codex/Claude managed coding sessions. Actual
-  availability depends on your provider account, model and API permissions.
+- On desktop, connect native Codex/ChatGPT and Claude Code subscription runtimes,
+  or discover and explicitly download/update local Ollama models.
+- Optional OpenAI, Anthropic or Gemini API connections remain available separately.
+  Credentials are encrypted and never returned to the browser after saving.
+- Distinguish native local coding, local model chat, provider API chat and hosted
+  managed coding sessions. Availability depends on actual authentication, models,
+  entitlements and installed tools; a login alone is not evidence of a working task.
 
 New offices and workers start idle. The interface does not manufacture activity or
 pretend that a provider is connected. Add a connection and select a model before
@@ -68,9 +80,10 @@ Workers share a delivery policy: build, check, inspect failures, repair and rete
 within their connected tools, permissions and budget. Missing approvals, credentials
 or runtimes are concrete blockers. Scripts require an actual executor, target and
 execution outcome before success can be claimed. This policy guides model work;
-it does not add a background scheduler or a machine runner. Script cards therefore
-show execution as unverified when no machine execution record exists, even when a
-worker finished generating its response.
+it does not add autonomous cross-provider scheduling. Desktop coding runtimes can
+use their actual local tools after applicable permissions. Script cards still show
+execution as unverified without evidence bound to the script artifact: a completed
+worker response or CLI process exit code does not prove that script ran successfully.
 
 Approvals identify the task, assigned agent and recorded model/runtime. Local owner
 decisions and provider-native actions are separate. The global bell opens all offices
@@ -80,13 +93,30 @@ in the working queue alongside bounded recent history.
 
 ## Identity, data and model access
 
-The requested product direction is **subscription-first**: use the owner's eligible
-ChatGPT/Codex and Claude Code subscriptions, and support free local models, with API
-billing as an explicit optional route. These new adapters are not connected yet.
-Hosted OpenAI plan sharing needs an eligible registered client; Claude Code and
-local models need a durable private runner. See [ADR 0004](docs/adr/0004-subscription-first-connections.md)
-for supported routes and external prerequisites. The API implementation described
-below is the current alpha, not a requirement that every future connection use a key.
+The desktop app implements the **subscription-first** direction with official local
+Codex and Claude Code tooling. Sign-in opens the provider's native flow in the system
+browser or terminal; the Office does not collect ChatGPT/Claude passwords or copy
+browser sessions. Existing plan quotas and provider eligibility still apply. Several
+workers share those limits and may consume them faster. No automatic paid API
+fallback is enabled. Optional API connections have their own credentials and billing.
+The desktop model list comes from the actual runtime; Ollama lists installed local
+models, and model downloads/updates occur only when requested. Discovery must succeed
+before a local model is shown as available; it does not establish that its installed
+weights are the latest remote version.
+
+Desktop projects, messages, memory, files, results and history persist in local SQLite
+under the application data directory shown in AI Integration. Native coding runs use
+scoped office/worker work directories and retain reported session IDs. Native tools manage provider
+sign-in credentials. Git carries application source, not these local records or this
+Codex conversation. Signing in on a second computer does not synchronize desktop
+data. Work stops when the app exits or this computer is off.
+
+The connection states and saved run evidence are implemented; this repository does
+not claim that a real user subscription sign-in or live native model task was verified
+in the build environment. Complete official sign-in and a real task on the target
+machine to verify its runtime. See [ADR 0005](docs/adr/0005-local-desktop-native-runtimes.md).
+[ADR 0004](docs/adr/0004-subscription-first-connections.md) retains the hosted-client
+eligibility requirements; local native execution does not authorize a hosted plan-sharing client.
 
 For owner-requested testing with the current ChatGPT conversation, the Site also
 provides a private MCP connection. Its tools create a separate **test office**,
@@ -107,8 +137,8 @@ Activity feeds, public worker labels and Manager snapshots contain task/status
 summaries, not private worker prompts or responses. Share context through project
 memory or files when another worker should use it.
 
-Website sign-in and model usage authorization are separate. This alpha uses explicit
-provider API keys entered in the website's **Model connections** form. It does not
+Website sign-in and model usage authorization are separate. The hosted alpha uses
+explicit provider API keys entered in its **Model connections** form. It does not
 silently reuse the author's GitHub connection, ChatGPT identity token, or subscription.
 Provider charges apply to runs. Claude managed runs currently have a $1.25 provider
 budget; OpenAI managed runs rely on your provider account's spending controls.
@@ -120,25 +150,59 @@ Never commit it, provider keys, `.env` or `.dev.vars` files.
 
 ## Current boundaries
 
-- Managed coding runtimes run in separate provider-hosted sandboxes with networking
-  disabled. Their work can continue independently of an open browser; the office
+- Hosted managed coding runtimes run in separate provider-hosted sandboxes with
+  networking disabled. Their work can continue independently of an open browser; the office
   refreshes persisted status when reopened. Chat-only calls are request-based.
+- Desktop Codex and Claude Code run on the current computer. Native tool requests
+  appear with their actual job, office, worker, command and paths for Allow once or
+  Deny. Task approval and native tool permission are separate. Claude Code on native
+  Windows uses tool permissions and scoped working directories, not an OS sandbox;
+  prompt/context isolation is not a filesystem security boundary.
 - Approving a task authorizes its recorded proposal; press Run afterwards. Changes
   to its execution context require a new approval. Provider-native approvals are
   never bypassed by the office's task approvals.
 - Reporting lines must stay within one office and cannot form cycles. Named desks
   are unique within an office; an occupied desk must be freed before reassignment.
   Profile and avatar changes preserve approvals when execution settings stay equal.
-- A repository URL is a project reference. This alpha does not inject GitHub
+- A repository URL is a project reference. The hosted alpha does not inject GitHub
   credentials into provider sandboxes, check out private repositories or push code
-  on their behalf. Private repository access needs its own explicit integration.
+  on their behalf. Desktop tools may use separately configured local Git access
+  within their actual permissions; the Office does not add GitHub credentials.
+  Hosted private repository access needs its own explicit integration.
 - Files are UTF-8 text/code uploads up to 256 KiB. Binary attachments, unattended
-  cross-provider task scheduling, subscription OAuth and collaborative user roles
-  are later capabilities, not simulated features.
+  cross-provider task scheduling, hosted plan-sharing OAuth and collaborative user
+  roles are later capabilities, not simulated features.
 - The original PostgreSQL remote-machine Agent/Installation foundation remains a
   separate future integration. AI Workers are not remote machine installations.
 
-## Local development
+## Desktop installation and development
+
+Windows users can download the private **Windows desktop installer** workflow's
+`Agent-Office-Windows-x64` artifact after a successful run, or extract the repository
+and double-click `Launch-Agent-Office.cmd`. The launcher prepares Node.js 24/npm 11,
+installs locked dependencies, builds and starts the app, and attempts to create an
+Agent Office desktop shortcut. Ollama and model weights are separate installations.
+The workflow builds an x64 NSIS installer without publishing a public release. An
+installer checksum is supplied; code signing is not configured. Availability of a
+ready installer depends on the actual Actions run, not this documentation.
+
+Follow the [Hebrew Windows guide](docs/desktop-install.he.md) for exact steps,
+account connections, prerequisites, local data and troubleshooting. Developers use:
+
+```sh
+npm ci
+npm run check
+npm run desktop:build
+npm run desktop:start
+```
+
+Package on Windows with `npm run desktop:package -- --win nsis --x64 --publish never`
+after building. Keep the local application data folder when updating. The SQLite
+migrator checks migration hashes, backs up existing data before schema changes and
+fails rather than reseeding an unknown database. Credentials and databases do not
+belong in Git or build artifacts.
+
+## Hosted local development
 
 Use Node.js 24 and npm 11. Docker is needed only for the legacy PostgreSQL domain.
 
@@ -195,7 +259,10 @@ task. Keep production runtime settings in the hosting platform, not Git.
 The private project home Page also records the website, current source and next
 work: [Agent Management Platform](https://chatgpt.com/space/page_d2579a00e9ec8191a20c0f4bb83aa867).
 A new chat should read this README, `AGENTS.md` and the current requirements before
-editing. Git preserves committed source; production database records remain in D1.
+editing. Git preserves committed source; hosted production records remain in D1.
+Desktop records remain on their original computer until an explicit backup/import
+workflow is implemented. Codex desktop chat-history synchronization is a separate
+product capability; this repository cannot make this conversation appear on another device.
 
 ## Guides and reference
 
@@ -204,6 +271,8 @@ editing. Git preserves committed source; production database records remain in D
 - [Office architecture decision](docs/adr/0002-virtual-office-control-plane.md)
 - [Foreground ChatGPT-assisted tests](docs/adr/0003-chatgpt-assisted-test-offices.md)
 - [Subscription-first connections](docs/adr/0004-subscription-first-connections.md)
+- [Local desktop and native runtime decision](docs/adr/0005-local-desktop-native-runtimes.md)
+- [Windows desktop installation (Hebrew)](docs/desktop-install.he.md)
 - [Original remote-agent requirements](docs/requirements.he.md)
 - [Architecture](docs/architecture.md) · [Remote-agent database](docs/database.md)
 - [Cloud development and deployment](docs/cloud-deployment.md)

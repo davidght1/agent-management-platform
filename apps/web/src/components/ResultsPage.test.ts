@@ -115,8 +115,10 @@ describe('interactive result previews', () => {
     expect(html).toContain('<iframe');
     expect(html).toContain('src="/api/projects/office-a/results/html-v1/preview?version=2026-11-10T08%3A01%3A00Z"');
     expect(html).not.toMatch(/srcdoc=/i);
-    expect(html).toContain('sandbox="allow-scripts"');
+    expect(html).toContain('sandbox="allow-scripts allow-forms"');
     expect(html).not.toContain('allow-same-origin');
+    expect(html).not.toContain('allow-top-navigation');
+    expect(html).not.toContain('allow-popups');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('document.querySelector');
     expect(html).not.toContain('<pre class="result-content');

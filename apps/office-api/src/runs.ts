@@ -1,5 +1,5 @@
 import type { Run, Task, Worker } from '@amp/office-contracts';
-import { startProviderRun, pollProviderRun, verifyConnection, ProviderError } from './providers/index.js';
+import { startProviderRun, pollProviderRun, verifyConnection, ProviderError, isDesktopRuntime } from './providers/index.js';
 import { decryptSecret } from './secrets.js';
 import { ApiFault, type OfficeEnv } from './types.js';
 import { OfficeStore, identifier, runFromRow, stamp, type Row } from './store.js';
@@ -22,10 +22,12 @@ export async function proposalHash(task: Task, worker: Worker, context: { instru
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))), (value) => value.toString(16).padStart(2, '0')).join('');
 }
 async function boundConnection(store: OfficeStore, env: OfficeEnv, worker: Worker) {
+  if (isDesktopRuntime(worker.runtime) && !env.DESKTOP_MODE) throw new ApiFault(400, 'desktop_runtime_required', 'This runtime requires the local desktop app.');
   if (!worker.connectionId || !worker.model.trim()) throw new ApiFault(409, 'connection_required', 'Choose a connected provider and model in this worker’s settings first.');
   const connection = await store.connection(worker.connectionId);
   if (connection.status !== 'connected') throw new ApiFault(409, 'connection_required', 'Reconnect this provider before starting work.');
-  if ((worker.runtime === 'codex' && connection.provider !== 'openai') || (worker.runtime === 'claude-managed' && connection.provider !== 'anthropic')) throw new ApiFault(400, 'runtime_mismatch', 'This runtime does not match the selected provider.');
+  if ((['codex', 'desktop-codex'].includes(worker.runtime) && connection.provider !== 'openai') || (['claude-managed', 'desktop-claude'].includes(worker.runtime) && connection.provider !== 'anthropic') || (worker.runtime === 'ollama' && connection.provider !== 'ollama') || (connection.provider === 'ollama' && worker.runtime !== 'ollama')) throw new ApiFault(400, 'runtime_mismatch', 'This runtime does not match the selected provider.');
+  if (connection.provider === 'ollama' && !env.DESKTOP_MODE) throw new ApiFault(400, 'desktop_runtime_required', 'Local models require the desktop app.');
   if (!env.OFFICE_ENCRYPTION_KEY) throw new ApiFault(503, 'secret_storage_unavailable', 'Secure provider storage is not configured.');
   let apiKey: string;
   try { apiKey = await decryptSecret(String(connection.encrypted_key), env.OFFICE_ENCRYPTION_KEY, store.ownerId, String(connection.id)); }

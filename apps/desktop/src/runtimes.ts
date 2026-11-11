@@ -1,0 +1,551 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, resolve } from 'node:path';
+import type { DesktopJobInfo, DesktopLogin, DesktopModelDownload, DesktopPermission, DesktopProvider, DesktopProviderStatus } from '@amp/office-contracts';
+import type { ProviderPollInput, ProviderRunInput, ProviderRunResult } from '../../office-api/src/providers/index.js';
+import { CodexRpc, record, type RpcRecord, type RpcRequest } from './runtimes/rpc.js';
+import { commandOutput, findDesktopCommand, isOfficialAuthUrl, startProcess, subscriptionEnvironment, type DesktopCommand } from './runtimes/process.js';
+
+interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; }
+interface StoredJob extends DesktopJobInfo {
+  requestId: string;
+  status: ProviderRunResult['status'];
+  output: string;
+  error: string | null;
+  createdAt: string;
+}
+interface StoredState { version: 1; jobs: StoredJob[]; sessions: Record<string, string>; }
+type PermissionDecision = 'allow-once' | 'deny';
+interface PendingPermission { view: DesktopPermission; answer: (allow: boolean) => void; }
+interface ClaudePermissionContext { signal: AbortSignal; title?: string; displayName?: string; description?: string; blockedPath?: string; toolUseID: string; }
+interface ClaudeQueryLike extends AsyncGenerator<unknown, void, unknown> {
+  supportedModels(): Promise<unknown>;
+  accountInfo(): Promise<unknown>;
+  close(): void;
+}
+interface ClaudeOptions {
+  cwd: string;
+  pathToClaudeCodeExecutable?: string;
+  permissionMode: 'default';
+  systemPrompt: { type: 'preset'; preset: 'claude_code'; append: string };
+  settingSources: [];
+  strictMcpConfig: true;
+  mcpServers: Record<string, never>;
+  env: NodeJS.ProcessEnv;
+  model?: string;
+  resume?: string;
+  abortController: AbortController;
+  includePartialMessages: true;
+  maxTurns: number;
+  canUseTool: (name: string, input: RpcRecord, context: ClaudePermissionContext) => Promise<{ behavior: 'allow'; updatedInput: RpcRecord; toolUseID: string } | { behavior: 'deny'; message: string; interrupt: boolean; toolUseID: string }>;
+}
+export type DesktopClaudeQuery = (input: { prompt: string | AsyncIterable<unknown>; options: ClaudeOptions }) => ClaudeQueryLike;
+export interface DesktopRuntimeOptions {
+  stateDirectory: string;
+  openExternal: (url: string) => Promise<void>;
+  /** Only the native host supplies this callback, never renderer-controlled argv. */
+  openTerminal?: (input: { command: string; args: string[]; cwd: string; env: NodeJS.ProcessEnv }) => Promise<void>;
+  toolPaths?: Partial<Record<'codex' | 'claude-code', string>>;
+  /** Explicit injection is for protocol tests and trusted native packaging only. */
+  commands?: Partial<Record<'codex' | 'claude-code', DesktopCommand | null>>;
+  fetcher?: typeof fetch;
+  claudeQuery?: DesktopClaudeQuery;
+  baseEnvironment?: NodeJS.ProcessEnv;
+  runTimeoutMs?: number;
+}
+export interface DesktopRuntimes {
+  status(): Promise<DesktopProviderStatus[]>;
+  login(provider: DesktopProvider): Promise<DesktopLogin>;
+  logout(provider: DesktopProvider): Promise<void>;
+  pullModel(model: string): Promise<DesktopModelDownload>;
+  downloads(): DesktopModelDownload[];
+  permissions(): DesktopPermission[];
+  decidePermission(id: string, decision: PermissionDecision): Promise<void>;
+  start(input: ProviderRunInput, scope: JobScope): Promise<ProviderRunResult>;
+  poll(input: ProviderPollInput): Promise<ProviderRunResult>;
+  jobInfo(id: string): DesktopJobInfo | undefined;
+  dispose(): Promise<void>;
+}
+
+const OUTPUT_LIMIT = 80_000;
+const MODEL_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const text = (value: unknown) => typeof value === 'string' ? value : '';
+const records = (value: unknown) => Array.isArray(value) ? value.map(record) : [];
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const localModel = (model: string) => MODEL_PATTERN.test(model) && !model.includes('/') && !/(?:^|[.:_-])cloud(?:$|[.:_-])/i.test(model);
+const remoteModel = (model: RpcRecord) => !!text(model.remote_model) || !!text(model.remote_host);
+const accountIdentity = (account: RpcRecord) => text(account.email) || text(account.accountId) || text(account.id);
+function requireAccount(scope: JobScope, account: RpcRecord) {
+  if (!accountIdentity(account)) throw new RuntimeError('The native provider did not identify its signed-in account. Refresh or reconnect this provider.');
+  if (scope.expectedAccount && scope.expectedAccount !== accountIdentity(account)) throw new RuntimeError('The native provider account changed. Reconnect this provider before starting more work.');
+}
+function claudeSubscription(account: RpcRecord) {
+  return account.apiProvider === 'firstParty' && account.apiKeySource === 'none';
+}
+async function bounded<T>(promise: Promise<T>, message: string, milliseconds = 20_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([promise, new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new RuntimeError(message)), milliseconds); })]); }
+  finally { clearTimeout(timer); }
+}
+/** No user prompt leaves this gate until native account metadata has been checked. */
+function promptGate(content?: string) {
+  let release: () => void = () => {};
+  const waiting = new Promise<void>(ready => { release = ready; });
+  let allowed = false, settled = false;
+  const finish = (allow: boolean) => { if (settled) return; settled = true; allowed = allow; release(); };
+  return { release: () => finish(true), cancel: () => finish(false), iterable: { async *[Symbol.asyncIterator]() { await waiting; if (allowed && content !== undefined) yield { type: 'user', message: { role: 'user', content }, parent_tool_use_id: null }; } } };
+}
+function nativeProvider(input: ProviderRunInput): DesktopProvider {
+  if (input.runtime === 'desktop-codex' && input.provider === 'openai') return 'codex';
+  if (input.runtime === 'desktop-claude' && input.provider === 'anthropic') return 'claude-code';
+  if (input.runtime === 'ollama' && input.provider === 'ollama') return 'ollama';
+  throw new Error('This request is not a matching local desktop runtime.');
+}
+function safeMessage(error: unknown, fallback: string): string {
+  // Deliberately do not display raw provider errors: they may contain auth data.
+  return error instanceof RuntimeError ? error.message : fallback;
+}
+class RuntimeError extends Error {}
+function subscriptionStatus(provider: DesktopProvider, message: string, installed = true): DesktopProviderStatus {
+  return { provider, installed, authenticated: false, authMode: 'none', status: installed ? 'signed-out' : 'missing', models: [], message };
+}
+function prompt(input: ProviderRunInput, resumed: boolean) {
+  return resumed ? input.messages.at(-1)?.content ?? '' : input.messages.map(message => `${message.role.toUpperCase()}:\n${message.content}`).join('\n\n');
+}
+
+export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRuntimes {
+  if (!isAbsolute(options.stateDirectory)) throw new Error('The local runtime state path must be absolute.');
+  mkdirSync(options.stateDirectory, { recursive: true, mode: 0o700 });
+  const stateFile = join(options.stateDirectory, 'jobs.json');
+  const state: StoredState = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) as StoredState : { version: 1, jobs: [], sessions: {} };
+  if (state.version !== 1 || !Array.isArray(state.jobs) || !state.sessions || typeof state.sessions !== 'object' || state.jobs.some(job => typeof job.id !== 'string' || !job.id.startsWith('desktop_') || !['codex', 'claude-code', 'ollama'].includes(job.provider))) throw new Error('The local runtime state is invalid. Restore its backup before continuing.');
+  const jobs = new Map(state.jobs.map(job => [job.id, job]));
+  const pending = new Map<string, PendingPermission>();
+  const logins = new Map<DesktopProvider, DesktopLogin>();
+  const downloads = new Map<string, DesktopModelDownload>();
+  const cancellation = new Map<string, () => void>();
+  const nativeProcesses = new Set<CodexRpc>();
+  const claudeProcesses = new Set<ClaudeQueryLike>();
+  const env = subscriptionEnvironment(options.baseEnvironment);
+  const fetcher = options.fetcher ?? fetch;
+  let disposed = false, control: Promise<CodexRpc> | null = null, statusCache: { at: number; value: DesktopProviderStatus[] } | null = null;
+  const command = (provider: 'codex' | 'claude-code') => Object.hasOwn(options.commands ?? {}, provider) ? options.commands?.[provider] ?? null : findDesktopCommand(provider, options.toolPaths?.[provider]);
+  const save = () => {
+    state.jobs = [...jobs.values()];
+    const temporary = `${stateFile}.tmp`;
+    writeFileSync(temporary, JSON.stringify(state), { mode: 0o600 });
+    renameSync(temporary, stateFile); chmodSync(stateFile, 0o600);
+  };
+  // A new desktop process cannot attest that an old child is still running.
+  let interrupted = false;
+  for (const job of jobs.values()) if (job.status === 'running') {
+    job.status = 'failed'; job.error = 'The desktop app stopped before this run completed. Review the saved output and start another request to continue.'; interrupted = true;
+  }
+  if (interrupted) save();
+  const addObservation = (job: StoredJob, message: string) => { job.observations.push(message.slice(0, 800)); if (job.observations.length > 80) job.observations.shift(); save(); };
+  const sessionKey = (provider: DesktopProvider, scope: JobScope, account: RpcRecord) => `${provider}:${scope.projectId}:${scope.workerId}:${createHash('sha256').update(accountIdentity(account)).digest('hex')}`;
+  const result = (job: StoredJob): ProviderRunResult => ({ status: job.status, providerSessionId: job.id, output: job.output, error: job.error, ...(job.status === 'running' && [...pending.values()].some(item => item.view.jobId === job.id) ? { needsAction: true } : {}) });
+  const update = (job: StoredJob, status: StoredJob['status'], error: string | null = null) => {
+    job.status = status; job.error = error; save();
+    if (status !== 'running') for (const [id, permission] of pending) if (permission.view.jobId === job.id) { pending.delete(id); permission.answer(false); }
+  };
+  async function ask(job: StoredJob, kind: DesktopPermission['kind'], title: string, description: string, details: { command?: string; paths?: string[] } = {}, signal?: AbortSignal): Promise<boolean> {
+    if (disposed || signal?.aborted) return false;
+    const id = randomUUID();
+    return new Promise(resolveDecision => {
+      let answered = false;
+      const answer = (allow: boolean) => {
+        if (answered) return; answered = true; clearTimeout(timer); signal?.removeEventListener('abort', abort);
+        pending.delete(id); addObservation(job, `${allow ? 'Owner allowed' : 'Denied or expired'} one native ${kind} request: ${title}`); resolveDecision(allow);
+      };
+      const abort = () => answer(false);
+      const timer = setTimeout(abort, 15 * 60_000); timer.unref();
+      signal?.addEventListener('abort', abort, { once: true });
+      pending.set(id, { view: { id, jobId: job.id, projectId: job.projectId, workerId: job.workerId, provider: job.provider, kind, title: title.slice(0, 240), description: description.slice(0, 8_000), createdAt: new Date().toISOString(), ...(details.command ? { command: details.command.slice(0, 8_000) } : {}), ...(details.paths ? { paths: details.paths.slice(0, 30).map(value => value.slice(0, 1_000)) } : {}) }, answer });
+    });
+  }
+  async function codexControl() {
+    if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
+    if (!control) control = (async () => {
+      const tool = command('codex'); if (!tool) throw new RuntimeError('Codex is not installed. Install the official tool or reinstall the desktop app.');
+      const rpc = new CodexRpc(tool, env);
+      nativeProcesses.add(rpc);
+      void rpc.stopped.then(() => nativeProcesses.delete(rpc));
+      rpc.exits.add(() => { control = null; statusCache = null; });
+      rpc.notifications.add((method, params) => {
+        if (method === 'account/login/completed') {
+          const login = logins.get('codex'); if (!login || text(params.loginId) !== login.id) return;
+          login.status = params.success === true ? 'completed' : 'failed';
+          login.message = params.success === true ? 'Sign-in completed. Refresh the connection to verify its subscription account.' : 'Codex sign-in was not completed. Start sign-in again.';
+          statusCache = null;
+        }
+        if (method === 'account/updated') statusCache = null;
+      });
+      try { await rpc.initialize(); return rpc; } catch (error) { rpc.close(); control = null; throw error; }
+    })();
+    return control;
+  }
+  async function codexStatus(): Promise<DesktopProviderStatus> {
+    if (!command('codex')) return subscriptionStatus('codex', 'The official Codex runtime is not installed.', false);
+    try {
+      const rpc = await codexControl(), account = record((await rpc.request('account/read', { refreshToken: false })).account);
+      if (account.type !== 'chatgpt') return subscriptionStatus('codex', account.type === 'apiKey' ? 'Codex is using an API credential. Sign in with ChatGPT to use the subscription lane.' : 'Sign in to the official Codex runtime with ChatGPT.');
+      if (!accountIdentity(account)) throw new RuntimeError('Codex did not identify its signed-in account.');
+      const response = await rpc.request('model/list', { limit: 100, includeHidden: false });
+      const models = [...new Set(records(response.data).map(model => text(model.model) || text(model.id)).filter(model => MODEL_PATTERN.test(model)))];
+      return { provider: 'codex', installed: true, authenticated: true, authMode: 'subscription', status: 'ready', models, ...(accountIdentity(account) ? { account: accountIdentity(account) } : {}), message: 'Signed in to the official local Codex runtime with ChatGPT. Plan and model limits still apply.' };
+    } catch { return { ...subscriptionStatus('codex', 'Codex could not verify its native sign-in. Retry sign-in or refresh.'), status: 'error' }; }
+  }
+  async function claudeAuth(): Promise<{ ready: boolean; message: string }> {
+    const tool = command('claude-code'); if (!tool) return { ready: false, message: 'The official Claude Code runtime is not installed.' };
+    try {
+      const response = await commandOutput(tool, ['auth', 'status'], env);
+      const status = record(JSON.parse(response.stdout));
+      return status.authMethod === 'claude.ai' && response.code === 0
+        ? { ready: true, message: 'Signed in to official local Claude Code with a Claude subscription.' }
+        : { ready: false, message: 'Sign in to official Claude Code with your Claude account. API-key and token overrides are not used in this subscription lane.' };
+    } catch { return { ready: false, message: 'Claude Code could not verify its native sign-in. Complete native sign-in and refresh.' }; }
+  }
+  async function claudeFactory() {
+    if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
+    const factory = options.claudeQuery ?? (await import('@anthropic-ai/claude-agent-sdk')).query as unknown as DesktopClaudeQuery;
+    return (input: Parameters<DesktopClaudeQuery>[0]) => { if (disposed) throw new RuntimeError('The desktop runtime is shutting down.'); const query = factory(input); claudeProcesses.add(query); return query; };
+  }
+  function claudeOptions(cwd: string, controller: AbortController): ClaudeOptions {
+    const tool = command('claude-code');
+    return { cwd, ...(tool && tool.args.length === 0 ? { pathToClaudeCodeExecutable: tool.command } : {}), permissionMode: 'default', systemPrompt: { type: 'preset', preset: 'claude_code', append: '' }, settingSources: [], strictMcpConfig: true, mcpServers: {}, env, abortController: controller, includePartialMessages: true, maxTurns: 30, canUseTool: async (_name, _input, context) => ({ behavior: 'deny', message: 'No desktop request is active.', interrupt: true, toolUseID: context.toolUseID }) };
+  }
+  async function claudeStatus(): Promise<DesktopProviderStatus> {
+    if (!command('claude-code')) return subscriptionStatus('claude-code', 'The official Claude Code runtime is not installed.', false);
+    const auth = await claudeAuth(); if (!auth.ready) return subscriptionStatus('claude-code', auth.message);
+    const controller = new AbortController();
+    let query: ClaudeQueryLike | undefined;
+    const gate = promptGate();
+    try {
+      query = (await claudeFactory())({ prompt: gate.iterable, options: claudeOptions(options.stateDirectory, controller) });
+      const account = record(await bounded(query.accountInfo(), 'Claude Code account discovery timed out.'));
+      if (!claudeSubscription(account)) return subscriptionStatus('claude-code', 'Claude Code selected an API or external provider. Sign in with your Claude subscription.');
+      if (!accountIdentity(account)) throw new RuntimeError('Claude Code did not identify its signed-in account.');
+      const models = [...new Set(records(await bounded(query.supportedModels(), 'Claude Code model discovery timed out.')).map(model => text(model.value)).filter(model => MODEL_PATTERN.test(model)))];
+      return { provider: 'claude-code', installed: true, authenticated: true, authMode: 'subscription', status: 'ready', models, ...(accountIdentity(account) ? { account: accountIdentity(account) } : {}), message: auth.message };
+    } catch { return { ...subscriptionStatus('claude-code', 'Native Claude sign-in was recognized, but account or model discovery failed. Refresh before connecting.'), status: 'error' }; }
+    finally { controller.abort(); if (query) { query.close(); claudeProcesses.delete(query); } gate.cancel(); }
+  }
+  async function ollamaJson(path: string, init: RequestInit = {}, timeout = 5_000) {
+    const response = await fetcher(`http://127.0.0.1:11434${path}`, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(timeout) });
+    if (!response.ok) throw new RuntimeError(response.status === 404 ? 'The local model is not installed. Download it first.' : 'The local Ollama service rejected the request.');
+    return response;
+  }
+  async function ollamaStatus(): Promise<DesktopProviderStatus> {
+    try {
+      const response = await ollamaJson('/api/tags');
+      const payload = record(await response.json());
+      if (!Array.isArray(payload.models)) throw new Error('invalid local model catalog');
+      const models = records(payload.models).filter(model => !remoteModel(model)).map(model => text(model.name)).filter(localModel);
+      return { provider: 'ollama', installed: true, authenticated: true, authMode: 'local', status: 'ready', models, message: models.length ? 'Local models are available on this computer. No provider inference key is used.' : 'Ollama is running. Download a local model to start working.' };
+    } catch { return subscriptionStatus('ollama', 'Start or install Ollama on this computer to use free local models.', false); }
+  }
+  async function status(): Promise<DesktopProviderStatus[]> {
+    if (statusCache && Date.now() - statusCache.at < 4_000) return clone(statusCache.value);
+    const value = await Promise.all([codexStatus(), claudeStatus(), ollamaStatus()]);
+    for (const provider of value) {
+      const login = logins.get(provider.provider);
+      if (login) {
+        if (provider.authenticated && provider.authMode === 'subscription') { login.status = 'completed'; login.message = 'Native subscription sign-in verified.'; }
+        provider.login = clone(login);
+      }
+    }
+    statusCache = { at: Date.now(), value }; return clone(value);
+  }
+  async function login(provider: DesktopProvider): Promise<DesktopLogin> {
+    statusCache = null;
+    if (provider === 'ollama') throw new RuntimeError('Local Ollama models do not use a subscription login.');
+    if (provider === 'codex') {
+      const rpc = await codexControl();
+      const result = await rpc.request('account/login/start', { type: 'chatgpt', useHostedLoginSuccessPage: true, appBrand: 'codex' });
+      const url = text(result.authUrl), id = text(result.loginId);
+      if (!id || !isOfficialAuthUrl(url, 'codex')) throw new RuntimeError('Codex did not return an official sign-in link.');
+      const view: DesktopLogin = { id, provider, status: 'waiting', message: 'Complete ChatGPT sign-in in your browser, then return here.', url };
+      logins.set(provider, view); await options.openExternal(url); return clone(view);
+    }
+    const tool = command('claude-code'); if (!tool) throw new RuntimeError('Install the official Claude Code runtime first.');
+    const view: DesktopLogin = { id: randomUUID(), provider, status: 'waiting', message: 'Complete the official Claude Code sign-in, then refresh this connection.' };
+    logins.set(provider, view);
+    if (options.openTerminal) {
+      await options.openTerminal({ command: tool.command, args: [...tool.args, 'auth', 'login'], cwd: options.stateDirectory, env });
+      return clone(view);
+    }
+    // Native CLI may finish through its browser callback. Manual authorization
+    // codes remain in the native terminal; the renderer never collects them.
+    const child = startProcess(tool, ['auth', 'login'], { cwd: options.stateDirectory, env });
+    let buffer = '';
+    child.stdout.on('data', (chunk: Buffer) => {
+      buffer = (buffer + chunk.toString('utf8')).slice(-16_000);
+      const candidate = buffer.match(/https:\/\/[^\s<>"']+/g)?.find(value => isOfficialAuthUrl(value, 'claude-code'));
+      if (candidate && !view.url) { view.url = candidate; void options.openExternal(candidate).catch(() => { view.message = 'Open the official Claude Code sign-in URL in your browser.'; }); }
+      if (/paste.*code|authorization code/i.test(buffer)) view.message = 'The native Claude sign-in requires terminal input. Run claude auth login in your terminal, then refresh here.';
+    });
+    child.stderr.resume();
+    const key = `login_${view.id}`; cancellation.set(key, () => child.kill());
+    child.on('error', () => { view.status = 'failed'; view.message = 'Claude Code sign-in could not start. Run claude auth login in a terminal.'; cancellation.delete(key); });
+    child.on('close', () => { cancellation.delete(key); statusCache = null; });
+    const timer = setTimeout(() => { child.kill(); cancellation.delete(key); if (view.status === 'waiting') view.message = 'Complete claude auth login in a native terminal, then refresh here.'; }, 10 * 60_000); timer.unref();
+    child.on('close', () => clearTimeout(timer));
+    return clone(view);
+  }
+  async function logout(provider: DesktopProvider) {
+    if ([...jobs.values()].some(job => job.provider === provider && job.status === 'running')) throw new RuntimeError('Finish or stop this provider’s active work before signing out.');
+    if (provider === 'codex') await (await codexControl()).request('account/logout', {});
+    else if (provider === 'claude-code') {
+      const tool = command(provider); if (tool) { const response = await commandOutput(tool, ['auth', 'logout'], env); if (response.code !== 0) throw new RuntimeError('Native Claude Code sign-out did not complete.'); }
+    }
+    logins.delete(provider); statusCache = null;
+  }
+  async function readLines(response: Response, consume: (value: RpcRecord) => void) {
+    if (!response.body) throw new RuntimeError('The local model returned no response.');
+    const reader = response.body.getReader(), decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (true) {
+        const next = await reader.read(); if (next.done) break;
+        buffer += decoder.decode(next.value, { stream: true });
+        if (buffer.length > 2_000_000) throw new RuntimeError('The local model returned an oversized event.');
+        let index: number;
+        while ((index = buffer.indexOf('\n')) >= 0) { const line = buffer.slice(0, index).trim(); buffer = buffer.slice(index + 1); if (line) consume(record(JSON.parse(line))); }
+      }
+      buffer += decoder.decode(); if (buffer.trim()) consume(record(JSON.parse(buffer)));
+    } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+  }
+  async function pullModel(model: string): Promise<DesktopModelDownload> {
+    if (!localModel(model)) throw new RuntimeError('Choose a local Ollama model name, not a remote or cloud route.');
+    if ([...downloads.values()].some(download => download.status === 'downloading' && download.model === model)) return clone([...downloads.values()].find(download => download.status === 'downloading' && download.model === model)!);
+    const download: DesktopModelDownload = { id: randomUUID(), model, status: 'downloading', completed: 0, total: 0, message: 'Downloading from the official Ollama model registry.' };
+    downloads.set(download.id, download);
+    const controller = new AbortController(); cancellation.set(`download_${download.id}`, () => controller.abort());
+    void (async () => {
+      let completed = false;
+      try {
+        const response = await ollamaJson('/api/pull', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, stream: true }), signal: controller.signal }, 60_000);
+        await readLines(response, event => {
+          if (event.error) throw new RuntimeError('Ollama could not download this model. Check its name, connection and disk space.');
+          if (typeof event.completed === 'number') download.completed = event.completed;
+          if (typeof event.total === 'number') download.total = event.total;
+          download.message = text(event.status).slice(0, 240) || download.message;
+          if (event.status === 'success') completed = true;
+        });
+        if (!completed) throw new RuntimeError('The model download ended without completion evidence.');
+        download.status = 'completed'; download.message = 'Local model download completed. Refresh the model list.'; statusCache = null;
+      } catch (error) { download.status = 'failed'; download.message = safeMessage(error, 'The local model download stopped before completion.'); }
+      finally { cancellation.delete(`download_${download.id}`); }
+    })();
+    return clone(download);
+  }
+  async function codexJob(job: StoredJob, input: ProviderRunInput, scope: JobScope, signal: AbortSignal) {
+    const tool = command('codex'); if (!tool) throw new RuntimeError('The official Codex runtime is not installed.');
+    const rpc = new CodexRpc(tool, env);
+    nativeProcesses.add(rpc); void rpc.stopped.then(() => nativeProcesses.delete(rpc));
+    let turnId = '', nativeThread = '', turnDone = false;
+    const outputItems = new Map<string, string>();
+    const nativeApprovals = new Map<string, AbortController>();
+    const abort = () => { for (const controller of nativeApprovals.values()) controller.abort(); if (turnId && nativeThread) void rpc.request('turn/interrupt', { threadId: nativeThread, turnId }, 2_000).catch(() => {}); rpc.close(); };
+    signal.addEventListener('abort', abort, { once: true });
+    await new Promise<void>((complete, reject) => {
+      const finish = (error?: Error) => { if (turnDone) return; turnDone = true; if (error) reject(error); else complete(); };
+      rpc.exits.add(code => { if (typeof code === 'number') job.processExitCode = code; if (!turnDone) finish(new RuntimeError('The Codex runtime stopped before a completed turn.')); });
+      const approvalRequest = async (request: RpcRequest, requestSignal: AbortSignal) => {
+        const params = request.params;
+        if (params.threadId !== nativeThread) { rpc.reject(request.id); return; }
+        if (request.method === 'item/commandExecution/requestApproval') {
+          const cmd = typeof params.command === 'string' ? params.command : JSON.stringify(params.command ?? []);
+          const allow = await ask(job, 'command', 'Codex requests a command', `${text(params.reason)}\nWorking directory: ${text(params.cwd)}`, { command: cmd }, requestSignal);
+          rpc.respond(request.id, { decision: allow ? 'accept' : 'decline' });
+        } else if (request.method === 'item/fileChange/requestApproval') {
+          const paths = text(params.grantRoot) ? [text(params.grantRoot)] : [];
+          const allow = await ask(job, 'file', 'Codex requests file changes', text(params.reason) || 'Review the native request before permitting file changes.', { paths }, requestSignal);
+          rpc.respond(request.id, { decision: allow ? 'accept' : 'decline' });
+        } else if (request.method === 'item/permissions/requestApproval') {
+          const requested = record(params.permissions);
+          const allow = await ask(job, 'tool', 'Codex requests permissions for this turn', JSON.stringify(requested, null, 2), {}, requestSignal);
+          rpc.respond(request.id, { permissions: allow ? requested : {}, scope: 'turn' });
+        } else {
+          addObservation(job, `Unsupported native interaction was denied: ${request.method}`); rpc.reject(request.id);
+        }
+      };
+      rpc.requests.add(request => {
+        const controller = new AbortController(), id = String(request.id);
+        nativeApprovals.set(id, controller);
+        if (signal.aborted) controller.abort();
+        void approvalRequest(request, controller.signal).catch(() => rpc.reject(request.id)).finally(() => nativeApprovals.delete(id));
+      });
+      rpc.notifications.add((method, params) => {
+        if (params.threadId && params.threadId !== nativeThread) return;
+        if (method === 'serverRequest/resolved') nativeApprovals.get(String(params.requestId))?.abort();
+        else if (method === 'item/agentMessage/delta') {
+          const itemId = text(params.itemId); outputItems.set(itemId, (outputItems.get(itemId) ?? '') + text(params.delta));
+          job.output = [...outputItems.values()].join('\n\n').slice(-OUTPUT_LIMIT); save();
+        } else if (method === 'item/completed') {
+          const item = record(params.item);
+          if (item.type === 'agentMessage') { outputItems.set(text(item.id), text(item.text)); job.output = [...outputItems.values()].join('\n\n').slice(-OUTPUT_LIMIT); save(); }
+          else if (item.type === 'commandExecution') addObservation(job, `Native command ${text(item.status)}${typeof item.exitCode === 'number' ? `; exit code ${item.exitCode}` : ''}.`);
+          else if (item.type === 'fileChange') addObservation(job, `Native file change ${text(item.status)}; ${records(item.changes).length} path(s).`);
+        } else if (method === 'turn/started') turnId = text(record(params.turn).id);
+        else if (method === 'turn/completed') {
+          const turn = record(params.turn);
+          for (const item of records(turn.items)) if (item.type === 'agentMessage') outputItems.set(text(item.id), text(item.text));
+          if (outputItems.size) job.output = [...outputItems.values()].join('\n\n').slice(-OUTPUT_LIMIT);
+          if (turn.status === 'completed') finish();
+          else finish(new RuntimeError(turn.status === 'interrupted' ? 'The native Codex turn was interrupted.' : 'The native Codex turn failed. Review its saved response and native account limits.'));
+        }
+      });
+      void (async () => {
+        await rpc.initialize();
+        const account = record((await rpc.request('account/read', { refreshToken: false })).account);
+        if (account.type !== 'chatgpt') throw new RuntimeError('Codex requires a native ChatGPT subscription sign-in. API-key fallback is disabled.');
+        requireAccount(scope, account);
+        const key = sessionKey('codex', scope, account);
+        const nativeOptions = { cwd: scope.workDirectory, ...(input.model !== 'default' ? { model: input.model } : {}), modelProvider: 'openai', approvalPolicy: 'on-request', approvalsReviewer: 'user', sandbox: 'workspace-write', developerInstructions: input.instructions };
+        const savedSession = state.sessions[key];
+        const response = savedSession
+          ? await rpc.request('thread/resume', { ...nativeOptions, threadId: savedSession, excludeTurns: true })
+          : await rpc.request('thread/start', nativeOptions);
+        nativeThread = text(record(response.thread).id);
+        if (!nativeThread) throw new RuntimeError('Codex did not return a native conversation identity.');
+        job.nativeSessionId = nativeThread; state.sessions[key] = nativeThread; save();
+        const turn = await rpc.request('turn/start', { threadId: nativeThread, input: [{ type: 'text', text: prompt(input, !!savedSession) }], ...(input.model !== 'default' ? { model: input.model } : {}) });
+        turnId = text(record(turn.turn).id);
+      })().catch(finish);
+    }).finally(() => { signal.removeEventListener('abort', abort); for (const controller of nativeApprovals.values()) controller.abort(); rpc.close(); });
+    if (signal.aborted) throw new RuntimeError('The local Codex turn was stopped.');
+    update(job, 'completed');
+  }
+  async function claudeJob(job: StoredJob, input: ProviderRunInput, scope: JobScope, controller: AbortController) {
+    const auth = await claudeAuth(); if (!auth.ready) throw new RuntimeError(auth.message);
+    if (controller.signal.aborted) throw new RuntimeError('The local Claude turn was stopped.');
+    const factory = await claudeFactory();
+    const queryController = new AbortController();
+    const stopQuery = () => queryController.abort();
+    controller.signal.addEventListener('abort', stopQuery, { once: true });
+    const settings = claudeOptions(scope.workDirectory, queryController);
+    settings.systemPrompt.append = input.instructions;
+    if (input.model !== 'default') settings.model = input.model;
+    settings.canUseTool = async (name, toolInput, context) => {
+      const cmd = typeof toolInput.command === 'string' ? toolInput.command : undefined;
+      const path = text(toolInput.file_path) || text(toolInput.path) || context.blockedPath;
+      const allow = await ask(job, cmd ? 'command' : path ? 'file' : 'tool', context.title || context.displayName || `Claude Code requests ${name}`, context.description || JSON.stringify(toolInput, null, 2), { ...(cmd ? { command: cmd } : {}), ...(path ? { paths: [path] } : {}) }, context.signal);
+      return allow ? { behavior: 'allow', updatedInput: toolInput, toolUseID: context.toolUseID } : { behavior: 'deny', message: 'The desktop owner did not permit this native request.', interrupt: false, toolUseID: context.toolUseID };
+    };
+    // Inspect the exact process account before supplying a prompt or a native
+    // session. A connection cannot silently inherit another account's history.
+    const gate = promptGate();
+    const probeController = new AbortController();
+    const stopProbe = () => probeController.abort();
+    controller.signal.addEventListener('abort', stopProbe, { once: true });
+    const probe = factory({ prompt: gate.iterable, options: claudeOptions(scope.workDirectory, probeController) });
+    let account: RpcRecord;
+    try {
+      account = record(await bounded(probe.accountInfo(), 'Claude Code did not verify its native account in time.'));
+      if (!claudeSubscription(account)) throw new RuntimeError('Claude Code selected an API or external provider. Subscription fallback is disabled.');
+      requireAccount(scope, account);
+    } finally { controller.signal.removeEventListener('abort', stopProbe); probeController.abort(); probe.close(); claudeProcesses.delete(probe); gate.cancel(); }
+    if (controller.signal.aborted) throw new RuntimeError('The local Claude turn was stopped.');
+    const key = sessionKey('claude-code', scope, account), session = state.sessions[key];
+    if (session) settings.resume = session;
+    const runGate = promptGate(prompt(input, !!session));
+    const query = factory({ prompt: runGate.iterable, options: settings });
+    let terminal = false;
+    try {
+      const activeAccount = record(await bounded(query.accountInfo(), 'Claude Code did not verify its native account in time.'));
+      if (!claudeSubscription(activeAccount)) throw new RuntimeError('Claude Code selected an API or external provider. Subscription fallback is disabled.');
+      requireAccount({ ...scope, expectedAccount: accountIdentity(account) }, activeAccount);
+      runGate.release();
+      for await (const raw of query) {
+        const message = record(raw);
+        const nativeId = text(message.session_id);
+        if (nativeId) { job.nativeSessionId = nativeId; state.sessions[key] = nativeId; save(); }
+        if (message.type === 'stream_event') {
+          const delta = record(record(message.event).delta);
+          if (delta.type === 'text_delta') { job.output = (job.output + text(delta.text)).slice(-OUTPUT_LIMIT); save(); }
+        } else if (message.type === 'assistant') {
+          const content = records(record(message.message).content).filter(block => block.type === 'text').map(block => text(block.text)).join('\n');
+          if (content) { job.output = content.slice(-OUTPUT_LIMIT); save(); }
+        } else if (message.type === 'result') {
+          terminal = true;
+          if (typeof message.result === 'string') job.output = message.result.slice(-OUTPUT_LIMIT);
+          if (message.subtype !== 'success' || message.is_error === true) throw new RuntimeError('Claude Code could not complete the turn. Review its saved response, native permissions and subscription limits.');
+          addObservation(job, 'The official Claude Code runtime returned a successful turn result. This is not independent verification of every task outcome.');
+        }
+      }
+      if (!terminal) throw new RuntimeError('Claude Code ended without a completed turn result.');
+      if (controller.signal.aborted) throw new RuntimeError('The local Claude turn was stopped.');
+      update(job, 'completed');
+    } finally { controller.signal.removeEventListener('abort', stopQuery); query.close(); claudeProcesses.delete(query); runGate.cancel(); }
+  }
+  async function ollamaJob(job: StoredJob, input: ProviderRunInput, controller: AbortController) {
+    if (!localModel(input.model)) throw new RuntimeError('Choose a downloaded local Ollama model, not a cloud model.');
+    const catalog = await ollamaStatus();
+    if (!catalog.models.includes(input.model)) throw new RuntimeError('Download and select this model on the local Ollama service first.');
+    const modelInfo = record(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }) })).json());
+    if (remoteModel(modelInfo)) throw new RuntimeError('This Ollama model is routed to a cloud service. Select a model stored and executed locally.');
+    const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, think: false, messages: [{ role: 'system', content: input.instructions }, ...input.messages] }) });
+    let done = false;
+    await readLines(response, event => {
+      if (remoteModel(event)) throw new RuntimeError('Ollama reported remote execution. This desktop lane only accepts local models.');
+      if (event.error) throw new RuntimeError('The local model could not complete its response. Check its availability and computer resources.');
+      job.output = (job.output + text(record(event.message).content)).slice(-OUTPUT_LIMIT);
+      if (event.done === true) done = true;
+      save();
+    });
+    if (!done) throw new RuntimeError('The local model stream ended without completion evidence.');
+    if (controller.signal.aborted) throw new RuntimeError('The local model turn was stopped.');
+    addObservation(job, 'The local Ollama service returned a completed response; no machine tools were executed by this adapter.'); update(job, 'completed');
+  }
+  async function start(input: ProviderRunInput, scope: JobScope): Promise<ProviderRunResult> {
+    if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
+    const provider = nativeProvider(input);
+    if (!uuid.test(input.requestId) || !uuid.test(scope.projectId) || !uuid.test(scope.workerId) || !isAbsolute(scope.workDirectory) || !MODEL_PATTERN.test(input.model)) throw new RuntimeError('The desktop run scope or model is invalid.');
+    const id = `desktop_${input.requestId}`;
+    const previous = jobs.get(id);
+    if (previous) {
+      if (previous.provider !== provider || previous.projectId !== scope.projectId || previous.workerId !== scope.workerId || previous.workDirectory !== resolve(scope.workDirectory)) throw new RuntimeError('This local request identity is already bound to another worker.');
+      return result(previous);
+    }
+    if ([...jobs.values()].some(job => job.projectId === scope.projectId && job.workerId === scope.workerId && job.status === 'running')) throw new RuntimeError('This worker already has an active native run.');
+    if ([...jobs.values()].filter(job => job.status === 'running').length >= 4) throw new RuntimeError('Four local runs are already active. Wait for one to finish.');
+    mkdirSync(scope.workDirectory, { recursive: true, mode: 0o700 });
+    const job: StoredJob = { id, requestId: input.requestId, provider, projectId: scope.projectId, workerId: scope.workerId, workDirectory: resolve(scope.workDirectory), status: 'running', output: '', error: null, observations: [], createdAt: new Date().toISOString() };
+    jobs.set(id, job); save();
+    const controller = new AbortController();
+    const stop = () => controller.abort(); cancellation.set(id, stop);
+    const timer = setTimeout(stop, options.runTimeoutMs ?? 20 * 60_000); timer.unref();
+    void (async () => {
+      try {
+        if (provider === 'codex') await codexJob(job, input, scope, controller.signal);
+        else if (provider === 'claude-code') await claudeJob(job, input, scope, controller);
+        else await ollamaJob(job, input, controller);
+      } catch (error) {
+        update(job, controller.signal.aborted ? 'cancelled' : 'failed', controller.signal.aborted ? 'The local run was stopped or reached its time limit.' : safeMessage(error, 'The local runtime could not complete this request. Check its native sign-in, permissions and model availability.'));
+      } finally { clearTimeout(timer); cancellation.delete(id); }
+    })();
+    return result(job);
+  }
+  return {
+    status, login, logout, pullModel,
+    downloads: () => clone([...downloads.values()]),
+    permissions: () => clone([...pending.values()].map(item => item.view)),
+    async decidePermission(id, decision) { if (!['allow-once', 'deny'].includes(decision)) throw new RuntimeError('Choose allow-once or deny.'); const permission = pending.get(id); if (!permission) throw new RuntimeError('This native request is no longer waiting.'); permission.answer(decision === 'allow-once'); },
+    start,
+    async poll(input) { const job = jobs.get(input.providerSessionId); if (!job) throw new RuntimeError('The local runtime session was not found.'); const expected = job.provider === 'codex' ? 'desktop-codex' : job.provider === 'claude-code' ? 'desktop-claude' : 'ollama'; if (input.runtime !== expected) throw new RuntimeError('The local session belongs to another runtime.'); return result(job); },
+    jobInfo(id) { const job = jobs.get(id); if (!job) return undefined; const { provider, projectId, workerId, workDirectory, observations, nativeSessionId, processExitCode } = job; return clone({ id, provider, projectId, workerId, workDirectory, observations, ...(nativeSessionId ? { nativeSessionId } : {}), ...(processExitCode === undefined ? {} : { processExitCode }) }); },
+    async dispose() {
+      if (disposed) return; disposed = true;
+      for (const permission of pending.values()) permission.answer(false);
+      pending.clear(); for (const cancel of cancellation.values()) cancel(); cancellation.clear();
+      for (const job of jobs.values()) if (job.status === 'running') { job.status = 'cancelled'; job.error = 'The desktop app closed before this run completed.'; }
+      save(); const processes = [...nativeProcesses]; for (const rpc of processes) rpc.close();
+      for (const query of claudeProcesses) query.close(); claudeProcesses.clear(); control = null;
+      await bounded(Promise.all(processes.map(rpc => rpc.stopped)), 'The native processes did not stop in time.', 2_000).catch(() => {});
+      nativeProcesses.clear();
+    },
+  };
+}

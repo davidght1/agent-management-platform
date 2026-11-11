@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Check, CircleUserRound, Cpu, FileText, Pause, Play, Search, Sparkles, UserRound, X } from 'lucide-react';
-import type { Connection, ExternalTestRunView, NewWorker, Provider, Run, Runtime, Worker } from '@amp/office-contracts';
+import type { Connection, ExternalTestRunView, NewWorker, Run, Runtime, Worker } from '@amp/office-contracts';
 import { api, json, providerLabels, runtimeLabels, type Mutate } from '../api';
+import { connectionDescription, connectionRuntimes, desktopRuntimeDescription, isDesktopRuntime } from '../desktop';
 import { AgentAvatar } from './AgentAvatar';
 import { agentDepartments, agentRoleCategories, agentRolePresets, type AgentRolePreset } from './role-catalog';
 import { Field } from './ui';
@@ -70,8 +71,8 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
   const managerOptions = workers.filter(candidate => candidate.projectId === projectId && !excludedManagers.has(candidate.id));
   const matchingRoles = roleSearch.trim() ? agentRolePresets.filter(candidate => `${candidate.name} ${candidate.category} ${candidate.summary}`.toLowerCase().includes(roleSearch.trim().toLowerCase())) : [];
   const categoryRoles = agentRolePresets.filter(candidate => candidate.category === category);
-  const expectedProvider: Partial<Record<Runtime, Provider>> = { codex: 'openai', 'claude-managed': 'anthropic' };
-  const runtimeMismatch = !!expectedProvider[runtime] && selectedConnection?.provider !== expectedProvider[runtime];
+  const allowedRuntimes = selectedConnection ? connectionRuntimes(selectedConnection) : ['chat'] as Runtime[];
+  const runtimeMismatch = !allowedRuntimes.includes(runtime);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -98,7 +99,11 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
     if (!department || department === preset?.department) setDepartment(next.department);
     setRole(next.name); setCategory(next.category); setRoleSearch('');
   }
-  function changeConnection(next: string) { setConnectionId(next); setModel(''); setRuntime('chat'); }
+  function changeConnection(next: string) {
+    const connection = connections.find(candidate => candidate.id === next);
+    setConnectionId(next); setModel(connection?.desktopProvider ? connection.models[0] ?? '' : '');
+    setRuntime(connection ? connectionRuntimes(connection)[0]! : 'chat');
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim() || !role.trim() || instructionBytes > 32_000 || activeTestClaim || (!externalTestMode && (runtimeMismatch || (connectionId && !model.trim())))) return;
@@ -153,8 +158,8 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
           <section id={`${id}-model`} role="tabpanel" aria-labelledby={`${id}-model-tab`} hidden={tab !== 'model'}>
             {externalTestMode ? <><div className="agent-instructions-heading"><div><h3>ChatGPT-assisted test</h3><p>Execution comes from the connected ChatGPT conversation.</p></div></div><Field label="Execution source"><input readOnly value={assistedTestModelLabel} /></Field><Field label="Exact model ID"><input readOnly value="Not verified" /></Field><div className="agent-model-note external-test-notice"><Cpu size={16} /><p>{assistedTestNotice} {assistedTestModelNotice}</p></div></> : <>
             <div className="agent-instructions-heading"><div><h3>AI integration</h3><p>Choose the provider and model that power this agent.</p></div><button type="button" className="button button-ghost" onClick={onConnect}><PlusConnectionIcon /> Connect provider</button></div>
-            <Field label="Provider connection"><select value={connectionId} onChange={event => changeConnection(event.target.value)}><option value="">Set up later</option>{connections.map(connection => <option key={connection.id} value={connection.id} disabled={connection.status !== 'connected'}>{connection.name} · {providerLabels[connection.provider]}{connection.status !== 'connected' ? ' — needs attention' : ''}</option>)}</select></Field>
-            {selectedConnection ? <><div className="agent-form-grid"><Field label="Runtime"><select value={runtime} onChange={event => setRuntime(event.target.value as Runtime)}><option value="chat">{runtimeLabels.chat}</option>{selectedConnection.provider === 'openai' && <option value="codex">{runtimeLabels.codex}</option>}{selectedConnection.provider === 'anthropic' && <option value="claude-managed">{runtimeLabels['claude-managed']}</option>}</select></Field><Field label="Model"><input required={!!connectionId} list={`${id}-models`} value={model} maxLength={160} onChange={event => setModel(event.target.value)} placeholder="Choose or enter a model ID" /><datalist id={`${id}-models`}>{selectedConnection.models.map(value => <option value={value} key={value} />)}</datalist></Field></div><div className="agent-model-note"><Sparkles size={16} /><p>{runtime === 'chat' ? 'Conversation requests use this agent’s own chat and your shared office context.' : `Managed coding runs in ${selectedConnection.provider === 'openai' ? 'OpenAI’s' : 'Anthropic’s'} hosted sandbox. Provider permissions and supported models apply. Sandbox networking is disabled.`}{runtime === 'claude-managed' && ' Managed Claude runs have a $1.25 per-run budget.'} Model usage is billed by the provider.</p></div></> : <div className="agent-model-note"><Cpu size={18} /><p>You can save this agent without a model and connect one later. Website sign-in does not grant provider usage.</p></div>}
+            <Field label="Provider connection"><select value={connectionId} onChange={event => changeConnection(event.target.value)}><option value="">Set up later</option>{connections.map(connection => <option key={connection.id} value={connection.id} disabled={connection.status !== 'connected'}>{connection.name} · {connection.desktopProvider ? connectionDescription(connection) : providerLabels[connection.provider]}{connection.status !== 'connected' ? ' — needs attention' : ''}</option>)}</select></Field>
+            {selectedConnection ? <><div className="agent-form-grid"><Field label="Runtime"><select value={runtime} onChange={event => setRuntime(event.target.value as Runtime)}>{runtimeMismatch && <option value={runtime} disabled>Choose a compatible runtime</option>}{allowedRuntimes.map(value => <option key={value} value={value}>{runtimeLabels[value]}</option>)}</select></Field><Field label="Model">{isDesktopRuntime(runtime) ? <select required={!!connectionId} value={model} onChange={event => setModel(event.target.value)}><option value="">Choose an available model</option>{model && !selectedConnection.models.includes(model) && <option value={model} disabled>{model} — unavailable</option>}{selectedConnection.models.map(value => <option value={value} key={value}>{value}</option>)}</select> : <><input required={!!connectionId} list={`${id}-models`} value={model} maxLength={160} onChange={event => setModel(event.target.value)} placeholder="Choose or enter a model ID" /><datalist id={`${id}-models`}>{selectedConnection.models.map(value => <option value={value} key={value} />)}</datalist></>}</Field></div><div className="agent-model-note"><Sparkles size={16} /><p>{desktopRuntimeDescription(runtime) ?? <>{runtime === 'chat' ? 'Conversation requests use this agent’s own chat and your shared office context.' : `Managed coding runs in ${selectedConnection.provider === 'openai' ? 'OpenAI’s' : 'Anthropic’s'} hosted sandbox. Provider permissions and supported models apply. Sandbox networking is disabled.`}{runtime === 'claude-managed' && ' Managed Claude runs have a $1.25 per-run budget.'} Model usage is billed by the provider.</>}</p></div></> : <div className="agent-model-note"><Cpu size={18} /><p>You can save this agent without a model and connect one later. Choose a native desktop connection or a provider API connection in AI Integration.</p></div>}
             {activeRun && <div className="inline-warning">This agent has an active run. Changes to its model or instructions may need to wait until it finishes.</div>}
             </>}
           </section>

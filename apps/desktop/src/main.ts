@@ -1,0 +1,148 @@
+import { app, BrowserWindow, dialog, safeStorage, shell } from 'electron';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { delimiter, join, resolve } from 'node:path';
+import { loadDesktopConfiguration, type DesktopSecretStorage } from './config.js';
+import { openDesktopDatabase } from './database.js';
+import { createDesktopOffice } from './office.js';
+import { createDesktopRuntimes } from './runtimes.js';
+import { createDesktopHttpServer, type DesktopHttpServer } from './server.js';
+import { externalWebsiteUrl, macosSignInCommand, nativeSignInEnvironment, officialAuthenticationUrl, posixSignInInvocation, powershellSignInCommand, validateAuthTerminalRequest, type NativeAuthTerminalRequest } from './security.js';
+
+app.setName('Agent Office');
+app.setAppUserModelId('com.agentoffice.desktop');
+if (process.env.AMP_DESKTOP_DATA_DIR) app.setPath('userData', resolve(process.env.AMP_DESKTOP_DATA_DIR));
+
+let window: BrowserWindow | null = null;
+let server: DesktopHttpServer | undefined;
+let database: ReturnType<typeof openDesktopDatabase> | undefined;
+let runtimes: ReturnType<typeof createDesktopRuntimes> | undefined;
+let stopped = false, stopping = false, confirmedExit = false;
+
+async function openOfficialSignIn(value: string) {
+  const url = officialAuthenticationUrl(value);
+  if (!url) throw new Error('The provider did not return a recognized official sign-in address.');
+  await shell.openExternal(url);
+}
+
+function commandOnPath(name: string): string | undefined {
+  for (const directory of (process.env.PATH ?? '').split(delimiter)) {
+    const filename = join(directory, name);
+    if (directory && existsSync(filename)) return filename;
+  }
+  return undefined;
+}
+
+async function openNativeSignInTerminal(request: NativeAuthTerminalRequest) {
+  validateAuthTerminalRequest(request, process.execPath);
+  const environment = nativeSignInEnvironment(request, process.execPath);
+  let command: string, args: string[];
+  if (process.platform === 'win32') {
+    command = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    args = ['-NoLogo', '-NoProfile', '-NoExit', '-EncodedCommand', Buffer.from(powershellSignInCommand(request), 'utf16le').toString('base64')];
+  } else if (process.platform === 'darwin') {
+    command = '/usr/bin/osascript';
+    args = ['-e', 'tell application "Terminal" to activate', '-e', macosSignInCommand(request, process.execPath)];
+  } else {
+    const candidates = [['x-terminal-emulator', '-e'], ['gnome-terminal', '--'], ['konsole', '-e'], ['xterm', '-e']];
+    const available = candidates.map(([name, flag]) => ({ command: commandOnPath(name!), flag: flag! })).find(candidate => candidate.command);
+    if (!available?.command) throw new Error('No visible terminal is installed. Run claude auth login in your terminal, then refresh the connection.');
+    const invocation = posixSignInInvocation(request, process.execPath);
+    command = available.command; args = [available.flag, invocation.command, ...invocation.args];
+  }
+  await new Promise<void>((done, reject) => {
+    const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: false, env: environment, ...(request.cwd ? { cwd: request.cwd } : {}) });
+    child.once('error', reject); child.once('spawn', () => { child.unref(); done(); });
+  });
+}
+
+function activeRunCount() {
+  try { return Number(database?.sqlite.prepare("SELECT count(*) AS count FROM runs WHERE status IN ('starting','running')").get()?.count ?? 0); }
+  catch { return 0; }
+}
+
+function confirmExit(): boolean {
+  if (confirmedExit || activeRunCount() === 0) return true;
+  const options = { type: 'question' as const, buttons: ['Keep working', 'Quit and stop tasks'], defaultId: 0, cancelId: 0, title: 'Tasks are still running', message: 'Leaving the desktop application stops its local tasks.', detail: 'Keep this window open to let the current local work continue.' };
+  const answer = window ? dialog.showMessageBoxSync(window, options) : dialog.showMessageBoxSync(options);
+  if (answer !== 1) return false;
+  confirmedExit = true; return true;
+}
+
+async function shutdown() {
+  if (stopped || stopping) return;
+  stopping = true;
+  try { await runtimes?.dispose(); } catch { /* Exit continues; interrupted jobs are reconciled on restart. */ }
+  try { await server?.close(); } catch { /* The process still owns the local listener. */ }
+  try { database?.close(); } catch { /* A failed close must not loop app.quit. */ }
+  stopped = true; stopping = false;
+}
+
+async function createWindow() {
+  const dataDirectory = app.getPath('userData');
+  let secretStorage: DesktopSecretStorage | undefined;
+  const insecureBackend = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
+  if (safeStorage.isEncryptionAvailable() && !insecureBackend) secretStorage = {
+    encryptString: value => safeStorage.encryptString(value),
+    decryptString: value => safeStorage.decryptString(Buffer.from(value)),
+  };
+  const config = loadDesktopConfiguration(dataDirectory, secretStorage);
+  const applicationPath = app.getAppPath();
+  const webDirectory = app.isPackaged ? join(process.resourcesPath, 'web') : resolve(applicationPath, '../web/dist');
+  const migrationsDirectory = app.isPackaged ? join(process.resourcesPath, 'drizzle') : resolve(applicationPath, '../office-api/drizzle');
+  database = openDesktopDatabase(join(dataDirectory, 'office.sqlite'), migrationsDirectory);
+  runtimes = createDesktopRuntimes({ stateDirectory: join(dataDirectory, 'runtime'), openExternal: openOfficialSignIn, openTerminal: openNativeSignInTerminal });
+  const office = createDesktopOffice({ database, encryptionKey: config.encryptionKey, userId: config.userId, userName: 'Local workspace', dataDirectory, version: app.getVersion(), platform: process.platform, runtimes });
+  server = await createDesktopHttpServer({ webDirectory, office, identity: { id: config.userId, name: 'Local workspace' } });
+  window = new BrowserWindow({
+    title: 'Agent Office', width: 1500, height: 950, minWidth: 900, minHeight: 650, backgroundColor: '#f8fafc', show: false,
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false, partition: 'persist:agent-office' },
+  });
+  window.removeMenu();
+  const localOrigin = server.origin;
+  const contents = window.webContents;
+  contents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  contents.session.setPermissionCheckHandler(() => false);
+  contents.on('will-attach-webview', event => event.preventDefault());
+  contents.on('will-navigate', (event, value) => {
+    let internal = false;
+    try { internal = new URL(value).origin === localOrigin; } catch { /* Reject unknown navigation. */ }
+    if (internal) return;
+    event.preventDefault();
+    const target = externalWebsiteUrl(value);
+    if (target) void shell.openExternal(target);
+  });
+  contents.setWindowOpenHandler(({ url }) => {
+    const target = externalWebsiteUrl(url);
+    if (target) void shell.openExternal(target);
+    return { action: 'deny' };
+  });
+  contents.session.on('will-download', (_event, item, source) => {
+    if (source !== contents) return;
+    const filename = Array.from(item.getFilename()).map(character => character.charCodeAt(0) < 32 || ['\\', '/'].includes(character) ? '-' : character).join('').slice(0, 160) || 'result';
+    item.setSaveDialogOptions({ title: 'Save result', defaultPath: join(app.getPath('downloads'), filename) });
+  });
+  await contents.session.cookies.set({ url: server.origin, name: server.cookieName, value: server.sessionToken, path: '/', httpOnly: true, secure: false, sameSite: 'strict' });
+  window.on('ready-to-show', () => window?.show());
+  window.on('close', event => {
+    if (!confirmExit()) event.preventDefault();
+  });
+  window.on('closed', () => { window = null; });
+  await window.loadURL(server.url);
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (window?.isMinimized()) window.restore(); window?.show(); window?.focus(); });
+  app.on('before-quit', event => {
+    if (stopped) return;
+    event.preventDefault();
+    if (!confirmExit()) return;
+    if (!stopping) void shutdown().finally(() => app.quit());
+  });
+  app.on('window-all-closed', () => app.quit());
+  void app.whenReady().then(createWindow).catch(async () => {
+    dialog.showErrorBox('Agent Office could not start', 'The local workspace could not be opened. Existing data and credentials have not been replaced. Check that the application files are complete and the operating system can access its data directory.');
+    await shutdown(); app.quit();
+  });
+}

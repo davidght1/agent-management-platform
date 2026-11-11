@@ -1,6 +1,8 @@
 export interface OfficeEnv {
   DB: D1Database;
   OFFICE_ENCRYPTION_KEY?: string;
+  /** Enabled by the local desktop host, never by client request input. */
+  DESKTOP_MODE?: boolean;
 }
 export interface OfficeVariables {
   user: { id: string; name: string; email: string };

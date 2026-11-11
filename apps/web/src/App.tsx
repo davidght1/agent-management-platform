@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Activity as ActivityIcon, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, Building2, CalendarDays, Check, ChevronDown, Cpu, FileCheck2, FolderOpen, Grid2X2, List, ListTodo, LockKeyhole, LogOut, Menu, MoreHorizontal, Moon, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sun, Users, X } from 'lucide-react';
-import type { ConnectionsResponse, OfficeTemplate, Project, ProjectDetail, Provider, SendResponse, User, Worker } from '@amp/office-contracts';
+import type { ConnectionsResponse, DesktopStatus, OfficeTemplate, Project, ProjectDetail, Provider, SendResponse, User, Worker } from '@amp/office-contracts';
 import { api, json, RequestError, type Mutate } from './api';
 import { officeAlerts } from './attention';
 import { assistedTestModelLabel, assistedTestNotice, assistedTestModelNotice } from './external-test';
@@ -15,6 +15,9 @@ import { KnowledgePanel } from './components/KnowledgePanel';
 import { WorkerDrawer } from './components/WorkerDrawer';
 import { OfficeActivity, OfficeMeetings, OfficeReports } from './components/OfficePages';
 import { ResultsPage } from './components/ResultsPage';
+import { DesktopPermissions } from './components/DesktopConnections';
+import { connectionDescription } from './desktop';
+import './desktop.css';
 const OfficeScene = lazy(async () => ({ default: (await import('./components/OfficeScene')).OfficeScene }));
 
 type MainView = 'offices' | 'office' | 'connections';
@@ -83,6 +86,8 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(initial.projectId);
   const [projects, setProjects] = useState<Project[]>([]);
   const [connections, setConnections] = useState<ConnectionsResponse>({ connections: [], secretStorageReady: false });
+  const [desktopMode, setDesktopMode] = useState(false);
+  const [desktopRefreshError, setDesktopRefreshError] = useState('');
   const [officeData, setDetail] = useState<ProjectDetail | null>(null);
   const [officeLoading, setOfficeLoading] = useState(false);
   const [officeError, setOfficeError] = useState('');
@@ -158,6 +163,7 @@ export default function App() {
     projectListAbort.current?.abort();
     setAuth('signed-out'); setUser(null); setProjects([]); setDetail(null); setListSyncError(false);
     setConnections({ connections: [], secretStorageReady: false });
+    setDesktopMode(false); setDesktopRefreshError('');
   }, []);
   const applyOffice = useCallback((next: ProjectDetail) => {
     if (authRef.current !== 'signed-in' || projectRef.current !== next.project.id) return;
@@ -219,6 +225,42 @@ export default function App() {
       if (epoch === sessionEpoch.current && authRef.current === 'signed-in' && owner === userIdRef.current) setConnections(providerData);
     } catch (error) { if (epoch === sessionEpoch.current && error instanceof RequestError && error.status === 401) expireSession(); throw error; }
   }, [expireSession, refreshProjects]);
+  const refreshDesktop = useCallback(async () => {
+    if (!desktopMode || authRef.current !== 'signed-in') return;
+    const epoch = sessionEpoch.current;
+    const data = await api<ConnectionsResponse>('/api/connections');
+    if (epoch === sessionEpoch.current && authRef.current === 'signed-in') { setConnections(data); setDesktopRefreshError(''); }
+  }, [desktopMode]);
+  useEffect(() => {
+    if (!desktopMode || auth !== 'signed-in') return;
+    let stopped = false, inFlight = false;
+    let providerSnapshot = '';
+    const controller = new AbortController();
+    async function poll() {
+      if (stopped || inFlight || document.hidden) return;
+      inFlight = true;
+      try {
+        const status = await api<DesktopStatus>('/api/desktop/status', { signal: controller.signal });
+        if (!stopped) {
+          const snapshot = JSON.stringify(status.providers.map(provider => [provider.provider, provider.status, provider.authMode, provider.account, provider.models]));
+          if (providerSnapshot !== snapshot) {
+            const data = await api<ConnectionsResponse>('/api/connections', { signal: controller.signal });
+            if (!stopped) { setConnections(data); providerSnapshot = snapshot; }
+          } else setConnections(current => ({ ...current, desktop: status }));
+          setDesktopRefreshError('');
+        }
+      } catch (error) {
+        if (!stopped) {
+          if (error instanceof RequestError && error.status === 401) expireSession();
+          else setDesktopRefreshError(error instanceof Error ? error.message : 'Local runtime status is unavailable.');
+        }
+      } finally { inFlight = false; }
+    }
+    const timer = window.setInterval(() => { void poll(); }, 4_000);
+    function visibility() { if (!document.hidden) void poll(); }
+    document.addEventListener('visibilitychange', visibility);
+    return () => { stopped = true; controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', visibility); };
+  }, [desktopMode, auth, expireSession]);
   const refreshOffice = useCallback(async () => {
     const id = projectRef.current, epoch = sessionEpoch.current, owner = userIdRef.current;
     if (!id || authRef.current !== 'signed-in' || !owner) return;
@@ -248,9 +290,9 @@ export default function App() {
     let cancelled = false;
     async function boot() {
       try {
-        const session = await api<{ user: User }>('/api/session');
+        const session = await api<{ user: User; desktop?: boolean }>('/api/session');
         if (cancelled) return;
-        setUser(session.user);
+        setUser(session.user); setDesktopMode(session.desktop === true);
         const [list, providerData] = await Promise.all([api<{ projects: Project[] }>('/api/projects'), api<ConnectionsResponse>('/api/connections')]);
         if (!cancelled) { setProjects(list.projects); setConnections(providerData); setAuth('signed-in'); }
       } catch (error) {
@@ -304,12 +346,12 @@ export default function App() {
   const alerts = detail ? officeAlerts(detail) : [];
   const pageTitle = view === 'offices' ? 'Agentic Office' : view === 'connections' ? 'Settings' : ({ office: 'Virtual Office', agents: 'Agents', tasks: 'Tasks', activity: 'Activity', meetings: 'Meetings', reports: 'Reports', results: 'Results', settings: 'Settings', approvals: 'Approvals' } satisfies Record<OfficeTab, string>)[tab];
   const officeInitials = (selectedProject?.name ?? 'David Offices').split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'DO';
-  const runtimeProviders = detail ? [...new Set(detail.workers.filter(worker => worker.connectionId).map(worker => worker.provider).filter(Boolean))].join(' + ') : '';
+  const runtimeProviders = detail ? [...new Set(detail.workers.filter(worker => worker.connectionId).map(worker => { const connection = connections.connections.find(candidate => candidate.id === worker.connectionId); return connection?.desktopProvider ? connectionDescription(connection) : worker.provider; }).filter(Boolean))].join(' + ') : '';
   const activeProjects = projects.filter(p => !p.archived);
   const query = commandSearch.trim().toLowerCase();
   const searchProjects = query ? projects.filter(project => `${project.name} ${project.description}`.toLowerCase().includes(query)).slice(0, 6) : [];
   const searchWorkers = query ? (detail?.workers ?? []).filter(worker => `${worker.name} ${worker.role}`.toLowerCase().includes(query)).slice(0, 6) : [];
-  const pendingReviews = activeProjects.reduce((count, project) => count + project.pendingApprovalCount, 0);
+  const pendingReviews = activeProjects.reduce((count, project) => count + project.pendingApprovalCount, 0) + (connections.desktop?.permissions.length ?? 0);
   function openConnections() { setWorkerDialog(false); setEditingWorkerId(null); setSelectedWorkerId(null); setSettingsTab('models'); if (selectedId) goTab('settings'); else navigate('connections'); }
   function openWorkerResult(id: string) { setDrawerInitialTab('chat'); setSelectedWorkerId(id); }
   function openTask(id: string) { setSelectedWorkerId(null); goTab('tasks'); setTaskFilter(''); setTaskToOpen(id); }
@@ -350,10 +392,10 @@ export default function App() {
         <div className="command-search"><Search size={15} /><input ref={searchInput} aria-label="Search agents, tasks and pages" placeholder="Search agents, tasks, pages..." value={commandSearch} onChange={event => setCommandSearch(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') setCommandSearch(''); if (event.key === 'Enter') { if (searchProjects[0]) navigate('office', searchProjects[0].id); else if (searchWorkers[0]) { setCommandSearch(''); openWorker(searchWorkers[0].id); } } }} />{query ? <button className="icon-button" aria-label="Clear search" onClick={() => setCommandSearch('')}><X size={13} /></button> : <kbd>Ctrl K</kbd>}
           {query && <div className="command-results">{searchProjects.length > 0 && <div className="command-group-label">Organizations</div>}{searchProjects.map(project => <button key={project.id} onClick={() => navigate('office', project.id)}><Building2 size={16} /><div><strong>{project.name}</strong><span>{project.workerCount} employees</span></div><ArrowUpRight size={13} /></button>)}{searchWorkers.length > 0 && <div className="command-group-label">Agents</div>}{searchWorkers.map(worker => <button key={worker.id} onClick={() => { setCommandSearch(''); openWorker(worker.id); }}><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={30} /><div><strong>{worker.name}</strong><span>{worker.jobTitle || worker.role}</span></div><ArrowUpRight size={13} /></button>)}{detail?.tasks.filter(task => `${task.title} ${task.description}`.toLowerCase().includes(query)).slice(0, 4).map(task => <button key={task.id} onClick={() => { goTab('tasks'); setTaskFilter(task.workerId ?? ''); }}><ListTodo size={16} /><div><strong>{task.title}</strong><span>{task.status.replace('_', ' ')}</span></div><ArrowUpRight size={13} /></button>)}{detail && navigation.filter(item => item.label.toLowerCase().includes(query)).map(item => <button key={item.id} onClick={() => goTab(item.id)}><item.icon size={16} /><strong>{item.label}</strong></button>)}{!searchProjects.length && !searchWorkers.length && !(detail?.tasks.some(task => `${task.title} ${task.description}`.toLowerCase().includes(query))) && !navigation.some(item => item.label.toLowerCase().includes(query)) && <p>No matching organizations, agents or tasks.</p>}</div>}
         </div>
-        <div className="topbar-actions"><span className={`runtime-status ${syncError || listSyncError ? 'is-warning' : ''}`} title="Office connection status"><i />{syncError || listSyncError ? 'Reconnecting' : 'Online'}</span><span className="runtime-provider" title={runtimeProviders || `${connectedCount} connected provider accounts`}><Cpu size={13} />{externalTestMode ? 'ChatGPT · assisted test' : runtimeProviders || (connectedCount ? 'Provider APIs' : 'No provider')}</span><button className="icon-button attention-bell" aria-label={`Review ${pendingReviews} pending approvals across all organizations`} title="Approvals and alerts" onClick={() => { navigate('offices'); setReviewOnly(true); }}><Bell size={16} />{pendingReviews > 0 && <span>{pendingReviews}</span>}</button>{detail ? <button className="button button-primary topbar-create" aria-label="New task" title="New task" disabled={detail.project.archived} onClick={newTask}><Plus size={15} /><span>New task</span></button> : <button className="button button-primary topbar-create" aria-label="New organization" title="New organization" onClick={() => setProjectDialog('blank')}><Plus size={15} /><span>New organization</span></button>}<button className="icon-button theme-toggle" onClick={() => setDarkMode(!darkMode)} aria-label={darkMode ? 'Use light theme' : 'Use dark theme'} title={darkMode ? 'Light theme' : 'Dark theme'}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button></div>
+        <div className="topbar-actions"><span className={`runtime-status ${syncError || listSyncError || desktopRefreshError ? 'is-warning' : ''}`} title="Office connection status"><i />{syncError || listSyncError || desktopRefreshError ? 'Reconnecting' : desktopMode ? 'This computer' : 'Online'}</span><span className="runtime-provider" title={runtimeProviders || `${connectedCount} connected provider accounts`}><Cpu size={13} />{externalTestMode ? 'ChatGPT · assisted test' : runtimeProviders || (connectedCount ? desktopMode ? 'Local connections' : 'Provider APIs' : 'No provider')}</span><button className="icon-button attention-bell" aria-label={`Review ${pendingReviews} pending approvals across all organizations`} title="Approvals and alerts" onClick={() => { if (connections.desktop?.permissions.length) document.getElementById('desktop-permissions')?.focus(); else { navigate('offices'); setReviewOnly(true); } }}><Bell size={16} />{pendingReviews > 0 && <span>{pendingReviews}</span>}</button>{detail ? <button className="button button-primary topbar-create" aria-label="New task" title="New task" disabled={detail.project.archived} onClick={newTask}><Plus size={15} /><span>New task</span></button> : <button className="button button-primary topbar-create" aria-label="New organization" title="New organization" onClick={() => setProjectDialog('blank')}><Plus size={15} /><span>New organization</span></button>}<button className="icon-button theme-toggle" onClick={() => setDarkMode(!darkMode)} aria-label={darkMode ? 'Use light theme' : 'Use dark theme'} title={darkMode ? 'Light theme' : 'Dark theme'}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button></div>
       </header>
       {view === 'offices' && <OfficeOverview projects={projects} onSelect={id => navigate('office', id)} onCreate={template => setProjectDialog(template ?? 'blank')} onSettings={id => navigate('office', id, 'settings')} onReview={id => navigate('office', id, 'approvals')} attentionOnly={reviewOnly} onShowAll={() => setReviewOnly(false)} syncingFailed={listSyncError} />}
-      {view === 'connections' && <div className="settings-page"><ConnectionsPage data={connections} mutate={mutate} busy={busy} onConnect={provider => setConnectionDialog(provider ?? 'default')} /><div className="account-bar"><span><LockKeyhole size={14} />{user?.name} · Private account</span><a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={14} />Sign out</a></div></div>}
+      {view === 'connections' && <div className="settings-page"><ConnectionsPage data={connections} mutate={mutate} busy={busy} onConnect={provider => setConnectionDialog(provider ?? 'default')} onRefreshDesktop={refreshDesktop} desktopRefreshError={desktopRefreshError} /><div className="account-bar"><span><LockKeyhole size={14} />{desktopMode ? 'Saved on this computer · Local desktop' : `${user?.name} · Private account`}</span>{!desktopMode && <a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={14} />Sign out</a>}</div></div>}
       {view === 'office' && detail && externalTestMode && <div className="external-test-banner" role="status"><Cpu size={18} /><div><strong>{assistedTestModelLabel}</strong><p>{detail.externalTest?.office.closedAt ? 'This assisted-test session is closed. Saved responses and results remain available.' : assistedTestNotice}</p><small>{assistedTestModelNotice}</small></div><span>TEST OFFICE</span></div>}
       {view === 'office' && (officeLoading ? <div className="office-loading"><Spinner label="Opening organization" /></div> : officeError || !detail ? <main className="page-content"><button className="button button-ghost" onClick={() => navigate('offices')}><ArrowLeft size={15} />Organizations</button><Empty icon={<Building2 size={27} />} title="Organization unavailable">{officeError || 'Select an organization to open its office.'}</Empty></main> : <>
         {detail.project.archived && <div className="archived-office-notice"><FolderOpen size={15} /><span>This organization is archived.</span><button className="text-button" onClick={() => setProjectDialog('edit')}>Restore organization</button></div>}
@@ -377,8 +419,8 @@ export default function App() {
         {tab === 'reports' && <OfficeReports detail={detail} onBriefing={() => { void briefing(); }} onOpenWorker={openWorker} onOpenResult={openWorkerResult} busy={busy} /> }
         {tab === 'results' && <ResultsPage detail={detail} mutate={mutate} busy={busy} onOpenWorker={openWorkerResult} onOpenTasks={id => id ? openTask(id) : goTab('tasks')} onOpenKnowledge={() => { setSettingsTab('knowledge'); goTab('settings'); }} />}
         {tab === 'settings' && <main className="page-content settings-page"><div className="page-heading"><div><h1>Settings</h1><p>Manage your organization, AI providers and shared context.</p></div><button className="button button-ghost" onClick={() => setProjectDialog('edit')}><Settings2 size={14} />Edit organization</button></div><div className="page-tabs settings-tabs">{([{ id: 'general', title: 'General' }, { id: 'models', title: 'AI Integration' }, { id: 'knowledge', title: 'Knowledge & files' }] as const).map(item => <button key={item.id} className={settingsTab === item.id ? 'active' : ''} onClick={() => setSettingsTab(item.id)}>{item.title}</button>)}</div>
-          {settingsTab === 'general' && <><section className="settings-card"><div className="settings-card-heading"><Building2 size={18} /><div><h2>{detail.project.name}</h2><p>{detail.project.description || 'Independent project organization'}</p></div></div><dl className="settings-definition"><div><dt>Categories</dt><dd>{detail.project.categories?.join(', ') || 'Not categorized'}</dd></div><div><dt>Project goal</dt><dd>{detail.project.goal || 'No goal set'}</dd></div><div><dt>Repository</dt><dd>{detail.project.repositoryUrl ? <a href={detail.project.repositoryUrl} target="_blank" rel="noreferrer">{detail.project.repositoryUrl}</a> : 'Not linked'}</dd></div><div><dt>Access</dt><dd><LockKeyhole size={13} />Private · {user?.name}</dd></div></dl><button className="button button-primary" onClick={() => setProjectDialog('edit')}>Edit organization</button></section><section className="settings-card"><h2>Team management</h2><p>Each agent has a role, department, reporting manager and workspace.</p><button className="button button-ghost" onClick={() => goTab('agents')}>Manage agents<ArrowRight size={14} /></button></section><div className="account-bar"><span><LockKeyhole size={14} />{user?.email}</span><a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={14} />Sign out</a></div></>}
-          {settingsTab === 'models' && <ConnectionsPage data={connections} mutate={mutate} busy={busy} onConnect={provider => setConnectionDialog(provider ?? 'default')} />}
+          {settingsTab === 'general' && <><section className="settings-card"><div className="settings-card-heading"><Building2 size={18} /><div><h2>{detail.project.name}</h2><p>{detail.project.description || 'Independent project organization'}</p></div></div><dl className="settings-definition"><div><dt>Categories</dt><dd>{detail.project.categories?.join(', ') || 'Not categorized'}</dd></div><div><dt>Project goal</dt><dd>{detail.project.goal || 'No goal set'}</dd></div><div><dt>Repository</dt><dd>{detail.project.repositoryUrl ? <a href={detail.project.repositoryUrl} target="_blank" rel="noreferrer">{detail.project.repositoryUrl}</a> : 'Not linked'}</dd></div><div><dt>Access</dt><dd><LockKeyhole size={13} />{desktopMode ? 'Local desktop · This computer' : `Private · ${user?.name}`}</dd></div></dl><button className="button button-primary" onClick={() => setProjectDialog('edit')}>Edit organization</button></section><section className="settings-card"><h2>Team management</h2><p>Each agent has a role, department, reporting manager and workspace.</p><button className="button button-ghost" onClick={() => goTab('agents')}>Manage agents<ArrowRight size={14} /></button></section><div className="account-bar"><span><LockKeyhole size={14} />{desktopMode ? 'Saved on this computer · No automatic cloud synchronization' : user?.email}</span>{!desktopMode && <a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={14} />Sign out</a>}</div></>}
+          {settingsTab === 'models' && <ConnectionsPage data={connections} mutate={mutate} busy={busy} onConnect={provider => setConnectionDialog(provider ?? 'default')} onRefreshDesktop={refreshDesktop} desktopRefreshError={desktopRefreshError} />}
           {settingsTab === 'knowledge' && <KnowledgePanel key={detail.project.id} projectId={detail.project.id} memory={detail.memory} files={detail.files} mutate={mutate} busy={busy} />}
         </main>}
       </>)}
@@ -390,6 +432,7 @@ export default function App() {
     {attentionOpen && detail && <Modal title="Approvals & attention" subtitle={detail.project.name} onClose={() => setAttentionOpen(false)}><AttentionPanel detail={detail} onOpenWorker={id => { setAttentionOpen(false); openWorker(id); }} onApprovals={() => { setAttentionOpen(false); goTab('approvals'); }} /></Modal>}
     {layoutOpen && detail && <Modal title="Office layout" subtitle="Customize your office accent and assigned workspaces." onClose={() => setLayoutOpen(false)}><div className="dialog-form"><label className="field"><span>Office accent</span><select value={detail.project.theme} disabled={busy} onChange={event => { const theme = event.target.value; void mutate(async () => { await api(`/api/projects/${detail.project.id}`, json('PATCH', { theme })); }, 'Office appearance updated'); }}><option value="sage">Green</option><option value="ocean">Blue</option><option value="lavender">Violet</option><option value="warm">Warm</option><option value="rose">Rose</option></select></label><div className="layout-workspaces"><h3>Agent workspaces</h3>{detail.workers.map(worker => <button key={worker.id} onClick={() => { setLayoutOpen(false); editWorker(worker); }}><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={32} /><strong>{worker.name}</strong><span>{worker.workspace || 'Unassigned'}</span><Settings2 size={14} /></button>)}</div><div className="dialog-actions"><button className="button button-primary" onClick={() => setLayoutOpen(false)}>Done</button></div></div></Modal>}
     {connectionDialog && <ConnectionDialog provider={connectionDialog === 'default' ? 'openai' : connectionDialog} ready={connections.secretStorageReady} mutate={mutate} busy={busy} onClose={closeConnection} />}
+    {desktopMode && connections.desktop && <DesktopPermissions permissions={connections.desktop.permissions} mutate={mutate} busy={busy} />}
     {toast && <div className={`toast ${toast.error ? 'toast-error' : ''}`} role={toast.error ? 'alert' : 'status'}><span>{toast.error ? <Bell size={17} /> : <Check size={17} />}</span><p>{toast.text}</p><button aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={16} /></button></div>}
   </div>;
 }

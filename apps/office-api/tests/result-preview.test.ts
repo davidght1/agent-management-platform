@@ -49,7 +49,7 @@ describe('owner-authenticated isolated result documents', () => {
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     const policy = response.headers.get('content-security-policy')!;
-    expect(policy).toBe("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
+    expect(policy).toBe("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
     expect(policy).not.toContain('allow-same-origin');
     expect(policy).not.toContain('unsafe-eval');
     expect(start).not.toHaveBeenCalled();
@@ -68,6 +68,23 @@ describe('owner-authenticated isolated result documents', () => {
       expect(response.status).toBe(200);
       expect(await response.text()).toBe(source.startsWith('\n') ? html : source);
     }
+  });
+
+  it('permits local submit handlers while keeping form navigation and network access blocked', async () => {
+    const source = '<!doctype html><html><body><form action="https://example.com/submit"><input name="task"><button>Add</button></form><output></output><script>document.querySelector("form").onsubmit=event=>{event.preventDefault();document.querySelector("output").textContent="Added locally"}</script></body></html>';
+    const saved = await result((await office()).id, source);
+    const response = await call(path(saved));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(source);
+    const policy = response.headers.get('content-security-policy')!;
+    expect(policy.split(';')[0]).toBe('sandbox allow-scripts allow-forms');
+    expect(policy).toContain("form-action 'none'");
+    expect(policy).toContain("connect-src 'none'");
+    expect(policy).toContain("default-src 'none'");
+    expect(policy).not.toContain('allow-same-origin');
+    expect(policy).not.toContain('allow-top-navigation');
+    expect(policy).not.toContain('allow-popups');
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('requires the trusted identity and hides foreign owners, other offices and malformed IDs', async () => {

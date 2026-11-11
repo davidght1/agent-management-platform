@@ -43,6 +43,7 @@ const MANAGED_BETA = 'managed-agents-2026-04-01';
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_OUTPUT_CHARS = 16000;
 export const MANAGED_CLAUDE_BUDGET_CENTS = 125;
+export const isDesktopRuntime = (runtime: string): boolean => ['desktop-codex', 'desktop-claude', 'ollama'].includes(runtime);
 
 type JsonRecord = Record<string, unknown>;
 interface RequestContext { fetcher: Fetcher; signal: AbortSignal; }
@@ -160,6 +161,7 @@ function normalizedMessages(messages: ProviderMessage[]): ProviderMessage[] {
   return result;
 }
 function validateRuntime(provider: Provider, runtime: Runtime): void {
+  if (provider === 'ollama' || isDesktopRuntime(runtime)) throw new ProviderError('desktop_runtime_required', 'This runtime requires the local desktop app.', 400);
   if (!['openai', 'anthropic', 'gemini'].includes(provider)) throw new ProviderError('provider_not_supported', 'Choose a supported provider.', 400);
   if (!['chat', 'codex', 'claude-managed'].includes(runtime) || (runtime === 'codex' && provider !== 'openai') || (runtime === 'claude-managed' && provider !== 'anthropic')) {
     throw new ProviderError('runtime_not_supported', 'This runtime is not supported by the selected provider.', 400);

@@ -1,5 +1,8 @@
-export type Provider = 'openai' | 'anthropic' | 'gemini';
-export type Runtime = 'chat' | 'codex' | 'claude-managed';
+import type { DesktopJobInfo, DesktopProvider, DesktopStatus } from './desktop.js';
+export * from './desktop.js';
+
+export type Provider = 'openai' | 'anthropic' | 'gemini' | 'ollama';
+export type Runtime = 'chat' | 'codex' | 'claude-managed' | 'desktop-codex' | 'desktop-claude' | 'ollama';
 export type WorkerStatus = 'idle' | 'working' | 'waiting_approval' | 'paused' | 'error';
 export type TaskStatus = 'queued' | 'running' | 'needs_approval' | 'done' | 'failed';
 export type RunStatus = 'starting' | 'running' | 'completed' | 'failed' | 'cancelled';
@@ -13,10 +16,10 @@ export interface Activity { id: string; projectId: string; workerId: string | nu
 export interface Approval { id: string; projectId: string; taskId: string; workerId: string | null; title: string; description: string; status: 'pending' | 'approved' | 'rejected'; createdAt: string; decidedAt: string | null; }
 export interface ProjectFile { id: string; projectId: string; name: string; mimeType: string; size: number; createdAt: string; }
 export interface ProjectMemory { content: string; updatedAt: string | null; }
-export interface Run { id: string; projectId: string; workerId: string; taskId: string | null; status: RunStatus; provider: Provider; runtime: Runtime; model: string; providerSessionId: string | null; output: string; error: string | null; createdAt: string; finishedAt: string | null; }
-export interface Connection { id: string; name: string; provider: Provider; status: 'connected' | 'error'; models: string[]; createdAt: string; }
+export interface Run { id: string; projectId: string; workerId: string; taskId: string | null; status: RunStatus; provider: Provider; runtime: Runtime; model: string; providerSessionId: string | null; output: string; error: string | null; createdAt: string; finishedAt: string | null; executionSource?: 'provider-api' | 'desktop-codex' | 'desktop-claude' | 'ollama'; desktopJob?: DesktopJobInfo; }
+export interface Connection { id: string; name: string; provider: Provider; status: 'connected' | 'error'; models: string[]; createdAt: string; authMode?: 'api-key' | 'subscription' | 'local'; desktopProvider?: DesktopProvider; }
 export interface ProjectDetail { project: Project; workers: Worker[]; tasks: Task[]; activity: Activity[]; memory: ProjectMemory; files: ProjectFile[]; approvals: Approval[]; runs: Run[]; externalTest?: { office: TestOfficeInfo; runs: ExternalTestRunView[] }; }
-export interface ConnectionsResponse { connections: Connection[]; secretStorageReady: boolean; }
+export interface ConnectionsResponse { connections: Connection[]; secretStorageReady: boolean; desktop?: DesktopStatus; }
 export interface SendResponse { run: Run; messages: Message[]; }
 export interface ApiError { error: { code: string; message: string; }; }
 export interface NewProject { name: string; description?: string; goal?: string; theme?: string; categories?: string[]; repositoryUrl?: string; template?: OfficeTemplate; }

@@ -1,0 +1,81 @@
+import { Check, Download, ExternalLink, FolderOpen, HardDrive, LogIn, LogOut, RefreshCw, ShieldCheck, Terminal } from 'lucide-react';
+import { useState } from 'react';
+import type { Connection, DesktopPermission, DesktopProvider, DesktopProviderStatus, DesktopStatus } from '@amp/office-contracts';
+import { api, json, type Mutate } from '../api';
+import { desktopProviderLabels } from '../desktop';
+import { Badge, Field } from './ui';
+
+const setupLinks: Record<DesktopProvider, string> = {
+  codex: 'https://developers.openai.com/codex/cli',
+  'claude-code': 'https://code.claude.com/docs/en/setup',
+  ollama: 'https://ollama.com/download',
+};
+const providerCopy: Record<DesktopProvider, string> = {
+  codex: 'Use official Codex with your ChatGPT account. Sign-in opens in your browser.',
+  'claude-code': 'Use official Claude Code with your Claude account. Complete its native sign-in.',
+  ollama: 'Use models installed on this computer. No paid inference API key is required.',
+};
+const statusLabels: Record<DesktopProviderStatus['status'], string> = {
+  missing: 'Setup required', 'signed-out': 'Sign in required', ready: 'Ready', error: 'Needs attention',
+};
+
+export interface DesktopConnectionsProps {
+  status: DesktopStatus;
+  connections: Connection[];
+  mutate: Mutate;
+  busy: boolean;
+  onRefresh: () => Promise<void>;
+  refreshError?: string;
+}
+
+export function DesktopConnections({ status, connections, mutate, busy, onRefresh, refreshError = '' }: DesktopConnectionsProps) {
+  const [model, setModel] = useState('qwen3:0.6b');
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  async function refresh() {
+    setRefreshing(true); setError('');
+    try { await onRefresh(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Local status could not be refreshed.'); }
+    finally { setRefreshing(false); }
+  }
+  async function action(path: string, body: unknown, message: string) {
+    setError('');
+    const ok = await mutate(async () => { await api(path, json('POST', body)); await onRefresh(); }, message);
+    if (!ok) setError('The local action could not complete. Check the message and refresh status.');
+  }
+  const ollama = status.providers.find(provider => provider.provider === 'ollama');
+  const pulling = status.downloads.some(download => download.status === 'downloading');
+  const modelValid = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/.test(model.trim()) && !/(?:^|[-:])cloud(?:$|[-:])/i.test(model.trim());
+  return <section className="desktop-connections" aria-label="Desktop model connections">
+    <div className="desktop-storage-note"><HardDrive size={19} /><div><strong>Your office, on this computer</strong><p>Projects and conversations are saved locally. They are not automatically synchronized with the website or another computer.</p></div><button className="button button-ghost" onClick={() => { void refresh(); }} disabled={refreshing || busy}><RefreshCw size={14} />{refreshing ? 'Refreshing…' : 'Refresh local status'}</button></div>
+    {(refreshError || error) && <div className="inline-warning" role="status">{error || refreshError}</div>}
+    <div className="desktop-provider-grid">{status.providers.map(provider => {
+      const connected = connections.find(connection => connection.desktopProvider === provider.provider && connection.status === 'connected');
+      const waiting = provider.login?.status === 'starting' || provider.login?.status === 'waiting';
+      return <article className={`desktop-provider-card desktop-provider-${provider.provider}`} key={provider.provider}>
+        <header><span className="desktop-provider-icon">{provider.provider === 'ollama' ? <HardDrive size={25} /> : <Terminal size={25} />}</span><Badge tone={provider.status === 'ready' ? 'green' : provider.status === 'error' ? 'red' : 'amber'} dot>{statusLabels[provider.status]}</Badge></header>
+        <h3>{desktopProviderLabels[provider.provider]}</h3><p>{providerCopy[provider.provider]}</p>
+        <p className="desktop-provider-message" role="status">{provider.message}</p>
+        {provider.version && <small>Installed version {provider.version}</small>}
+        {provider.account && <small>Signed in as {provider.account}</small>}
+        {provider.login && <div className={`desktop-login-state is-${provider.login.status}`}><strong>{provider.login.status === 'completed' ? 'Native sign-in completed' : provider.login.status === 'failed' ? 'Sign-in needs attention' : 'Complete sign-in in your browser'}</strong><p>{provider.login.message}</p></div>}
+        <div className="desktop-provider-actions">
+          {!provider.installed && <a className="button button-primary" href={setupLinks[provider.provider]} target="_blank" rel="noopener noreferrer">Set up {desktopProviderLabels[provider.provider]}<ExternalLink size={13} /></a>}
+          {provider.installed && provider.provider !== 'ollama' && !provider.authenticated && <button className="button button-primary" disabled={busy || waiting} onClick={() => { void action('/api/desktop/login', { provider: provider.provider }, 'Native sign-in started. Complete it in your browser.'); }}><LogIn size={14} />{waiting ? 'Waiting for sign-in…' : `Sign in to ${desktopProviderLabels[provider.provider]}`}</button>}
+          {provider.status === 'ready' && !connected && <button className="button button-primary" disabled={busy || !provider.models.length} onClick={() => { void action('/api/desktop/connections', { provider: provider.provider }, `${desktopProviderLabels[provider.provider]} is available to your offices`); }}><Check size={14} />Use in my offices</button>}
+          {connected && <span className="desktop-connected-label"><Check size={14} />Added to your connections</span>}
+          {provider.installed && provider.authenticated && provider.provider !== 'ollama' && <button className="button button-ghost" disabled={busy} onClick={() => { void action('/api/desktop/logout', { provider: provider.provider }, 'Native account signed out'); }}><LogOut size={13} />Sign out</button>}
+        </div>
+        <div className="desktop-model-list"><strong>{provider.provider === 'ollama' ? 'Installed local models' : 'Models reported by the runtime'}</strong>{provider.models.length ? <ul>{provider.models.map(name => <li key={name}>{name}</li>)}</ul> : <p>{provider.provider === 'ollama' ? 'No local models are installed yet.' : 'Models appear after the runtime is ready and signed in.'}</p>}</div>
+      </article>;
+    })}</div>
+    <section className="desktop-model-download"><div><h3>Free local models</h3><p>Download or update an Ollama model on this computer. Model weights use disk space and memory; downloads need an internet connection. Refresh reads the installed catalog. Updates are explicit.</p></div><form onSubmit={event => { event.preventDefault(); if (modelValid && !busy && !pulling && ollama?.installed) void action('/api/desktop/models/pull', { model: model.trim() }, 'Local model download started'); }}><Field label="Ollama model"><input aria-label="Ollama model to download" value={model} maxLength={160} onChange={event => setModel(event.target.value)} placeholder="qwen3:0.6b" /></Field><button className="button button-primary" disabled={busy || pulling || !modelValid || !ollama?.installed}><Download size={14} />Download / update model</button></form><p className="desktop-download-hint">Small starting examples: qwen3:0.6b (about 0.5 GB) or qwen3:1.7b (about 1.4 GB). Sizes depend on the selected tag. Check the model's licence and hardware requirements before downloading. <a href="https://ollama.com/library" target="_blank" rel="noopener noreferrer">Browse the Ollama library<ExternalLink size={12} /></a></p>
+      {status.downloads.length > 0 && <div className="desktop-downloads">{status.downloads.map(download => <article key={download.id}><div><strong>{download.model}</strong><span>{download.status === 'completed' ? 'Installed' : download.status === 'failed' ? 'Download failed' : 'Downloading'}</span></div>{download.status === 'downloading' && <progress aria-label={`Download ${download.model}`} max={Math.max(1, download.total)} value={download.completed} />}<p role="status">{download.message}</p>{download.total > 0 && <small>{Math.round(download.completed / 1024 / 1024)} / {Math.round(download.total / 1024 / 1024)} MiB</small>}</article>)}</div>}
+    </section>
+    <details className="desktop-data-location"><summary><FolderOpen size={14} />Local data location</summary><code>{status.dataDirectory}</code><p>Keep this folder when updating the application. Provider sign-in is managed by the official provider tools.</p></details>
+  </section>;
+}
+
+export function DesktopPermissions({ permissions, mutate, busy }: { permissions: DesktopPermission[]; mutate: Mutate; busy: boolean }) {
+  if (!permissions.length) return null;
+  return <aside className="desktop-permission-panel" id="desktop-permissions" tabIndex={-1} aria-label="Local tool permission requests" role="region"><header><ShieldCheck size={20} /><div><h2>Local action needs your approval</h2><p>{permissions.length} pending {permissions.length === 1 ? 'request' : 'requests'} from the native coding tools.</p></div></header><div>{permissions.map(permission => <article key={permission.id}><div className="desktop-permission-heading"><strong>{permission.title}</strong><Badge tone="amber">{desktopProviderLabels[permission.provider]}</Badge></div>{(permission.projectName || permission.workerName) && <p>{permission.projectName}{permission.projectName && permission.workerName ? ' · ' : ''}{permission.workerName}</p>}<p dir="auto">{permission.description}</p>{permission.command && <pre dir="auto">{permission.command}</pre>}{!!permission.paths?.length && <ul>{permission.paths.map(path => <li key={path}><code>{path}</code></li>)}</ul>}<small>Local job <code>{permission.jobId}</code> · {permission.kind}</small>{(permission.projectId || permission.workerId) && <small>Office {permission.projectId ?? 'Not reported'} · Worker {permission.workerId ?? 'Not reported'}</small>}<div className="desktop-permission-actions"><button className="button button-ghost" disabled={busy} onClick={() => { void mutate(async () => { await api(`/api/desktop/permissions/${encodeURIComponent(permission.id)}/decision`, json('POST', { decision: 'deny' })); }, 'Local action denied'); }}>Deny</button><button className="button button-primary" disabled={busy} onClick={() => { void mutate(async () => { await api(`/api/desktop/permissions/${encodeURIComponent(permission.id)}/decision`, json('POST', { decision: 'allow-once' })); }, 'Allowed this local action once'); }}>Allow once</button></div></article>)}</div></aside>;
+}

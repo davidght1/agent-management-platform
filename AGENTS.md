@@ -6,13 +6,21 @@ The private GitHub repository is the source of truth. Workspaces are disposable.
 Preserve the original requirements in docs/requirements.he.md and the new virtual
 office direction in docs/virtual-office-requirements.he.md. The published foundation
 is the baseline. Follow docs/adr/0002-virtual-office-control-plane.md for the hosted
-office domain; do not describe planned product behavior as implemented.
+office domain and docs/adr/0005-local-desktop-native-runtimes.md for the primary
+local desktop delivery. Preserve the existing hosted v6 deployment and its D1 data;
+desktop work does not imply a Site deployment. Do not describe planned or unverified
+product behavior as implemented or verified.
 
 ## Setup and checks
 
 - Use Node.js 24 and npm 11. Install with npm ci; retain package-lock.json.
 - Cloud setup: bash scripts/cloud-setup.sh (no secrets or database required).
 - Check: npm run check. Build: npm run build.
+- Desktop: npm run desktop:build, then npm run desktop:start. Windows users can use
+  Launch-Agent-Office.cmd; docs/desktop-install.he.md documents installation/login.
+  .github/workflows/desktop.yml produces a private Windows x64 installer artifact
+  after successful checks/build; do not claim a binary exists before its run succeeds.
+  Never publish it publicly or add databases, model weights or credentials to packages.
 - Remote-machine PostgreSQL foundation: copy .env.example to .env, npm run db:up,
   npm run db:migrate. These commands do not migrate the hosted office D1 database.
 - PostgreSQL verification: npm run test:database with explicit TEST_DATABASE_URL.
@@ -27,8 +35,19 @@ office domain; do not describe planned product behavior as implemented.
 - The hosted office control plane uses Hono/Cloudflare Worker and D1. The existing
   PostgreSQL/Fastify remote-machine domain remains separate; never split the same
   office records across both databases.
+- The Electron desktop app reuses the office API/UI against local SQLite through a
+  D1-compatible adapter and immutable hosted migrations plus a local-only schema
+  extension. Keep migration hashes, atomic updates/backups and foreign-key checks.
+  Local offices, chats, files and native jobs do not automatically sync to D1, Git,
+  other computers or Codex chat history. Preserve existing local configuration/data
+  on errors and updates; do not reseed a database whose identity/key is missing.
 - Derive identity from trusted Sites authentication, then enforce owner and Project
   membership for every worker, message, run, task, memory, file and approval lookup.
+- Desktop identity comes only from its protected loopback process capability and
+  stable local owner. Preserve exact Host/Origin checks, HttpOnly session cookie,
+  server-derived identity and ownership checks. Renderer Node integration stays off;
+  maintain context isolation/sandbox and safe external browser handling. The local
+  server is not an authenticated remote service and must not bind a public interface.
 - Worker context is isolated. Share project memory and task summaries explicitly;
   Managers summarize their own Project and do not automatically read other offices.
 - Encrypt provider connection secrets with AES-GCM under OFFICE_ENCRYPTION_KEY.
@@ -36,14 +55,36 @@ office domain; do not describe planned product behavior as implemented.
   provider errors to the frontend or logs. Never request provider keys in chat.
 - Keep chat model calls, HTTP-managed agent sessions, and CLI/SDK runner execution
   distinct. Missing credentials or entitlements must be shown as connection states.
+- Desktop subscription routes invoke unmodified official Codex app-server and Claude
+  Code/Agent SDK. Use their native sign-in and account-reported model/status data;
+  never collect provider passwords, scrape browser sessions or proxy native tokens
+  through the renderer. Retain explicit subscription-vs-API auth checks, account
+  binding, inherited API override removal and no automatic paid API fallback.
+- Local Ollama discovery uses its actual loopback installed-model catalog. Pull/update
+  only on explicit request; exclude cloud routes and do not promise an installed,
+  free or up-to-date model before actual discovery. Do not expose Ollama publicly.
+- Native work directories and prompt/context isolation do not establish OS isolation.
+  Native Windows Claude Code has tool permissions, not an OS sandbox; never label it
+  sandboxed. Codex uses its real native sandbox/approval configuration. Do not bypass
+  either runtime's approvals or silently enable MCP/project/user settings.
 - Use actual provider outcomes for worker status and messages; do not simulate
   completed work. Durable autonomous cross-vendor orchestration is a separate feature.
 - Foreground ChatGPT-assisted tests follow ADR 0003. Use only newly created,
   immutable test offices and actual replies from the active conversation. Never
   fabricate provider credentials, model IDs, approval decisions or live-test evidence.
 - Only the authorized user can decide an Approval for its concrete proposed action.
-- Site sign-in does not grant provider plan usage. Subscription OAuth is a separate
-  integration with its own registration and consent; do not claim it exists by default.
+- Native command/file/tool permissions are separate, scope-bound one-time decisions
+  from the user. Show actual job, office/worker, command and paths; never self-approve,
+  reuse a decision for another request or treat task approval as a native allow-all.
+  Reconnecting a native account invalidates stale execution-context approvals.
+- Results may show only their exact linked run/job evidence. A CLI exit code or done
+  task does not verify execution of a saved script artifact. Label local working
+  directories, process outcomes and unverified script execution separately; never
+  manufacture script success, deployment URLs or live provider verification.
+- Site sign-in does not grant provider plan usage. Hosted plan-sharing OAuth remains
+  a separate registered integration. Desktop native subscription sign-in is a
+  distinct implemented route; its implementation/tests do not prove a real user
+  sign-in or successful live task on the target Windows computer.
 - GitHub is canonical. The Sites managed source repository is only a deployment
   mirror; commit and push every important source/configuration change to GitHub.
 

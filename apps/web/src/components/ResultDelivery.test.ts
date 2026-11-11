@@ -67,6 +67,7 @@ describe('readable saved deliverables', () => {
 });
 
 describe('script delivery evidence', () => {
+  const localRun = (overrides: Partial<Run> = {}): Run => ({ ...provider, runtime: 'desktop-codex', executionSource: 'desktop-codex', desktopJob: { id: 'job-a', provider: 'codex', projectId: provider.projectId, workerId: provider.workerId, workDirectory: 'C:\\work\\office-a\\worker-a', processExitCode: 0, observations: ['Runtime finished generating a response.', '<script>observation stays text</script>'] }, ...overrides });
   it('recognizes explicit script fences, shebangs and linked script files without treating apps as scripts', () => {
     expect(detectScriptResult(result())).toBe('Python');
     expect(detectScriptResult(result({ content: '```powershell\nGet-Process\n```' }))).toBe('PowerShell');
@@ -93,6 +94,56 @@ describe('script delivery evidence', () => {
     expect(html).not.toContain('Script succeeded');
     expect(html).not.toContain('Exit code 0');
     expect(html).not.toContain('A-01');
+  });
+
+  it('shows the exact local coding workspace and CLI exit without claiming script success', () => {
+    const html = panel(result({ runId: provider.id }), office({ runs: [localRun()] }));
+    expect(html).toContain('Local coding response · Codex');
+    expect(html).toContain('Current computer');
+    expect(html).toContain('C:\\work\\office-a\\worker-a');
+    expect(html).toContain('CLI process exit code');
+    expect(html).toContain('0 · not a script execution result');
+    expect(html).toContain('Script execution not verified');
+    expect(html).toContain('Recorded Codex observations');
+    expect(html).toContain('&lt;script&gt;observation stays text&lt;/script&gt;');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('Script succeeded');
+    expect(html).not.toContain('machine runner required');
+  });
+
+  it('shows native CLI failures as worker failures while script execution remains unverified', () => {
+    const run = localRun();
+    const html = panel(result({ runId: provider.id }), office({ runs: [{ ...run, provider: 'anthropic', runtime: 'desktop-claude', executionSource: 'desktop-claude', status: 'failed', error: 'Claude Code stopped before delivery.', desktopJob: { ...run.desktopJob!, provider: 'claude-code', processExitCode: 1 } }] }));
+    expect(html).toContain('Worker task failed');
+    expect(html).toContain('Local coding response · Claude Code');
+    expect(html).toContain('1 · not a script execution result');
+    expect(html).toContain('Claude Code stopped before delivery.');
+    expect(html).toContain('Script execution not verified');
+    expect(html).not.toContain('Script exit failed');
+  });
+
+  it('distinguishes a local model response from a script execution tool', () => {
+    const run = localRun();
+    const localJob = { ...run.desktopJob!, provider: 'ollama' as const };
+    delete localJob.processExitCode;
+    const html = panel(result({ runId: provider.id }), office({ runs: [{ ...run, provider: 'ollama', runtime: 'ollama', executionSource: 'ollama', desktopJob: localJob }] }));
+    expect(html).toContain('Local model response · Ollama');
+    expect(html).toContain('It does not execute scripts.');
+    expect(html).toContain('Script execution not verified');
+    expect(html).not.toContain('CLI process exit code');
+  });
+
+  it('does not borrow foreign native run metadata or mismatched job scope as script evidence', () => {
+    const run = localRun();
+    const foreign = panel(result({ runId: provider.id }), office({ runs: [{ ...run, projectId: 'office-b' }] }));
+    expect(foreign).not.toContain('C:\\work\\office-a\\worker-a');
+    expect(foreign).not.toContain('CLI process exit code');
+    expect(foreign).not.toContain('Recorded Codex observations');
+    const mismatched = panel(result({ runId: provider.id }), office({ runs: [{ ...run, desktopJob: { ...run.desktopJob!, workerId: 'worker-other', workDirectory: 'PRIVATE OTHER WORKER DIRECTORY' } }] }));
+    expect(mismatched).toContain('workspace not recorded');
+    expect(mismatched).not.toContain('PRIVATE OTHER WORKER DIRECTORY');
+    expect(mismatched).not.toContain('CLI process exit code');
+    expect(mismatched).toContain('Script execution not verified');
   });
 
   it('shows the exact pending task approval and ignores another task’s approval', () => {

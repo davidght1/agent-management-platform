@@ -5,7 +5,9 @@ import { ApiFault, type OfficeHonoEnv } from './types.js';
 
 // This response is a separate document: srcDoc would inherit the control panel's
 // script-src 'self' policy and prevent a saved single-file app from running.
-const previewPolicy = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+// allow-forms lets in-document submit handlers run; form-action still prevents
+// native submissions from sending data or navigating to a network destination.
+const previewPolicy = "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 /** Keep the same single-file HTML boundary as the Results view. */
 function singleFileHtml(content: string): string | null {

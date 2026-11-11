@@ -2,7 +2,7 @@
   "name": "agent-management-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "Cloud-first modular remote agent management platform — foundation",
+  "description": "Virtual AI offices for desktop, with an optional hosted control plane",
   "workspaces": [
     "apps/*",
     "agents/*",
@@ -20,6 +20,9 @@
     "office:db:migrate": "wrangler d1 migrations apply DB --local --config apps/office-api/wrangler.jsonc",
     "site:build": "node scripts/build-office-site.mjs",
     "site:package": "node scripts/package-office-site.mjs",
+    "desktop:build": "node scripts/build-desktop.mjs",
+    "desktop:start": "npm run start --workspace @amp/desktop",
+    "desktop:package": "npm run package --workspace @amp/desktop --",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings 0",
@@ -28,7 +31,8 @@
     "check": "npm run lint && npm run typecheck && npm test",
     "db:up": "node scripts/dev-database.mjs",
     "db:down": "docker compose --env-file .env -f infrastructure/compose.dev.yml down",
-    "db:migrate": "npm run migrate --workspace @amp/database"
+    "db:migrate": "npm run migrate --workspace @amp/database",
+    "desktop:test:ui": "node scripts/test-desktop-ui.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261110.1",
@@ -39,6 +43,7 @@
     "esbuild": "^0.25.12",
     "eslint": "^9.39.1",
     "globals": "^16.5.0",
+    "playwright-core": "^1.65.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.3",

@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron } from 'playwright-core';
+
+// Dedicated local QA profile. Never opens or approves work in a user's workspace.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-gui-'));
+await mkdir(output, { recursive: true });
+const profile = await mkdtemp(join(output, 'profile-'));
+const evidence = { mode: 'local-desktop-qa', nativeProviderLoginTested: false, assertions: [], errors: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null };
+let application, page;
+const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
+async function launch() {
+  application = await _electron.launch({ executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'), args: [...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])], env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000 });
+  page = await application.firstWindow({ timeout: 30000 });
+  page.on('pageerror', error => evidence.errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') console.info('RENDERER', message.text().slice(0,600)); });
+  await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor({ timeout: 30000 });
+}
+async function api(path, method = 'GET', body) {
+  const result = await page.evaluate(async ({ path, method, body }) => {
+    const response = await fetch(path, { method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+    return { status: response.status, data: await response.json() };
+  }, { path, method, body });
+  assert.ok(result.status >= 200 && result.status < 300, `${method} ${path}: ${JSON.stringify(result)}`);
+  return result.data;
+}
+async function officeTab(id, tab) {
+  await page.evaluate(({ id, tab }) => { location.hash = `/office/${id}${tab === 'office' ? '' : '/' + tab}`; }, { id, tab });
+}
+async function waitForRun(projectId, id) {
+  const end = Date.now() + 180000;
+  while (Date.now() < end) {
+    const { run } = await api(`/api/projects/${projectId}/runs/${id}`);
+    if (['completed', 'failed'].includes(run.status)) { assert.equal(run.status, 'completed', run.error ?? 'Native run failed'); return run; }
+    await new Promise(done => setTimeout(done, 1000));
+  }
+  throw new Error('Local inference did not finish within three minutes.');
+}
+const html = '<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>QA task board</title><style>body{font:18px system-ui;background:#f7f5ff;padding:24px;color:#222}button,input{font:inherit;padding:10px}li{padding:12px}.done{text-decoration:line-through}</style><h1>לוח בדיקה מקומי</h1><form id="task-form"><input id="task-input" aria-label="משימה חדשה" required><button>הוספה</button></form><p id="count">0</p><ul id="tasks"></ul><script>const form=document.querySelector("form"),input=document.querySelector("input"),list=document.querySelector("ul");form.onsubmit=e=>{e.preventDefault();let row=document.createElement("li"),button=document.createElement("button");button.textContent=input.value;button.onclick=()=>row.classList.toggle("done");row.append(button);list.append(row);input.value="";document.querySelector("#count").textContent=list.children.length}</script></html>';
+try {
+  await launch();
+  check((await api('/api/session')).desktop === true, 'Native local session opens without a hosted login');
+  check((await page.evaluate(() => typeof window.require)) === 'undefined', 'Renderer has no Node require');
+  const unauthorized = await fetch(new URL('/api/projects', page.url()));
+  check(unauthorized.status === 401, 'Loopback API rejects an anonymous HTTP client');
+  await page.getByRole('button', { name: 'Create New Organization', exact: true }).click();
+  await page.getByLabel('Organization name', { exact: true }).fill('DESKTOP QA OFFICE');
+  await page.getByRole('dialog').getByRole('button', { name: 'Create organization', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  const project = (await api('/api/projects')).projects.find(project => project.name === 'DESKTOP QA OFFICE');
+  check(!!project, 'Creates an office through the desktop UI');
+  let detail = await api(`/api/projects/${project.id}`);
+  const manager = detail.workers.find(worker => worker.isManager);
+  check(detail.workers.length === 1 && !!manager, 'Every empty office automatically receives its own Manager');
+  await officeTab(project.id, 'agents');
+  await page.getByRole('button', { name: 'Add agent', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Local QA Worker');
+  await page.getByRole('tab', { name: 'Instructions', exact: true }).click();
+  await page.getByRole('textbox', { name: /^Instructions/ }).fill('You are a local QA worker. For this test only, reply READY in one short sentence. Do not claim any scripts were executed.');
+  await page.getByRole('button', { name: 'Add agent', exact: true }).last().click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  detail = await api(`/api/projects/${project.id}`);
+  let worker = detail.workers.find(worker => worker.name === 'Local QA Worker');
+  check(worker?.reportingManagerId === manager.id, 'UI-created worker reports to the office Manager');
+  const other = (await api('/api/projects', 'POST', { name: 'ISOLATED QA OFFICE', template: 'blank' })).project;
+  const wrong = await page.evaluate(async ({ projectId, workerId }) => (await fetch(`/api/projects/${projectId}/workers/${workerId}/messages`)).status, { projectId: other.id, workerId: worker.id });
+  check(wrong === 404, 'A worker conversation cannot be read through another office');
+  if (evidence.model) {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
+    const card = page.locator('.desktop-provider-ollama');
+    await card.getByRole('button', { name: 'Use in my offices', exact: true }).click();
+    await card.getByText('Added to your connections', { exact: true }).waitFor();
+    const connection = (await api('/api/connections')).connections.find(connection => connection.desktopProvider === 'ollama');
+    check(connection?.models.includes(evidence.model), 'Ollama connection discovers the actual installed model');
+    await officeTab(project.id, 'agents');
+    await page.locator('.agent-card').filter({ has: page.getByRole('button', { name: worker.name, exact: true }) }).getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('tab', { name: 'AI model', exact: true }).click();
+    await page.getByRole('combobox', { name: /^Provider connection/ }).selectOption(connection.id);
+    await page.getByRole('combobox', { name: /^Model/ }).selectOption(evidence.model);
+    check(await page.getByRole('combobox', { name: /^Runtime/ }).inputValue() === 'ollama', 'Native connection selects its matching local runtime');
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    worker = (await api(`/api/projects/${project.id}`)).workers.find(candidate => candidate.id === worker.id);
+    await officeTab(project.id, 'tasks');
+    await page.getByRole('button', { name: 'New task', exact: true }).last().click();
+    await page.getByLabel('Task title', { exact: true }).fill('LOCAL QA: reply READY');
+    await page.getByRole('textbox', { name: /^Instructions/ }).fill('Return READY in one short sentence. This is local software QA. No external actions.');
+    await page.getByRole('combobox', { name: /^Assigned worker/ }).selectOption(worker.id);
+    await page.getByRole('button', { name: 'Create task', exact: true }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    const task = (await api(`/api/projects/${project.id}`)).tasks.find(task => task.title === 'LOCAL QA: reply READY');
+    await page.getByText(task.title, { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Run task', exact: true }).click();
+    await page.getByRole('button', { name: 'Approve task', exact: true }).waitFor();
+    detail = await api(`/api/projects/${project.id}`);
+    check(detail.tasks.find(item => item.id === task.id).status === 'needs_approval' && detail.runs.length === 0, 'Approval request shows its worker and blocks inference before a decision');
+    await page.screenshot({ path: join(output, 'task-approval.png') });
+    // This is the fresh, isolated QA profile's test owner, never the user's workspace.
+    await page.getByRole('button', { name: 'Approve task', exact: true }).click();
+    await page.getByRole('button', { name: 'Open task to run', exact: true }).click();
+    await page.getByRole('button', { name: 'Run task', exact: true }).click();
+    detail = await api(`/api/projects/${project.id}`);
+    const started = detail.runs.find(run => run.taskId === task.id);
+    assert.ok(started, 'Approved local task started');
+    const run = await waitForRun(project.id, started.id);
+    evidence.localInference = { provider: run.provider, model: run.model, runtime: run.runtime, status: run.status, output: run.output };
+    check(run.runtime === 'ollama' && run.output.toUpperCase().includes('READY'), 'A real free local model completes the approved UI task');
+    detail = await api(`/api/projects/${project.id}`);
+    check(detail.tasks.find(item => item.id === task.id).status === 'done' && detail.workers.find(item => item.id === worker.id).status === 'idle', 'Actual completion updates the task and returns the worker to idle');
+  }
+  const saved = (await api(`/api/projects/${project.id}/results`, 'POST', { title: 'Visual QA task board', kind: 'code', status: 'ready_for_review', summary: 'Explicit software-test HTML fixture, not a newly generated provider artifact.', content: html, workerId: worker.id })).result;
+  await officeTab(project.id, 'results');
+  const iframe = page.frameLocator('iframe[title="Visual QA task board interactive preview"]');
+  await iframe.getByRole('heading', { name: 'לוח בדיקה מקומי' }).waitFor();
+  await iframe.getByLabel('משימה חדשה').fill('בדיקה עובדת');
+  await iframe.getByRole('button', { name: 'הוספה', exact: true }).click();
+  await iframe.locator('li').waitFor({ timeout: 5000 });
+  check(await iframe.locator('#count').innerText() === '1', 'Saved HTML opens automatically and its JavaScript adds a task');
+  await iframe.getByRole('button', { name: 'בדיקה עובדת', exact: true }).click();
+  check(await iframe.locator('li.done').count() === 1, 'The embedded product is functional, including task completion');
+  const frame = page.frames().find(frame => frame.url().includes(`/results/${saved.id}/preview`));
+  check(await frame.evaluate(() => { try { return parent.document.body.innerHTML.length === 0; } catch { return true; } }), 'Result frame cannot read the office DOM');
+  check(await frame.evaluate(() => typeof window.require) === 'undefined', 'Result frame has no Node access');
+  await page.getByLabel('Feedback on Visual QA task board').fill('הוספה וסימון עובדים בתוך התצוגה. בדיקת UI מקומית.');
+  await page.getByLabel('Feedback decision', { exact: true }).selectOption('accepted');
+  await page.getByRole('button', { name: 'Save & accept', exact: true }).click();
+  await page.locator('.result-feedback-list').getByText('הוספה וסימון עובדים בתוך התצוגה. בדיקת UI מקומית.', { exact: true }).waitFor();
+  const results = await api(`/api/projects/${project.id}/results`);
+  check(results.results.find(item => item.id === saved.id).status === 'accepted' && results.feedback.length === 1, 'Visual feedback and acceptance are persisted with the result');
+  await page.screenshot({ path: join(output, 'interactive-result.png') });
+  await officeTab(project.id, 'office');
+  await page.locator('canvas, .office-scene-fallback').first().waitFor();
+  evidence.officeVisualization = await page.locator('canvas').count() ? '3d' : 'accessible-fallback';
+  check(evidence.officeVisualization === '3d' || process.env.AMP_DESKTOP_TEST_SOFTWARE_GL !== '1', 'Office opens with 3D or the explicit accessible fallback when WebGL is unavailable');
+  await page.screenshot({ path: join(output, 'office.png') });
+  await application.close(); application = undefined;
+  await launch();
+  const restored = await api(`/api/projects/${project.id}`);
+  const restoredResults = await api(`/api/projects/${project.id}/results`);
+  check(restored.workers.length === 2 && restoredResults.results.some(item => item.id === saved.id && item.status === 'accepted') && restoredResults.feedback.length === 1, 'Office, workers, deliverable and feedback survive a full native app restart');
+  check(evidence.errors.length === 0, `No uncaught renderer errors (${evidence.errors.length})`);
+  evidence.passed = true;
+} catch (error) {
+  evidence.passed = false; evidence.failure = error.stack;
+  if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {});
+  throw error;
+} finally {
+  await application?.close();
+  await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
+  console.info(`Desktop GUI evidence: ${join(output, 'evidence.json')}`);
+}

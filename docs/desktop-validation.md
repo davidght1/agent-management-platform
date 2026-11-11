@@ -65,7 +65,10 @@ checks; the final evidence has no warnings and a captured office image.
 That workflow's installation/GUI step passed, but its later automated Release
 publication returned GitHub 403. The tested installer and selected evidence are
 retained as private Actions artifacts. Overall publication status must be assessed
-separately from the successful native acceptance step.
+separately from the successful native acceptance step. Release publication is now an
+explicit optional workflow input; acceptance and private artifact delivery do not
+require that unavailable API permission. The repository source launcher is the
+permanent installation path; Actions binary downloads have 30-day retention.
 
 The HTML preview test caught a real issue: a sandbox without `allow-forms` suppressed
 JavaScript submit handlers. The iframe and response now permit local form events;

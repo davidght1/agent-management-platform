@@ -3,12 +3,19 @@ name: Windows desktop installer
 on:
   workflow_dispatch:
     inputs:
+      publish_release:
+        description: 'Attempt an optional private Release after acceptance (requires release API permission)'
+        required: false
+        default: false
+        type: boolean
       artifact_run_id:
         description: 'Optional completed Windows workflow run whose exact installer will be tested again'
         required: false
         default: ''
         type: string
   push:
+    branches:
+      - main
     paths:
       - 'apps/desktop/**'
       - 'apps/web/**'
@@ -247,7 +254,7 @@ jobs:
           node scripts/test-desktop-ui.mjs
           if ($LASTEXITCODE -ne 0) { throw "Installed Windows UI checks failed (exit $LASTEXITCODE)." }
       - name: Publish private desktop alpha
-        if: github.ref == 'refs/heads/main' && github.repository == 'davidght1/agent-management-platform'
+        if: inputs.publish_release == true && github.ref == 'refs/heads/main' && github.repository == 'davidght1/agent-management-platform'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh

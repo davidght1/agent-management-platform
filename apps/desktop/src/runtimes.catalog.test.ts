@@ -28,7 +28,7 @@ function codexFixture() {
   });
   const service = createDesktopRuntimes({ stateDirectory: join(root, 'runtime'), commands: { codex: { command: process.execPath, args: [fixtureFile] }, 'claude-code': null }, openExternal: async () => {}, baseEnvironment: { ...process.env, FIXTURE_LOG: logFile, FIXTURE_METADATA: metadataFile }, fetcher: async () => { throw new Error('No Ollama in native Codex fixture.'); } });
   services.push(service);
-  return { service, root, state, modelLists, setList: (handler: typeof list) => { list = handler; }, notifyAccountChanged: () => { for (const transport of transports) for (const listener of transport.notifications) listener('account/updated', {}); }, logs: () => readFileSync(logFile, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line) as RpcRecord) };
+  return { service, root, state, modelLists, transports, setList: (handler: typeof list) => { list = handler; }, notifyAccountChanged: () => { for (const transport of transports) for (const listener of transport.notifications) listener('account/updated', {}); }, logs: () => readFileSync(logFile, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line) as RpcRecord) };
 }
 const codex = async (service: DesktopRuntimes) => (await service.refreshModels()).find(provider => provider.provider === 'codex')!;
 
@@ -117,6 +117,28 @@ describe('account-bound native Codex catalog discovery (controlled protocol fixt
     expect(fixture.service.permissions()).toEqual([permission]);
     expect(await fixture.service.poll({ ...input, providerSessionId: `desktop_${input.requestId}` })).toMatchObject({ status: 'running', needsAction: true });
     await fixture.service.decidePermission(permission.id, 'deny');
+  });
+
+  it('records a broken native input pipe as failed work and clears its pending owner permission', async () => {
+    const fixture = codexFixture(); await codex(fixture.service);
+    const input: ProviderRunInput = { provider: 'openai', runtime: 'desktop-codex', model: 'fixture-codex', apiKey: 'desktop:protocol-fixture', instructions: 'Protocol fixture only.', messages: [{ role: 'user', content: 'permission' }], requestId: randomUUID() };
+    await fixture.service.start(input, { projectId: randomUUID(), workerId: randomUUID(), workDirectory: join(fixture.root, 'work'), expectedAccount: 'account-a' });
+    await vi.waitFor(() => expect(fixture.service.permissions()).toHaveLength(1));
+    const active = fixture.transports.at(-1)!;
+    expect(() => active.child.stdin.emit('error', Object.assign(new Error('Private fixture transport diagnostic.'), { code: 'EPIPE' }))).not.toThrow();
+    await vi.waitFor(async () => {
+      const result = await fixture.service.poll({ ...input, providerSessionId: `desktop_${input.requestId}` });
+      expect(result).toMatchObject({ status: 'failed', error: expect.stringContaining('Codex runtime stopped') });
+      expect(JSON.stringify(result)).not.toContain('Private fixture');
+      expect(fixture.service.permissions()).toHaveLength(0);
+    });
+    const threadId = (fixture.logs().find(entry => entry.method === 'turn/start')!.params as RpcRecord).threadId;
+    active.child.stdout.emit('data', JSON.stringify({ id: 901, method: 'item/commandExecution/requestApproval', params: { threadId, command: 'fixture-never-executed' } }) + '\n');
+    active.child.stdout.emit('data', JSON.stringify({ method: 'turn/completed', params: { threadId, turn: { status: 'completed' } } }) + '\n');
+    expect(fixture.service.permissions()).toHaveLength(0);
+    expect(await fixture.service.poll({ ...input, providerSessionId: `desktop_${input.requestId}` })).toMatchObject({ status: 'failed' });
+    await active.stopped;
+    expect(fixture.logs().some(entry => entry.id === 900 && (entry.result as RpcRecord | undefined)?.decision === 'accept')).toBe(false);
   });
 });
 

@@ -23,16 +23,21 @@ export class CodexRpc {
     // Node's stream decoder retains incomplete UTF-8 code points across chunks.
     this.child.stdout.setEncoding('utf8');
     this.child.stdout.on('data', (chunk: string) => {
+      if (this.closed) return;
       this.buffer += chunk;
       if (this.buffer.length > 4_000_000) { this.close(); return; }
       let end: number;
-      while ((end = this.buffer.indexOf('\n')) >= 0) {
+      while (!this.closed && (end = this.buffer.indexOf('\n')) >= 0) {
         const line = this.buffer.slice(0, end); this.buffer = this.buffer.slice(end + 1);
         if (!line.trim()) continue;
         try { this.message(record(JSON.parse(line))); } catch { /* Never execute non-protocol stdout. */ }
       }
     });
     this.child.stderr.resume();
+    // A native process can close its input before its process-close event. Keep
+    // this listener after shutdown too: an already queued write can report a
+    // delayed EPIPE after our owned child has been stopped.
+    this.child.stdin.on('error', () => this.close());
     this.child.on('error', () => this.onExit(null));
     this.child.on('close', code => this.onExit(code));
   }
@@ -42,6 +47,7 @@ export class CodexRpc {
     this.pending.clear(); for (const listener of this.exits) listener(code);
   }
   private message(value: RpcRecord) {
+    if (this.closed) return;
     if (typeof value.method === 'string') {
       const params = record(value.params);
       if (typeof value.id === 'string' || typeof value.id === 'number') {
@@ -56,18 +62,24 @@ export class CodexRpc {
     if (value.error) wait.reject(new Error('Codex rejected the requested operation.'));
     else wait.resolve(record(value.result));
   }
+  private write(value: RpcRecord) {
+    if (this.closed) return;
+    try {
+      this.child.stdin.write(JSON.stringify(value) + '\n', error => { if (error) this.close(); });
+    } catch { this.close(); }
+  }
   request(method: string, params: RpcRecord = {}, timeout = 30_000): Promise<RpcRecord> {
     if (this.closed) return Promise.reject(new Error('The native Codex process is not running.'));
     const id = ++this.counter;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('Codex did not answer the operation in time.')); }, timeout);
       this.pending.set(id, { resolve, reject, timer });
-      this.child.stdin.write(JSON.stringify({ id, method, params }) + '\n');
+      this.write({ id, method, params });
     });
   }
-  notify(method: string, params?: RpcRecord) { if (!this.closed) this.child.stdin.write(JSON.stringify({ method, ...(params ? { params } : {}) }) + '\n'); }
-  respond(id: string | number, result: RpcRecord) { if (!this.closed) this.child.stdin.write(JSON.stringify({ id, result }) + '\n'); }
-  reject(id: string | number) { if (!this.closed) this.child.stdin.write(JSON.stringify({ id, error: { code: -32601, message: 'This native interaction is not supported by the desktop client.' } }) + '\n'); }
+  notify(method: string, params?: RpcRecord) { this.write({ method, ...(params ? { params } : {}) }); }
+  respond(id: string | number, result: RpcRecord) { this.write({ id, result }); }
+  reject(id: string | number) { this.write({ id, error: { code: -32601, message: 'This native interaction is not supported by the desktop client.' } }); }
   async initialize() { await this.request('initialize', { clientInfo: { name: 'agent_office_desktop', title: 'Agent Office Desktop', version: '0.3.0' } }); this.notify('initialized'); }
-  close() { if (!this.closed) { this.child.kill(); this.onExit(null); } }
+  close() { if (!this.closed) { this.onExit(null); try { this.child.kill(); } catch { /* Pending operations already failed with a safe transport error. */ } } }
 }

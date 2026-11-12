@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "b40c63463e0bff1ab4e95bb9ae83c4e4b7b7c41a",
+  "runId": 43197209551,
+  "jobId": 131111107063,
+  "conclusion": "success",
+  "testFilesPassed": 55,
+  "testsPassed": 601,
+  "ordinaryTestsPassed": 594,
+  "actualPostgreSQLIntegrationTestsPassed": 7,
+  "lintPassed": true,
+  "workspaceTypechecksPassed": true,
+  "workspaceBuildsPassed": true
+}

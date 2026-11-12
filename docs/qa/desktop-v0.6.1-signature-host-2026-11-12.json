@@ -1,0 +1,47 @@
+{
+  "mode": "native-windows-signature-host-probe",
+  "sourceCommit": "b169e5ec5e1b6cab3b4dddc612e272ae1c3e8d81",
+  "node": "24.22.2",
+  "inheritedEnvironmentPreservedExceptInterpreterModulePath": true,
+  "interpreterModulePathSanitized": true,
+  "nativeProviderLoginTested": false,
+  "modelWeightDownloads": 0,
+  "interpreterModulePath": {
+    "inherited": [
+      {
+        "key": "PSModulePath",
+        "value": "C:\\Users\\runneradmin\\Documents\\PowerShell\\Modules;C:\\Program Files\\PowerShell\\Modules;c:\\program files\\powershell\\7\\Modules;C:\\\\Modules\\az_15.6.1;C:\\Users\\packer\\Documents\\WindowsPowerShell\\Modules;C:\\Program Files\\WindowsPowerShell\\Modules;C:\\Windows\\system32\\WindowsPowerShell\\v1.0\\Modules;C:\\Program Files\\Microsoft SQL Server\\130\\Tools\\PowerShell\\Modules\\"
+      }
+    ],
+    "effective": [
+      {
+        "key": "PSModulePath",
+        "value": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules"
+      }
+    ]
+  },
+  "signature": {
+    "status": "Valid",
+    "statusMessage": "Signature verified.",
+    "subject": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "issuer": "CN=Microsoft Windows Production PCA 2026 RSA2048-SHA256, O=Microsoft Corporation, C=US",
+    "thumbprint": "667BBA1E1F478221AA65DE4F75187A751B03A453",
+    "notBefore": "2026-08-06T17:49:20.0000000Z",
+    "notAfter": "2027-08-05T17:49:20.0000000Z",
+    "timestampSubject": "CN=Microsoft Time-Stamp Service, OU=nShield TSS ESN:3703-05E0-D947, OU=Microsoft America Operations, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "failureId": "",
+    "stderr": "#< CLIXML<Objs Version=\"1.1.0.1\" xmlns=\"http://schemas.microsoft.com/powershell/2004/04\"><Obj S=\"progress\" RefId=\"0\"><TN RefId=\"0\"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N=\"SourceId\">1</I64><PR N=\"Record\"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>",
+    "organization": "Microsoft Corporation",
+    "verified": false
+  },
+  "host": {
+    "PSEdition": "Desktop",
+    "SignatureCommandError": null,
+    "SignatureModuleName": "Microsoft.PowerShell.Security",
+    "PSVersion": "5.1.26100.33648",
+    "PSModulePath": "C:\\Program Files\\WindowsPowerShell\\Modules;C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules",
+    "SignatureCommandAvailable": true,
+    "PSHome": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0"
+  },
+  "passed": true
+}

@@ -1,0 +1,77 @@
+{
+  "mode": "actual-desktop-model-download",
+  "model": "qwen3:0.6b",
+  "assertions": [
+    "The actual library shows download size and hardware guidance before installation",
+    "The selected real model download can be cancelled through its own queue entry",
+    "Verified download completion shows all known model bytes complete",
+    "The downloaded model appears in the actual verified local text-model inventory",
+    "The download preserves every previously installed QA model",
+    "Every actual download request is for the explicitly selected model tag",
+    "The download workflow has no uncaught renderer exceptions"
+  ],
+  "requests": [
+    {
+      "path": "/api/desktop/models/pull",
+      "body": {
+        "model": "qwen3:0.6b"
+      }
+    },
+    {
+      "path": "/api/desktop/models/downloads/a9b60569-bded-416e-b530-9caee964a61c/cancel",
+      "body": {}
+    },
+    {
+      "path": "/api/desktop/models/pull",
+      "body": {
+        "model": "qwen3:0.6b"
+      }
+    }
+  ],
+  "states": [
+    {
+      "status": "downloading",
+      "completed": 0,
+      "total": 522640096
+    },
+    {
+      "status": "cancelled",
+      "completed": 0,
+      "total": 522640096
+    },
+    {
+      "status": "downloading",
+      "completed": 0,
+      "total": 0
+    },
+    {
+      "status": "completed",
+      "completed": 522653767,
+      "total": 522653767
+    }
+  ],
+  "nativeProviderLoginTested": false,
+  "paidInferenceTested": false,
+  "errors": [],
+  "catalog": {
+    "tag": "qwen3:0.6b",
+    "bytes": 522653767,
+    "license": "Apache-2.0",
+    "manifestDigest": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435"
+  },
+  "previouslyInstalled": [],
+  "coldDownload": true,
+  "cancelAndResumeTested": true,
+  "download": {
+    "id": "0eb9d686-d66b-491f-aeee-cf786ff81b4d",
+    "model": "qwen3:0.6b",
+    "status": "completed",
+    "completed": 522653767,
+    "total": 522653767,
+    "message": "Local model download completed. Refresh the model list."
+  },
+  "installedModelsAfter": [
+    "qwen3:0.6b"
+  ],
+  "passed": true
+}

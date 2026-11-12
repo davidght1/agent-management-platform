@@ -1,0 +1,95 @@
+{
+  "mode": "known-disposable-qa-pending-approval-manager-report",
+  "sourceEvidence": "/workspace/scratch/desktop-e2e/delivery-061-final/evidence.json",
+  "sourceEvidenceSha256": "af7fd42a99c301338f1061d7f09dcd95af1c0b7e85481ea7c84a1e815dabe6ce",
+  "profile": "/workspace/scratch/desktop-e2e/delivery-061-final/profile-Ugd6Aw",
+  "projectId": "18ab191c-76e4-49fb-9b46-d34b1115a221",
+  "model": "qwen3.5:4b-q4_K_M",
+  "decisionMade": false,
+  "builderInferenceStarted": false,
+  "actualManagerInference": true,
+  "sourceEdited": false,
+  "assertions": [
+    "Pending approval case uses only the known disposable local desktop QA owner",
+    "No existing inference is active before requesting the approval",
+    "The fresh benign task is assigned to AI product builder with owner approval required",
+    "UI Run creates one pending owner proposal for the exact task and worker without starting any Builder inference",
+    "The actual approval card shows who is waiting, the exact requested task, and the owner decision controls",
+    "Only the same installed local model may generate the pending-approval Manager report",
+    "The real Manager response identifies the exact pending task, AI product builder, and need for owner approval",
+    "The owner proposal remains undecided and no Builder inference ran while the Manager reported its blocker",
+    "Completed-artifact review statuses, exact model response hashes and run provenance remain unchanged by the pending report",
+    "The pending approval report completes without uncaught renderer errors"
+  ],
+  "consoleErrors": [],
+  "resultsBefore": [
+    {
+      "id": "c94cb3dc-004c-4664-99ae-c309ba45e6ea",
+      "title": "AI counter v2",
+      "status": "accepted",
+      "runId": "388155a0-bf5f-4b1e-a69a-81d2fb67a305",
+      "sha256": "49df36f641dfe2ab4cb6098760db0a2aee815799449d5dd8bb9d2f0cd71f830d"
+    },
+    {
+      "id": "cb0a7703-94c4-47b6-aca1-23f74886e568",
+      "title": "AI counter v1",
+      "status": "changes_requested",
+      "runId": "6881b290-0112-4f12-9536-90b9914e2094",
+      "sha256": "9fa72d0d5cbbacfa311f56885a76a66ec2dd00d6260e33840bf2fe5881d41d73"
+    }
+  ],
+  "pending": {
+    "task": {
+      "id": "6fb66f76-8037-493b-899a-edf53456cb29",
+      "projectId": "18ab191c-76e4-49fb-9b46-d34b1115a221",
+      "workerId": "922babf3-3a53-4af0-8ba6-8edd2eab238a",
+      "title": "Review keyboard controls for AI counter",
+      "description": "Only after the owner explicitly approves this task, propose a small accessible keyboard control improvement for the accepted AI counter v2. This QA proposal must wait for owner approval; do not modify any result, execute code, or start work before that decision.",
+      "status": "needs_approval",
+      "requiresApproval": true,
+      "createdAt": "2026-11-12T09:14:31.436Z",
+      "updatedAt": "2026-11-12T09:14:31.893Z"
+    },
+    "approval": {
+      "id": "b8789d98-240e-4546-b130-d828abd0b302",
+      "projectId": "18ab191c-76e4-49fb-9b46-d34b1115a221",
+      "taskId": "6fb66f76-8037-493b-899a-edf53456cb29",
+      "workerId": "922babf3-3a53-4af0-8ba6-8edd2eab238a",
+      "title": "Review keyboard controls for AI counter",
+      "description": "Only after the owner explicitly approves this task, propose a small accessible keyboard control improvement for the accepted AI counter v2. This QA proposal must wait for owner approval; do not modify any result, execute code, or start work before that decision.\n\nWorker: AI product builder\nProvider: ollama\nModel: qwen3.5:4b-q4_K_M\nRuntime: ollama",
+      "status": "pending",
+      "createdAt": "2026-11-12T09:14:31.893Z",
+      "decidedAt": null
+    },
+    "worker": {
+      "id": "922babf3-3a53-4af0-8ba6-8edd2eab238a",
+      "name": "AI product builder",
+      "status": "waiting_approval"
+    }
+  },
+  "manager": {
+    "id": "778f3815-8c4a-4053-b4b0-f636b2f1b26d",
+    "status": "completed",
+    "runtime": "ollama",
+    "model": "qwen3.5:4b-q4_K_M",
+    "output": "**Office Briefing: REAL AI DELIVERY QA**\n\n**Pending Approval (1 Task):**\n*   **Task:** \"Review keyboard controls for AI counter\" (Owner feedback required).\n*   **Worker:** AI product builder (`922babf3...`) is **waiting_approval**.\n*   **Blocker:** Owner must explicitly approve before any QA proposal or code modification occurs. No work can proceed until this decision is made.\n\n**Completed Work:**\n*   **AI counter v1:** Status `changes_requested`. Feedback received (requires increment to add 2, needs Reset button).\n*   **AI counter v2:** Status `accepted`. Verified via desktop preview: \"Add 2\" works correctly; Reset returns to 0. Code preserved with original run provenance.\n\n**Worker Status:**\n*   **AI product builder:** Idle on task but blocked awaiting approval for the keyboard review.\n\n**Decisions Needed:**\n1.  Approve or reject the pending keyboard control review task for AI counter v2.\n\n**No failed runs or active execution errors detected.**",
+    "sha256": "e507f9e7d223909e59f29249d6b4bf5c779d2c35058241a173080483ea4b459d"
+  },
+  "resultsAfter": [
+    {
+      "id": "c94cb3dc-004c-4664-99ae-c309ba45e6ea",
+      "title": "AI counter v2",
+      "status": "accepted",
+      "runId": "388155a0-bf5f-4b1e-a69a-81d2fb67a305",
+      "sha256": "49df36f641dfe2ab4cb6098760db0a2aee815799449d5dd8bb9d2f0cd71f830d"
+    },
+    {
+      "id": "cb0a7703-94c4-47b6-aca1-23f74886e568",
+      "title": "AI counter v1",
+      "status": "changes_requested",
+      "runId": "6881b290-0112-4f12-9536-90b9914e2094",
+      "sha256": "9fa72d0d5cbbacfa311f56885a76a66ec2dd00d6260e33840bf2fe5881d41d73"
+    }
+  ],
+  "passed": true
+}

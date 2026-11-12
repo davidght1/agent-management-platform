@@ -1,0 +1,85 @@
+{
+  "mode": "actual-desktop-two-uploaded-files-normal-restart",
+  "sourceCommitProvidedByCoordinator": "ebd093e17727506e73502edfd562dab42c4c9026",
+  "compiledMainSha256": "1605d8394b46993e8b23be457436cbd827e2c655c0a18e286bb25436a3502f4e",
+  "applicationVersion": "0.6.1",
+  "nativeProviderLoginTested": false,
+  "inferenceTested": false,
+  "serviceStarted": false,
+  "processInterruptionTested": false,
+  "freshQaProfile": true,
+  "controlledRendererResponses": false,
+  "assertions": [
+    "The actual protected local desktop session is active",
+    "FILE RETENTION QA A is created through the actual organization UI",
+    "FILE RETENTION QA B is created through the actual organization UI",
+    "retained-utf8-בדיקה.txt: uploaded through the actual file input",
+    "retained-utf8-בדיקה.txt: actual UI preview retains exact UTF-8 content",
+    "retained-distinct-config.json: uploaded through the actual file input",
+    "retained-distinct-config.json: actual UI preview retains exact UTF-8 content",
+    "Both distinct uploaded files remain in the actual office file list",
+    "Uploaded HTML-like source is shown inertly and never executes in the Office",
+    "retained-utf8-בדיקה.txt: authenticated API size, actual UTF-8 byte count and SHA-256 match the uploaded content",
+    "retained-utf8-בדיקה.txt: another office receives 404 with no content disclosure",
+    "retained-distinct-config.json: authenticated API size, actual UTF-8 byte count and SHA-256 match the uploaded content",
+    "retained-distinct-config.json: another office receives 404 with no content disclosure",
+    "The app closes normally with both files retained; no forced interruption or file deletion occurs",
+    "Both uploaded file rows survive a full normal application restart",
+    "The authenticated post-restart API still lists exactly the two uploaded files",
+    "retained-utf8-בדיקה.txt: ID, name, MIME type, saved bytes, timestamp and content hash are unchanged after restart",
+    "retained-utf8-בדיקה.txt: retained UTF-8 bytes and SHA-256 still match the actual original upload",
+    "retained-utf8-בדיקה.txt: actual UI preview retains exact UTF-8 content",
+    "retained-utf8-בדיקה.txt: cross-office access remains 404 after restart",
+    "retained-distinct-config.json: ID, name, MIME type, saved bytes, timestamp and content hash are unchanged after restart",
+    "retained-distinct-config.json: retained UTF-8 bytes and SHA-256 still match the actual original upload",
+    "retained-distinct-config.json: actual UI preview retains exact UTF-8 content",
+    "retained-distinct-config.json: cross-office access remains 404 after restart",
+    "The file-only scenario creates no provider/model run in either office",
+    "The harness invokes no native sign-in, tool launch, runtime/model installation or inference action",
+    "The actual file-retention scenario has no uncaught renderer errors"
+  ],
+  "rendererErrors": [],
+  "forbiddenMutationRequests": [],
+  "filesBefore": [
+    {
+      "id": "17efd3f9-29c0-4a87-b04a-414aa81ec104",
+      "name": "retained-utf8-בדיקה.txt",
+      "mimeType": "text/plain",
+      "size": 100,
+      "createdAt": "2026-11-12T09:53:34.341Z",
+      "utf8Bytes": 100,
+      "sha256": "1636f83c221b6c80e1e567de4daad0d110700f4f41bd0ce4a72dce68424754ca"
+    },
+    {
+      "id": "ca688827-53d8-488a-9921-accec1190a53",
+      "name": "retained-distinct-config.json",
+      "mimeType": "application/json",
+      "size": 113,
+      "createdAt": "2026-11-12T09:53:34.713Z",
+      "utf8Bytes": 113,
+      "sha256": "ed79c5759e6e99c2500e70f7d5684ad8004ecaae385c0cf6fe193b958f000270"
+    }
+  ],
+  "filesAfter": [
+    {
+      "id": "17efd3f9-29c0-4a87-b04a-414aa81ec104",
+      "name": "retained-utf8-בדיקה.txt",
+      "mimeType": "text/plain",
+      "size": 100,
+      "createdAt": "2026-11-12T09:53:34.341Z",
+      "utf8Bytes": 100,
+      "sha256": "1636f83c221b6c80e1e567de4daad0d110700f4f41bd0ce4a72dce68424754ca"
+    },
+    {
+      "id": "ca688827-53d8-488a-9921-accec1190a53",
+      "name": "retained-distinct-config.json",
+      "mimeType": "application/json",
+      "size": 113,
+      "createdAt": "2026-11-12T09:53:34.713Z",
+      "utf8Bytes": 113,
+      "sha256": "ed79c5759e6e99c2500e70f7d5684ad8004ecaae385c0cf6fe193b958f000270"
+    }
+  ],
+  "selectedScreenshot": "retained-two-files-after-restart.png",
+  "passed": true
+}

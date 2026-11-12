@@ -17,6 +17,12 @@ can open the standalone official Claude Code terminal instead. Claude in Office
 workers remains available through an optional separately billed Anthropic API key. See the
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
+Desktop 0.6.1 hardens concurrent office/Agent/task/memory edits, task retries,
+chat refresh, Manager readiness, task navigation and native transport shutdown.
+The [end-to-end verification report](docs/desktop-e2e-v0.6.1.md) includes actual
+local-model products, preview/feedback, approval reporting, restart/upgrade
+evidence and the remaining limits.
+
 Existing hosted office (v6): [Agent Office](https://agent-offices-davidght1.davidght1.chatgpt.site).
 Access requires signing in with the owner's ChatGPT account. The hosted app and its
 D1 data remain separate from the desktop app; this desktop delivery does not replace

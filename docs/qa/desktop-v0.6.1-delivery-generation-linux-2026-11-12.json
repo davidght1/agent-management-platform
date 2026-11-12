@@ -1,0 +1,69 @@
+{
+  "mode": "local-desktop-real-model-delivery",
+  "model": "qwen3.5:4b-q4_K_M",
+  "profile": "/workspace/scratch/desktop-e2e/delivery-061-final/profile-Ugd6Aw",
+  "inferenceTimeoutMs": 300000,
+  "manufacturedModelOutput": false,
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "assertions": [
+    "The delivery scenario uses a fresh authenticated local desktop session",
+    "The requested QA model is actually installed and exposes local text completion",
+    "Generate AI counter v1: the concrete approval blocks real model inference until the isolated QA owner decides",
+    "Generate AI counter v1: the configured installed local model returns an actual recorded response",
+    "Generate AI counter v1: generated content is not the previous hand-written UI fixture",
+    "AI counter v1: adopting actual HTML automatically selects the previewable Code kind",
+    "AI counter v1: the adoption form preserves the exact model response without replacing or editing HTML",
+    "AI counter v1: the saved product keeps the exact run, task, worker and original output",
+    "AI counter v1: the AI-generated product opens as the interactive preview rather than code",
+    "The first real-model product responds to Add 1 inside its isolated preview",
+    "AI counter v1: the real feedback and changes_requested decision are saved together",
+    "Correct AI counter from saved feedback: the concrete approval blocks real model inference until the isolated QA owner decides",
+    "Correct AI counter from saved feedback: the configured installed local model returns an actual recorded response",
+    "Correct AI counter from saved feedback: generated content is not the previous hand-written UI fixture",
+    "The correction is a new actual model response rather than a copied first artifact",
+    "AI counter v2: adopting actual HTML automatically selects the previewable Code kind",
+    "AI counter v2: the adoption form preserves the exact model response without replacing or editing HTML",
+    "AI counter v2: the saved product keeps the exact run, task, worker and original output",
+    "AI counter v2: the AI-generated product opens as the interactive preview rather than code"
+  ],
+  "runs": [
+    {
+      "purpose": "Generate AI counter v1",
+      "id": "6881b290-0112-4f12-9536-90b9914e2094",
+      "taskId": "6e8e45ea-c746-469e-bda7-1b3636658a65",
+      "approvalId": "b4607049-c649-4a83-9a82-34e32a4043fd",
+      "model": "qwen3.5:4b-q4_K_M",
+      "runtime": "ollama",
+      "status": "completed",
+      "providerSessionId": "desktop_6881b290-0112-4f12-9536-90b9914e2094",
+      "sha256": "9fa72d0d5cbbacfa311f56885a76a66ec2dd00d6260e33840bf2fe5881d41d73"
+    },
+    {
+      "purpose": "Correct AI counter from saved feedback",
+      "id": "388155a0-bf5f-4b1e-a69a-81d2fb67a305",
+      "taskId": "9cbe1f5c-14ba-442b-accd-1303358f017b",
+      "approvalId": "4d2e77a5-e3b1-41c1-ba0a-e16c08ca5c4c",
+      "model": "qwen3.5:4b-q4_K_M",
+      "runtime": "ollama",
+      "status": "completed",
+      "providerSessionId": "desktop_388155a0-bf5f-4b1e-a69a-81d2fb67a305",
+      "sha256": "49df36f641dfe2ab4cb6098760db0a2aee815799449d5dd8bb9d2f0cd71f830d"
+    }
+  ],
+  "previewInteractions": [
+    {
+      "resultId": "cb0a7703-94c4-47b6-aca1-23f74886e568",
+      "buttonId": "inc",
+      "expected": "1",
+      "observed": "1",
+      "readyState": "complete",
+      "documentFocused": true
+    }
+  ],
+  "modelPullRequests": [],
+  "rendererErrors": [],
+  "projectId": "18ab191c-76e4-49fb-9b46-d34b1115a221",
+  "passed": false,
+  "failure": "frame.waitForFunction: Timeout 5000ms exceeded.\n    at clickCounter (/workspace/agent-management-platform/scripts/test-desktop-delivery.mjs:73:15)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-delivery.mjs:183:3"
+}

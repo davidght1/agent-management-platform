@@ -1,0 +1,13 @@
+{
+  "artifactId": 13933116725,
+  "sourceRunId": 43194420289,
+  "sourceCommit": "ebd093e17727506e73502edfd562dab42c4c9026",
+  "installer": "Agent-Office-Setup-0.6.1.exe",
+  "bytes": 368055628,
+  "sha256": "e06816645f0f7649df34996b3a172589bf314222ea5944c6ea300fb80388646b",
+  "adjacentChecksumMatches": true,
+  "matchesInstalledEvidence": true,
+  "validationCommit": "407aa44bb76f9f2f8ed0d83499b5725d2f7abdd7",
+  "validationRunId": 43201573950,
+  "validatedInstallerArtifactId": 13936410628
+}

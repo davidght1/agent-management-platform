@@ -1,0 +1,25 @@
+{
+  "shortcutVerified": true,
+  "installerVersion": "0.6.1",
+  "requestedGuiGraphicsBackend": "swiftshader-test-only",
+  "platform": "windows-x64",
+  "installedExecutableFound": true,
+  "sourceArtifactId": "13933116725",
+  "validationCommit": "407aa44bb76f9f2f8ed0d83499b5725d2f7abdd7",
+  "sourceCommit": "ebd093e17727506e73502edfd562dab42c4c9026",
+  "liveInferenceTested": false,
+  "sourceArtifactRunId": "43194420289",
+  "nativeVersions": [
+    {
+      "tool": "codex",
+      "version": "codex-cli 0.167.1"
+    },
+    {
+      "tool": "claude-code",
+      "version": "2.1.322 (Claude Code)"
+    }
+  ],
+  "installerSha256": "e06816645f0f7649df34996b3a172589bf314222ea5944c6ea300fb80388646b",
+  "installerExitCode": 0,
+  "nativeProviderLoginTested": false
+}

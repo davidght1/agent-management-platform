@@ -1,0 +1,16 @@
+{
+  "mode": "controlled-send-failure-without-inference",
+  "model": "qwen3:0.6b",
+  "profile": "/workspace/scratch/chat-loading-fixed/profile-UYY8MI",
+  "nativeSignInTested": false,
+  "paidInferenceTested": false,
+  "assertions": [
+    "The exact test model is discovered as installed local text completion",
+    "Returning to Chat during a failed send exits loading and restores the existing conversation",
+    "Changing tabs during a failed send preserves the draft for retry",
+    "The controlled send failure starts no inference and records no fabricated reply",
+    "Failure-only UI regression has no renderer errors or provider actions"
+  ],
+  "errors": [],
+  "passed": true
+}

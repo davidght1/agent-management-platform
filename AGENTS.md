@@ -58,6 +58,11 @@ product behavior as implemented or verified.
   whichever pending approval happens to exist. Preserve definition/ABA invalidation,
   exact request/outcome identity, ownership and safe crash recovery. An approval
   replay must never implicitly start a provider run.
+- Organization settings use the same loaded-version/atomic-save rule. Agent edits
+  send their captured `expectedEditRevision`; keep the additive worker revision
+  and winning-write-only approval/receipt side effects. Definition/profile edits
+  and crossing the paused boundary advance the revision; ordinary runtime status
+  and current-task updates do not. A stale draft remains until explicit reload.
 - Before a new Manager briefing, synchronize bounded actual run outcomes and report
   disconnected/unknown native catalogs, failures, cancellations and pending actions.
   Unknown model availability is not evidence that a model is absent. Keep custom
@@ -72,6 +77,9 @@ product behavior as implemented or verified.
 - Keep chat model calls, HTTP-managed agent sessions, and CLI/SDK runner execution
   distinct. Missing credentials or entitlements must be shown as connection states.
 - Desktop Codex subscription execution invokes the unmodified official app-server.
+  A closed/erroring native stdin must fail the RPC transport and pending work once,
+  retain late pipe-error handling, stop its owned child and ignore frames after
+  closure. Notification/reply writes must not create unhandled asynchronous errors.
   Claude subscription login/connection/Agent SDK inference is gated off by default:
   third-party Claude.ai login/subscription use requires prior Anthropic approval,
   which this app does not have. User approval or standalone manual login is not

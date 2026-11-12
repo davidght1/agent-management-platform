@@ -1,0 +1,371 @@
+{
+  "mode": "actual-previous-desktop-profile-upgrade",
+  "assertions": [
+    "The existing QA workspace predates the worker edit-revision migration",
+    "The old application profile contains real previously saved QA offices and deliverables",
+    "The actual new desktop application opens the previous-version workspace",
+    "All old offices remain visible through the upgraded app API",
+    "The new migration is applied with valid cross-table ownership references",
+    "Every existing worker receives the initial edit revision without changing its definition",
+    "Upgrade preserves every existing projects record exactly",
+    "Upgrade preserves every existing workers record exactly",
+    "Upgrade preserves every existing tasks record exactly",
+    "Upgrade preserves every existing runs record exactly",
+    "Upgrade preserves every existing messages record exactly",
+    "Upgrade preserves every existing approvals record exactly",
+    "Upgrade preserves every existing project_results record exactly",
+    "Upgrade preserves every existing result_feedback record exactly",
+    "Upgrade preserves every existing project_memory record exactly",
+    "Upgrade preserves every existing files record exactly",
+    "The actual workspace upgrade produces no uncaught renderer exception"
+  ],
+  "providerInferenceTested": false,
+  "errors": [],
+  "before": {
+    "tables": {
+      "projects": {
+        "count": 2,
+        "sha256": "a9650cd98b4838e2c1b221ff29c8ed63d7c5b6842d4f8d309cdcb63cc5546ce2"
+      },
+      "workers": {
+        "count": 3,
+        "sha256": "d1eca1f2601089127a4ead75e54e36a43776b9d701c6645f52e4fd4a6f9800d3"
+      },
+      "tasks": {
+        "count": 1,
+        "sha256": "de14fe0c46976cba30e231243b5842ce2dd1e7e4ff2f2bf78bb30c945e77ad71"
+      },
+      "runs": {
+        "count": 1,
+        "sha256": "f02bb3b7c6dec7256836e703cd9756a42528d952a0d69200613e0eb3febf46cc"
+      },
+      "messages": {
+        "count": 2,
+        "sha256": "d33e1e849f03f48692f975bb3cc2224c76a78ea0748e72a30e7d9996ea7e338b"
+      },
+      "approvals": {
+        "count": 1,
+        "sha256": "452a0e48071f405a4d5e59bc552a866ac544736a29b3c4c801538b2c032cafa8"
+      },
+      "project_results": {
+        "count": 1,
+        "sha256": "6039f49dc197d86067bf9ff85a4f8453d54ce4352bd7e14eb86f2df28c3d741c"
+      },
+      "result_feedback": {
+        "count": 1,
+        "sha256": "031f819396f2f6bae59a2e9df6c021ca128d86fe92c1f6db5182ceac812663e7"
+      },
+      "project_memory": {
+        "count": 2,
+        "sha256": "d62aec9a7f19796254e7006210cb6450a18ab4bd10d37a91c5ee588303edd57e"
+      },
+      "files": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "columns": {
+      "projects": [
+        "id",
+        "owner_id",
+        "name",
+        "description",
+        "goal",
+        "theme",
+        "repository_url",
+        "archived",
+        "created_at",
+        "updated_at",
+        "categories_json"
+      ],
+      "workers": [
+        "id",
+        "project_id",
+        "name",
+        "role",
+        "instructions",
+        "connection_id",
+        "runtime",
+        "model",
+        "color",
+        "avatar",
+        "is_manager",
+        "status",
+        "current_task",
+        "created_at",
+        "job_title",
+        "department",
+        "reporting_manager_id",
+        "workspace"
+      ],
+      "tasks": [
+        "id",
+        "project_id",
+        "worker_id",
+        "title",
+        "description",
+        "status",
+        "requires_approval",
+        "created_at",
+        "updated_at"
+      ],
+      "runs": [
+        "id",
+        "project_id",
+        "worker_id",
+        "task_id",
+        "connection_id",
+        "request_id",
+        "provider",
+        "runtime",
+        "model",
+        "provider_session_id",
+        "cursor",
+        "status",
+        "output",
+        "error",
+        "created_at",
+        "finished_at",
+        "last_polled_at"
+      ],
+      "messages": [
+        "id",
+        "project_id",
+        "worker_id",
+        "role",
+        "content",
+        "run_id",
+        "created_at"
+      ],
+      "approvals": [
+        "id",
+        "project_id",
+        "task_id",
+        "worker_id",
+        "title",
+        "description",
+        "proposal_hash",
+        "status",
+        "created_at",
+        "decided_at",
+        "consumed_run_id"
+      ],
+      "project_results": [
+        "id",
+        "project_id",
+        "title",
+        "kind",
+        "status",
+        "summary",
+        "content",
+        "url",
+        "worker_id",
+        "task_id",
+        "run_id",
+        "file_id",
+        "created_at",
+        "updated_at"
+      ],
+      "result_feedback": [
+        "id",
+        "project_id",
+        "result_id",
+        "content",
+        "created_at"
+      ],
+      "project_memory": [
+        "project_id",
+        "content",
+        "updated_at"
+      ],
+      "files": [
+        "id",
+        "project_id",
+        "name",
+        "mime_type",
+        "content",
+        "size",
+        "created_at"
+      ]
+    },
+    "hasReceipts": false,
+    "hasWorkerRevision": false,
+    "nonzeroWorkerRevisions": null,
+    "foreignKeys": []
+  },
+  "applicationVersion": "0.6.1",
+  "after": {
+    "tables": {
+      "projects": {
+        "count": 2,
+        "sha256": "a9650cd98b4838e2c1b221ff29c8ed63d7c5b6842d4f8d309cdcb63cc5546ce2"
+      },
+      "workers": {
+        "count": 3,
+        "sha256": "d1eca1f2601089127a4ead75e54e36a43776b9d701c6645f52e4fd4a6f9800d3"
+      },
+      "tasks": {
+        "count": 1,
+        "sha256": "de14fe0c46976cba30e231243b5842ce2dd1e7e4ff2f2bf78bb30c945e77ad71"
+      },
+      "runs": {
+        "count": 1,
+        "sha256": "f02bb3b7c6dec7256836e703cd9756a42528d952a0d69200613e0eb3febf46cc"
+      },
+      "messages": {
+        "count": 2,
+        "sha256": "d33e1e849f03f48692f975bb3cc2224c76a78ea0748e72a30e7d9996ea7e338b"
+      },
+      "approvals": {
+        "count": 1,
+        "sha256": "452a0e48071f405a4d5e59bc552a866ac544736a29b3c4c801538b2c032cafa8"
+      },
+      "project_results": {
+        "count": 1,
+        "sha256": "6039f49dc197d86067bf9ff85a4f8453d54ce4352bd7e14eb86f2df28c3d741c"
+      },
+      "result_feedback": {
+        "count": 1,
+        "sha256": "031f819396f2f6bae59a2e9df6c021ca128d86fe92c1f6db5182ceac812663e7"
+      },
+      "project_memory": {
+        "count": 2,
+        "sha256": "d62aec9a7f19796254e7006210cb6450a18ab4bd10d37a91c5ee588303edd57e"
+      },
+      "files": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "columns": {
+      "projects": [
+        "id",
+        "owner_id",
+        "name",
+        "description",
+        "goal",
+        "theme",
+        "repository_url",
+        "archived",
+        "created_at",
+        "updated_at",
+        "categories_json"
+      ],
+      "workers": [
+        "id",
+        "project_id",
+        "name",
+        "role",
+        "instructions",
+        "connection_id",
+        "runtime",
+        "model",
+        "color",
+        "avatar",
+        "is_manager",
+        "status",
+        "current_task",
+        "created_at",
+        "job_title",
+        "department",
+        "reporting_manager_id",
+        "workspace",
+        "edit_revision"
+      ],
+      "tasks": [
+        "id",
+        "project_id",
+        "worker_id",
+        "title",
+        "description",
+        "status",
+        "requires_approval",
+        "created_at",
+        "updated_at"
+      ],
+      "runs": [
+        "id",
+        "project_id",
+        "worker_id",
+        "task_id",
+        "connection_id",
+        "request_id",
+        "provider",
+        "runtime",
+        "model",
+        "provider_session_id",
+        "cursor",
+        "status",
+        "output",
+        "error",
+        "created_at",
+        "finished_at",
+        "last_polled_at"
+      ],
+      "messages": [
+        "id",
+        "project_id",
+        "worker_id",
+        "role",
+        "content",
+        "run_id",
+        "created_at"
+      ],
+      "approvals": [
+        "id",
+        "project_id",
+        "task_id",
+        "worker_id",
+        "title",
+        "description",
+        "proposal_hash",
+        "status",
+        "created_at",
+        "decided_at",
+        "consumed_run_id"
+      ],
+      "project_results": [
+        "id",
+        "project_id",
+        "title",
+        "kind",
+        "status",
+        "summary",
+        "content",
+        "url",
+        "worker_id",
+        "task_id",
+        "run_id",
+        "file_id",
+        "created_at",
+        "updated_at"
+      ],
+      "result_feedback": [
+        "id",
+        "project_id",
+        "result_id",
+        "content",
+        "created_at"
+      ],
+      "project_memory": [
+        "project_id",
+        "content",
+        "updated_at"
+      ],
+      "files": [
+        "id",
+        "project_id",
+        "name",
+        "mime_type",
+        "content",
+        "size",
+        "created_at"
+      ]
+    },
+    "hasReceipts": true,
+    "hasWorkerRevision": true,
+    "nonzeroWorkerRevisions": 0,
+    "foreignKeys": []
+  },
+  "passed": true
+}

@@ -1,0 +1,190 @@
+{
+  "mode": "actual-browser-agent-editor-edit-revision-fixture",
+  "timestamp": "2026-11-12T09:31:45.246Z",
+  "productionComponent": "apps/web/src/components/AgentEditor.tsx",
+  "providerCalls": 0,
+  "staleParentPropsAfterReload": true,
+  "assertions": [
+    "A save sends the captured numeric edit revision",
+    "A 409 preserves both unsaved connection and model selection",
+    "A local 409 blocks Save and Deactivate until explicit reload",
+    "A 409 preserves profile and exact desk draft",
+    "A 409 preserves unsaved instructions",
+    "Load latest explicitly fetches the project-scoped worker",
+    "Reload discards the old profile draft and clears conflict despite stale parent props",
+    "Reload replaces connection and model from the fresh worker baseline",
+    "The next save uses the refreshed revision, fresh instructions and deliberate new edits",
+    "Working status polling with unchanged edit revision does not conflict",
+    "Returning to idle with the same edit revision does not conflict",
+    "A newer polled edit revision leaves the unsaved model draft intact",
+    "A newer polled edit revision leaves the unsaved name intact",
+    "External revision conflict blocks Save and status toggle",
+    "The submit handler rejects stale writes even when invoked directly",
+    "Deactivate sends the explicitly refreshed edit revision",
+    "An existing worker without a revision cannot save or deactivate",
+    "A missing-version worker cannot bypass the load requirement through form submission",
+    "Reactivate accepts revision zero only after an explicit valid reload",
+    "The original deactivate request carries its captured revision",
+    "A status-toggle 409 preserves the draft and blocks further writes",
+    "Reactivate after a status conflict uses the newly loaded revision",
+    "A reload returning another office cannot reset or authorize the draft",
+    "Add agent has no existing-worker revision warning",
+    "Add agent keeps its original POST contract without a revision token",
+    "No provider setup, execution, or authentication operation occurs",
+    "All actual Chromium scenarios have zero uncaught renderer errors"
+  ],
+  "requests": [
+    {
+      "mode": "conflict",
+      "method": "PATCH",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": {
+        "name": "Tab B draft analyst",
+        "role": "Custom analyst",
+        "jobTitle": "Tab B draft job",
+        "department": "Operations",
+        "reportingManagerId": null,
+        "workspace": "A-48",
+        "instructions": "Tab B draft instructions",
+        "connectionId": "connection-b",
+        "runtime": "chat",
+        "model": "b-draft",
+        "color": "#7c5cdb",
+        "avatar": 0,
+        "isManager": false,
+        "expectedEditRevision": 2
+      }
+    },
+    {
+      "mode": "conflict",
+      "method": "GET",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": null
+    },
+    {
+      "mode": "conflict",
+      "method": "PATCH",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": {
+        "name": "Tab B deliberate revised analyst",
+        "role": "Custom analyst",
+        "jobTitle": "Tab A job",
+        "department": "Operations",
+        "reportingManagerId": null,
+        "workspace": "A-03",
+        "instructions": "Tab A fresh instructions",
+        "connectionId": "connection-a",
+        "runtime": "chat",
+        "model": "a-revised",
+        "color": "#7c5cdb",
+        "avatar": 0,
+        "isManager": false,
+        "expectedEditRevision": 3
+      }
+    },
+    {
+      "mode": "polling",
+      "method": "GET",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": null
+    },
+    {
+      "mode": "polling",
+      "method": "PATCH",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": {
+        "status": "paused",
+        "expectedEditRevision": 3
+      }
+    },
+    {
+      "mode": "legacy",
+      "method": "GET",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": null
+    },
+    {
+      "mode": "legacy",
+      "method": "PATCH",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": {
+        "status": "idle",
+        "expectedEditRevision": 0
+      }
+    },
+    {
+      "mode": "toggle-conflict",
+      "method": "PATCH",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": {
+        "status": "paused",
+        "expectedEditRevision": 2
+      }
+    },
+    {
+      "mode": "toggle-conflict",
+      "method": "GET",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": null
+    },
+    {
+      "mode": "toggle-conflict",
+      "method": "PATCH",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": {
+        "status": "idle",
+        "expectedEditRevision": 3
+      }
+    },
+    {
+      "mode": "wrong-scope",
+      "method": "PATCH",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": {
+        "name": "Scoped draft",
+        "role": "Custom analyst",
+        "jobTitle": "Original job",
+        "department": "Operations",
+        "reportingManagerId": null,
+        "workspace": "A-01",
+        "instructions": "Original instructions",
+        "connectionId": "connection-a",
+        "runtime": "chat",
+        "model": "a-original",
+        "color": "#7c5cdb",
+        "avatar": 0,
+        "isManager": false,
+        "expectedEditRevision": 2
+      }
+    },
+    {
+      "mode": "wrong-scope",
+      "method": "GET",
+      "path": "/api/projects/office-a/workers/worker-a",
+      "body": null
+    },
+    {
+      "mode": "add",
+      "method": "POST",
+      "path": "/api/projects/office-a/workers",
+      "body": {
+        "name": "Brand new agent",
+        "role": "Delivery Manager",
+        "jobTitle": "",
+        "department": "Management",
+        "reportingManagerId": null,
+        "workspace": "A-01",
+        "instructions": "Ensure client engagements are delivered on scope, time, budget and quality while protecting client satisfaction and margin. Work only within this project office and the access explicitly granted to you. Use evidence, state uncertainties, protect private context and raise blockers or decisions that need the owner. Never invent completed actions or approve actions on the owner's behalf.",
+        "connectionId": null,
+        "runtime": "chat",
+        "model": "",
+        "color": "#7c5cdb",
+        "avatar": 0,
+        "isManager": false,
+        "status": "idle"
+      }
+    }
+  ],
+  "pageErrors": [],
+  "success": true
+}

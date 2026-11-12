@@ -1,0 +1,117 @@
+{
+  "mode": "actual-previous-desktop-profile-upgrade",
+  "assertions": [
+    "The existing QA workspace predates the new task-submission migration",
+    "The old application profile contains real previously saved QA offices and deliverables",
+    "The actual new desktop application opens the previous-version workspace",
+    "All old offices remain visible through the upgraded app API",
+    "The new migration is applied with valid cross-table ownership references",
+    "Upgrade preserves every existing projects record exactly",
+    "Upgrade preserves every existing workers record exactly",
+    "Upgrade preserves every existing tasks record exactly",
+    "Upgrade preserves every existing runs record exactly",
+    "Upgrade preserves every existing messages record exactly",
+    "Upgrade preserves every existing approvals record exactly",
+    "Upgrade preserves every existing project_results record exactly",
+    "Upgrade preserves every existing result_feedback record exactly",
+    "Upgrade preserves every existing project_memory record exactly",
+    "Upgrade preserves every existing files record exactly",
+    "The actual workspace upgrade produces no uncaught renderer exception"
+  ],
+  "providerInferenceTested": false,
+  "errors": [],
+  "before": {
+    "tables": {
+      "projects": {
+        "count": 2,
+        "sha256": "68e9ac2affb6c08f289634eb0a0effba5b52bb4173ba6fdc826b000dfd7ead45"
+      },
+      "workers": {
+        "count": 3,
+        "sha256": "4c3a87b77b3af5372e36603af597de3f6e683dfd7b7db8f81eded4d4014b7a76"
+      },
+      "tasks": {
+        "count": 1,
+        "sha256": "cacafaae700efbe0ce1156687cd56c73d896bc23fd29b5bce22a347a59e3eaa6"
+      },
+      "runs": {
+        "count": 1,
+        "sha256": "3eb02508aabc377215eced8a082e743c97dd354f95d596e65fe2dda2559fd631"
+      },
+      "messages": {
+        "count": 2,
+        "sha256": "9fc6d1dec451e47c3150f63d5e08cbdc4588546f86eb279c09b8e886cf222618"
+      },
+      "approvals": {
+        "count": 1,
+        "sha256": "0605dd55b3129af3ca64bd8bd2c0a9487ec55bd5f8f2bec44234ad180985272d"
+      },
+      "project_results": {
+        "count": 1,
+        "sha256": "5ec44bd0f60ee7147ccdabb25e833fcc4e4781e16c4fd36cab2bdfac844cf665"
+      },
+      "result_feedback": {
+        "count": 1,
+        "sha256": "bbe4505ff2e17860f06a2f195cd46fb115c2c7d1115971e29a08dce4ba3e5d2a"
+      },
+      "project_memory": {
+        "count": 2,
+        "sha256": "a919516e8897ce1b5f1630d46b4ae7e51ec1dec12d5d559c155b270e479dd360"
+      },
+      "files": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "hasReceipts": false,
+    "foreignKeys": []
+  },
+  "applicationVersion": "0.6.1",
+  "after": {
+    "tables": {
+      "projects": {
+        "count": 2,
+        "sha256": "68e9ac2affb6c08f289634eb0a0effba5b52bb4173ba6fdc826b000dfd7ead45"
+      },
+      "workers": {
+        "count": 3,
+        "sha256": "4c3a87b77b3af5372e36603af597de3f6e683dfd7b7db8f81eded4d4014b7a76"
+      },
+      "tasks": {
+        "count": 1,
+        "sha256": "cacafaae700efbe0ce1156687cd56c73d896bc23fd29b5bce22a347a59e3eaa6"
+      },
+      "runs": {
+        "count": 1,
+        "sha256": "3eb02508aabc377215eced8a082e743c97dd354f95d596e65fe2dda2559fd631"
+      },
+      "messages": {
+        "count": 2,
+        "sha256": "9fc6d1dec451e47c3150f63d5e08cbdc4588546f86eb279c09b8e886cf222618"
+      },
+      "approvals": {
+        "count": 1,
+        "sha256": "0605dd55b3129af3ca64bd8bd2c0a9487ec55bd5f8f2bec44234ad180985272d"
+      },
+      "project_results": {
+        "count": 1,
+        "sha256": "5ec44bd0f60ee7147ccdabb25e833fcc4e4781e16c4fd36cab2bdfac844cf665"
+      },
+      "result_feedback": {
+        "count": 1,
+        "sha256": "bbe4505ff2e17860f06a2f195cd46fb115c2c7d1115971e29a08dce4ba3e5d2a"
+      },
+      "project_memory": {
+        "count": 2,
+        "sha256": "a919516e8897ce1b5f1630d46b4ae7e51ec1dec12d5d559c155b270e479dd360"
+      },
+      "files": {
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "hasReceipts": true,
+    "foreignKeys": []
+  },
+  "passed": true
+}

@@ -1,0 +1,79 @@
+{
+  "mode": "actual-desktop-model-download",
+  "model": "qwen3.5:4b-q4_K_M",
+  "assertions": [
+    "The actual library shows download size and hardware guidance before installation",
+    "The selected real model download can be cancelled through its own queue entry",
+    "The downloaded model appears in the actual verified local text-model inventory",
+    "The download preserves every previously installed QA model",
+    "Every actual download request is for the explicitly selected model tag",
+    "The download workflow has no uncaught renderer exceptions"
+  ],
+  "requests": [
+    {
+      "path": "/api/desktop/models/pull",
+      "body": {
+        "model": "qwen3.5:4b-q4_K_M"
+      }
+    },
+    {
+      "path": "/api/desktop/models/downloads/ec8ccb39-1023-40c9-afec-c44b449ac169/cancel",
+      "body": {}
+    },
+    {
+      "path": "/api/desktop/models/pull",
+      "body": {
+        "model": "qwen3.5:4b-q4_K_M"
+      }
+    }
+  ],
+  "states": [
+    {
+      "status": "downloading",
+      "completed": 0,
+      "total": 0
+    },
+    {
+      "status": "cancelled",
+      "completed": 0,
+      "total": 0
+    },
+    {
+      "status": "downloading",
+      "completed": 0,
+      "total": 0
+    },
+    {
+      "status": "completed",
+      "completed": 3321714797,
+      "total": 3324173934
+    }
+  ],
+  "nativeProviderLoginTested": false,
+  "paidInferenceTested": false,
+  "errors": [],
+  "catalog": {
+    "tag": "qwen3.5:4b-q4_K_M",
+    "bytes": 3324173934,
+    "license": "Apache-2.0",
+    "manifestDigest": "sha256:d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04"
+  },
+  "previouslyInstalled": [
+    "qwen3:0.6b"
+  ],
+  "coldDownload": true,
+  "cancelAndResumeTested": true,
+  "download": {
+    "id": "1c4be6fe-6778-46aa-8447-68a67d36c4c7",
+    "model": "qwen3.5:4b-q4_K_M",
+    "status": "completed",
+    "completed": 3321714797,
+    "total": 3324173934,
+    "message": "Local model download completed. Refresh the model list."
+  },
+  "installedModelsAfter": [
+    "qwen3.5:4b-q4_K_M",
+    "qwen3:0.6b"
+  ],
+  "passed": true
+}

@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "b169e5ec5e1b6cab3b4dddc612e272ae1c3e8d81",
+  "runId": 43192792469,
+  "jobId": 131096052266,
+  "failedStep": "Check source and tests",
+  "conclusion": "failure",
+  "testFilesPassed": 53,
+  "testFilesSkipped": 1,
+  "testsPassed": 584,
+  "testsSkipped": 8,
+  "unhandledErrors": 1,
+  "error": {
+    "name": "Error",
+    "message": "write EPIPE",
+    "errno": -4047,
+    "code": "EPIPE",
+    "syscall": "write",
+    "attributedTestFile": "apps/desktop/src/runtimes.catalog.test.ts",
+    "lastNamedTest": "refreshes the Office cache without restarting an active native job or deciding its permission",
+    "stackContainsApplicationFrame": false
+  },
+  "installerBuilt": false,
+  "installedAcceptanceRun": false,
+  "signatureHostPassed": true,
+  "signatureArtifactId": 13932160311,
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false
+}

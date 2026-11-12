@@ -3,6 +3,63 @@
 Initial verification was on 2026-11-11; desktop v0.6 was verified on 2026-11-12. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
+## Desktop v0.6.1 end-to-end regression campaign
+
+Application source: `ebd093e17727506e73502edfd562dab42c4c9026`.
+The [detailed end-to-end report](desktop-e2e-v0.6.1.md) records fixes for concurrent
+settings/Agent/task/memory edits, duplicate submission, Manager readiness, chat
+ordering, navigation, visual output, download counters and native pipe failure.
+[Final Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43194420216)
+passed **601/601 tests**, including seven actual PostgreSQL cases, all workspace
+type checks, lint and the complete build. Local checking passed 594 tests with the
+seven PostgreSQL cases skipped; local desktop and workspace builds passed.
+
+Actual Linux Electron scenarios passed: **115** final baseline assertions, **52**
+final office/task/interruption assertions (plus **59** in the initial campaign
+including actual service outage), **18** knowledge assertions, **17** old-profile
+upgrade assertions, **12** organization/Agent editor conflict assertions, **11**
+real-chat ordering assertions, **5** failed-chat/tab assertions, **19** generated-
+product review assertions and **10** actual Manager pending-approval assertions.
+Separate Chromium component fixtures passed **16** task-editor assertions and
+**27** Agent-editor assertions. First installation of a selected model tag,
+cancellation/restart and a repaired cached-download counter have separate real
+UI receipts; this does not prove partial-byte resumption or network-byte totals.
+
+These scenarios used disposable local profiles and actual free local Qwen models.
+The report identifies the campaign source for each scenario, distinguishes
+provider/transport fixtures and retains original model-quality, headless-input
+and Windows failures. It records remaining product limits rather than asserting
+zero bugs, paid subscription acceptance, automatic cross-vendor correction loops
+or automatic synchronization between computers. The v0.6 section below remains
+historical evidence for its own binary.
+
+The [final Windows acceptance](https://github.com/davidght1/agent-management-platform/actions/runs/43201573950)
+passed against the exact `ebd093e` installer, using QA source `407aa44` (no
+application-source changes). Its [private 0.6.1 installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43201573950/artifacts/13936410628)
+contains a 368,055,628-byte EXE, SHA-256
+`e06816645f0f7649df34996b3a172589bf314222ea5944c6ea300fb80388646b`.
+Independent downloaded bytes match its checksum and actual installation receipt.
+Build/package were intentionally skipped for exact reuse; original packaging
+was in run `43194420289`. The final workflow installed and re-uploaded those bytes.
+
+Actual Windows suites passed **217 assertions**: download 7, baseline 114,
+Knowledge 18, organization/Agent conflicts 12, chat 14 and workflows 52. The
+managed runtime passed 18 separately and the ownership/helper passed 10.
+Crash recovery stopped only the verified native main tree, removed five observed
+descendants, confirmed launcher exit and retained partial output as failed. A
+new approval and separate retry returned actual `RECOVERED.`. No uncaught renderer
+errors occurred and the QA service was stopped. Optional Windows service-outage
+testing was skipped; actual Linux outage evidence remains separate.
+
+The [selected Windows receipt](qa/desktop-v0.6.1-windows-local-2026-11-12.json),
+[installation](qa/desktop-v0.6.1-windows-installation-2026-11-12.json),
+[managed runtime](qa/desktop-v0.6.1-windows-managed-2026-11-12.json) and
+[workflow recovery](qa/desktop-v0.6.1-windows-workflows-2026-11-12.json) retain
+application/validation provenance. An additional final-source Linux smoke passed
+27 retained-file/restart checks with matching UTF-8 bytes/hashes. Native provider
+sign-in and paid inference remain untested. See the detailed report for existing
+feature gaps and the source mapping of each scenario.
+
 ## Desktop v0.6 per-Agent models
 
 Application source: `73dc5ff1835959f5eee4ef722f4c3678e5c75f2d`.

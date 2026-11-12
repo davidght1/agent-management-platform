@@ -1,0 +1,37 @@
+{
+  "mode": "actual-local-chat-with-controlled-response-order",
+  "model": "qwen3:0.6b",
+  "profile": "D:\\a\\_temp\\agent-office-windows-local\\chat\\profile-j2V2GF",
+  "nativeSignInTested": false,
+  "paidInferenceTested": false,
+  "assertions": [
+    "The exact test model is discovered as installed local text completion",
+    "The delayed GET contains the real pre-send empty conversation",
+    "The chat sends through the real UI and local Office API",
+    "A real qwen3:0.6b response completes without a paid provider",
+    "The old real GET cannot replace the newer prompt and actual model reply",
+    "Switching workers and offices does not display the first conversation",
+    "Failed send 1 preserves the original draft",
+    "Failed send 2 preserves the original draft",
+    "Retry keeps its original request identity and exact message without starting another inference",
+    "Returning to Chat during a failed send exits loading and restores the existing conversation",
+    "Changing tabs during a failed send preserves the draft for retry",
+    "The controlled send failure starts no inference and records no fabricated reply",
+    "Both messages remain persisted in their original worker and office",
+    "No renderer errors, native sign-in, paid API connection or model downloads occur"
+  ],
+  "errors": [],
+  "localRun": {
+    "id": "e8059e5a-8edd-4cc1-986b-3745c678b829",
+    "provider": "ollama",
+    "runtime": "ollama",
+    "model": "qwen3:0.6b",
+    "status": "completed",
+    "output": "READY"
+  },
+  "delayedResponse": {
+    "promptRetained": true,
+    "replyRetained": true
+  },
+  "passed": true
+}

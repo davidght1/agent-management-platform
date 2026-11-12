@@ -1,0 +1,56 @@
+{
+  "mode": "actual-browser-task-draft-conflict-fixture",
+  "timestamp": "2026-11-12T08:24:57.610Z",
+  "productionComponent": "apps/web/src/components/TaskBoard.tsx",
+  "staleParentTaskProps": true,
+  "providerCalls": 0,
+  "assertions": [
+    "The existing task opens with its original title",
+    "The unchanged queued task can run with its available assigned worker",
+    "A 409 leaves the dialog open and preserves the unsaved Tab B title",
+    "The first PATCH carries the original expectedUpdatedAt token",
+    "A local conflict disables Save even when parent task props never refresh",
+    "A local conflict disables Run while the draft is unresolved",
+    "Load latest explicitly fetches the current scoped task",
+    "Load latest resets the old draft to Tab A title",
+    "Load latest includes Tab A instructions without waiting for parent-list refresh",
+    "Explicit reload clears the conflict warning",
+    "The loaded current task becomes eligible to run again",
+    "A new edit after explicit reload enables Save",
+    "The final PATCH uses the freshly loaded concurrency token",
+    "The final update retains fresh Tab A instructions plus the deliberate Tab B title",
+    "Resolving and saving the conflict starts no provider run",
+    "The browser records no uncaught renderer errors"
+  ],
+  "requests": [
+    {
+      "method": "PATCH",
+      "path": "/api/projects/office-a/tasks/task-a",
+      "body": {
+        "title": "Tab B draft",
+        "description": "Original task instructions",
+        "workerId": "worker-a",
+        "requiresApproval": false,
+        "expectedUpdatedAt": "2026-11-12T07:00:00.000Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/office-a/tasks/task-a",
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/projects/office-a/tasks/task-a",
+      "body": {
+        "title": "Tab B revised title",
+        "description": "Tab A fresh instructions",
+        "workerId": "worker-a",
+        "requiresApproval": false,
+        "expectedUpdatedAt": "2026-11-12T07:01:00.000Z"
+      }
+    }
+  ],
+  "pageErrors": [],
+  "success": true
+}

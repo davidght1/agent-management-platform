@@ -1,0 +1,166 @@
+{
+  "mode": "known-disposable-qa-delivery-continuation",
+  "sourceEvidence": "/workspace/scratch/desktop-e2e/delivery-061-final/evidence.json",
+  "sourceEvidenceSha256": "af7fd42a99c301338f1061d7f09dcd95af1c0b7e85481ea7c84a1e815dabe6ce",
+  "originalRunPassed": false,
+  "originalFailurePreserved": "frame.waitForFunction: Timeout 5000ms exceeded.\n    at clickCounter (/workspace/agent-management-platform/scripts/test-desktop-delivery.mjs:73:15)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-delivery.mjs:183:3",
+  "combinedScenario": "Original real model generation/adoption/feedback, then this focused preview review and Manager continuation.",
+  "model": "qwen3.5:4b-q4_K_M",
+  "profile": "/workspace/scratch/desktop-e2e/delivery-061-final/profile-Ugd6Aw",
+  "projectId": "18ab191c-76e4-49fb-9b46-d34b1115a221",
+  "newBuilderInference": false,
+  "actualManagerInference": true,
+  "sourceEdited": false,
+  "assertions": [
+    "Continuation uses the existing disposable QA local owner",
+    "No prior model task is active before the review continuation",
+    "Persisted real model response 1 matches the original generation evidence",
+    "Artifact v1 remains the exact generated response with its original run/task/worker provenance",
+    "Persisted real model response 2 matches the original generation evidence",
+    "Artifact v2 remains the exact generated response with its original run/task/worker provenance",
+    "The original owner change request is still persisted on the first generated version",
+    "AI counter v1: target button and actual frame are focused before native input",
+    "AI counter v1: ONE trusted native inc click produces exact count 1",
+    "AI counter v2: target button and actual frame are focused before native input",
+    "AI counter v2: ONE trusted native inc click produces exact count 2",
+    "AI counter v2: target button and actual frame are focused before native input",
+    "AI counter v2: ONE trusted native reset click produces exact count 0",
+    "The actual corrected AI product cannot read its Office parent DOM",
+    "The actual corrected AI product has no renderer Node access",
+    "Real preview review and final acceptance are persisted with the corrected generated product",
+    "Only the same real installed local model may produce the final Manager briefing",
+    "The real Manager response identifies the accepted corrected artifact from the current office snapshot",
+    "Continuation downloads no model weights and has no uncaught renderer errors"
+  ],
+  "previewInteractions": [
+    {
+      "resultId": "cb0a7703-94c4-47b6-aca1-23f74886e568",
+      "buttonId": "inc",
+      "expected": "1",
+      "focus": {
+        "windowId": 1,
+        "x11": {
+          "ownWindow": 2097154,
+          "focusedWindow": 2097154,
+          "matches": true
+        }
+      },
+      "before": {
+        "readyState": "complete",
+        "documentFocused": true,
+        "activeElementId": "inc",
+        "count": "0",
+        "timeOrigin": 1794474552638.3
+      },
+      "passed": true,
+      "after": {
+        "readyState": "complete",
+        "documentFocused": true,
+        "activeElementId": "inc",
+        "count": "1",
+        "timeOrigin": 1794474552638.3
+      }
+    },
+    {
+      "resultId": "c94cb3dc-004c-4664-99ae-c309ba45e6ea",
+      "buttonId": "inc",
+      "expected": "2",
+      "focus": {
+        "windowId": 1,
+        "x11": {
+          "ownWindow": 2097154,
+          "focusedWindow": 2097154,
+          "matches": true
+        }
+      },
+      "before": {
+        "readyState": "complete",
+        "documentFocused": true,
+        "activeElementId": "inc",
+        "count": "0",
+        "timeOrigin": 1794474553352.7
+      },
+      "passed": true,
+      "after": {
+        "readyState": "complete",
+        "documentFocused": true,
+        "activeElementId": "inc",
+        "count": "2",
+        "timeOrigin": 1794474553352.7
+      }
+    },
+    {
+      "resultId": "c94cb3dc-004c-4664-99ae-c309ba45e6ea",
+      "buttonId": "reset",
+      "expected": "0",
+      "focus": {
+        "windowId": 1,
+        "x11": {
+          "ownWindow": 2097154,
+          "focusedWindow": 2097154,
+          "matches": true
+        }
+      },
+      "before": {
+        "readyState": "complete",
+        "documentFocused": true,
+        "activeElementId": "reset",
+        "count": "2",
+        "timeOrigin": 1794474553352.7
+      },
+      "passed": true,
+      "after": {
+        "readyState": "complete",
+        "documentFocused": true,
+        "activeElementId": "reset",
+        "count": "0",
+        "timeOrigin": 1794474553352.7
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "modelPullRequests": [],
+  "manager": {
+    "id": "6a0fbeb2-4d31-4b63-9c94-eb438ba88dfb",
+    "status": "completed",
+    "runtime": "ollama",
+    "model": "qwen3.5:4b-q4_K_M",
+    "output": "**Office Briefing: REAL AI DELIVERY QA**\n\n**Work Completed & Current State**\nTwo tasks are completed. The primary deliverable, **\"AI counter v2\"** (Result ID: `c94cb3dc...`), was accepted with verified changes. It correctly increments by 2 and includes a Reset button returning to 0. Feedback confirms the native desktop preview validation passed.\n\nA secondary task, **\"Generate AI counter v1\"**, remains pending revision. Owner feedback requires changing increment logic from +1 to +2 and adding a Reset button without losing count state or IDs. This result (**`cb0a7703...`**) is currently marked **changes_requested**.\n\n**Pending Actions & Blockers**\n*   **Active Approval:** None. Two results are recorded; one accepted, one requiring changes.\n*   **Worker Availability:** Both Manager and AI product builder are idle.\n*   **Failed Runs / Active Attention:** None detected. No failed runs or active tasks requiring immediate intervention exist in the current snapshot.\n\n**Decision Needed**\nThe owner must review and approve the corrected logic for \"AI counter v1\". Once validated, the work is fully complete; no further provider action or retries are required.",
+    "sha256": "55190ffbb98924b60635c2f470cfa59689b3552d6ba795ba65ba6cc250c321a7"
+  },
+  "results": [
+    {
+      "id": "c94cb3dc-004c-4664-99ae-c309ba45e6ea",
+      "title": "AI counter v2",
+      "status": "accepted",
+      "runId": "388155a0-bf5f-4b1e-a69a-81d2fb67a305",
+      "taskId": "9cbe1f5c-14ba-442b-accd-1303358f017b",
+      "sha256": "49df36f641dfe2ab4cb6098760db0a2aee815799449d5dd8bb9d2f0cd71f830d"
+    },
+    {
+      "id": "cb0a7703-94c4-47b6-aca1-23f74886e568",
+      "title": "AI counter v1",
+      "status": "changes_requested",
+      "runId": "6881b290-0112-4f12-9536-90b9914e2094",
+      "taskId": "6e8e45ea-c746-469e-bda7-1b3636658a65",
+      "sha256": "9fa72d0d5cbbacfa311f56885a76a66ec2dd00d6260e33840bf2fe5881d41d73"
+    }
+  ],
+  "feedback": [
+    {
+      "id": "b704c185-2de3-43a5-bf08-96a1bd34c6f9",
+      "projectId": "18ab191c-76e4-49fb-9b46-d34b1115a221",
+      "resultId": "c94cb3dc-004c-4664-99ae-c309ba45e6ea",
+      "content": "Verified in the focused native desktop preview: Add 2 changes 0 to 2, and Reset returns 0. Accepted AI counter v2 replaces the requested revision of AI counter v1. Original model HTML and run provenance were preserved.",
+      "createdAt": "2026-11-12T09:09:14.089Z"
+    },
+    {
+      "id": "ec245367-d60b-4470-aefc-085caad7bf84",
+      "projectId": "18ab191c-76e4-49fb-9b46-d34b1115a221",
+      "resultId": "cb0a7703-94c4-47b6-aca1-23f74886e568",
+      "content": "Please change Add 1 into Add 2: each click must add exactly 2. Add a Reset button that returns the count to 0. Keep the existing count and inc IDs; use reset for the new button. This is owner feedback for AI counter v1.",
+      "createdAt": "2026-11-12T08:53:49.607Z"
+    }
+  ],
+  "passed": true
+}

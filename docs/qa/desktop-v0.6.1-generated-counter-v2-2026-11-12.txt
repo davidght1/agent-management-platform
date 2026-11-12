@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI counter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e8dff5; /* Light purple */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            color: #4a2c75; /* Dark purple text */
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            color: #6d28d9;
+        }
+
+        .counter-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        #count {
+            font-size: 6rem;
+            font-weight: bold;
+            line-height: 1;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            font-size: 1.5rem;
+            padding: 1rem 3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: none;
+        }
+
+        #inc {
+            background-color: #9333ea;
+            color: white;
+        }
+
+        #inc:hover {
+            background-color: #7e22ce;
+            transform: scale(1.05);
+        }
+
+        #inc:active {
+            transform: scale(0.95);
+        }
+
+        #reset {
+            background-color: #db2777;
+            color: white;
+        }
+
+        #reset:hover {
+            background-color: #be185d;
+            transform: scale(1.05);
+        }
+
+        #reset:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AI counter</h1>
+
+    <div class="counter-container">
+        <span id="count">0</span>
+        <button id="inc">Add 2</button>
+        <button id="reset">Reset</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const countEl = document.getElementById('count');
+            const incBtn = document.getElementById('inc');
+            const resetBtn = document.getElementById('reset');
+
+            let currentCount = parseInt(countEl.innerText, 10);
+
+            incBtn.addEventListener('click', function() {
+                currentCount += 2;
+                countEl.innerText = currentCount;
+            });
+
+            resetBtn.addEventListener('click', function() {
+                currentCount = 0;
+                countEl.innerText = currentCount;
+            });
+        });
+    </script>
+</body>
+</html>

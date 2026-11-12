@@ -1,0 +1,36 @@
+{
+  "mode": "local-desktop-real-model-delivery",
+  "model": "qwen3:0.6b",
+  "profile": "/workspace/scratch/desktop-e2e/delivery-baseline/profile-WA5VUe",
+  "manufacturedModelOutput": false,
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "assertions": [
+    "The delivery scenario uses a fresh authenticated local desktop session",
+    "The requested QA model is actually installed and exposes local text completion",
+    "Generate AI counter v1: the concrete approval blocks real model inference until the isolated QA owner decides",
+    "Generate AI counter v1: the configured installed local model returns an actual recorded response",
+    "Generate AI counter v1: generated content is not the previous hand-written UI fixture",
+    "AI counter v1: adopting actual HTML automatically selects the previewable Code kind",
+    "AI counter v1: the adoption form preserves the exact model response without replacing or editing HTML",
+    "AI counter v1: the saved product keeps the exact run, task, worker and original output"
+  ],
+  "runs": [
+    {
+      "purpose": "Generate AI counter v1",
+      "id": "61a65109-c05c-4f55-b34f-5b6fa5f90005",
+      "taskId": "d5d6a4a9-266f-4e3f-8d4f-54e921d0199b",
+      "approvalId": "7f0a7bb1-c82f-41b2-a129-8f5b54cceeab",
+      "model": "qwen3:0.6b",
+      "runtime": "ollama",
+      "status": "completed",
+      "providerSessionId": "desktop_61a65109-c05c-4f55-b34f-5b6fa5f90005",
+      "sha256": "8b8f0a98fe743050d273e002d69da5e3c63b221d10f83be306854d7c25d34ded"
+    }
+  ],
+  "modelPullRequests": [],
+  "rendererErrors": [],
+  "projectId": "8010a73d-2e28-43c6-969a-cd73f7c349b2",
+  "passed": false,
+  "failure": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"AI counter v1 interactive preview\"]').contentFrame().locator('#count') to be visible\u001b[22m\n\n    at adoptRun (/workspace/agent-management-platform/scripts/test-desktop-delivery.mjs:105:33)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-delivery.mjs:153:17"
+}

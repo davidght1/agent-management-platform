@@ -1,0 +1,116 @@
+{
+  "passed": true,
+  "windowsRunId": 43201573950,
+  "windowsJobId": 131126069379,
+  "foundationRunId": 43201572951,
+  "installerSourceCommit": "ebd093e17727506e73502edfd562dab42c4c9026",
+  "validationCommit": "407aa44bb76f9f2f8ed0d83499b5725d2f7abdd7",
+  "originalPackagingRunId": 43194420289,
+  "installerSha256": "e06816645f0f7649df34996b3a172589bf314222ea5944c6ea300fb80388646b",
+  "installerBytes": 368055628,
+  "suiteAssertions": 217,
+  "suites": [
+    {
+      "name": "model-download",
+      "passed": true,
+      "assertionCount": 7,
+      "evidenceFile": "model-download/evidence.json"
+    },
+    {
+      "name": "desktop-ui",
+      "passed": true,
+      "assertionCount": 114,
+      "evidenceFile": "desktop-ui/evidence.json"
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "assertionCount": 18,
+      "evidenceFile": "knowledge/evidence.json"
+    },
+    {
+      "name": "edit-conflicts",
+      "passed": true,
+      "assertionCount": 12,
+      "evidenceFile": "edit-conflicts/evidence.json"
+    },
+    {
+      "name": "chat",
+      "passed": true,
+      "assertionCount": 14,
+      "evidenceFile": "chat/evidence.json"
+    },
+    {
+      "name": "workflows",
+      "passed": true,
+      "assertionCount": 52,
+      "evidenceFile": "workflows/workflow-evidence.json"
+    }
+  ],
+  "helperAssertions": 10,
+  "managedRuntimeAssertions": 18,
+  "runtime": {
+    "version": "0.40.16",
+    "executableSha256": "4ccefcbfecc50fb6526471adabbc20869dd614e29e351120b15083cb174b0b8a",
+    "archiveSha256": "50fcf5ad54277f2fa5d173ebfc93bcb017adbc0c9ef2314daabc96ca9e6aa64e",
+    "signatureSource": "reused-actual-production-Authenticode-receipt-plus-independent-executable-hash"
+  },
+  "interruption": {
+    "mode": "forced-stop-of-harness-owned-electron-main",
+    "taskId": "c1a3cb23-2ee7-4c66-9366-d8f7507b54a6",
+    "prompt": "For an isolated local interruption test, output the integers 1 through 10000, one number per line, without an introduction or conclusion. Continue until the list is complete. Do not use tools.",
+    "promptBytes": 192,
+    "tested": true,
+    "runId": "8b2b1dd2-a80f-43c8-8430-a63d8e48f363",
+    "observation": {
+      "kind": "active",
+      "run": {
+        "id": "8b2b1dd2-a80f-43c8-8430-a63d8e48f363",
+        "status": "starting",
+        "runtime": "ollama",
+        "model": "qwen3:0.6b",
+        "output": "",
+        "outputTruncated": false,
+        "error": null
+      },
+      "workerStatus": "working",
+      "observedAt": "2026-11-12T10:43:45.813Z"
+    },
+    "processStop": {
+      "verifiedOwnedTree": true,
+      "remainingOwnedProcesses": 0,
+      "observedDescendants": 5,
+      "ownedTarget": "trusted-electron-main",
+      "launcherExited": true
+    },
+    "activeScreenshotCaptured": true
+  },
+  "ownServiceStopped": true,
+  "windowsSourceChecks": {
+    "testFilesPassed": 54,
+    "testFilesSkipped": 1,
+    "testsPassed": 593,
+    "testsSkipped": 8,
+    "skips": "7 PostgreSQL tests (verified by Linux Foundation) and 1 POSIX terminal-shell test"
+  },
+  "foundationChecks": {
+    "testFilesPassed": 55,
+    "testsPassed": 601,
+    "actualPostgreSQLTestsPassed": 7
+  },
+  "buildDesktopStep": "skipped-original-installer-reuse",
+  "packageStep": "skipped-original-installer-reuse",
+  "originalByteVerification": "passed",
+  "windowsOfflineGateTested": false,
+  "explicitPerRunCancellationTested": false,
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "artifacts": {
+    "installer": 13936410628,
+    "localE2E": 13936157293,
+    "managedRuntime": 13936321701,
+    "installation": 13935208851,
+    "signatureHost": 13934768761
+  },
+  "artifactUploadContainsProfilesOrWeights": false
+}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    #counter {
+      font-size: 3em;
+      color: white;
+      margin: 10px;
+    }
+    #increment {
+      font-size: 1em;
+      color: purple;
+      margin: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="counter" class="count">0</div>
+  <button id="increment" class="increment">Add 1</button>
+  <script>
+    const count = document.getElementById('counter');
+    const increment = document.getElementById('increment');
+
+    increment.addEventListener('click', () => {
+      count.textContent = (count.textContent + 1) + '';
+    });
+  </script>
+</body>
+</html>

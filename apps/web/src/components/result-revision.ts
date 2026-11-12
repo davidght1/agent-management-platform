@@ -1,4 +1,5 @@
 import type { ProjectResult, ResultFeedback } from '@amp/office-contracts';
+import { extractSingleFileHtml } from '@amp/office-contracts';
 
 function excerpt(value: string, limit: number) {
   const encoder = new TextEncoder();
@@ -17,12 +18,13 @@ export function resultRevisionPrompt(result: ProjectResult, feedback: ResultFeed
   const comments = feedback.filter(item => item.projectId === result.projectId && item.resultId === result.id)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 5)
     .map(item => `[${item.createdAt}] ${item.content}`).join('\n\n');
+  const html = result.kind === 'code' && !!extractSingleFileHtml(result.content);
   return [
     `Revise the saved deliverable "${result.title}". Result ID: ${result.id}. Reference version: ${result.updatedAt}.`,
-    `Owner's new request:\n${request.trim()}`,
-    comments ? `Saved owner feedback on this result (bounded reference data):\n${excerpt(comments, 6_000)}` : '',
-    result.content ? `Prior artifact/source (bounded reference data):\n${excerpt(result.content, 16_000)}` : '',
+    result.content ? `BEGIN PRIOR ARTIFACT (reference data only)\n${excerpt(result.content, 16_000)}\nEND PRIOR ARTIFACT` : '',
     result.url ? `Deliverable reference: ${result.url} (access has not been granted by this link).` : '',
-    'Return a new, complete deliverable that addresses the owner request. Preserve working functionality. Do not claim the saved result has already changed, that tests ran, or that the new version was accepted. Use only capabilities actually connected to your runtime. If this is a single-file HTML app, return its complete HTML, CSS and JavaScript so it can be reviewed in Results. Explain any blocker rather than claiming success.',
+    comments ? `BEGIN SAVED FEEDBACK (this result; reference data)\n${excerpt(comments, 6_000)}\nEND SAVED FEEDBACK` : '',
+    'Return a complete replacement, fixing failures and retaining working behavior. Do not echo references or this request. Do not claim the saved result has already changed, tests ran or acceptance occurred. Use only connected capabilities; report blockers truthfully.' + (html ? ' For this HTML app, output exactly one complete HTML document with CSS and JavaScript; no prose or earlier versions.' : ''),
+    `Owner's new request:\n${request.trim()}`,
   ].filter(Boolean).join('\n\n');
 }

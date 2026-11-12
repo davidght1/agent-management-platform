@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, Check, CheckCheck, Clipboard, Code2, Download, ExternalLink, FileCode2, FileText, FolderOpen, Globe2, ListTodo, LoaderCircle, MessageSquare, Pencil, Plus, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import type { ExternalTestRunView, ProjectDetail, ProjectFile, ProjectResult, ResultFeedback, ResultKind, ResultsResponse, ResultStatus, Run } from '@amp/office-contracts';
-import { isIncompleteOutputWarning } from '@amp/office-contracts';
+import { extractSingleFileHtml, isIncompleteOutputWarning } from '@amp/office-contracts';
 import { api, json, relativeTime, RequestError, type Mutate } from '../api';
 import { assistedTestModelLabel, assistedTestModelNotice } from '../external-test';
 import { AgentAvatar } from './AgentAvatar';
@@ -58,7 +58,7 @@ function resultLinkUrl(value: string | null): string | null {
 
 function downloadResult(result: ProjectResult) {
   const name = result.title.replace(/[\\/:*?"<>|]/g, '-').replace(/\p{C}/gu, '').slice(0, 120).trim() || 'result';
-  const html = result.kind === 'code' ? singleFileHtml(result.content) : null;
+  const html = result.kind === 'code' ? extractSingleFileHtml(result.content) : null;
   const svg = result.kind === 'code' ? staticSvgDataUrl(result.content) : null;
   const extension = /\.[a-z0-9]{1,8}$/i.test(name) ? '' : html ? '.html' : svg ? '.svg' : result.kind === 'report' || result.kind === 'document' ? '.md' : '.txt';
   const content = html ?? (svg ? decodeURIComponent(svg.slice(svg.indexOf(',') + 1)) : result.content);
@@ -68,15 +68,8 @@ function downloadResult(result: ProjectResult) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-function singleFileHtml(content: string): string | null {
-  const trimmed = content.trim();
-  if (/^(?:<!doctype\s+html\b|<html\b)/i.test(trimmed)) return trimmed;
-  const fenced = trimmed.match(/^```html\s*\n([\s\S]*?)\n```$/i)?.[1]?.trim();
-  return fenced && /^(?:<!doctype\s+html\b|<html\b)/i.test(fenced) ? fenced : null;
-}
-
 function adoptedOutputKind(content: string): ResultKind {
-  return singleFileHtml(content) || staticSvgDataUrl(content) ? 'code' : 'document';
+  return extractSingleFileHtml(content) || staticSvgDataUrl(content) ? 'code' : 'document';
 }
 
 /** Prefer a working surface on entry, without overriding a user's selection. */
@@ -85,7 +78,7 @@ export function selectResultForReview(results: ProjectResult[], selectedId: stri
   if (selected) return selected;
   const recent = [...results].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const current = recent.filter(result => !result.supersededByResultId);
-  return current.find(result => result.kind === 'website' ? !!resultWebsiteUrl(result.url, applicationOrigin) : result.kind === 'code' && !!(singleFileHtml(result.content) || staticSvgDataUrl(result.content))) ?? current[0] ?? recent[0] ?? null;
+  return current.find(result => result.kind === 'website' ? !!resultWebsiteUrl(result.url, applicationOrigin) : result.kind === 'code' && !!(extractSingleFileHtml(result.content) || staticSvgDataUrl(result.content))) ?? current[0] ?? recent[0] ?? null;
 }
 
 interface ResultDraft {
@@ -331,7 +324,7 @@ export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, o
     {loading && data.projectId !== projectId || loading && !results.length ? <div className="results-loading"><Spinner label="Loading results" /></div> : tab === 'outputs' ? <ResultOutputList detail={detail} results={results} busy={busy} onOpenWorker={onOpenWorker} onOpenTasks={() => onOpenTasks()} onOpenKnowledge={onOpenKnowledge} onAdoptProvider={adopt} onAdoptAssisted={adoptAssisted} onOpenResult={openSavedResult} /> : !results.length ? <div className="results-empty"><Empty icon={<FolderOpen size={30} />} title="Your results will live here" action={<div className="results-empty-actions"><button className="button button-primary" disabled={busy || detail.project.archived} onClick={() => setEditor({ projectId, draft: emptyDraft() })}><Plus size={14} /> Add a result</button><button className="button button-ghost" onClick={() => switchResultTab('outputs')}>View agent outputs</button></div>}>Keep working websites, source code, documents and reports in one place, with your review and feedback.</Empty></div> : <div className="results-layout"><div className="results-grid" aria-label="Saved results">{results.map(result => {
       const kind = kinds.find(value => value.value === result.kind)!;
       const worker = workersById.get(result.workerId ?? '');
-      return <button className={`result-card ${selected?.id === result.id ? 'is-selected' : ''}`} key={result.id} onClick={() => chooseResult(result.id)} aria-pressed={selected?.id === result.id}><div><span className={`result-kind result-kind-${result.kind}`}><kind.icon size={17} /></span><span className={`result-status result-status-${result.supersededByResultId ? 'historical' : result.status}`}>{result.supersededByResultId ? 'Historical version' : statusLabel(result.status)}</span></div><h3>{result.title}</h3><p>{result.summary || (result.kind === 'website' ? result.url : result.kind === 'code' && singleFileHtml(result.content) ? 'Interactive app · open to use and review' : result.content.slice(0, 120)) || `${kind.label} result`}</p><footer><span>{worker?.name || kind.label}</span><time>{relativeTime(result.updatedAt)}</time></footer></button>;
+      return <button className={`result-card ${selected?.id === result.id ? 'is-selected' : ''}`} key={result.id} onClick={() => chooseResult(result.id)} aria-pressed={selected?.id === result.id}><div><span className={`result-kind result-kind-${result.kind}`}><kind.icon size={17} /></span><span className={`result-status result-status-${result.supersededByResultId ? 'historical' : result.status}`}>{result.supersededByResultId ? 'Historical version' : statusLabel(result.status)}</span></div><h3>{result.title}</h3><p>{result.summary || (result.kind === 'website' ? result.url : result.kind === 'code' && extractSingleFileHtml(result.content) ? 'Interactive app · open to use and review' : result.content.slice(0, 120)) || `${kind.label} result`}</p><footer><span>{worker?.name || kind.label}</span><time>{relativeTime(result.updatedAt)}</time></footer></button>;
     })}</div>{selected && <article className="result-workspace" key={selected.id}><header className="result-workspace-heading"><div><span className="result-section-label">{kinds.find(kind => kind.value === selected.kind)?.label} result</span><h2>{selected.title}</h2></div><button className="button button-ghost" disabled={busy || detail.project.archived || !!selected.supersededByResultId} onClick={() => setEditor({ projectId, draft: draftFromResult(selected), original: selected })}><Pencil size={13} /> Edit</button></header><div className="result-meta"><label>{selected.supersededByResultId ? 'Historical review status' : 'Review status'}<select value={selected.status} disabled={busy || detail.project.archived || !!selected.supersededByResultId} onChange={event => { void setStatus(selected, event.target.value as ResultStatus); }}>{statuses.map(status => <option value={status.value} key={status.value}>{status.label}</option>)}</select></label>{selected.workerId && workersById.has(selected.workerId) && <button onClick={() => onOpenWorker(selected.workerId!)}><AgentAvatar name={workersById.get(selected.workerId)!.name} avatar={workersById.get(selected.workerId)!.avatar} color={workersById.get(selected.workerId)!.color} size={22} />{workersById.get(selected.workerId)!.name}<ArrowUpRight size={12} /></button>}{selected.taskId && <button onClick={() => onOpenTasks(selected.taskId!)}><ListTodo size={13} /> Source task <ArrowUpRight size={12} /></button>}{selected.fileId && <button onClick={onOpenKnowledge}><FileText size={13} /> Source file <ArrowUpRight size={12} /></button>}<time>Updated {relativeTime(selected.updatedAt)}</time></div>{selected.summary && <p className="result-summary-text" dir="auto">{selected.summary}</p>}{selected.supersededByResultId && <div className="result-next-step"><CheckCheck size={15} /><span>This is a historical version. An explicitly linked replacement was accepted; its original feedback is retained.</span><button className="inline-link" onClick={() => { void openSavedResult(selected.supersededByResultId!); }}>Open accepted replacement <ArrowUpRight size={13} /></button></div>}{selected.supersedesResultId && <button className="inline-link" onClick={() => { void openSavedResult(selected.supersedesResultId!); }}>View previous version</button>}<ResultDeliveryMaterial result={selected} detail={detail} />{!selected.supersededByResultId && selected.status === 'changes_requested' && <div className="result-next-step"><MessageSquare size={15} /><span>Changes are requested. Send the artifact and saved feedback to an agent for a new version.</span><button className="inline-link" disabled={busy || detail.project.archived || detail.project.isTestOffice} onClick={() => setRevisionSource(selected)}>Request a revision <ArrowUpRight size={13} /></button></div>}<ResultFeedbackPanel result={selected} feedback={feedback.filter(item => item.resultId === selected.id)} busy={busy || detail.project.archived} onSubmit={sendFeedback} /></article>}</div>}
     {editor?.projectId === projectId && <ResultEditor key={editor.original?.id ?? 'new-result'} detail={detail} results={results} initial={editor.draft} {...(editor.original ? { original: editor.original } : {})} {...(editor.original && results.find(result => result.id === editor.original!.id) ? { latest: results.find(result => result.id === editor.original!.id)! } : {})} busy={busy || detail.project.archived} onClose={() => setEditor(null)} onSave={saveResult} />}
     {revisionSource?.projectId === projectId && <ResultRevisionDialog key={revisionSource.id} result={revisionSource} feedback={feedback.filter(item => item.resultId === revisionSource.id)} workers={workers} busy={busy || detail.project.archived} onClose={() => setRevisionSource(null)} onSubmit={requestRevision} />}
@@ -345,7 +338,7 @@ export function ResultDeliveryMaterial({ result, detail, applicationOrigin }: { 
 
 export function ResultMaterial({ result, applicationOrigin = typeof window === 'undefined' ? 'https://localhost.invalid' : window.location.origin, actionsOnly = false }: { result: ProjectResult; applicationOrigin?: string; actionsOnly?: boolean }) {
   const [notice, setNotice] = useState('');
-  const html = result.kind === 'code' ? singleFileHtml(result.content) : null;
+  const html = result.kind === 'code' ? extractSingleFileHtml(result.content) : null;
   const svg = result.kind === 'code' ? staticSvgDataUrl(result.content) : null;
   const lastHtml = useRef<{ id: string; key: string } | null>(null);
   const [dismissedHtml, setDismissedHtml] = useState<string | null>(null);

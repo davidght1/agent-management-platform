@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
+import { windowsStartupObservationScript } from './desktop-startup-diagnostics.mjs';
 
 // Every action belongs to a new QA owner/profile. The harness never directly
 // reads or changes existing workspace, credential, engine or model-weight files.
@@ -19,7 +20,7 @@ const offlineEnabled = process.env.AMP_DESKTOP_WORKFLOW_OFFLINE_GATE === '1';
 const evidence = {
   mode: 'fresh-local-desktop-workflow-qa', model: model || null, assertions: [], errors: [], skipped: [],
   nativeProviderLoginTested: false, paidProviderInferenceTested: false,
-  modelPullRequests: [], engineMutationRequests: [], actualRuns: [],
+  modelPullRequests: [], engineMutationRequests: [], actualRuns: [], startups: [],
   explicitPerJobCancellationTested: false,
   cancellationCapability: 'There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.',
   offline: { enabled: offlineEnabled, tested: false },
@@ -35,11 +36,11 @@ const windowsPowerShellEnvironment = process.platform === 'win32'
   ? (await (await import('tsx/esm/api')).tsImport('../apps/desktop/src/managed-ollama.ts', import.meta.url)).windowsPowerShellEnvironment
   : undefined;
 
-async function powershell(script, extra) {
+async function powershell(script, extra, options = {}) {
   const environment = windowsPowerShellEnvironment(process.env, extra);
   const systemRootKey = Object.keys(environment).find(key => key.toLowerCase() === 'systemroot');
   const executable = join(environment[systemRootKey] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const result = await execFileAsync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, shell: false, env: environment, timeout: 20000, maxBuffer: 65536 });
+  const result = await execFileAsync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, shell: false, env: environment, timeout: options.timeout ?? 20000, maxBuffer: options.maxBuffer ?? 65536 });
   return JSON.parse(result.stdout.trim().replace(/^\uFEFF/, ''));
 }
 
@@ -110,24 +111,85 @@ if($remaining.Count) { throw 'An owned QA Electron process identity remained aft
   if (evidence.interruption && !evidence.interruption.processStop) evidence.interruption.processStop = stopped;
 }
 
-async function launch() {
+async function launch(phase = 'initial') {
   const executablePath = await realpath(process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'));
-  application = await _electron.launch({
-    executablePath,
-    args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])],
-    env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000,
-  });
-  windowsIdentity = process.platform === 'win32' ? await captureWindowsIdentity(application.process(), executablePath) : undefined;
-  page = await application.firstWindow({ timeout: 30000 });
-  await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 820); window?.show(); window?.focus(); });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  page.on('pageerror', error => evidence.errors.push(error.message));
-  page.on('request', request => {
-    const path = new URL(request.url()).pathname;
-    if (request.method() === 'POST' && /^\/api\/desktop\/models\/pull(?:-batch)?$/.test(path)) evidence.modelPullRequests.push(path);
-    if (request.method() === 'POST' && /^\/api\/desktop\/runtime\/(?:install|start|cancel)$/.test(path)) evidence.engineMutationRequests.push(path);
-  });
-  await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor({ timeout: 30000 });
+  const receipt = { phase, attempt: 1, automaticRetries: 0, startedAt: new Date().toISOString(), timeoutMs: process.platform === 'win32' && phase === 'post-crash-restart' ? 90000 : 30000, outcome: 'preparing', rootCause: 'unknown' };
+  evidence.startups.push(receipt);
+  if (phase === 'post-crash-restart') {
+    // Read only this freshly-created, fully stopped QA profile. Hash packaged
+    // migrations from the selected installer, never substitute repository SQL.
+    const probeStarted = Date.now();
+    try {
+      const diagnostics = await execFileAsync(process.execPath, [join(root, 'scripts/desktop-startup-diagnostics.mjs'), JSON.stringify({
+        profile, profileRoot: output, migrationSource: process.env.AMP_DESKTOP_TEST_EXECUTABLE ? 'exact-selected-application-resources' : 'development-source',
+        migrationsDirectory: process.env.AMP_DESKTOP_TEST_EXECUTABLE ? join(dirname(executablePath), 'resources', 'drizzle') : join(root, 'apps', 'office-api', 'drizzle'),
+      })], { timeout: 15000, maxBuffer: 262144, windowsHide: true, shell: false });
+      receipt.preflight = JSON.parse(diagnostics.stdout);
+      receipt.preflightDurationMs = Date.now() - probeStarted;
+      const database = receipt.preflight.database, nativeJobs = receipt.preflight.nativeJobs;
+      check(database?.snapshot?.originalsUnchanged, 'The pre-restart SQLite probe reads only a private snapshot and leaves every original database/WAL/SHM byte unchanged');
+      check(database?.integrity?.ok && database?.foreignKeys?.ok, 'The stopped QA database passes actual read-only SQLite integrity and foreign-key checks before crash restart');
+      check(database?.migrations?.allPackagedSourcesAppliedUnchanged && database.migrations.unknownHostedMigrationCount === 0 && database.migrations.localExtensionV1Matches, 'The crash profile migration journal matches the exact selected application migration files before restart');
+      check(nativeJobs?.jsonParseable && nativeJobs?.productionSchemaValid, 'The stopped native-job file is parseable and passes the production startup schema before restart');
+    } catch (error) {
+      receipt.preflightDurationMs = Date.now() - probeStarted;
+      receipt.failedPhase = 'read-only-preflight'; receipt.outcome = 'failed';
+      receipt.errorType = 'PreflightCheckFailed';
+      await writeFile(join(output, 'workflow-evidence.json'), JSON.stringify(evidence, null, 2));
+      throw error;
+    }
+  }
+  const started = Date.now(), deadline = started + receipt.timeoutMs;
+  receipt.nativeLaunchStartedAt = new Date(started).toISOString();
+  const remaining = () => Math.max(1, deadline - Date.now());
+  let observer;
+  const observerStop = join(control, `startup-${evidence.startups.length}-observer-stop`);
+  if (process.platform === 'win32') {
+    observer = powershell(windowsStartupObservationScript, {
+      AMP_QA_OBSERVER_PARENT_PID: String(process.pid), AMP_QA_OBSERVER_PARENT_EXE: await realpath(process.execPath),
+      AMP_QA_OBSERVER_EXE: executablePath, AMP_QA_OBSERVER_STARTED: new Date(started).toISOString(), AMP_QA_OBSERVER_STOP: observerStop,
+    }, { timeout: 110000, maxBuffer: 262144 }).then(value => ({ value }), () => ({ failure: 'Owned native-window observations were unavailable; no other window was inspected.' }));
+  }
+  try {
+    receipt.outcome = 'launching';
+    application = await _electron.launch({
+      executablePath,
+      args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])],
+      env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: remaining(),
+    });
+    receipt.electronConnectedAfterMs = Date.now() - started;
+    windowsIdentity = process.platform === 'win32' ? await captureWindowsIdentity(application.process(), executablePath) : undefined;
+    receipt.outcome = 'waiting-for-window';
+    page = await application.firstWindow({ timeout: remaining() });
+    await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 820); window?.show(); window?.focus(); });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    page.on('pageerror', error => evidence.errors.push(error.message));
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === 'POST' && /^\/api\/desktop\/models\/pull(?:-batch)?$/.test(path)) evidence.modelPullRequests.push(path);
+      if (request.method() === 'POST' && /^\/api\/desktop\/runtime\/(?:install|start|cancel)$/.test(path)) evidence.engineMutationRequests.push(path);
+    });
+    receipt.outcome = 'waiting-for-organizations';
+    await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor({ timeout: remaining() });
+    receipt.outcome = 'ready';
+    receipt.rootCause = 'not-a-failed-startup';
+    receipt.readyAfterMs = Date.now() - started;
+    receipt.exceededOriginal30SecondBudget = receipt.readyAfterMs > 30000;
+  } catch (error) {
+    receipt.failedPhase = receipt.outcome; receipt.outcome = 'failed'; receipt.elapsedMs = Date.now() - started;
+    receipt.errorType = error?.name === 'TimeoutError' ? 'TimeoutError' : 'StartupError';
+    // Keep the first failed launch; do not silently retry or relaunch a clean profile.
+    throw error;
+  } finally {
+    if (observer) {
+      await writeFile(observerStop, 'stop');
+      receipt.nativeWindows = await observer;
+      const samples = receipt.nativeWindows.value?.samples ?? [];
+      receipt.knownNativeStartupErrorDialogObserved = samples.some(sample => sample.ownedProcesses?.some(owned => owned.knownStartupErrorDialogCount > 0));
+      if (receipt.outcome === 'failed' && receipt.knownNativeStartupErrorDialogObserved) receipt.rootCause = 'native-startup-error-dialog-observed; underlying startup exception unavailable';
+    }
+    await writeFile(join(output, 'workflow-evidence.json'), JSON.stringify(evidence, null, 2));
+  }
 }
 
 async function stop(force = false) {
@@ -434,7 +496,7 @@ async function crashRecovery(project, worker, completedRun) {
   // A click action may still be finishing when this intentional process stop
   // closes its target; the actual POST response and server state above prove it.
   await click;
-  await launch();
+  await launch('post-crash-restart');
   const interrupted = await waitForRun(project.id, started.run.id, null);
   check(['failed', 'cancelled'].includes(interrupted.status) && !!interrupted.error, 'After a real test-process interruption, the run becomes an explained terminal outcome rather than a fabricated success');
   const restored = await detail(project.id);
@@ -553,7 +615,7 @@ try {
     await offlineRecovery(alpha, alphaWorker, connection);
   }
   await stop();
-  await launch();
+  await launch('normal-restart');
   const restored = await detail(alpha.id);
   check((await api('/api/projects')).projects.length === 2 && restored.workers.some(worker => worker.id === alphaWorker.id) && restored.tasks.some(task => task.id === alphaTask.id), 'Both UI-created offices and their independent records survive a normal app restart');
   const status = await api('/api/desktop/status');

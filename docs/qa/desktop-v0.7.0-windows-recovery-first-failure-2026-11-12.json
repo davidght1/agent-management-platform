@@ -1,0 +1,103 @@
+{
+  "mode": "fresh-local-desktop-workflow-qa",
+  "model": "qwen3:0.6b",
+  "assertions": [
+    "The fresh workflow profile uses the protected desktop session and isolated renderer",
+    "WORKFLOW QA ALPHA is created through the actual organization UI",
+    "ALPHA QA WORKER keeps its own office Manager and reporting line",
+    "The requested workflow model is actually installed and chat-ready before any test run",
+    "The QA office uses its actual local model connection without an API key or download",
+    "The worker model assignment is persisted through the existing Agent editor",
+    "ALPHA PRIVATE APPROVAL TASK is saved with the correct office worker",
+    "The first Run action records a concrete approval proposal instead of running the model",
+    "Rejecting a proposal does not start inference",
+    "Rejecting a proposal restores a queued task and idle worker",
+    "Retrying a rejected task requests a new owner decision",
+    "Approving a proposal does not start inference",
+    "Editing an approved task invalidates reuse of the old approval and exposes the revised instructions",
+    "Editing a pending task retires the earlier proposal and makes the revised task eligible for a new request",
+    "Task edits and repeated approval requests still create no model runs",
+    "WORKFLOW QA BETA is created through the actual organization UI",
+    "BETA QA WORKER keeps its own office Manager and reporting line",
+    "BETA PRIVATE QUEUED TASK is saved with the correct office worker",
+    "Switching organizations closes the previous office worker workspace",
+    "The second organization shows its own workers without the first office worker",
+    "The second task board does not reuse the first organization task list",
+    "Task reassignment choices are restricted to the active organization",
+    "Pending task proposals are not carried into another organization approval panel",
+    "Report agent and pending-approval counts match the current office records",
+    "Report task/run outcomes come from recorded worker state rather than simulated completion",
+    "An unconfigured Manager is not presented as capable of generating a live briefing",
+    "Approving a proposal does not start inference",
+    "A paused worker cannot receive a new assignment from its workspace",
+    "A paused worker cannot start a new conversation run",
+    "A paused worker cannot start its approved task",
+    "Pausing and inspecting blocked controls creates no hidden provider run",
+    "Resuming the worker restores new-work controls without changing its saved model",
+    "Only the separate Run action starts the approved, revised task after resume",
+    "The actual selected free local model completes the final approved task",
+    "Report agent and pending-approval counts match the current office records",
+    "Report task/run outcomes come from recorded worker state rather than simulated completion",
+    "An unconfigured Manager is not presented as capable of generating a live briefing",
+    "WORKFLOW QA INTERRUPTION is saved with the correct office worker",
+    "Approving the isolated interruption task does not start it",
+    "The isolated interruption scenario starts an actual local model run",
+    "The interrupted worker is genuinely working before the test app is terminated"
+  ],
+  "errors": [],
+  "skipped": [],
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "modelPullRequests": [],
+  "engineMutationRequests": [],
+  "actualRuns": [
+    {
+      "id": "c41b8b5e-c2ba-4046-8c5c-f3704031144a",
+      "taskId": "b274ec3a-f399-4ff1-9a79-11b0ae099006",
+      "runtime": "ollama",
+      "provider": "ollama",
+      "model": "qwen3:0.6b",
+      "status": "completed",
+      "output": "Reply: READY.",
+      "error": null
+    }
+  ],
+  "explicitPerJobCancellationTested": false,
+  "cancellationCapability": "There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.",
+  "offline": {
+    "enabled": false,
+    "tested": false
+  },
+  "interruption": {
+    "mode": "forced-stop-of-harness-owned-electron-main",
+    "taskId": "dc6eff19-418f-4d0c-b45b-3f2b94a1900c",
+    "prompt": "For an isolated local interruption test, output the integers 1 through 10000, one number per line, without an introduction or conclusion. Continue until the list is complete. Do not use tools.",
+    "promptBytes": 192,
+    "tested": false,
+    "runId": "94668e4b-265a-47ed-956e-2a7245abe721",
+    "observation": {
+      "kind": "active",
+      "run": {
+        "id": "94668e4b-265a-47ed-956e-2a7245abe721",
+        "status": "starting",
+        "runtime": "ollama",
+        "model": "qwen3:0.6b",
+        "output": "",
+        "outputTruncated": false,
+        "error": null
+      },
+      "workerStatus": "working",
+      "observedAt": "2026-11-12T12:57:56.713Z"
+    },
+    "processStop": {
+      "verifiedOwnedTree": true,
+      "remainingOwnedProcesses": 0,
+      "observedDescendants": 5,
+      "ownedTarget": "trusted-electron-main",
+      "launcherExited": true
+    },
+    "activeScreenshotCaptured": true
+  },
+  "passed": false,
+  "failure": "electron.launch: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - <launching> \"D:\\a\\_temp\\agent-office-installed\\agent-office.exe\" \"--inspect=0\" \"--remote-debugging-port=0\" \"--disable-backgrounding-occluded-windows\" \"--disable-renderer-backgrounding\" \"--disable-features=CalculateNativeWinOcclusion\" \"--use-gl=angle\" \"--use-angle=swiftshader\" \"--enable-unsafe-swiftshader\"\u001b[22m\n\u001b[2m  - <launched> pid=6424\u001b[22m\n\u001b[2m  - [pid=6424][out]\u001b[22m\n\u001b[2m  - [pid=6424][err] Debugger listening on ws://127.0.0.1:59300/7e5b28a4-897c-430c-9d90-05f1f1d2bff0\u001b[22m\n\u001b[2m  - <ws connecting> ws://127.0.0.1:59300/7e5b28a4-897c-430c-9d90-05f1f1d2bff0\u001b[22m\n\u001b[2m  - [pid=6424][err] For help, see: https://nodejs.org/learn/getting-started/debugging\u001b[22m\n\u001b[2m  - <ws connected> ws://127.0.0.1:59300/7e5b28a4-897c-430c-9d90-05f1f1d2bff0\u001b[22m\n\u001b[2m  - [pid=6424][err] Debugger attached.\u001b[22m\n\u001b[2m  - [pid=6424][err] (electron) 'safeStorage.isEncryptionAvailable' is deprecated and will be removed. Please use 'safeStorage.isAsyncEncryptionAvailable' instead.\u001b[22m\n\u001b[2m  - [pid=6424][err] (electron) 'safeStorage.decryptString' is deprecated and will be removed. Please use 'safeStorage.decryptStringAsync' instead.\u001b[22m\n\u001b[2m  - [pid=6424][err]\u001b[22m\n\u001b[2m  - [pid=6424][err] DevTools listening on ws://127.0.0.1:59302/devtools/browser/6deb7000-2c61-4edb-87bc-fc86c573d348\u001b[22m\n\u001b[2m  - <ws connecting> ws://127.0.0.1:59302/devtools/browser/6deb7000-2c61-4edb-87bc-fc86c573d348\u001b[22m\n\u001b[2m  - <ws connected> ws://127.0.0.1:59302/devtools/browser/6deb7000-2c61-4edb-87bc-fc86c573d348\u001b[22m\n\n    at async launch (D:\\a\\agent-management-platform\\agent-management-platform\\scripts\\test-desktop-workflows.mjs:115:17)\n    at async crashRecovery (D:\\a\\agent-management-platform\\agent-management-platform\\scripts\\test-desktop-workflows.mjs:437:3)\n    at async file:///D:/a/agent-management-platform/agent-management-platform/scripts/test-desktop-workflows.mjs:552:5"
+}

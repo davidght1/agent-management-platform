@@ -1,0 +1,25 @@
+{
+  "validationCommit": "0ed24ac4c4ef1022d0821546e368e1fd1b318bfd",
+  "liveInferenceTested": false,
+  "installerExitCode": 0,
+  "sourceArtifactRunId": "43217609458",
+  "installerSha256": "ae464973ca45a89113d632122469174a9be651f9b2f0b7adacf4bbb1acbb1c8d",
+  "nativeVersions": [
+    {
+      "tool": "codex",
+      "version": "codex-cli 0.167.1"
+    },
+    {
+      "tool": "claude-code",
+      "version": "2.1.322 (Claude Code)"
+    }
+  ],
+  "installerVersion": "0.7.0",
+  "installedExecutableFound": true,
+  "nativeProviderLoginTested": false,
+  "shortcutVerified": true,
+  "platform": "windows-x64",
+  "requestedGuiGraphicsBackend": "swiftshader-test-only",
+  "sourceArtifactId": "13945815181",
+  "sourceCommit": "0d8aec0e128e9834219b9b3224ef9ad9bc38c546"
+}

@@ -15,6 +15,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const model = process.env.AMP_DESKTOP_TEST_MODEL ?? '';
 const csvModel = process.env.AMP_DESKTOP_TEST_CSV_MODEL ?? model;
 const refinerModel = process.env.AMP_DESKTOP_TEST_REFINER_MODEL ?? '';
+const refinerUpgradeModel = process.env.AMP_DESKTOP_TEST_REFINER_UPGRADE_MODEL ?? '';
 const initialProductModel = product => product.id === 'csv' ? csvModel : model;
 const productModel = product => product.model ?? initialProductModel(product);
 const stage = process.env.AMP_DESKTOP_TEST_PRODUCTS_STAGE ?? 'review';
@@ -89,6 +90,7 @@ if (process.env.AMP_DESKTOP_TEST_PRODUCTS_RESUME === '1') {
   assert.equal(evidence.model, model);
   if (evidence.csvModel) assert.equal(evidence.csvModel, csvModel, 'Resume must retain the explicitly selected CSV Builder model.');
   if (evidence.refinerModel) assert.equal(evidence.refinerModel, refinerModel, 'Resume must retain the explicitly selected optional Refiner model.');
+  if (evidence.refinerUpgradeModel) assert.equal(evidence.refinerUpgradeModel, refinerUpgradeModel, 'Resume must retain the explicitly selected optional Refiner upgrade model.');
   assert.ok(resolve(evidence.profile).startsWith(output + sep) && /[\\/]profile-[A-Za-z0-9_-]+$/.test(evidence.profile), 'Only this harness output directory can be resumed.');
   if (evidence.failure) {
     const name = 'prior-stage-' + Date.now() + '-evidence.json', snapshot = JSON.stringify(evidence, null, 2);
@@ -102,6 +104,7 @@ if (process.env.AMP_DESKTOP_TEST_PRODUCTS_RESUME === '1') {
 }
 evidence.csvModel = csvModel;
 evidence.refinerModel = refinerModel;
+evidence.refinerUpgradeModel = refinerUpgradeModel;
 let application, page, mainIdentity;
 const check = (value, description) => { assert.ok(value, description); evidence.assertions.push(description); console.info('PASS ' + description); };
 async function checkpoint() {
@@ -380,9 +383,10 @@ function quality(attempt, value, description) {
     const error = new Error(description); error.name = 'GeneratedProductFailure'; throw error;
   }
 }
-async function selectResult(product, attempt) {
+async function selectResult(product, attempt, requirePreview = true) {
   await tab(product.projectId, 'Results');
   await page.locator('.result-card').filter({ has: page.getByRole('heading', { name: attempt.title, exact: true }) }).click();
+  if (!requirePreview) return {};
   const iframe = page.locator('iframe[title="' + attempt.title + ' interactive preview"]');
   await iframe.waitFor({ state: 'visible', timeout: 10000 });
   const { frame } = await focusDesktopQaPreview(application, page, attempt.resultId);
@@ -683,7 +687,7 @@ async function sharedQuality(product, attempt, frame, iframe) {
   attempt.screenshots = [product.id + '-v' + attempt.number + '-product.png', product.id + '-v' + attempt.number + '-narrow.png'];
 }
 async function feedback(product, attempt, content, decision) {
-  await selectResult(product, attempt);
+  await selectResult(product, attempt, false);
   await page.getByLabel('Feedback on ' + attempt.title, { exact: true }).fill(content);
   await page.getByLabel('Feedback decision', { exact: true }).selectOption(decision);
   await page.getByRole('button', { name: decision === 'accepted' ? 'Save & accept' : 'Save & request changes', exact: true }).click();
@@ -733,7 +737,7 @@ async function waitCompletedRun(productId, runId) {
   }
   throw new Error('The actual local run exceeded its explicit deadline.');
 }
-async function addExplicitRefiner(product, spec, chosenModel) {
+async function addExplicitRefiner(product, spec, chosenModel, title = 'Coder Refiner') {
   const local = (await api('/api/desktop/status')).providers.find(item => item.provider === 'ollama');
   check(local?.status === 'ready' && local.models.includes(chosenModel), spec.name + ': the explicitly chosen alternate Refiner model is already installed');
   const previous = (await api('/api/projects/' + product.projectId)).workers.find(item => item.id === product.workerId);
@@ -741,13 +745,19 @@ async function addExplicitRefiner(product, spec, chosenModel) {
   await tab(product.projectId, 'Agents');
   await page.getByRole('button', { name: 'Add agent', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  const name = spec.name + ' Coder Refiner';
+  const name = spec.name + ' ' + title;
   await dialog.getByLabel('Name', { exact: true }).fill(name);
   await dialog.getByRole('tab', { name: 'Instructions', exact: true }).click();
   await dialog.getByRole('textbox', { name: /^Instructions/ }).fill(commonBrief + '\n\n' + spec.brief);
   await dialog.getByRole('tab', { name: 'AI model', exact: true }).click();
   await dialog.getByRole('combobox', { name: /^Provider connection/ }).selectOption(product.connectionId);
-  await dialog.getByRole('listbox', { name: 'Available models for this agent', exact: true }).selectOption(chosenModel);
+  const choices = dialog.getByRole('listbox', { name: 'Available models for this agent', exact: true });
+  if (!(await choices.locator('option').evaluateAll(options => options.map(option => option.value))).includes(chosenModel)) {
+    await dialog.getByRole('button', { name: 'Refresh available models', exact: true }).click();
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline && !(await choices.locator('option').evaluateAll(options => options.map(option => option.value))).includes(chosenModel)) await sleep(100);
+  }
+  await choices.selectOption(chosenModel);
   await dialog.getByRole('button', { name: 'Add agent', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
   const detail = await api('/api/projects/' + product.projectId);
@@ -766,12 +776,14 @@ async function sourceFindings(attempt) {
     assert.equal(document.format, 1);
     const findings = document.findingsByOriginalSha256?.[attempt.originalOutputSha256] ?? [];
     assert.ok(Array.isArray(findings) && findings.every(item => typeof item === 'string' && item.length <= 2000));
-    attempt.staticSourceReview = { method: 'read-only actual-source review; not browser verification', sourceSha256: attempt.originalOutputSha256, metadataFile: 'static-source-findings.json', metadataFileSha256: sha256(source), findings };
+    const metadataFile = 'static-source-findings-' + sha256(source) + '.json';
+    await writeFile(join(output, metadataFile), source);
+    attempt.staticSourceReview = { method: 'read-only actual-source review; not browser verification', sourceSha256: attempt.originalOutputSha256, metadataFile, metadataFileSha256: sha256(source), findings };
     return findings;
   } catch (error) { if (error.code === 'ENOENT') return []; throw error; }
 }
-async function requestResultRevision(product, previous, improvement, plannedTaskboard = false) {
-  await selectResult(product, previous);
+async function requestResultRevision(product, previous, improvement, plannedTaskboard = false, reference = previous) {
+  await selectResult(product, reference, false);
   await page.getByRole('button', { name: 'Request a revision', exact: true }).click();
   let dialog = page.getByRole('dialog', { name: 'Request a revision', exact: true });
   await dialog.getByRole('combobox', { name: /^Revision agent/ }).selectOption(product.workerId);
@@ -782,9 +794,11 @@ async function requestResultRevision(product, previous, improvement, plannedTask
   assert.ok(response.ok(), 'The actual in-product revision request must succeed.');
   const payload = await response.json();
   assert.ok(payload.run?.id, 'The revision UI must return its actual new chat run.');
+  const actualRequest = response.request().postDataJSON();
+  assert.equal(typeof actualRequest.content, 'string');
   await dialog.waitFor({ state: 'detached' });
   const number = product.attempts.length + 1, title = product.name + ' — actual AI version ' + number;
-  const attempt = { number, title, runId: payload.run.id, taskId: null, source: 'owner_revision_chat', replacesResultId: previous.resultId, requestedImprovement: improvement, tests: [], passed: null };
+  const attempt = { number, title, runId: payload.run.id, taskId: null, source: 'owner_revision_chat', replacesResultId: previous.resultId, revisionReferenceResultId: reference.resultId, requestedImprovement: improvement, revisionRequestSha256: sha256(actualRequest.content), revisionRequestBytes: Buffer.byteLength(actualRequest.content), referenceExcerptTruncated: actualRequest.content.includes('[Reference excerpt truncated; do not assume the omitted source was reviewed.]'), tests: [], passed: null };
   product.attempts.push(attempt); await checkpoint();
   const run = await waitCompletedRun(product.projectId, payload.run.id);
   check(run.runtime === 'ollama' && run.model === productModel(product) && run.workerId === product.workerId && run.taskId === null, title + ': the real revision uses the explicitly chosen worker/model chat, not a fabricated approved task');
@@ -852,6 +866,13 @@ async function reviewProduct(product, spec) {
       await addExplicitRefiner(product, spec, refinerModel);
       repairs += 1; product.repairs = repairs;
       attempt = await requestResultRevision(product, attempt, 'Repair the observed browser failure and the separately labelled source findings in the saved owner feedback. Retain every original public control ID and product requirement from your instructions. Return the full corrected standalone HTML document only; no claims of tests you did not execute.');
+      continue;
+    }
+    if (product.id === 'taskboard' && refinerUpgradeModel && product.refinerWorkerId && !product.refinerUpgradeUsed && repairs === 1) {
+      await addExplicitRefiner(product, spec, refinerUpgradeModel, '7B Refiner');
+      product.refinerUpgradeUsed = true; repairs += 1; product.repairs = repairs;
+      const improvement = 'The last v2 response echoed its request and multiple documents instead of a usable HTML app. This revision deliberately references the complete original v1 source and its observed browser failure plus labelled source feedback; do not assume you reviewed all of v2. Return ONLY one complete standalone HTML document, without echoing this request, source references, analysis or multiple documents. Rebuild from these complete requirements, fixing the saved owner feedback.\n\n' + spec.brief;
+      attempt = await requestResultRevision(product, attempt, improvement, false, product.attempts[0]);
       continue;
     }
     if (repairs >= 2) { product.passed = false; product.exhaustedRepairBudget = true; await checkpoint(); return; }

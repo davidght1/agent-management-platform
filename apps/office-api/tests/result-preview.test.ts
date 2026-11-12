@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Project, ProjectResult } from '@amp/office-contracts';
+import type { Project, ProjectDetail, ProjectResult } from '@amp/office-contracts';
 import { createApp } from '../src/app.js';
 import { serveAsset } from '../src/assets.js';
 import type { OfficeEnv } from '../src/types.js';
@@ -71,6 +71,32 @@ describe('owner-authenticated isolated result documents', () => {
     }
   });
 
+  it('previews one explained HTML app while preserving the exact source run, saved artifact and storage hash', async () => {
+    const project = await office();
+    const detail = await (await call(`/api/projects/${project.id}`)).json() as ProjectDetail;
+    const workerId = detail.workers[0]!.id, runId = crypto.randomUUID(), now = new Date().toISOString();
+    const source = `\nHere is the complete application:\n\n\`\`\`html\n${html}\n\`\`\`\n\nTry Add before accepting this version.\n`;
+    database.sqlite.prepare(`INSERT INTO runs (id,project_id,worker_id,request_id,provider,runtime,model,status,output,error,created_at,finished_at) VALUES (?,?,?,?,'openai','chat','test-model','completed',?,NULL,?,?)`).run(runId, project.id, workerId, crypto.randomUUID(), source, now, now);
+    const created = await call(`/api/projects/${project.id}/results`, 'POST', { title: 'Explained HTML app', kind: 'code', runId });
+    expect(created.status).toBe(201);
+    const saved = (await created.json() as { result: ProjectResult }).result;
+    expect(saved).toMatchObject({ content: source, runId, workerId, status: 'draft' });
+    const stateResponse = await call(`/api/projects/${project.id}/results/${saved.id}/preview-state`);
+    const { state } = await stateResponse.json() as { state: { sourceHash: string } };
+    const row = database.sqlite.prepare('SELECT content,run_id,preview_source_revision FROM project_results WHERE id=?').get(saved.id) as { content: string; run_id: string; preview_source_revision: number };
+    const rawHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(['code', source, row.preview_source_revision])))), byte => byte.toString(16).padStart(2, '0')).join('');
+    expect(state.sourceHash).toBe(rawHash);
+    const response = await call(`${path(saved)}?version=${encodeURIComponent(saved.updatedAt)}&sourceHash=${state.sourceHash}`);
+    expect(response.status).toBe(200);
+    expect((await response.text()).replace(/<script data-office-preview-runtime>[\s\S]*?<\/script>/, '')).toBe(html);
+    expect(response.headers.get('content-security-policy')).toContain("sandbox allow-scripts allow-forms;");
+    expect(response.headers.get('content-security-policy')).not.toContain('allow-same-origin');
+    expect(row).toMatchObject({ content: source, run_id: runId });
+    expect(database.sqlite.prepare('SELECT output FROM runs WHERE id=?').get(runId)).toEqual({ output: source });
+    expect((await (await call(`/api/projects/${project.id}/results/${saved.id}`)).json() as { result: ProjectResult }).result).toMatchObject({ content: source, runId, updatedAt: saved.updatedAt });
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it('permits local submit handlers while keeping form navigation and network access blocked', async () => {
     const source = '<!doctype html><html><body><form action="https://example.com/submit"><input name="task"><button>Add</button></form><output></output><script>document.querySelector("form").onsubmit=event=>{event.preventDefault();document.querySelector("output").textContent="Added locally"}</script></body></html>';
     const saved = await result((await office()).id, source);
@@ -106,14 +132,20 @@ describe('owner-authenticated isolated result documents', () => {
     }
   });
 
-  it('never executes reports, documents, SVG, fragments, source files or prose-wrapped code', async () => {
+  it('never executes reports, documents, SVG, fragments, source files or ambiguous/incomplete explained code', async () => {
     const project = await office();
     const sources: Array<{ content: string; kind: ProjectResult['kind'] }> = [
       { content: html, kind: 'report' }, { content: html, kind: 'document' }, { content: html, kind: 'other' },
       { content: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', kind: 'code' },
       { content: '<button onclick="alert(1)">Fragment</button>', kind: 'code' },
       { content: 'export const answer = 42;', kind: 'code' },
-      { content: `Here is your code:\n\`\`\`html\n${html}\n\`\`\``, kind: 'code' },
+      { content: `\`\`\`html\n${html}\n\`\`\`\n\`\`\`css\nbody{color:red}\n\`\`\``, kind: 'code' },
+      { content: `Two apps:\n\`\`\`html\n${html}\n\`\`\`\n\`\`\`html\n${html}\n\`\`\``, kind: 'code' },
+      { content: `Separate files:\n\`\`\`html\n${html}\n\`\`\`\n\`\`\`css\nbody{color:red}\n\`\`\``, kind: 'code' },
+      { content: `Two documents:\n\`\`\`html\n${html}${html}\n\`\`\``, kind: 'code' },
+      { content: `Missing closing fence:\n\`\`\`html\n${html}`, kind: 'code' },
+      { content: `Incomplete document:\n\`\`\`html\n<!doctype html><html><body>Not finished\n\`\`\``, kind: 'code' },
+      { content: `Unclosed script:\n\`\`\`html\n<html><body><script>stillGenerating()\n</body></html>\n\`\`\``, kind: 'code' },
       { content: `\`\`\`svg\n${html}\n\`\`\``, kind: 'code' },
     ];
     for (const source of sources) {

@@ -48,3 +48,5 @@ export interface ExternalTestRunView { id: string; projectId: string; workerId: 
 export * from './local-models.js';
 
 export * from './output-integrity.js';
+
+export * from './single-file-html.js';

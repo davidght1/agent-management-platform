@@ -118,17 +118,26 @@ describe('interactive result previews', () => {
     expect(view).toContain('Request a complete response');
     expect(view).not.toContain('result-status-accepted');
   });
-  it.each([interactiveHtml, `\`\`\`html\n${interactiveHtml}\n\`\`\``, '<svg xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20"/></svg>'])('adopts a proven visual response as previewable code without altering its source or run evidence', output => {
+  it.each([interactiveHtml, `\`\`\`html\n${interactiveHtml}\n\`\`\``, `Here is the complete app:\n\n\`\`\`html\n${interactiveHtml}\n\`\`\`\n\nTry the button and review it.`, '<svg xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20"/></svg>'])('adopts a visual response as previewable code without altering its source or run evidence', output => {
     const detail = office({ runs: [{ ...provider, taskId: 'task-a', output }] });
     const draft = providerOutputDraft(detail, provider.id)!;
     expect(draft).toMatchObject({ kind: 'code', status: 'draft', content: output, runId: provider.id, workerId: worker.id, taskId: 'task-a' });
     expect(draft.content).toBe(output);
-    detail.externalTest!.runs[0]!.output = output;
+    expect(detail.runs[0]!.output).toBe(output);
+    detail.externalTest!.runs = [{ ...assisted, output }];
     expect(assistedOutputDraft(detail, assisted.id)).toMatchObject({ kind: 'code', status: 'draft', content: output, runId: '' });
   });
 
   it('keeps ordinary documents and ambiguous mixed responses as documents without silently extracting code', () => {
-    for (const output of ['# Delivery notes\n\nReview the report.', `Here is your page:\n\n\`\`\`html\n${interactiveHtml}\n\`\`\``]) {
+    for (const output of [
+      '# Delivery notes\n\nReview the report.',
+      `\`\`\`html\n${interactiveHtml}\n\`\`\`\n\`\`\`js\nconst answer=42;\n\`\`\``,
+      `Two pages:\n\`\`\`html\n${interactiveHtml}\n\`\`\`\n\`\`\`html\n${interactiveHtml}\n\`\`\``,
+      `Separate files:\n\`\`\`html\n${interactiveHtml}\n\`\`\`\n\`\`\`js\nconst answer=42;\n\`\`\``,
+      `Missing fence:\n\`\`\`html\n${interactiveHtml}`,
+      `Incomplete page:\n\`\`\`html\n<html><body>Still working\n\`\`\``,
+      `Incomplete script:\n\`\`\`html\n<html><body><script>stillGenerating()\n</body></html>\n\`\`\``,
+    ]) {
       const detail = office({ runs: [{ ...provider, output }] });
       expect(providerOutputDraft(detail, provider.id)).toMatchObject({ kind: 'document', status: 'draft', content: output, runId: provider.id });
     }
@@ -165,6 +174,20 @@ describe('interactive result previews', () => {
     const html = material(result({ content: `\`\`\`html\n${interactiveHtml}\n\`\`\`` }));
     expect(html).toContain('Opening saved preview data');
     expect(html).not.toContain('```');
+  });
+
+  it('opens one complete prose-wrapped app in Preview while retaining its exact saved source', () => {
+    const source = `Delivery explanation:\n\n\`\`\`html\n${interactiveHtml}\n\`\`\`\n\nPlease test the button before accepting.`;
+    const saved = result({ content: source });
+    const view = material(saved);
+    expect(view).toContain('Interactive preview');
+    expect(view).toContain('Opening saved preview data');
+    expect(view).toContain('aria-label="Deliverable view"');
+    expect(view).not.toContain('Delivery explanation');
+    expect(view).not.toContain('Please test the button');
+    expect(view).not.toContain('<script>');
+    expect(saved.content).toBe(source);
+    expect(selectResultForReview([result({ id: 'newer-report', kind: 'report', updatedAt: '2026-11-12T08:00:00Z' }), saved], null, applicationOrigin)).toBe(saved);
   });
 
   it('keeps non-HTML code readable without executing it', () => {

@@ -1,7 +1,7 @@
 # Desktop 0.7.0 product-quality and end-to-end campaign
 
 Draft validation report, 2026-11-12. The 0.7.0 working tree is still being tested;
-application source is `0d8aec0e128e9834219b9b3224ef9ad9bc38c546`.
+the architecture checkpoint is `0d8aec0e128e9834219b9b3224ef9ad9bc38c546`.
 [Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43217609035)
 passed 690/690 tests including seven actual PostgreSQL cases and the complete build.
 Windows acceptance and final generated-product outcomes remain pending. A successful older 0.6.1 installer run is historical
@@ -210,3 +210,34 @@ or prove graphics performance on the owner's hardware. Selected evidence should
 exclude runtime/model binaries, profiles, databases, authentication files,
 credentials and temporary signed download URLs. Final delivery/source hashes and
 verified installer links remain pending in this draft.
+
+## Follow-up candidate: format, revision and Windows startup
+
+The next candidate uses a shared HTML selector in Results, the preview API and
+revision prompts. One unambiguous complete HTML fence may have ordinary prose
+before or after it; competing fences/documents remain source rather than being
+chosen arbitrarily. Stored output, run provenance and the source-bound storage
+hash remain exact. This improves preview recognition, not the generated business
+logic. A 7b response with retained logic defects is still rejected.
+
+Revision prompts now place bounded source/feedback references first and the exact
+current owner request last. HTML requests ask for one complete document without
+echoed references. Script/report formatting stays flexible. Source and feedback
+limits remain unchanged and fixed prompt overhead is smaller. The helper/API/web/
+revision target passed 78 tests, with types and lint, before the full next check.
+
+The exact first installer succeeded on the second Windows runner in 45.6 seconds
+with exit zero, the expected shortcut/native versions and matching SHA-256. Five
+installed suites passed (7 + 114 + 18 + 12 + 14 assertions). The workflow recovery
+scenario then timed out during a single 30-second post-crash Electron launch.
+It observed a genuinely starting task and verified stopping the owned tree, but
+that attempt does not establish successful recovery. The original installer
+timeout cause remains unknown; the second install did not exceed 180 seconds.
+
+The next Windows acceptance attempt adds one 90-second post-crash startup budget,
+a private copied-database integrity/migration/job-state probe with original file
+hashes unchanged, and an owned native-window observer. Initial/normal startup
+limits remain 30 seconds. No automatic startup retry or data reseeding is added.
+The fresh-profile preview fixture can run independently after successful install
+even if another suite fails; the overall workflow and release gate still fail
+when any required suite fails. These diagnostics are not yet recovery acceptance.

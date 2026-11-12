@@ -385,20 +385,55 @@ async function approvalLifecycle(project, worker, task) {
 }
 
 async function crashRecovery(project, worker, completedRun) {
-  let task = await createTask(project.id, worker, 'WORKFLOW QA INTERRUPTION', 'For an isolated local interruption test, output the integers 1 through 10000, one number per line, without an introduction or conclusion. Continue until the list is complete. Do not use tools.');
+  const instructions = 'For an isolated local interruption test, output the integers 1 through 10000, one number per line, without an introduction or conclusion. Continue until the list is complete. Do not use tools.';
+  let task = await createTask(project.id, worker, 'WORKFLOW QA INTERRUPTION', instructions);
   const proposal = await requestRun(project.id, task);
   const before = (await detail(project.id)).runs.length;
   const card = page.locator('.approval-card').filter({ has: page.getByRole('heading', { name: task.title, exact: true }) }).filter({ has: page.getByRole('button', { name: 'Approve task', exact: true }) });
   await card.getByRole('button', { name: 'Approve task', exact: true }).click();
   await waitForDetail(project.id, value => value.approvals.some(item => item.id === proposal.approval.id && item.status === 'approved'), 'Interruption test approval was not recorded');
   check((await detail(project.id)).runs.length === before, 'Approving the isolated interruption task does not start it');
-  const started = await requestRun(project.id, task);
+  const dialog = await openTask(project.id, task);
+  evidence.interruption = { mode: 'forced-stop-of-harness-owned-electron-main', taskId: task.id, prompt: instructions, promptBytes: Buffer.byteLength(instructions), tested: false };
+  // Arm a read-only server-state observer before the real UI click. Waiting for
+  // the task dialog to disappear can take several seconds on Windows, enough
+  // for a small real model to finish before the first observation.
+  const observation = page.evaluate(async ({ projectId, taskId, workerId }) => {
+    const deadline = Date.now() + 15000;
+    let latest = null;
+    while (Date.now() < deadline) {
+      const response = await fetch(`/api/projects/${projectId}`);
+      if (!response.ok) throw new Error('The interruption observer could not read its own QA office.');
+      const detail = await response.json();
+      const run = detail.runs.find(item => item.taskId === taskId);
+      const worker = detail.workers.find(item => item.id === workerId);
+      if (run) {
+        latest = { run: { id: run.id, status: run.status, runtime: run.runtime, model: run.model, output: run.output.slice(0, 2000), outputTruncated: run.output.length > 2000, error: run.error }, workerStatus: worker?.status, observedAt: new Date().toISOString() };
+        if (['starting', 'running'].includes(run.status) && worker?.status === 'working') return { kind: 'active', ...latest };
+        if (['completed', 'failed', 'cancelled'].includes(run.status)) return { kind: 'terminal', ...latest };
+      }
+      await new Promise(done => setTimeout(done, 25));
+    }
+    return { kind: 'timeout', latest };
+  }, { projectId: project.id, taskId: task.id, workerId: worker.id });
+  void observation.catch(() => {});
+  const response = page.waitForResponse(result => new URL(result.url()).pathname === `/api/projects/${project.id}/tasks/${task.id}/run` && result.request().method() === 'POST');
+  const click = dialog.getByRole('button', { name: 'Run task', exact: true }).click().then(() => null, error => error);
+  const result = await Promise.race([response, click.then(error => { if (error) throw error; return response; })]);
+  assert.ok(result.ok(), `UI interruption Run task returned ${result.status()}: ${await result.text()}`);
+  const started = await result.json();
   check(!!started.run, 'The isolated interruption scenario starts an actual local model run');
-  const active = await waitForDetail(project.id, value => value.runs.some(run => run.id === started.run.id && ['starting', 'running'].includes(run.status)), 'The interruption scenario could not observe an active run');
-  check(active.workers.find(item => item.id === worker.id).status === 'working', 'The interrupted worker is genuinely working before the test app is terminated');
-  await page.screenshot({ path: join(output, 'workflow-active-before-interruption.png'), animations: 'disabled' });
-  evidence.interruption = { mode: 'forced-stop-of-harness-owned-electron-child', runId: started.run.id, tested: false };
+  evidence.interruption.runId = started.run.id;
+  const active = await observation;
+  evidence.interruption.observation = active;
+  assert.ok(active.kind === 'active' && active.run.id === started.run.id, `The interruption scenario did not observe its actual active run: ${JSON.stringify(active)}`);
+  check(active.workerStatus === 'working', 'The interrupted worker is genuinely working before the test app is terminated');
+  const screenshot = page.screenshot({ path: join(output, 'workflow-active-before-interruption.png'), animations: 'disabled' }).then(() => true, () => false);
   await stop(true);
+  evidence.interruption.activeScreenshotCaptured = await screenshot;
+  // A click action may still be finishing when this intentional process stop
+  // closes its target; the actual POST response and server state above prove it.
+  await click;
   await launch();
   const interrupted = await waitForRun(project.id, started.run.id, null);
   check(['failed', 'cancelled'].includes(interrupted.status) && !!interrupted.error, 'After a real test-process interruption, the run becomes an explained terminal outcome rather than a fabricated success');
@@ -406,11 +441,11 @@ async function crashRecovery(project, worker, completedRun) {
   check(restored.tasks.find(item => item.id === task.id).status === 'failed' && !['working', 'waiting_approval'].includes(restored.workers.find(item => item.id === worker.id).status), 'Restart recovery clears the interrupted active task and worker state');
   check(restored.runs.find(item => item.id === completedRun.id).output === completedRun.output && restored.runs.find(item => item.id === completedRun.id).status === 'completed', 'An earlier completed response survives the interrupted app restart unchanged');
   evidence.interruption.tested = true;
-  const dialog = await openTask(project.id, task);
-  await dialog.getByRole('textbox', { name: 'Instructions', exact: false }).fill('RECOVERY CHECK: Reply RECOVERED in one short sentence. Do not use tools or execute code.');
-  await dialog.getByRole('combobox', { name: /^Task status/ }).selectOption('queued');
-  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await dialog.waitFor({ state: 'detached' });
+  const retryDialog = await openTask(project.id, task);
+  await retryDialog.getByRole('textbox', { name: 'Instructions', exact: false }).fill('RECOVERY CHECK: Reply RECOVERED in one short sentence. Do not use tools or execute code.');
+  await retryDialog.getByRole('combobox', { name: /^Task status/ }).selectOption('queued');
+  await retryDialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await retryDialog.waitFor({ state: 'detached' });
   task = (await detail(project.id)).tasks.find(item => item.id === task.id);
   const retry = await requestRun(project.id, task);
   check(!!retry.approval && retry.approval.id !== proposal.approval.id, 'Retrying interrupted work requires a fresh approval instead of reusing the consumed decision');

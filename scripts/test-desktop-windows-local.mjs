@@ -187,10 +187,12 @@ try {
   const tags = (await localJson('/api/tags')).models.map(item => item.name ?? item.model);
   check(tags.length === 1 && tags[0] === model, 'The isolated QA store contains only the explicitly selected model tag');
   await runSuite('desktop-ui', 'scripts/test-desktop-ui.mjs');
-  await runSuite('workflows', 'scripts/test-desktop-workflows.mjs', 'workflow-evidence.json');
   await runSuite('knowledge', 'scripts/test-desktop-knowledge.mjs');
   await runSuite('edit-conflicts', 'scripts/test-desktop-edit-conflicts.mjs');
   await runSuite('chat', 'scripts/test-desktop-chat.mjs');
+  // Independent UI/data checks finish before the destructive interruption case.
+  // Workflow recovery remains mandatory; a failure still fails all acceptance.
+  await runSuite('workflows', 'scripts/test-desktop-workflows.mjs', 'workflow-evidence.json');
   await inspectOwned(serverRecord, true);
   check((await localJson('/api/version')).version === location.version, 'All actual Windows local inference suites keep using the same verified owned runtime');
   evidence.passed = true;

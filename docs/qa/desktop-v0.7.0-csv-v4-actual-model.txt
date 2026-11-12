@@ -1,0 +1,175 @@
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSV Analysis Dashboard</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #121212;
+    color: #ffffff;
+    margin: 0;
+    padding: 20px;
+  }
+  #csv-input {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+  }
+  #analyze-csv {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  #csv-error {
+    margin-top: 10px;
+    color: #ff0000;
+  }
+  #metrics {
+    margin-top: 20px;
+  }
+  #metrics span {
+    margin-right: 20px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+  }
+  th, td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid #333;
+  }
+  th {
+    background-color: #444;
+  }
+  tr:hover {
+    background-color: #555;
+  }
+  tr:focus-within {
+    outline: 2px solid #66afe9;
+  }
+</style>
+</head>
+<body>
+<h1>CSV Analysis Dashboard</h1>
+<textarea id="csv-input" placeholder="Paste CSV data here"></textarea>
+<button id="analyze-csv">Analyze CSV</button>
+<div id="csv-error"></div>
+<div id="metrics">
+  <span>Row Count: <span id="data-row-count">—</span></span>
+  <span>Total Quantity: <span id="total-quantity">—</span></span>
+  <span>Total Value: <span id="total-value">—</span></span>
+</div>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Quantity</th>
+      <th>Unit Price</th>
+      <th>Line Value</th>
+    </tr>
+  </thead>
+  <tbody id="analysis-body"></tbody>
+</table>
+<script>
+  const csvInput = document.getElementById('csv-input');
+  const analyzeBtn = document.getElementById('analyze-csv');
+  const errorArea = document.getElementById('csv-error');
+  const rowCount = document.getElementById('data-row-count');
+  const totalQuantity = document.getElementById('total-quantity');
+  const totalValue = document.getElementById('total-value');
+  const analysisBody = document.getElementById('analysis-body');
+
+  function parseCSV(csv) {
+    const rows = csv.trim().split(/[\r\n]+/);
+    if (rows.length === 0) return { rows: [], error: 'No data' };
+    const headers = rows[0].split(/,/);
+    if (headers.length !== 3 || !['name', 'quantity', 'unit_price'].every(h => headers.includes(h))) {
+      return { rows: [], error: 'Invalid headers' };
+    }
+    return { rows: rows.slice(1).map(row => row.split(/,/)), error: null };
+  }
+
+  function isValidNumber(numStr) {
+    return /^-?\d+(\.\d+)?$/.test(numStr);
+  }
+
+  function analyzeCSV() {
+    errorArea.textContent = '';
+    analysisBody.innerHTML = '';
+    rowCount.textContent = '—';
+    totalQuantity.textContent = '—';
+    totalValue.textContent = '—';
+
+    const input = csvInput.value.trim();
+    if (!input) return;
+
+    const { rows, error } = parseCSV(input);
+    if (error) {
+      errorArea.textContent = error;
+      return;
+    }
+
+    let rowCountValue = 0;
+    let totalQuantityValue = 0;
+    let totalValueValue = 0;
+    const uniqueRows = new Set();
+
+    rows.forEach(row => {
+      const [name, quantity, unitPrice] = row.map(cell => cell.trim());
+      if (!name || !isValidNumber(quantity) || !isValidNumber(unitPrice)) {
+        errorArea.textContent = 'Invalid data';
+        return;
+      }
+      const quantityValue = parseFloat(quantity);
+      const unitPriceValue = parseFloat(unitPrice);
+      const lineValue = quantityValue * unitPriceValue;
+      uniqueRows.add(row.join(','));
+      rowCountValue++;
+      totalQuantityValue += quantityValue;
+      totalValueValue += lineValue;
+    });
+
+    uniqueRows.forEach(row => {
+      const [name, quantity, unitPrice] = row.split(',');
+      const quantityValue = parseFloat(quantity);
+      const unitPriceValue = parseFloat(unitPrice);
+      const lineValue = quantityValue * unitPriceValue;
+      const rowElement = document.createElement('tr');
+      rowElement.innerHTML = `
+        <td>${name}</td>
+        <td>${quantity}</td>
+        <td>${unitPrice}</td>
+        <td>${lineValue.toFixed(2)}</td>
+      `;
+      analysisBody.appendChild(rowElement);
+    });
+
+    rowCount.textContent = rowCountValue;
+    totalQuantity.textContent = totalQuantityValue.toFixed(2);
+    totalValue.textContent = totalValueValue.toFixed(2);
+  }
+
+  analyzeBtn.addEventListener('click', analyzeCSV);
+
+  function loadInput() {
+    const savedInput = localStorage.getItem('csvInput');
+    if (savedInput) {
+      csvInput.value = savedInput;
+      analyzeCSV();
+    }
+  }
+
+  csvInput.addEventListener('input', () => {
+    localStorage.setItem('csvInput', csvInput.value);
+  });
+
+  loadInput();
+</script>
+</body>
+</html>
+```

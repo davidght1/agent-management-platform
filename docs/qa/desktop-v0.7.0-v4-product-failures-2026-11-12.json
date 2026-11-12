@@ -1,0 +1,435 @@
+{
+  "mode": "frozen-real-generated-v4-failures",
+  "capturedAt": "2026-11-12T14:56:11.187445+00:00",
+  "manufacturedModelOutput": false,
+  "allThreeV4Accepted": false,
+  "nativePaidSignInTested": false,
+  "platformSuccessDoesNotAcceptProducts": true,
+  "products": [
+    {
+      "id": "taskboard",
+      "name": "Hebrew task board",
+      "projectId": "90d2664b-107c-45f7-8542-8d75441842e4",
+      "originalSourceFile": "desktop-v0.7.0-taskboard-v4-actual-model.txt",
+      "bytes": 5694,
+      "sha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3",
+      "actualAppAttempt": {
+        "number": 4,
+        "title": "Hebrew task board — actual AI version 4",
+        "taskId": "f687c255-ea7a-440e-8be5-f4e9ba43dd31",
+        "runId": "b8479748-ca7b-4ce4-9e94-49060a92c6c9",
+        "workerId": "79a90001-6778-4bef-b2e6-c6067c21d50d",
+        "approvalId": "ae197cb3-01e1-4eba-b2eb-49db8e0fd53d",
+        "instructionSha256": "01156e156984c0e47682756ff2f2fe6f07268a508385b1cb14ae0f80e0a72deb",
+        "replacesResultId": "d69dcc34-8033-468d-8588-a8c6ef136287",
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "Hebrew language and RTL direction are declared",
+            "passed": true
+          },
+          {
+            "name": "A first-use task board begins without manufactured example tasks; an empty-state message is allowed",
+            "passed": true
+          },
+          {
+            "name": "A real keyboard Enter adds the first Hebrew task exactly once",
+            "passed": true
+          },
+          {
+            "name": "The explicitly focused input has a visible focus indicator",
+            "passed": true
+          },
+          {
+            "name": "The Add button creates a second task without duplication",
+            "passed": true
+          },
+          {
+            "name": "Each task checkbox has its exact title as an accessible name",
+            "passed": true
+          },
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "Hebrew language and RTL direction are declared",
+            "passed": true
+          },
+          {
+            "name": "Explicit checkbox-transport continuation preserves the two existing tasks without replaying empty-state creation",
+            "passed": true
+          },
+          {
+            "name": "Each task checkbox has its exact title as an accessible name",
+            "passed": true
+          },
+          {
+            "name": "A delivered trusted native checkbox action produces its requested completion state",
+            "passed": true
+          },
+          {
+            "name": "Completing a task changes its native checkbox state",
+            "passed": true
+          },
+          {
+            "name": "Open filter shows only the incomplete task",
+            "passed": true
+          },
+          {
+            "name": "Done filter shows only the completed task",
+            "passed": true
+          },
+          {
+            "name": "A delivered trusted native checkbox action produces its requested completion state",
+            "passed": true
+          },
+          {
+            "name": "Unchecking the only completed task while Done is selected immediately removes it from that filtered view",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen2.5-coder:7b",
+        "provider": "ollama",
+        "originalOutputSha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3",
+        "originalOutputFile": "taskboard-v4-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6",
+        "savedStatus": "draft",
+        "savedContentSha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3",
+        "lastAction": {
+          "kind": "trusted native checkbox click",
+          "accessibleName": "בדיקת לקוח",
+          "desired": false
+        },
+        "actualFailureObservations": {
+          "resultId": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6",
+          "capturedAt": "2026-11-12T14:25:23.485Z",
+          "action": {
+            "kind": "trusted native checkbox click",
+            "accessibleName": "בדיקת לקוח",
+            "desired": false
+          },
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "task-title": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "task-filter": {
+              "value": "done",
+              "text": "הכל\n                פתוח\n                הושלם",
+              "displayed": true
+            },
+            "task-error": {
+              "text": "",
+              "displayed": false
+            }
+          }
+        },
+        "previousReviewEvidence": [
+          {
+            "tests": [
+              {
+                "name": "All requested public controls are present",
+                "passed": true
+              },
+              {
+                "name": "Hebrew language and RTL direction are declared",
+                "passed": true
+              },
+              {
+                "name": "A first-use task board begins without manufactured example tasks; an empty-state message is allowed",
+                "passed": true
+              },
+              {
+                "name": "A real keyboard Enter adds the first Hebrew task exactly once",
+                "passed": true
+              },
+              {
+                "name": "The explicitly focused input has a visible focus indicator",
+                "passed": true
+              },
+              {
+                "name": "The Add button creates a second task without duplication",
+                "passed": true
+              },
+              {
+                "name": "Each task checkbox has its exact title as an accessible name",
+                "passed": true
+              },
+              {
+                "name": "locator.check: Clicking the checkbox did not change its state\nCall log:\n\u001b[2m  - waiting for getByRole('checkbox', { name: 'בדיקת לקוח', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <input type=\"checkbox\" id=\"task-1794492869582\" aria-label=\"בדיקת לקוח\"/>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - performing click action\u001b[22m\n\u001b[2m    - click action done\u001b[22m\n\u001b[2m    - waiting for scheduled navigations to finish\u001b[22m\n\u001b[2m    - navigations have finished\u001b[22m\n",
+                "passed": false
+              }
+            ],
+            "failure": "locator.check: Clicking the checkbox did not change its state\nCall log:\n\u001b[2m  - waiting for getByRole('checkbox', { name: 'בדיקת לקוח', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <input type=\"checkbox\" id=\"task-1794492869582\" aria-label=\"בדיקת לקוח\"/>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - performing click action\u001b[22m\n\u001b[2m    - click action done\u001b[22m\n\u001b[2m    - waiting for scheduled navigations to finish\u001b[22m\n\u001b[2m    - navigations have finished\u001b[22m\n\n    at taskboardFlow (/workspace/agent-management-platform/scripts/test-desktop-products.mjs:499:36)\n    at async reviewAttempt (/workspace/agent-management-platform/scripts/test-desktop-products.mjs:815:5)\n    at async reviewProduct (/workspace/agent-management-platform/scripts/test-desktop-products.mjs:973:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1135:31",
+            "failureCategory": "harness_or_platform",
+            "observations": {
+              "resultId": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6",
+              "capturedAt": "2026-11-12T14:14:30.162Z",
+              "action": {
+                "kind": "trusted native click",
+                "publicControlId": "task-add"
+              },
+              "parentRuntimeDiagnostics": [],
+              "rendererMessagesDuringCase": [],
+              "publicControls": {
+                "task-title": {
+                  "value": "",
+                  "text": "",
+                  "displayed": true
+                },
+                "task-filter": {
+                  "value": "all",
+                  "text": "הכל\n                פתוח\n                הושלם",
+                  "displayed": true
+                },
+                "task-error": {
+                  "text": "",
+                  "displayed": false
+                }
+              }
+            },
+            "classification": "No trusted receipt was captured by the previous naked check; continuation obtains native event evidence before assigning product blame."
+          }
+        ],
+        "continueAfterCheckboxTransport": true,
+        "nativeCheckboxReceipts": [
+          {
+            "desired": true,
+            "trusted": true,
+            "attempts": 1
+          },
+          {
+            "desired": false,
+            "trusted": true,
+            "attempts": 1
+          }
+        ],
+        "failure": "GeneratedProductFailure: Unchecking the only completed task while Done is selected immediately removes it from that filtered view\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:405:19)\n    at taskboardFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:532:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:853:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1011:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1173:31",
+        "failureCategory": "generated_artifact",
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": [
+            "Read-only source observation: renderTasks always renders every task and change/add handlers call it without preserving the selected filter. A completed task toggled off while Done is selected should disappear, not show all task rows.",
+            "Read-only source observation: addTask validates title.trim() but stores the original untrimmed title; persist trimmed titles. Filter select has no label/aria name despite required accessible labelסינון. These observations are separate from browser-verified findings."
+          ]
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nUnchecking the only completed task while Done is selected immediately removes it from that filtered view\n\nActual observations from this saved result browser case:\n{\"resultId\":\"27e9d48d-8485-4f6f-95ff-23fff04b8ec6\",\"capturedAt\":\"2026-11-12T14:25:23.485Z\",\"action\":{\"kind\":\"trusted native checkbox click\",\"accessibleName\":\"בדיקת לקוח\",\"desired\":false},\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"task-title\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"task-filter\":{\"value\":\"done\",\"text\":\"הכל\\n                פתוח\\n                הושלם\",\"displayed\":true},\"task-error\":{\"text\":\"\",\"displayed\":false}}}\n\nSeparate read-only source findings (not browser-verified; original source SHA256 3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3):\nRead-only source observation: renderTasks always renders every task and change/add handlers call it without preserving the selected filter. A completed task toggled off while Done is selected should disappear, not show all task rows.\nRead-only source observation: addTask validates title.trim() but stores the original untrimmed title; persist trimmed titles. Filter select has no label/aria name despite required accessible labelסינון. These observations are separate from browser-verified findings.\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      },
+      "isolatedBrowserReceipt": {
+        "file": "desktop-v0.7.0-taskboard-v4-browser-2026-11-12.json",
+        "sha256": "3472fc951aee1d7f3a0667c9ed499be9362ed8283f81e706c437077701523b9a",
+        "usesActualGeneratedSource": true,
+        "provesAppSqlitePersistence": false,
+        "acceptsProduct": false
+      }
+    },
+    {
+      "id": "inventory",
+      "name": "Inventory manager",
+      "projectId": "fbfb61b2-8199-4d99-8aec-dd72e13519e0",
+      "originalSourceFile": "desktop-v0.7.0-inventory-v4-actual-model.txt",
+      "bytes": 5354,
+      "sha256": "303e4319bfcacb81d6924361698b52159ab9ec1b983d05b0e99141288ec31f79",
+      "actualAppAttempt": {
+        "number": 4,
+        "title": "Inventory manager — actual AI version 4",
+        "taskId": "ad137b5a-5105-45c6-b855-11206111ef59",
+        "runId": "70f4dcb1-44a5-41f2-9f72-49f6d8a26267",
+        "workerId": "1170dc68-ae92-40b9-954c-b6af234703a6",
+        "approvalId": "0d98af6b-1248-4316-a05f-caa0a72501f4",
+        "instructionSha256": "660a65ef4d55a725e69f027014dd394a647d48c013061f248d1db039753b1094",
+        "replacesResultId": "25a1006c-4134-44f9-a6a4-43ece6aecf87",
+        "tests": [
+          {
+            "name": "Required public control #save-item exists",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen2.5-coder:7b",
+        "provider": "ollama",
+        "originalOutputSha256": "303e4319bfcacb81d6924361698b52159ab9ec1b983d05b0e99141288ec31f79",
+        "originalOutputFile": "inventory-v4-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "8847224b-35d0-4a38-9c2c-7c481d3003ef",
+        "savedStatus": "draft",
+        "savedContentSha256": "303e4319bfcacb81d6924361698b52159ab9ec1b983d05b0e99141288ec31f79",
+        "failure": "GeneratedProductFailure: Required public control #save-item exists\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:405:19)\n    at contract (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:421:13)\n    at async inventoryFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:566:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:853:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1011:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1173:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "8847224b-35d0-4a38-9c2c-7c481d3003ef",
+          "capturedAt": "2026-11-12T14:31:28.677Z",
+          "action": null,
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "sku": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "item-name": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "quantity": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "inventory-count": {
+              "text": "0",
+              "displayed": true
+            },
+            "inventory-units": {
+              "text": "0",
+              "displayed": true
+            },
+            "inventory-error": {
+              "text": "",
+              "displayed": false
+            }
+          }
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "303e4319bfcacb81d6924361698b52159ab9ec1b983d05b0e99141288ec31f79",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nRequired public control #save-item exists\n\nActual observations from this saved result browser case:\n{\"resultId\":\"8847224b-35d0-4a38-9c2c-7c481d3003ef\",\"capturedAt\":\"2026-11-12T14:31:28.677Z\",\"action\":null,\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"sku\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"item-name\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"quantity\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"inventory-count\":{\"text\":\"0\",\"displayed\":true},\"inventory-units\":{\"text\":\"0\",\"displayed\":true},\"inventory-error\":{\"text\":\"\",\"displayed\":false}}}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      },
+      "isolatedBrowserReceipt": {
+        "file": "desktop-v0.7.0-inventory-v4-browser-2026-11-12.json",
+        "sha256": "9ece7fef46311098ebbc0cc58bf0bebfc25fc7773293d61900288bd2ea2145a0",
+        "usesActualGeneratedSource": true,
+        "provesAppSqlitePersistence": false,
+        "acceptsProduct": false
+      }
+    },
+    {
+      "id": "csv",
+      "name": "CSV analysis dashboard",
+      "projectId": "26a1e880-2ed8-4712-a786-237c739b30e8",
+      "originalSourceFile": "desktop-v0.7.0-csv-v4-actual-model.txt",
+      "bytes": 4623,
+      "sha256": "ecf3e4d5386e5e25abb41f850b85939d63afc5979dc8039224679a2dda1bbb17",
+      "actualAppAttempt": {
+        "number": 4,
+        "title": "CSV analysis dashboard — actual AI version 4",
+        "taskId": "911fafba-8345-4f04-acef-32ae7746002d",
+        "runId": "7e6b5d3b-e89a-4369-870b-1c004f18bd77",
+        "workerId": "5b47bd61-9288-4c34-a0dd-235a44a75a75",
+        "approvalId": "923b9e8c-eddb-4a23-a1db-7cb9df92f585",
+        "instructionSha256": "2394353b91ab8da8d65904ab8e5e43f3a542a6e20e4c6da39dbc22a5ed3a94c9",
+        "replacesResultId": "f4e2d617-38c2-458c-8bfd-355d152bd939",
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "Public metric #data-row-count: expected \"3\", observed \"2\"\n\n'2' !== '3'\n",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen2.5-coder:7b",
+        "provider": "ollama",
+        "originalOutputSha256": "ecf3e4d5386e5e25abb41f850b85939d63afc5979dc8039224679a2dda1bbb17",
+        "originalOutputFile": "csv-v4-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "f148c231-77ab-4a74-bc2d-405a3cffbfb3",
+        "savedStatus": "draft",
+        "savedContentSha256": "ecf3e4d5386e5e25abb41f850b85939d63afc5979dc8039224679a2dda1bbb17",
+        "lastAction": {
+          "kind": "trusted native click",
+          "publicControlId": "analyze-csv"
+        },
+        "failure": "AssertionError [ERR_ASSERTION]: Public metric #data-row-count: expected \"3\", observed \"2\"\n\n'2' !== '3'\n\n    at waitText (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:484:10)\n    at async csvFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:620:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:853:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1011:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1173:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "f148c231-77ab-4a74-bc2d-405a3cffbfb3",
+          "capturedAt": "2026-11-12T14:37:27.884Z",
+          "action": {
+            "kind": "trusted native click",
+            "publicControlId": "analyze-csv"
+          },
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "csv-input": {
+              "value": "name,quantity,unit_price\n\"USB, cable\",2,12.50\n\"\"\"quoted\"\" pen\",3,1.20\nמקלדת,1,80.00\n",
+              "text": "",
+              "displayed": true
+            },
+            "csv-error": {
+              "text": "Invalid data",
+              "displayed": true
+            },
+            "data-row-count": {
+              "text": "2",
+              "displayed": true
+            },
+            "total-quantity": {
+              "text": "4.00",
+              "displayed": true
+            },
+            "total-value": {
+              "text": "83.60",
+              "displayed": true
+            }
+          }
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "ecf3e4d5386e5e25abb41f850b85939d63afc5979dc8039224679a2dda1bbb17",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nPublic metric #data-row-count: expected \"3\", observed \"2\"\n\n'2' !== '3'\n\n\nActual observations from this saved result browser case:\n{\"resultId\":\"f148c231-77ab-4a74-bc2d-405a3cffbfb3\",\"capturedAt\":\"2026-11-12T14:37:27.884Z\",\"action\":{\"kind\":\"trusted native click\",\"publicControlId\":\"analyze-csv\"},\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"csv-input\":{\"value\":\"name,quantity,unit_price\\n\\\"USB, cable\\\",2,12.50\\n\\\"\\\"\\\"quoted\\\"\\\" pen\\\",3,1.20\\nמקלדת,1,80.00\\n\",\"text\":\"\",\"displayed\":true},\"csv-error\":{\"text\":\"Invalid data\",\"displayed\":true},\"data-row-count\":{\"text\":\"2\",\"displayed\":true},\"total-quantity\":{\"text\":\"4.00\",\"displayed\":true},\"total-value\":{\"text\":\"83.60\",\"displayed\":true}}}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      },
+      "isolatedBrowserReceipt": {
+        "file": "desktop-v0.7.0-csv-v4-browser-2026-11-12.json",
+        "sha256": "53ece630dcbcb8dbf0aafbb4dd809b9fc35982f8d1fbadb7fa95f309a6411cd7",
+        "usesActualGeneratedSource": true,
+        "provesAppSqlitePersistence": false,
+        "acceptsProduct": false,
+        "laterOracleReview": "Observed total-quantity text 0.00 represents valid numeric zero under the original numeric-only contract. Earlier exact-text formatting observations are not business failures. The actual quoted-row parser/partial-commit failures remain unchanged."
+      }
+    }
+  ]
+}

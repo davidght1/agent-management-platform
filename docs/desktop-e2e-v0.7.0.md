@@ -143,7 +143,8 @@ or substitute fabricated totals. Product checks must read actual state and use
 the controls. Layout screenshots and no-console-error checks supplement, rather
 than replace, functional assertions.
 
-Two initial failures must stay distinct in the final record:
+Two earlier `products062` QA failures are separate from the nine v1-v3
+`products070` responses and must stay distinct in the final record:
 
 - The first task-board response contained malformed model-generated source. It
   failed artifact review; a completed model response was not counted as a working
@@ -153,8 +154,9 @@ Two initial failures must stay distinct in the final record:
   to close the desktop while inference was still active. The synchronous exit
   path stalled the app. That attempt cannot establish Inventory product quality.
   The asynchronous exit controller and a harness deadline longer than the normal
-  provider job limit address the test interruption; a fresh successful real-model
-  Inventory run must still be recorded separately.
+  provider job limit address the test interruption. Later completed Inventory
+  responses in `products070` have their own product-review outcomes; they do not
+  turn this interrupted attempt into successful generation or product acceptance.
 
 A separate development-profile startup refusal is not an upgrade result: the
 older `products062` QA profile had recorded an uncommitted draft 0011 migration

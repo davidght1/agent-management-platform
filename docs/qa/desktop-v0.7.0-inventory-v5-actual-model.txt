@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ניהול מלאי</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        input, button {
+            margin-top: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: right;
+        }
+        th {
+            background: #ddd;
+            color: #333;
+        }
+        .error {
+            color: red;
+        }
+        input::placeholder {
+            color: #999;
+        }
+        button {
+            background: #6a0dad;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+        button:focus {
+            outline: 2px solid #007acc;
+            outline-offset: 2px;
+        }
+        input:focus {
+            border: 2px solid #007acc;
+            outline: none;
+        }
+        input:disabled {
+            background: #f4f4f4;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ניהול מלאי</h1>
+        <form id="inventory-form">
+            <label for="sku">מק״ט:</label>
+            <input type="text" id="sku" required>
+            <label for="item-name">שם פריט:</label>
+            <input type="text" id="item-name" required>
+            <label for="quantity">כמות:</label>
+            <input type="text" id="quantity" required>
+            <button type="submit" id="save-item">שמור פריט</button>
+        </form>
+        <label for="inventory-search">חיפוש מלאי:</label>
+        <input type="text" id="inventory-search">
+        <div class="error" id="inventory-error"></div>
+        <table>
+            <thead>
+                <tr>
+                    <th>מק״ט</th>
+                    <th>שם פריט</th>
+                    <th>כמות</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-body"></tbody>
+        </table>
+        <div>
+            <span>כמות פריטים:</span>
+            <span id="inventory-count">0</span>
+            <span>כמות סך:</span>
+            <span id="inventory-units">0</span>
+        </div>
+    </div>
+    <script>
+        const form = document.getElementById('inventory-form');
+        const skuInput = document.getElementById('sku');
+        const itemNameInput = document.getElementById('item-name');
+        const quantityInput = document.getElementById('quantity');
+        const searchInput = document.getElementById('inventory-search');
+        const errorDiv = document.getElementById('inventory-error');
+        const tbody = document.getElementById('inventory-body');
+        const itemCount = document.getElementById('inventory-count');
+        const totalUnits = document.getElementById('inventory-units');
+
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+
+        function renderInventory() {
+            tbody.innerHTML = '';
+            let count = 0;
+            let units = 0;
+            inventory.forEach(item => {
+                if (searchInput.value === '' || item.sku.toLowerCase().includes(searchInput.value.toLowerCase()) || item.itemName.toLowerCase().includes(searchInput.value.toLowerCase())) {
+                    count++;
+                    units += item.quantity;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${item.sku}</td>
+                            <td>${item.itemName}</td>
+                            <td>${item.quantity}</td>
+                        </tr>
+                    `;
+                }
+            });
+            itemCount.textContent = count;
+            totalUnits.textContent = units;
+        }
+
+        function saveItem() {
+            const sku = skuInput.value.trim();
+            const itemName = itemNameInput.value.trim();
+            const quantity = parseFloat(quantityInput.value);
+
+            if (!sku || !itemName || isNaN(quantity) || quantity < 0 || !Number.isInteger(quantity)) {
+                errorDiv.textContent = 'הכנסו מק״ט תקין, שם פריט וכמות תקינה';
+                return;
+            }
+
+            errorDiv.textContent = '';
+
+            const existingItem = inventory.find(item => item.sku === sku);
+            if (existingItem) {
+                existingItem.itemName = itemName;
+                existingItem.quantity = quantity;
+            } else {
+                inventory.push({ sku, itemName, quantity });
+            }
+
+            localStorage.setItem('inventory', JSON.stringify(inventory));
+            renderInventory();
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            saveItem();
+            skuInput.focus();
+        });
+
+        skuInput.addEventListener('input', saveItem);
+        itemNameInput.addEventListener('input', saveItem);
+        quantityInput.addEventListener('input', saveItem);
+
+        searchInput.addEventListener('input', (e) => {
+            renderInventory();
+        });
+
+        renderInventory();
+    </script>
+</body>
+</html>

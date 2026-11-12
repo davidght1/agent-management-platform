@@ -1,0 +1,170 @@
+```html
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משתימות</title>
+    <style>
+        body {
+            background-color: #222;
+            color: #FFFFFF;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        #task-board {
+            max-width: 375px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #333;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        #task-form {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        #task-title {
+            flex: 1;
+            padding: 5px;
+            background-color: #444;
+            border: 1px solid #666;
+            color: #FFFFFF;
+            border-radius: 5px;
+        }
+        #task-add, #clear-completed {
+            padding: 5px 10px;
+            background-color: #6200ea;
+            border: none;
+            color: #FFFFFF;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        #task-add:hover, #clear-completed:hover {
+            background-color: #3700b3;
+        }
+        #task-filter {
+            margin-left: 10px;
+            padding: 5px;
+            background-color: #444;
+            border: 1px solid #666;
+            color: #FFFFFF;
+            border-radius: 5px;
+        }
+        #task-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        #task-list li {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        #task-list li input[type="checkbox"] {
+            margin-right: 10px;
+        }
+        #task-error {
+            margin-top: 10px;
+            color: #b91c1c;
+        }
+        #empty-list {
+            text-align: center;
+            color: #595959;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div id="task-board">
+        <form id="task-form">
+            <input type="text" id="task-title" placeholder="משימה חדשה">
+            <button type="submit" id="task-add">הוספה</button>
+        </form>
+        <select id="task-filter" aria-label="סינון">
+            <option value="all">הכל</option>
+            <option value="open">פתוח</option>
+            <option value="done">הושלם</option>
+        </select>
+        <button id="clear-completed" aria-label="ניקוי משימות שהושלמו">ניקוי משימות שהושלמו</button>
+        <ul id="task-list"></ul>
+        <div id="task-error"></div>
+        <div id="empty-list">אין משימות</div>
+    </div>
+
+    <script>
+        const taskList = document.getElementById('task-list');
+        const taskForm = document.getElementById('task-form');
+        const taskTitle = document.getElementById('task-title');
+        const taskFilter = document.getElementById('task-filter');
+        const taskError = document.getElementById('task-error');
+        const emptyList = document.getElementById('empty-list');
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        function renderTasks(filter) {
+            taskList.innerHTML = '';
+            tasks.forEach(task => {
+                if ((filter === 'all' || (filter === 'open' && !task.completed) || (filter === 'done' && task.completed)) && !task.hidden) {
+                    const li = document.createElement('li');
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = task.completed;
+                    checkbox.id = `task-${task.id}`;
+                    checkbox.setAttribute('aria-label', task.title);
+                    checkbox.addEventListener('change', () => {
+                        task.completed = checkbox.checked;
+                        saveTasks();
+                        renderTasks(taskFilter.value);
+                    });
+
+                    const label = document.createElement('label');
+                    label.htmlFor = `task-${task.id}`;
+                    label.textContent = task.title;
+
+                    li.appendChild(checkbox);
+                    li.appendChild(label);
+                    taskList.appendChild(li);
+                }
+            });
+            emptyList.style.display = tasks.some(task => !task.hidden) ? 'none' : 'block';
+        }
+
+        function addTask(title) {
+            if (title.trim() === '') {
+                taskError.textContent = 'משימה ריקה!';
+                setTimeout(() => taskError.textContent = '', 2000);
+                return;
+            }
+            const newTask = { id: Date.now(), title: title.trim(), completed: false, hidden: false };
+            tasks.push(newTask);
+            saveTasks();
+            renderTasks(taskFilter.value);
+        }
+
+        function clearCompleted() {
+            tasks = tasks.filter(task => !task.completed);
+            saveTasks();
+            renderTasks(taskFilter.value);
+        }
+
+        taskForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            addTask(taskTitle.value);
+            taskTitle.value = '';
+        });
+
+        taskFilter.addEventListener('change', () => {
+            renderTasks(taskFilter.value);
+        });
+
+        document.getElementById('clear-completed').addEventListener('click', clearCompleted);
+
+        renderTasks(taskFilter.value);
+    </script>
+</body>
+</html>
+```

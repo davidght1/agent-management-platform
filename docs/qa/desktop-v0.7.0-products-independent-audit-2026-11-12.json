@@ -1,0 +1,402 @@
+{
+  "mode": "independent-read-only-product-evidence-classification",
+  "observedAtUtc": "2026-11-12T14:57:58.181665+00:00",
+  "scope": {
+    "filesOnly": true,
+    "runningAppProviderAuthBuildTouched": false,
+    "docsOrSourceEdited": false,
+    "receiptSha256": "652075e829ac726ddf4ccf1aca6f9504b0946f8761c639cbc430681766828af7",
+    "checkpointSha256": "429f0f37dea72d9540432befbfee45eefe3d0afe76d413f44682dcfa825bfe62",
+    "checkpointFile": "/workspace/scratch/desktop-e2e/products-070/products-checkpoint.json",
+    "snapshotMayAdvanceAfterAudit": true
+  },
+  "conclusion": {
+    "initialNineRawAndReviewRecordsConsistent": true,
+    "completedCurrentOutputsChecked": 13,
+    "uniqueRecordedRuns": 13,
+    "acceptedProducts": 0,
+    "overallPassedField": false,
+    "allV4Unaccepted": true,
+    "pending": "Overall product acceptance, complete generated-product persistence/mobile/Manager validation remain pending. At this snapshot Taskboard v5 is completed/adopted but its review failed; no active-run status is inferred beyond these file records.",
+    "completedAttemptReviewsFailed": 13
+  },
+  "platformSuccess": {
+    "installerSourceCommit": "199ed79b673c5160d53d2c46ed680b8953d86dfd",
+    "lastProductionFeatureCommit": "a08adca9e9397a9214597abd14817794b3b2989c",
+    "windowsAcceptanceRun": 43234809258,
+    "installedSuiteAssertions": 252,
+    "authoredPreviewFixtureAssertions": 31,
+    "generatedProductsAcceptanceProvenByInstallerReceipt": false,
+    "boundary": "Installer/platform fixtures verify their bounded API/UI/storage/restart behavior. They neither validate the nine failed model products nor grant browser/machine tools to the text-only local model."
+  },
+  "runningCampaignProvenance": {
+    "sourceCommitProvidedByCoordinator": "a08adca9e9397a9214597abd14817794b3b2989c",
+    "compiledMainSha256": "ba45666964a12653e4ca1b2d8019727f483aec05e633c0a20fc37dcb5f5c8610",
+    "currentOnDiskCompiledMainMatchesRecordedLaunch": true,
+    "harnessSourceSha256": "0223b2a534d158ab3e617ca2a44166ca84f68d808a7573961654c8cb9dc35ecb",
+    "currentHarnessMatchesRecordedLaunch": true,
+    "executedSnapshotMatchesRecordedHash": true,
+    "lastLaunchAt": "2026-11-12T14:54:22.207Z",
+    "applicationVersion": "0.7.0",
+    "interpretation": "Recorded campaign build and exact compiled digest only; repository/docs HEAD was not substituted for this running application."
+  },
+  "initialNine": [
+    {
+      "product": "taskboard",
+      "version": 1,
+      "model": "qwen3.5:4b-q4_K_M",
+      "runId": "f2a00c25-5b5a-45ea-b915-49af9f0206e4",
+      "bytes": 9933,
+      "sha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "code",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "Each task checkbox has its exact title as an accessible name"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "taskboard",
+      "version": 2,
+      "model": "qwen2.5-coder:1.5b",
+      "runId": "0ed0f009-75c2-4834-bfa7-50511a203787",
+      "bytes": 23426,
+      "sha256": "01bf74fc9670daaca396dd6880d800e15c0e540ed818139c641cdc8086f223b7",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "document",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "A complete previewable HTML product was returned"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "taskboard",
+      "version": 3,
+      "model": "qwen2.5-coder:7b",
+      "runId": "33a8bed1-2588-47ab-93df-c74ae4295c8d",
+      "bytes": 9900,
+      "sha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "document",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "A complete previewable HTML product was returned"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "inventory",
+      "version": 1,
+      "model": "qwen3.5:4b-q4_K_M",
+      "runId": "21f8d493-b1e7-426c-be39-295def9ed7ec",
+      "bytes": 14919,
+      "sha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "code",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "Typing a full SKU keeps keyboard focus and preserves every character"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "inventory",
+      "version": 2,
+      "model": "qwen3.5:4b-q4_K_M",
+      "runId": "b0eb9c16-1e66-4893-b8e6-4cb7bcf36369",
+      "bytes": 17892,
+      "sha256": "810bff923e6118494129b9eb7dc069cc3c7b0ae3dbfcaf123a5cc6ba857bcf37",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "code",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "Expected values to be strictly equal:\n\n'0' !== '1'\n"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "inventory",
+      "version": 3,
+      "model": "qwen3.5:4b-q4_K_M",
+      "runId": "a3c8e24f-47c7-424d-a323-fc08adc32168",
+      "bytes": 11651,
+      "sha256": "76a4990abf2931d2a6bbf44f039ff7c8d4738023c88eb8d05af22c94a61083c5",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "code",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "Expected values to be strictly equal:\n\n'0' !== '1'\n"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "csv",
+      "version": 1,
+      "model": "qwen2.5-coder:1.5b",
+      "runId": "5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+      "bytes": 8158,
+      "sha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "code",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "Expected values to be strictly equal:\n\n'0' !== '3'\n"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "csv",
+      "version": 2,
+      "model": "qwen2.5-coder:1.5b",
+      "runId": "8e76e08c-8e1b-4c23-a685-3b20f712eb3d",
+      "bytes": 8158,
+      "sha256": "0d82abc3a4f3ad306a6025a0778625b4010fc17aa11f4ab863bb862d57e6f14d",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "code",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "Expected values to be strictly equal:\n\n'0' !== '3'\n"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    },
+    {
+      "product": "csv",
+      "version": 3,
+      "model": "qwen2.5-coder:1.5b",
+      "runId": "63c432f6-4be6-47d7-b3b2-27061faa7dda",
+      "bytes": 8158,
+      "sha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+      "recordedRunStatus": "completed",
+      "originalAdoptedKind": "code",
+      "businessOutcome": "failed; not accepted",
+      "recordedFailure": [
+        "Expected values to be strictly equal:\n\n'0' !== '3'\n"
+      ],
+      "audit": {
+        "publishedBytesAndHashMatch": true,
+        "campaignRawBytesIdentical": true,
+        "recordedSavedAndRunOutputHashesMatch": true,
+        "sameRunTaskResultModel": true,
+        "workerIdentitySupported": true,
+        "failedReviewRetained": true,
+        "originalFailedChecksRetained": true
+      }
+    }
+  ],
+  "classification": {
+    "generatedResponse": "All original nine record completed Ollama responses and original draft adoption, with matching raw/saved hashes. Response completion is not a product or persistence pass.",
+    "actualBusinessOrInterfaceFailures": "Taskboard v1 lacks checkbox accessible names; Inventory v1 breaks SKU entry, v2/v3 remain count0 after attempted first save; CSV v1-v3 remain count0 instead3. Taskboard v2/v3 original production review failed preview-format recognition. Separate isolated v3 diagnostics also establish business defects, so later format recognition does not retroactively make it a working app.",
+    "sourceOnlyFindings": "Blacklisting literal markup, celebration replacing task rows, incorrect upsert/validation/loading and CSV syntax/parser logic are separately labelled source/parse findings unless backed by their own browser observations. They are not evidence every downstream case ran.",
+    "transportOrHarness": "Taskboard v4 naked checkbox check had no trusted event receipt and remains archived as harness_or_platform. Explicit continuation preserved the two existing tasks and collected native receipts before recording the distinct real Done-filter failure. Historical products-062 malformed Taskboard/Inventory interruption are excluded from these nine. Windows installer/chat-route/database timing/startup histories are platform/QA records, not model business failures.",
+    "isolatedBrowserOnly": "Taskboard v3/v4 diagnostics use production extraction/bootstrap with ephemeral state. fullAppE2E=false, sqlitePersistenceTested=false and providerCalls=0 must remain attached to their trimming/filter/contrast/mobile observations. They cannot establish Office SQLite persistence, actual model repair or acceptance.",
+    "stillPending": "No generated product has an accepted result or positive product.passed value. V4 Taskboard fails Done-filter behavior, Inventory lacks save-item, CSV shows2 rows instead3. V5 Taskboard now failed validation-message clearing after a valid Add. Complete product persistence/mobile/Manager acceptance remains unproved."
+  },
+  "freshAndPendingAttempts": [
+    {
+      "product": "taskboard",
+      "version": 4,
+      "runId": "b8479748-ca7b-4ce4-9e94-49060a92c6c9",
+      "recordedStatus": "completed",
+      "passed": false,
+      "savedResultPresent": true,
+      "failedChecks": [
+        "Unchecking the only completed task while Done is selected immediately removes it from that filtered view"
+      ],
+      "businessPersistenceProofPresent": false,
+      "replacementRecordedAtRequest": "d69dcc34-8033-468d-8588-a8c6ef136287"
+    },
+    {
+      "product": "taskboard",
+      "version": 5,
+      "runId": "eb159cc1-0127-442f-9650-d7cd469df010",
+      "recordedStatus": "completed",
+      "passed": false,
+      "savedResultPresent": true,
+      "failedChecks": [
+        "A successful addition clears the previous validation error"
+      ],
+      "businessPersistenceProofPresent": false,
+      "replacementRecordedAtRequest": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6"
+    },
+    {
+      "product": "inventory",
+      "version": 4,
+      "runId": "70f4dcb1-44a5-41f2-9f72-49f6d8a26267",
+      "recordedStatus": "completed",
+      "passed": false,
+      "savedResultPresent": true,
+      "failedChecks": [
+        "Required public control #save-item exists"
+      ],
+      "businessPersistenceProofPresent": false,
+      "replacementRecordedAtRequest": "25a1006c-4134-44f9-a6a4-43ece6aecf87"
+    },
+    {
+      "product": "csv",
+      "version": 4,
+      "runId": "7e6b5d3b-e89a-4369-870b-1c004f18bd77",
+      "recordedStatus": "completed",
+      "passed": false,
+      "savedResultPresent": true,
+      "failedChecks": [
+        "Public metric #data-row-count: expected \"3\", observed \"2\"\n\n'2' !== '3'\n"
+      ],
+      "businessPersistenceProofPresent": false,
+      "replacementRecordedAtRequest": "f4e2d617-38c2-458c-8bfd-355d152bd939"
+    }
+  ],
+  "falsePassAndReplayChecks": {
+    "falseAcceptedCarryoverObserved": false,
+    "generationCompleteMeaning": "At least one saved response exists per product; this is not campaign completion or product acceptance.",
+    "aggregateAssertionsMeaning": "Checkpoint generic assertions concern setup/provenance/platform boundaries; actual per-attempt product checks and passed flags determine business outcome.",
+    "currentRendererErrors": {
+      "Illegal continue statement: no surrounding iteration statement": 11,
+      "trim is not defined": 6
+    },
+    "originalReviewsStillFailed": true,
+    "preservedCheckboxPositiveChecks": "Earlier true checks remain as previousReviewEvidence/current prefix checks; v4 is still false. Newly added padded-title/filter-label checks skipped during that state-preserving continuation must not be inferred to have passed for v4.",
+    "currentHarnessGuards": "Exhausted already-fresh failures return without first-use replay; successful but unfinalized reviews recheck original provenance/persisted UI and compiled digest; interrupted interaction cases require explicit recovery. Existing unrecorded worker runs block another revision request.",
+    "unfinishedRunRecoveryLimit": "An unadopted/incomplete checkpoint requires explicit state-preserving recovery. Fail-closed guards are not proof a pending model finished; do not launch a duplicate to hide that state."
+  },
+  "duplicateResponseAudit": {
+    "sameBytesCsvV1V3": true,
+    "sameBytesSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+    "distinctRecordedRunIds": [
+      "5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+      "63c432f6-4be6-47d7-b3b2-27061faa7dda"
+    ],
+    "allRecordedRunIdsUnique": true,
+    "interpretation": "Distinct recorded task/run/approval and instruction identities support two failed generations with identical response bytes; identical bytes alone are not proof of duplicated transport or a successful repair."
+  },
+  "lateInventoryV2Diagnostic": {
+    "checks": {
+      "publishedDiagnosticHashMatches": true,
+      "originalFeedbackStillRetained": true,
+      "laterFeedbackSeparatelyRecorded": true
+    },
+    "actualDiagnostic": "Uncaught ReferenceError: trim is not defined",
+    "observedAfterV3Request": true,
+    "includedInOriginalV2Feedback": false,
+    "suppliedToV3Request": false,
+    "interpretation": "Do not claim v3 ignored a specific runtime diagnostic that was discovered only after its request."
+  },
+  "isolatedDiagnostics": [
+    {
+      "file": "desktop-v0.7.0-taskboard-v3-browser-2026-11-12.json",
+      "mode": "isolated-headless-generated-product-browser-diagnostic",
+      "fullAppE2E": false,
+      "sqlitePersistenceTested": false,
+      "providerCalls": 0,
+      "modelOutputModified": false,
+      "rawSha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66"
+    },
+    {
+      "file": "desktop-v0.7.0-taskboard-v4-browser-2026-11-12.json",
+      "mode": "isolated-headless-generated-product-browser-diagnostic",
+      "fullAppE2E": false,
+      "sqlitePersistenceTested": false,
+      "providerCalls": 0,
+      "modelOutputModified": false,
+      "rawSha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3"
+    }
+  ],
+  "priorFailureArchives": [
+    {
+      "file": "prior-stage-1794487579294-evidence.json",
+      "hashMatches": true,
+      "recordedFailure": "locator.selectOption: Timeout 30000ms exceeded."
+    },
+    {
+      "file": "prior-stage-1794488342531-evidence.json",
+      "hashMatches": true,
+      "recordedFailure": "locator.waitFor: Timeout 10000ms exceeded."
+    },
+    {
+      "file": "prior-stage-1794492503199-evidence.json",
+      "hashMatches": true,
+      "recordedFailure": "AssertionError [ERR_ASSERTION]: Every actual generated product passed its complete acceptance review within the bounded repair budget"
+    },
+    {
+      "file": "prior-stage-1794493520288-evidence.json",
+      "hashMatches": true,
+      "recordedFailure": "Error: Hebrew task board: a harness/platform issue must be repaired without asking the model to disguise it."
+    },
+    {
+      "file": "prior-stage-1794494712311-evidence.json",
+      "hashMatches": true,
+      "recordedFailure": "AssertionError [ERR_ASSERTION]: Every actual generated product passed its complete acceptance review within the bounded repair budget"
+    }
+  ],
+  "reportingCautions": [
+    "Label older malformed/interrupted products-062 evidence separately from the original nine products-070 attempts.",
+    "Taskboard v3 historical adoption kind Document is a recorded original result, even though current HTML recognition is more capable.",
+    "Do not equate absence of an uncaught error with correct business logic, or source extraction with repaired generated code.",
+    "No provider status or running desktop was queried. This is a checkpoint-file observation; later campaign status may advance."
+  ]
+}

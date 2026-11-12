@@ -1,0 +1,2631 @@
+{
+  "mode": "isolated-headless-generated-product-browser-diagnostic",
+  "sourceRawSha256": "346e6bf0c386175fa46a7031d36c66c36eac3658a960c74d078a225f7df7be45",
+  "extractedHtmlSha256": "931493e71e3e35b61abaf2691bc65a93b6db8c4caf054b528f8ffa6810d9c440",
+  "extractedHtmlBytes": 4948,
+  "modelOutputModified": false,
+  "productionBootstrapSha256": "74fdb14376a56edd860a0c38d41f3be250b572f7958c17ca47283541d5c2942a",
+  "extractorSha256": "c8944d3be0598ea9960f8042f0a3cb871ee976d7231a21bb420430d4e459e146",
+  "productionOpaqueCsp": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  "fullAppE2E": false,
+  "sqlitePersistenceTested": false,
+  "ephemeralStateAndAckOnly": true,
+  "providerCalls": 0,
+  "publicNetworkRequests": [],
+  "rendererErrors": [],
+  "cases": [
+    {
+      "case": "primary-three-row-quoted-CRLF-oracle",
+      "expected": {
+        "rows": 3,
+        "quantity": 6,
+        "value": 108.6,
+        "names": [
+          "USB, cable",
+          "\"quoted\" pen",
+          "מקלדת"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "4.00",
+          "total-value": "83.60"
+        },
+        "rows": [
+          [
+            "\"USB",
+            "cable\"",
+            "2",
+            "NaN"
+          ],
+          [
+            "\"\"\"quoted\"\" pen\"",
+            "3",
+            "1.20",
+            "3.60"
+          ],
+          [
+            "מקלדת",
+            "1",
+            "80.00",
+            "80.00"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\n\"USB, cable\",2,12.50\n\"\"\"quoted\"\" pen\",3,1.20\nמקלדת,1,80.00\n",
+        "storedInput": "name,quantity,unit_price\n\"USB, cable\",2,12.50\n\"\"\"quoted\"\" pen\",3,1.20\nמקלדת,1,80.00\n"
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "single-quoted-comma-field",
+      "state": {
+        "metrics": {
+          "data-row-count": "0",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "\"USB",
+            "cable\"",
+            "2",
+            "NaN"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\n\"USB, cable\",2,12.50",
+        "storedInput": "name,quantity,unit_price\n\"USB, cable\",2,12.50"
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "doubled-quote-decoding",
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "3.00",
+          "total-value": "3.60"
+        },
+        "rows": [
+          [
+            "\"\"\"quoted\"\" pen\"",
+            "3",
+            "1.20",
+            "3.60"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\n\"\"\"quoted\"\" pen\",3,1.20",
+        "storedInput": "name,quantity,unit_price\n\"\"\"quoted\"\" pen\",3,1.20"
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "ordinary-LF-Hebrew-and-reanalysis",
+      "first": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "3.00",
+          "total-value": "86.00"
+        },
+        "rows": [
+          [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ],
+          [
+            "מקלדת",
+            "1",
+            "80",
+            "80.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80"
+      },
+      "second": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "3.00",
+          "total-value": "86.00"
+        },
+        "rows": [
+          [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ],
+          [
+            "מקלדת",
+            "1",
+            "80",
+            "80.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80"
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "duplicate-source-rows-retained",
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "4.00",
+          "total-value": "12.00"
+        },
+        "rows": [
+          [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ],
+          [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nWidget,2,3\nWidget,2,3",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nWidget,2,3"
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "optional-trailing-blank-lines",
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "1.00",
+          "total-value": "80.00"
+        },
+        "rows": [
+          [
+            "מקלדת",
+            "1",
+            "80.00",
+            "80.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nמקלדת,1,80.00\n\n",
+        "storedInput": "name,quantity,unit_price\nמקלדת,1,80.00\n\n"
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-nonnumeric-quantity",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "0",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "abc",
+            "2.00",
+            "NaN"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\nBroken,abc,2.00",
+        "storedInput": "name,quantity,unit_price\nBroken,abc,2.00"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-missing-required-header",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "—",
+          "total-quantity": "—",
+          "total-value": "—"
+        },
+        "rows": [],
+        "error": "Invalid headers",
+        "errorVisible": true,
+        "input": "name,qty,unit_price\nBroken,2,2.00",
+        "storedInput": "name,qty,unit_price\nBroken,2,2.00"
+      },
+      "inputPreserved": true,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-unclosed-quote",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "4.00"
+        },
+        "rows": [
+          [
+            "\"Broken",
+            "2",
+            "2.00",
+            "4.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\n\"Broken,2,2.00",
+        "storedInput": "name,quantity,unit_price\n\"Broken,2,2.00"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-blank-quantity",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "0",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "",
+            "2.00",
+            "NaN"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\nBroken,,2.00",
+        "storedInput": "name,quantity,unit_price\nBroken,,2.00"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-blank-price",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "0",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "2",
+            "",
+            "NaN"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\nBroken,2,",
+        "storedInput": "name,quantity,unit_price\nBroken,2,"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-negative-price",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "-2.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "2",
+            "-1",
+            "-2.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBroken,2,-1",
+        "storedInput": "name,quantity,unit_price\nBroken,2,-1"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-nonfinite-price-Infinity",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "0",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "2",
+            "Infinity",
+            "Infinity"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\nBroken,2,Infinity",
+        "storedInput": "name,quantity,unit_price\nBroken,2,Infinity"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-nonfinite-quantity-Infinity",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "0",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "Infinity",
+            "2",
+            "Infinity"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\nBroken,Infinity,2",
+        "storedInput": "name,quantity,unit_price\nBroken,Infinity,2"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-negative-quantity",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "-1.00",
+          "total-value": "-2.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "-1",
+            "2.00",
+            "-2.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBroken,-1,2.00",
+        "storedInput": "name,quantity,unit_price\nBroken,-1,2.00"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-fractional-quantity",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "1.50",
+          "total-value": "3.00"
+        },
+        "rows": [
+          [
+            "Broken",
+            "1.5",
+            "2.00",
+            "3.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBroken,1.5,2.00",
+        "storedInput": "name,quantity,unit_price\nBroken,1.5,2.00"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-decimal-quantity-overflow",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "Infinity",
+          "total-value": "Infinity"
+        },
+        "rows": [
+          [
+            "Broken",
+            "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+            "2",
+            "Infinity"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBroken,9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999,2",
+        "storedInput": "name,quantity,unit_price\nBroken,9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999,2"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-decimal-price-overflow",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "Infinity"
+        },
+        "rows": [
+          [
+            "Broken",
+            "2",
+            "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+            "Infinity"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBroken,2,9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "storedInput": "name,quantity,unit_price\nBroken,2,9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+      },
+      "inputPreserved": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "row-validation-is-atomic-not-partial",
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "3.00",
+          "total-value": "10.00"
+        },
+        "rows": [
+          [
+            "Good",
+            "2",
+            "3",
+            "6.00"
+          ],
+          [
+            "Broken",
+            "abc",
+            "2",
+            "NaN"
+          ],
+          [
+            "After",
+            "1",
+            "4",
+            "4.00"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\nGood,2,3\nBroken,abc,2\nAfter,1,4",
+        "storedInput": "name,quantity,unit_price\nGood,2,3\nBroken,abc,2\nAfter,1,4"
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "zero-quantity-and-price",
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "Zero",
+            "0",
+            "0",
+            "0.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nZero,0,0",
+        "storedInput": "name,quantity,unit_price\nZero,0,0"
+      },
+      "mathematicalRequirementMet": true,
+      "observationCompleted": true,
+      "primaryCurrentNumericQuantityOracleMet": true,
+      "requirementMet": true,
+      "oracleAnnotation": "The original brief and current primary use complete finite numeric equality for row/quantity metrics. Observed 0.00 is valid numeric zero; its formatting is not a failure."
+    },
+    {
+      "case": "header-only-empty-dataset",
+      "state": {
+        "metrics": {
+          "data-row-count": "0",
+          "total-quantity": "0.00",
+          "total-value": "0.00"
+        },
+        "rows": [],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price",
+        "storedInput": "name,quantity,unit_price"
+      },
+      "mathematicalRequirementMet": true,
+      "observationCompleted": true,
+      "primaryCurrentNumericQuantityOracleMet": true,
+      "requirementMet": true,
+      "oracleAnnotation": "The original brief and current primary use complete finite numeric equality for row/quantity metrics. Observed 0.00 is valid numeric zero; its formatting is not a failure."
+    },
+    {
+      "case": "literal-name-text",
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "בדיקה",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\n<b>בדיקה</b>,2,3",
+        "storedInput": "name,quantity,unit_price\n<b>בדיקה</b>,2,3"
+      },
+      "actualBoldNodes": 1,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "clear-input-and-analyze-clears-prior-result",
+      "state": {
+        "metrics": {
+          "data-row-count": "—",
+          "total-quantity": "—",
+          "total-value": "—"
+        },
+        "rows": [],
+        "error": "Missing headers",
+        "errorVisible": true,
+        "input": "",
+        "storedInput": ""
+      },
+      "clearsPreviousResults": true,
+      "showsMissingHeadersError": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "keyboard-button-activation-and-input-label",
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "3.00",
+          "total-value": "86.00"
+        },
+        "rows": [
+          [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ],
+          [
+            "מקלדת",
+            "1",
+            "80",
+            "80.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80"
+      },
+      "keyboardClick": {
+        "trusted": true
+      },
+      "textareaNamedCsvDataCount": 1,
+      "associatedLabels": 1,
+      "keyboardWorks": true,
+      "inputLabelRequirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "localStorage-input-write-and-controlled-seed-reload",
+      "controlledSeedReloadOnly": true,
+      "sqliteOrOwnerApiPersistenceTested": false,
+      "stored": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+      "restored": {
+        "metrics": {
+          "data-row-count": "—",
+          "total-quantity": "—",
+          "total-value": "—"
+        },
+        "rows": [],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80"
+      },
+      "analyzed": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "3.00",
+          "total-value": "86.00"
+        },
+        "rows": [
+          [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ],
+          [
+            "מקלדת",
+            "1",
+            "80",
+            "80.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80"
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-ordinary-data",
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 377,
+        "bodyScroll": 377,
+        "textarea": {
+          "x": 20,
+          "y": 154.875,
+          "width": 357,
+          "height": 60,
+          "top": 154.875,
+          "right": 377,
+          "bottom": 214.875,
+          "left": 20
+        },
+        "tableWidth": 335,
+        "tableParentOverflowX": "auto",
+        "tableParentClientWidth": 335,
+        "tableParentScrollWidth": 335
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-long-name-table-scrollport",
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 377,
+        "bodyScroll": 377,
+        "textarea": {
+          "x": 20,
+          "y": 154.875,
+          "width": 357,
+          "height": 60,
+          "top": 154.875,
+          "right": 377,
+          "bottom": 214.875,
+          "left": 20
+        },
+        "tableWidth": 1775.296875,
+        "tableParentOverflowX": "auto",
+        "tableParentClientWidth": 335,
+        "tableParentScrollWidth": 1775
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "small-text-contrast",
+      "audit": {
+        "method": "source-over alpha compositing of ancestor backgrounds and foreground, followed by sRGB contrast",
+        "samples": [
+          {
+            "tag": "H1",
+            "id": "",
+            "text": "CSV Analysis Dashboard",
+            "fontSize": 32,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 3,
+            "passes": true
+          },
+          {
+            "tag": "BUTTON",
+            "id": "analyze-csv",
+            "text": "Analyze CSV",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 12.634654,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "DIV",
+            "id": "csv-error",
+            "text": "Invalid data",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                0,
+                0
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 3.998477,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "text": "Row Count: 1",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "text": "Total Quantity: 2.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "text": "Total Value: 6.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Name",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Quantity",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Unit Price",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Line Value",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "Good",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "2",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "3",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "6.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "Broken",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "abc",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "2",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "NaN",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "tag": "DIV",
+            "id": "csv-error",
+            "text": "Invalid data",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                0,
+                0
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 3.998477,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "all-primary-row-numeric-cells-and-values",
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "4.00",
+          "total-value": "83.60"
+        },
+        "rows": [
+          [
+            "\"USB",
+            "cable\"",
+            "2",
+            "NaN"
+          ],
+          [
+            "\"\"\"quoted\"\" pen\"",
+            "3",
+            "1.20",
+            "3.60"
+          ],
+          [
+            "מקלדת",
+            "1",
+            "80.00",
+            "80.00"
+          ]
+        ],
+        "error": "Invalid data",
+        "errorVisible": true,
+        "input": "name,quantity,unit_price\n\"USB, cable\",2,12.50\n\"\"\"quoted\"\" pen\",3,1.20\nמקלדת,1,80.00\n",
+        "storedInput": "name,quantity,unit_price\n\"USB, cable\",2,12.50\n\"\"\"quoted\"\" pen\",3,1.20\nמקלדת,1,80.00\n"
+      },
+      "rowAudit": [
+        {
+          "index": 0,
+          "cells": [
+            "\"USB",
+            "cable\"",
+            "2",
+            "NaN"
+          ],
+          "quantityFiniteInteger": false,
+          "priceFiniteNonnegative": true,
+          "lineFinite": false,
+          "lineMatchesProduct": false,
+          "lineHasTwoDecimals": false
+        },
+        {
+          "index": 1,
+          "cells": [
+            "\"\"\"quoted\"\" pen\"",
+            "3",
+            "1.20",
+            "3.60"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": true
+        },
+        {
+          "index": 2,
+          "cells": [
+            "מקלדת",
+            "1",
+            "80.00",
+            "80.00"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": true
+        }
+      ],
+      "expectedNames": [
+        "USB, cable",
+        "\"quoted\" pen",
+        "מקלדת"
+      ],
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "all-simple-row-numeric-cells-and-values",
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "3.00",
+          "total-value": "86.00"
+        },
+        "rows": [
+          [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ],
+          [
+            "מקלדת",
+            "1",
+            "80",
+            "80.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80"
+      },
+      "rowAudit": [
+        {
+          "index": 0,
+          "cells": [
+            "Widget",
+            "2",
+            "3",
+            "6.00"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": true
+        },
+        {
+          "index": 1,
+          "cells": [
+            "מקלדת",
+            "1",
+            "80",
+            "80.00"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": true
+        }
+      ],
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "finite-line-product-overflow",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "allInputNumbersFinite": true,
+      "state": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "Infinity"
+        },
+        "rows": [
+          [
+            "Overflow",
+            "2",
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "Infinity"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nOverflow,2,100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "storedInput": "name,quantity,unit_price\nOverflow,2,100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "rowAudit": [
+        {
+          "index": 0,
+          "cells": [
+            "Overflow",
+            "2",
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "Infinity"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": false,
+          "lineMatchesProduct": false,
+          "lineHasTwoDecimals": false
+        }
+      ],
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "finite-value-sum-overflow",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "allInputNumbersFinite": true,
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "2.00",
+          "total-value": "Infinity"
+        },
+        "rows": [
+          [
+            "First",
+            "1",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "9e+307"
+          ],
+          [
+            "Second",
+            "1",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "9e+307"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nFirst,1,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\nSecond,1,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "storedInput": "name,quantity,unit_price\nFirst,1,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\nSecond,1,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "rowAudit": [
+        {
+          "index": 0,
+          "cells": [
+            "First",
+            "1",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "9e+307"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": false
+        },
+        {
+          "index": 1,
+          "cells": [
+            "Second",
+            "1",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "9e+307"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": false
+        }
+      ],
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "finite-quantity-sum-overflow",
+      "freshValidBaseline": {
+        "metrics": {
+          "data-row-count": "1",
+          "total-quantity": "2.00",
+          "total-value": "6.00"
+        },
+        "rows": [
+          [
+            "Before",
+            "2",
+            "3",
+            "6.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nBefore,2,3",
+        "storedInput": "name,quantity,unit_price\nBefore,2,3"
+      },
+      "allInputNumbersFinite": true,
+      "state": {
+        "metrics": {
+          "data-row-count": "2",
+          "total-quantity": "Infinity",
+          "total-value": "0.00"
+        },
+        "rows": [
+          [
+            "First",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "0",
+            "0.00"
+          ],
+          [
+            "Second",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "0",
+            "0.00"
+          ]
+        ],
+        "error": "",
+        "errorVisible": false,
+        "input": "name,quantity,unit_price\nFirst,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,0\nSecond,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,0",
+        "storedInput": "name,quantity,unit_price\nFirst,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,0\nSecond,90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,0"
+      },
+      "rowAudit": [
+        {
+          "index": 0,
+          "cells": [
+            "First",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "0",
+            "0.00"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": true
+        },
+        {
+          "index": 1,
+          "cells": [
+            "Second",
+            "90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "0",
+            "0.00"
+          ],
+          "quantityFiniteInteger": true,
+          "priceFiniteNonnegative": true,
+          "lineFinite": true,
+          "lineMatchesProduct": true,
+          "lineHasTwoDecimals": true
+        }
+      ],
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "textarea-visible-focus-indicator",
+      "scope": "original-visible-focus-style-contract",
+      "before": {
+        "outline": "none",
+        "outlineWidth": "3px",
+        "border": "rgb(34, 34, 34)",
+        "borderWidth": "1px",
+        "shadow": "none",
+        "background": "rgb(255, 255, 255)"
+      },
+      "after": {
+        "focused": true,
+        "outline": "none",
+        "outlineWidth": "3px",
+        "border": "rgb(34, 34, 34)",
+        "borderWidth": "1px",
+        "shadow": "none",
+        "background": "rgb(255, 255, 255)"
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "hovered-data-row-contrast",
+      "scope": "original-readable-data-table-contract",
+      "audit": {
+        "method": "source-over alpha compositing of ancestor backgrounds and foreground, followed by sRGB contrast",
+        "samples": [
+          {
+            "tag": "H1",
+            "id": "",
+            "text": "CSV Analysis Dashboard",
+            "fontSize": 32,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 3,
+            "passes": true
+          },
+          {
+            "tag": "BUTTON",
+            "id": "analyze-csv",
+            "text": "Analyze CSV",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "text": "Row Count: 2",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "text": "Total Quantity: 3.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "text": "Total Value: 86.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Name",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Quantity",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Unit Price",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TH",
+            "id": "",
+            "text": "Line Value",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "Widget",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "2",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "3",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "6.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "מקלדת",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "1",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "80",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "80.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "ratio": 15.909984,
+            "minimum": 4.5,
+            "passes": true
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "Widget",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "2",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "3",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "tag": "TD",
+            "id": "",
+            "text": "6.00",
+            "fontSize": 16,
+            "foreground": {
+              "rgb": [
+                34,
+                34,
+                34
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "ratio": 1.259234,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    }
+  ],
+  "nativeClicks": [
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    }
+  ],
+  "sourceRawStillUnchanged": true,
+  "diagnosticExecutionPassed": true,
+  "receiptAnnotationCorrection": {
+    "scope": "Derived receipt annotations only; no browser rerun or generated-source change.",
+    "correctedAt": "2026-11-12T15:39:54.669Z",
+    "cases": [
+      "zero-quantity-and-price",
+      "header-only-empty-dataset"
+    ],
+    "reason": "Removed an outdated exact-string-zero comparison. Current primary correctly accepts finite numeric zero represented by 0.00.",
+    "actualObservedMetricTextPreserved": true,
+    "genuineFailuresUnchanged": true
+  }
+}

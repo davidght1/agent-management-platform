@@ -1,0 +1,417 @@
+{
+  "mode": "frozen-real-generated-v5-failures",
+  "capturedAt": "2026-11-12T15:40:51.443082+00:00",
+  "manufacturedModelOutput": false,
+  "allThreeV5Accepted": false,
+  "nativePaidSignInTested": false,
+  "platformSuccessDoesNotAcceptProducts": true,
+  "products": [
+    {
+      "id": "taskboard",
+      "name": "Hebrew task board",
+      "projectId": "90d2664b-107c-45f7-8542-8d75441842e4",
+      "originalSourceFile": "desktop-v0.7.0-taskboard-v5-actual-model.txt",
+      "bytes": 5691,
+      "sha256": "82cef7617e9d5e9f44aef5c8e6c99b874d0fba6ccab07d0861c689be3db368e5",
+      "actualAppAttempt": {
+        "number": 5,
+        "title": "Hebrew task board — actual AI version 5",
+        "runId": "eb159cc1-0127-442f-9650-d7cd469df010",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6",
+        "revisionReferenceResultId": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6",
+        "requestedImprovement": "Correct this failed v4 and add the planned Clear completed feature. It has not been accepted. Return one complete standalone HTML document, preserving ALL existing public IDs and requirements, no explanation or copied request. Target about6000bytes without dropping functionality.\n\nActual full-app browser evidence: native trusted checkbox clicks work, but unchecking the only Done task renders ALL rows while the selector remains Done. Use ONE rendering path that always reads the current filter after EVERY add/toggle/clear and after filter changes; never patch only that one path.\n\nIndependent isolated browser checks of this exact source (no fullApp/SQLite claim) also found: padded title retained in storage/DOM; invalid→valid Add leaves stale validation until its timer;200-character unbroken title causes scrollWidth1734 at375px; validation contrast4.027 and placeholder2.742; filter lacks accessible nameסינון. Normalize stored titles once when creating them, clear validation on successful add, wrap arbitrary long user text without rejecting/truncating it, and add proper input/filter labels.\n\nUse solid white/light surfaces, dark #222 text, readable placeholder #595959 at full opacity, error #b91c1c, and purple accents with readable button text. Preserve visible keyboard focus. Show a clear empty-list message instead of a blank area.\n\nAdd button id clear-completed with text ניקוי משימות שהושלמו. It removes ONLY completed tasks, retains all open tasks, persists the change and renders with the currently selected filter. Retain Enter/Add, All/Open/Done, literal markup text, validation, JSON localStorage persistence and responsive375px behavior. Do not claim tests ran or a result was accepted.",
+        "revisionRequestSha256": "985f38fef3834cee4d8054cb3a793098eab25a3dba2b7f8ca340fe42f9c130d3",
+        "revisionRequestBytes": 9624,
+        "referenceExcerptTruncated": false,
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "Hebrew language and RTL direction are declared",
+            "passed": true
+          },
+          {
+            "name": "The task filter has its required accessible label",
+            "passed": true
+          },
+          {
+            "name": "A first-use task board begins without manufactured example tasks; an empty-state message is allowed",
+            "passed": true
+          },
+          {
+            "name": "A real keyboard Enter adds the first Hebrew task exactly once",
+            "passed": true
+          },
+          {
+            "name": "The explicitly focused input has a visible focus indicator",
+            "passed": true
+          },
+          {
+            "name": "The Add button creates a second task without duplication",
+            "passed": true
+          },
+          {
+            "name": "Each task checkbox has its exact title as an accessible name",
+            "passed": true
+          },
+          {
+            "name": "A padded input becomes a trimmed published task title",
+            "passed": true
+          },
+          {
+            "name": "A delivered trusted native checkbox action produces its requested completion state",
+            "passed": true
+          },
+          {
+            "name": "Completing a task changes its native checkbox state",
+            "passed": true
+          },
+          {
+            "name": "Open filter shows only the incomplete task",
+            "passed": true
+          },
+          {
+            "name": "Done filter shows only the completed task",
+            "passed": true
+          },
+          {
+            "name": "Unchecking the only completed task while Done is selected immediately removes it from that filtered view",
+            "passed": true
+          },
+          {
+            "name": "Returning to All preserves the actual unchecked state after the filtered row disappears",
+            "passed": true
+          },
+          {
+            "name": "A delivered trusted native checkbox action produces its requested completion state",
+            "passed": true
+          },
+          {
+            "name": "Whitespace-only input is rejected with a visible error and no extra task",
+            "passed": true
+          },
+          {
+            "name": "Adding a new open task preserves the selected Done filter",
+            "passed": true
+          },
+          {
+            "name": "A successful addition clears the previous validation error",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen2.5-coder:7b",
+        "workerId": "79a90001-6778-4bef-b2e6-c6067c21d50d",
+        "provider": "ollama",
+        "originalOutputSha256": "82cef7617e9d5e9f44aef5c8e6c99b874d0fba6ccab07d0861c689be3db368e5",
+        "originalOutputFile": "taskboard-v5-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "8e42c146-45c2-4670-a06c-ac0f5580dbf1",
+        "savedStatus": "draft",
+        "savedContentSha256": "82cef7617e9d5e9f44aef5c8e6c99b874d0fba6ccab07d0861c689be3db368e5",
+        "lastAction": {
+          "kind": "trusted native click",
+          "publicControlId": "task-add"
+        },
+        "nativeCheckboxReceipts": [
+          {
+            "desired": true,
+            "trusted": true,
+            "attempts": 1
+          },
+          {
+            "desired": false,
+            "trusted": true,
+            "attempts": 1
+          },
+          {
+            "desired": true,
+            "trusted": true,
+            "attempts": 1
+          }
+        ],
+        "failure": "GeneratedProductFailure: A successful addition clears the previous validation error\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:406:19)\n    at taskboardFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:547:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:869:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1050:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1219:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "8e42c146-45c2-4670-a06c-ac0f5580dbf1",
+          "capturedAt": "2026-11-12T14:54:20.138Z",
+          "action": {
+            "kind": "trusted native click",
+            "publicControlId": "task-add"
+          },
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "task-title": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "task-filter": {
+              "value": "done",
+              "text": "הכל\n            פתוח\n            הושלם",
+              "displayed": true
+            },
+            "task-error": {
+              "text": "משימה ריקה!",
+              "displayed": true
+            }
+          },
+          "visibleTaskRows": 1,
+          "visibleTaskCheckboxes": 1
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "82cef7617e9d5e9f44aef5c8e6c99b874d0fba6ccab07d0861c689be3db368e5",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nA successful addition clears the previous validation error\n\nActual observations from this saved result browser case:\n{\"resultId\":\"8e42c146-45c2-4670-a06c-ac0f5580dbf1\",\"capturedAt\":\"2026-11-12T14:54:20.138Z\",\"action\":{\"kind\":\"trusted native click\",\"publicControlId\":\"task-add\"},\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"task-title\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"task-filter\":{\"value\":\"done\",\"text\":\"הכל\\n            פתוח\\n            הושלם\",\"displayed\":true},\"task-error\":{\"text\":\"משימה ריקה!\",\"displayed\":true}},\"visibleTaskRows\":1,\"visibleTaskCheckboxes\":1}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      },
+      "isolatedBrowserReceipt": {
+        "file": "desktop-v0.7.0-taskboard-v5-browser-2026-11-12.json",
+        "sha256": "7d8080dc4b7c2fc48745de9ff30d0ae80427e87e8d5f64ae8f8c178c6e5f30ce",
+        "usesActualGeneratedSource": true,
+        "provesAppSqlitePersistence": false,
+        "acceptsProduct": false
+      }
+    },
+    {
+      "id": "inventory",
+      "name": "Inventory manager",
+      "projectId": "fbfb61b2-8199-4d99-8aec-dd72e13519e0",
+      "originalSourceFile": "desktop-v0.7.0-inventory-v5-actual-model.txt",
+      "bytes": 5686,
+      "sha256": "12b8fc2facae2fbcd1b50aeef0b5f88bdec62454deda1a51d84e735572f21681",
+      "actualAppAttempt": {
+        "number": 5,
+        "title": "Inventory manager — actual AI version 5",
+        "runId": "fdbf9e75-8dd4-4a24-9f4f-61efdb291186",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "8847224b-35d0-4a38-9c2c-7c481d3003ef",
+        "revisionReferenceResultId": "8847224b-35d0-4a38-9c2c-7c481d3003ef",
+        "requestedImprovement": "Return ONE COMPLETE corrected standalone HTML document only, no explanations or copied request. Target about6000UTF-8bytes without dropping behavior. The failed v4 is unaccepted; preserve all working functionality.\n\nNative full-app automation found the required save-item hook missing; this is contract/test-hook noncompliance, not itself a business failure. Independent isolated browser checks (ephemeral state, no SQLite/fullApp claim) found actual business faults: itemName/name mismatch produces undefined names and ignores rename; typing a second SKU with old valid fields autosaves prefix records before Save; invalid new quantity -1 leaves a ghost; mixed2abc/fraction1.5/Infinity must reject; name searchusb returns0; SKU markup becomes a real b node; saving while a search is active ignores its filter; valid120-characterSKU overflows375px to1515; error contrast3.998. Qualified trimmedSKU quantity UPSERT itself passed and must remain.\n\nUse one stable native form and explicit commit only on Save/formsubmit/Enter; never save or alter stored data on any input/search event, including Enter in search. Give the Save button id save-item. Use consistent records {sku,name,quantity}; trim strings, validate ALL fields before mutating, reject blank/negative/fractional/nonnumeric/nonfinite quantity, allow zero. Save UPSERTS by unique trimmedSKU: updates name and quantity without duplicate records. Every successful save persists and rerenders rows/global statistics using the currently active search. Search is read-only/case-insensitive over SKU and name. Put ALL user strings including SKU and names into textContent, never HTML. Keep labels/keyboard focus and all existing IDs.\n\nReplace old black/default-gray styling with the original polished purple/white design: white/light backgrounds, dark#222 text, readable labels/control groups and spacing, high-contrast purple buttons, visible focus, readable full-opacity placeholder/error colors. Use border-box and width bounds; wrap arbitrary long valid user text without truncating/rejecting it; put tables in a contained responsive scrollport so375px never overflows.\n\nReturn ONLY one complete standalone HTML document, beginning <!doctype html> and ending </html>. No Markdown, explanation, imports, external resources or network requests.\nThe whole document must be below 12000 characters. Use compact inline CSS and JavaScript, readable spacing, a polished purple/white design, clear states and accessible labels/focus styles.\nIt must work inside a 375px wide preview without document horizontal overflow. A contained table scrollport is allowed.\nThe public IDs below are the interface contract. Implement the behaviors; do not merely render example data or hard-code test totals.\nUse ordinary localStorage.getItem/setItem with JSON for persistence where requested; the Office preview provides isolated per-result storage. The exported standalone HTML should also work in a normal browser.\nTreat all user text as text. Do not use user strings as HTML. Native buttons, labels and keyboard form submission are required.\nYou cannot run browser or machine tools in this local model adapter. Do not claim that you tested, executed or deployed anything.\n\nBuild a useful small Hebrew inventory manager, html lang=\"he\" dir=\"rtl\", starting with no items.\nUse labelled inputs id=\"sku\" (\"מק״ט\"), id=\"item-name\" (\"שם פריט\"), and id=\"quantity\" (\"כמות\"); button id=\"save-item\" text \"שמור פריט\"; search input id=\"inventory-search\" labelled \"חיפוש מלאי\"; error area id=\"inventory-error\".\nA table must have tbody id=\"inventory-body\"; each visible item is a tr with cells in order SKU, name, quantity. Numeric-only metric id=\"inventory-count\" is total distinct stored items; id=\"inventory-units\" is sum of quantities for all stored items regardless of search.\nSave adds or updates by unique trimmed SKU. Reject blank SKU or name and blank, negative, fractional or nonnumeric quantities without changing saved data. Zero quantity is valid and is visibly marked as zero stock.\nSearch is case-insensitive over SKU and name; clearing search restores rows. Updating an existing SKU never adds a duplicate. Preserve every item and quantity with localStorage across reloads.\nNames with markup characters must remain literal text. Provide keyboard form submission, no document horizontal overflow on narrow screens, and readable empty/validation states.",
+        "revisionRequestSha256": "97cfe60be158b36c52ae1b0ab0526cb3d6406912e750b7bdd0768afe1dfd9369",
+        "revisionRequestBytes": 11238,
+        "referenceExcerptTruncated": false,
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "First-use inventory has zero records and units; an empty-state table message is allowed",
+            "passed": true
+          },
+          {
+            "name": "Typing a full SKU preserves every character; canonical display case is allowed by the brief",
+            "passed": true
+          },
+          {
+            "name": "Real keyboard Enter saves the first stock item exactly once",
+            "passed": true
+          },
+          {
+            "name": "Two items yield two distinct records and seven total units",
+            "passed": true
+          },
+          {
+            "name": "Case-insensitive name search filters rows without changing global totals",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen2.5-coder:7b",
+        "workerId": "1170dc68-ae92-40b9-954c-b6af234703a6",
+        "provider": "ollama",
+        "originalOutputSha256": "12b8fc2facae2fbcd1b50aeef0b5f88bdec62454deda1a51d84e735572f21681",
+        "originalOutputFile": "inventory-v5-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "2fe64776-1f28-4b40-8463-7c18c30cb4d4",
+        "savedStatus": "draft",
+        "savedContentSha256": "12b8fc2facae2fbcd1b50aeef0b5f88bdec62454deda1a51d84e735572f21681",
+        "lastAction": {
+          "kind": "fill public control",
+          "publicControlId": "inventory-search",
+          "value": "usb"
+        },
+        "failure": "GeneratedProductFailure: Case-insensitive name search filters rows without changing global totals\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:409:19)\n    at inventoryFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:602:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:876:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1088:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1257:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "2fe64776-1f28-4b40-8463-7c18c30cb4d4",
+          "capturedAt": "2026-11-12T15:16:36.973Z",
+          "action": {
+            "kind": "fill public control",
+            "publicControlId": "inventory-search",
+            "value": "usb"
+          },
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "sku": {
+              "value": "B-20",
+              "text": "",
+              "displayed": true
+            },
+            "item-name": {
+              "value": "מקלדת",
+              "text": "",
+              "displayed": true
+            },
+            "quantity": {
+              "value": "2",
+              "text": "",
+              "displayed": true
+            },
+            "inventory-count": {
+              "text": "1",
+              "displayed": true
+            },
+            "inventory-units": {
+              "text": "5",
+              "displayed": true
+            },
+            "inventory-error": {
+              "text": "",
+              "displayed": false
+            }
+          }
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "12b8fc2facae2fbcd1b50aeef0b5f88bdec62454deda1a51d84e735572f21681",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nCase-insensitive name search filters rows without changing global totals\n\nActual observations from this saved result browser case:\n{\"resultId\":\"2fe64776-1f28-4b40-8463-7c18c30cb4d4\",\"capturedAt\":\"2026-11-12T15:16:36.973Z\",\"action\":{\"kind\":\"fill public control\",\"publicControlId\":\"inventory-search\",\"value\":\"usb\"},\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"sku\":{\"value\":\"B-20\",\"text\":\"\",\"displayed\":true},\"item-name\":{\"value\":\"מקלדת\",\"text\":\"\",\"displayed\":true},\"quantity\":{\"value\":\"2\",\"text\":\"\",\"displayed\":true},\"inventory-count\":{\"text\":\"1\",\"displayed\":true},\"inventory-units\":{\"text\":\"5\",\"displayed\":true},\"inventory-error\":{\"text\":\"\",\"displayed\":false}}}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      },
+      "isolatedBrowserReceipt": {
+        "file": "desktop-v0.7.0-inventory-v5-browser-2026-11-12.json",
+        "sha256": "6d254e337ab148709a2c5b16d9357230a3fad53570e8bd8b69b439cb89f53bdc",
+        "usesActualGeneratedSource": true,
+        "provesAppSqlitePersistence": false,
+        "acceptsProduct": false
+      }
+    },
+    {
+      "id": "csv",
+      "name": "CSV analysis dashboard",
+      "projectId": "26a1e880-2ed8-4712-a786-237c739b30e8",
+      "originalSourceFile": "desktop-v0.7.0-csv-v5-actual-model.txt",
+      "bytes": 4960,
+      "sha256": "346e6bf0c386175fa46a7031d36c66c36eac3658a960c74d078a225f7df7be45",
+      "actualAppAttempt": {
+        "number": 5,
+        "title": "CSV analysis dashboard — actual AI version 5",
+        "runId": "8abc3c68-e458-422f-ba0b-90e42a968e77",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "f148c231-77ab-4a74-bc2d-405a3cffbfb3",
+        "revisionReferenceResultId": "f148c231-77ab-4a74-bc2d-405a3cffbfb3",
+        "requestedImprovement": "Return ONE COMPLETE corrected standalone HTML document only, no explanations or copied request. Target about6000UTF-8bytes without dropping behavior. The failed v4 is unaccepted; preserve all working functionality.\n\nNative full-app analysis of the valid three-row quoted dataset yielded only2rows. Independent isolated browser checks (ephemeral state, no SQLite/fullApp claim) confirmed naive comma splitting/skipped bad rows/partial totals, wrong escaped quotes, accepted unclosed quotes, negative qty/price/fractionalqty/nonfinite overflow, mixedvalid-invalid partial commit, Set wrongly dropping real duplicate rows while counting them, name markup becoming HTML, missing textarea accessible label, blank input lacking missingheadererror,375px doc377 and longname1795 with no contained scrollport. EOF unquoted last row is retained; do not invent an EOF-loss bug. Quantity0.00 is mathematically zero, not a business error; numeric-only row/quantity metrics must represent the correct finite number. Total-value must retain exactly2decimal places.\n\nReplace the parser with a real character-loop quoted-field state machine, handling doubled quotes, quoted commas, CRLF/LF and trailing blank lines. Validate headers, row shapes, EVERY numeric cell and ALL rows before committing results; any bad row rejects the WHOLE analysis and clears every prior metric/table row. Quantity must be a finite nonnegative integer; price finite nonnegative; blank cells invalid; zero valid. Also reject out-of-range finite operands whose product or aggregate becomes nonfinite (e.g2 times finite1e308 or two finite9e307 values). Do not use Set/deduplication: duplicate input rows are real data and each must display/count. Reanalysis replaces the previous view, not accumulates. Use textContent for row cells. Empty input reports missingheaders; header-only is valid zero. Give textarea accessible label CSV data. Persist the exact actual textarea input, not a trimmed copy. Preserve all IDs, numeric-only metrics and total-value2decimals.\n\nReplace old black/default-gray styling with the original polished purple/white design: white/light backgrounds, dark#222 text, readable labels/control groups and spacing, high-contrast purple buttons, visible focus, readable full-opacity placeholder/error colors. Use border-box and width bounds; wrap arbitrary long valid user text without truncating/rejecting it; put tables in a contained responsive scrollport so375px never overflows.\n\nReturn ONLY one complete standalone HTML document, beginning <!doctype html> and ending </html>. No Markdown, explanation, imports, external resources or network requests.\nThe whole document must be below 12000 characters. Use compact inline CSS and JavaScript, readable spacing, a polished purple/white design, clear states and accessible labels/focus styles.\nIt must work inside a 375px wide preview without document horizontal overflow. A contained table scrollport is allowed.\nThe public IDs below are the interface contract. Implement the behaviors; do not merely render example data or hard-code test totals.\nUse ordinary localStorage.getItem/setItem with JSON for persistence where requested; the Office preview provides isolated per-result storage. The exported standalone HTML should also work in a normal browser.\nTreat all user text as text. Do not use user strings as HTML. Native buttons, labels and keyboard form submission are required.\nYou cannot run browser or machine tools in this local model adapter. Do not claim that you tested, executed or deployed anything.\n\nBuild a useful CSV analysis dashboard for columns name,quantity,unit_price. This app must parse user input rather than hard-code examples.\nUse textarea id=\"csv-input\" labelled \"CSV data\"; button id=\"analyze-csv\" text \"Analyze CSV\"; visible error area id=\"csv-error\"; numeric-only metrics id=\"data-row-count\", id=\"total-quantity\", and id=\"total-value\" (two decimal places); table tbody id=\"analysis-body\".\nParse CRLF/LF CSV, comma separators, quoted fields containing commas, doubled escaped quotes, Hebrew text and optional trailing blank lines. Display one tr per data row with name, quantity, unit price and line value. Compute total row count, total quantity and sum(quantity*unit_price).\nRequired headers are name,quantity,unit_price. Reject missing headers, unclosed quotes, blank/nonnumeric/nonfinite/negative quantities or prices; quantity must be an integer. Show a visible useful error, preserve the input, and clear old successful table/totals (or show —) after invalid analysis. Do not show stale or partial successful totals.\nReanalyzing must not duplicate rows. Header-only input is a valid empty dataset: zero rows, zero units, 0.00 value. Zero quantity and price are valid.\nPersist the input with localStorage; after reload restore input and allow Analyze again. Accessible labels and keyboard-friendly controls, escaped text cells and a narrow-screen table scrollport are required.",
+        "revisionRequestSha256": "f837ea2c67b69d5641aca12a9a1366b1f7f96bb7e50d870856d1d66620418951",
+        "revisionRequestBytes": 11185,
+        "referenceExcerptTruncated": false,
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "Public metric #data-row-count: expected \"3\", observed \"2\"\n\n'2' !== '3'\n",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen2.5-coder:7b",
+        "workerId": "5b47bd61-9288-4c34-a0dd-235a44a75a75",
+        "provider": "ollama",
+        "originalOutputSha256": "346e6bf0c386175fa46a7031d36c66c36eac3658a960c74d078a225f7df7be45",
+        "originalOutputFile": "csv-v5-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "7c27ff73-4420-4944-aba5-3d5da6a926cc",
+        "savedStatus": "draft",
+        "savedContentSha256": "346e6bf0c386175fa46a7031d36c66c36eac3658a960c74d078a225f7df7be45",
+        "lastAction": {
+          "kind": "trusted native click",
+          "publicControlId": "analyze-csv"
+        },
+        "failure": "AssertionError [ERR_ASSERTION]: Public metric #data-row-count: expected \"3\", observed \"2\"\n\n'2' !== '3'\n\n    at waitText (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:489:10)\n    at async csvFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:642:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:876:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1088:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1257:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "7c27ff73-4420-4944-aba5-3d5da6a926cc",
+          "capturedAt": "2026-11-12T15:26:26.064Z",
+          "action": {
+            "kind": "trusted native click",
+            "publicControlId": "analyze-csv"
+          },
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "csv-input": {
+              "value": "name,quantity,unit_price\n\"USB, cable\",2,12.50\n\"\"\"quoted\"\" pen\",3,1.20\nמקלדת,1,80.00\n",
+              "text": "",
+              "displayed": true
+            },
+            "csv-error": {
+              "text": "Invalid data",
+              "displayed": true
+            },
+            "data-row-count": {
+              "text": "2",
+              "displayed": true
+            },
+            "total-quantity": {
+              "text": "4.00",
+              "displayed": true
+            },
+            "total-value": {
+              "text": "83.60",
+              "displayed": true
+            }
+          }
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "346e6bf0c386175fa46a7031d36c66c36eac3658a960c74d078a225f7df7be45",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nPublic metric #data-row-count: expected \"3\", observed \"2\"\n\n'2' !== '3'\n\n\nActual observations from this saved result browser case:\n{\"resultId\":\"7c27ff73-4420-4944-aba5-3d5da6a926cc\",\"capturedAt\":\"2026-11-12T15:26:26.064Z\",\"action\":{\"kind\":\"trusted native click\",\"publicControlId\":\"analyze-csv\"},\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"csv-input\":{\"value\":\"name,quantity,unit_price\\n\\\"USB, cable\\\",2,12.50\\n\\\"\\\"\\\"quoted\\\"\\\" pen\\\",3,1.20\\nמקלדת,1,80.00\\n\",\"text\":\"\",\"displayed\":true},\"csv-error\":{\"text\":\"Invalid data\",\"displayed\":true},\"data-row-count\":{\"text\":\"2\",\"displayed\":true},\"total-quantity\":{\"text\":\"4.00\",\"displayed\":true},\"total-value\":{\"text\":\"83.60\",\"displayed\":true}}}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      },
+      "isolatedBrowserReceipt": {
+        "file": "desktop-v0.7.0-csv-v5-browser-2026-11-12.json",
+        "sha256": "902d155a9dffc19489b1c11b4962684001e582557c12899c4d8bdadcc394eb7a",
+        "usesActualGeneratedSource": true,
+        "provesAppSqlitePersistence": false,
+        "acceptsProduct": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "mode": "isolated-headless-generated-product-browser-diagnostic",
+  "sourceRawSha256": "82cef7617e9d5e9f44aef5c8e6c99b874d0fba6ccab07d0861c689be3db368e5",
+  "extractedHtmlSha256": "f9b82a1f829355055e1625662bfc4cad837bb96ab5fd26ffe7bc43f9e8db4ed7",
+  "extractedHtmlBytes": 5679,
+  "modelOutputModified": false,
+  "productionBootstrapSha256": "74fdb14376a56edd860a0c38d41f3be250b572f7958c17ca47283541d5c2942a",
+  "extractorSha256": "c8944d3be0598ea9960f8042f0a3cb871ee976d7231a21bb420430d4e459e146",
+  "productionOpaqueCsp": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  "fullAppE2E": false,
+  "sqlitePersistenceTested": false,
+  "ephemeralStateAndAckOnly": true,
+  "providerCalls": 0,
+  "publicNetworkRequests": [],
+  "rendererErrors": [],
+  "cases": [
+    {
+      "case": "controlled-seed-reload-preserves-completed-flags",
+      "scope": "original-task-persistence-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794495712753,\"title\":\"בדיקת לקוח\",\"completed\":true,\"hidden\":false},{\"id\":1794495712879,\"title\":\"הכנת דוח\",\"completed\":false,\"hidden\":false}]",
+        "tasks": [
+          {
+            "id": 1794495712753,
+            "title": "בדיקת לקוח",
+            "completed": true,
+            "hidden": false
+          },
+          {
+            "id": 1794495712879,
+            "title": "הכנת דוח",
+            "completed": false,
+            "hidden": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          }
+        ],
+        "filter": "done",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות",
+        "emptyVisible": false
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794495712753,\"title\":\"בדיקת לקוח\",\"completed\":true,\"hidden\":false},{\"id\":1794495712879,\"title\":\"הכנת דוח\",\"completed\":false,\"hidden\":false}]",
+        "tasks": [
+          {
+            "id": 1794495712753,
+            "title": "בדיקת לקוח",
+            "completed": true,
+            "hidden": false
+          },
+          {
+            "id": 1794495712879,
+            "title": "הכנת דוח",
+            "completed": false,
+            "hidden": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          },
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות",
+        "emptyVisible": false
+      },
+      "controlledEphemeralSeedOnly": true,
+      "sqliteOrOwnerApiPersistenceTested": false,
+      "filterPersistenceRequired": false,
+      "requirementMet": true,
+      "observationCompleted": true
+    }
+  ],
+  "nativeClicks": [
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Toggle בדיקת לקוח",
+      "trusted": true
+    }
+  ],
+  "sourceRawStillUnchanged": true,
+  "diagnosticExecutionPassed": true
+}

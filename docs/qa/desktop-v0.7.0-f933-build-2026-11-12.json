@@ -1,0 +1,35 @@
+{
+  "mode": "production-build-source-and-assets",
+  "builtAt": "2026-11-12T15:32:44.811219+00:00",
+  "sourceCommit": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+  "lastBehaviorFeatureCommit": "a08adca9e9397a9214597abd14817794b3b2989c",
+  "changeSinceFeature": "User-facing Ollama/API chat capability explanations only. No runtime/provider/data changes.",
+  "applicationVersion": "0.7.0",
+  "mainSha256": "ba45666964a12653e4ca1b2d8019727f483aec05e633c0a20fc37dcb5f5c8610",
+  "webTreeSha256": "1f12e4faa4883ce76330c3101ec06e6bae5b8e010c8b505a1d14d13ea297cda5",
+  "webAssets": [
+    {
+      "path": "assets/OfficeScene-CgEb8pYj.js",
+      "bytes": 548590,
+      "sha256": "0ed023234b06149f83498eb85f4c2960aaac071135e8710b518c03faf853ee75"
+    },
+    {
+      "path": "assets/index-CMadcFx-.css",
+      "bytes": 155041,
+      "sha256": "30f9d86482452a7f82dc479c4500cb99139f2116345726b2c01c21ef6b918e7f"
+    },
+    {
+      "path": "assets/index-CyMFbeza.js",
+      "bytes": 551072,
+      "sha256": "d5428f2c7a604344c177242a64a61f58fefe5b7832a6f6526eba2dfe5d944823"
+    },
+    {
+      "path": "index.html",
+      "bytes": 649,
+      "sha256": "f5067fd6101ed0a1d5ea7de92dd32a55f7db1a5d971b87e7bae2ad996f17d5bc"
+    }
+  ],
+  "buildLogSha256": "72005b2ae474edc0a695bf39a780a0fce11a245a0b27115148143046c2e49323",
+  "dirtyProductionPaths": false,
+  "nativePaidSignInTested": false
+}

@@ -442,6 +442,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       const metadata = ollamaMetadata(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: download.model }), signal: controller.signal })).json());
       if (metadata.remote) throw new RuntimeError('The downloaded tag routes to a cloud model. It is not available as a local worker model.');
       if (disposed || controller.signal.aborted) return;
+      if (download.total > 0) download.completed = download.total;
       download.status = 'completed'; download.message = metadata.capabilities?.includes('completion') ? 'Local model download completed. Refresh the model list.' : 'Model download completed. Its text chat compatibility is not verified, so it is excluded from worker chat.';
       statusCache = null; modelMetadata.delete(download.model);
     } catch (error) {

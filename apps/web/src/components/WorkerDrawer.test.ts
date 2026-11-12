@@ -35,4 +35,13 @@ describe('agent waiting and decision details', () => {
     expect(html).not.toContain('Review proposal');
     expect(html).toContain('No task in focus');
   });
+  it('shows a cancelled run diagnostic separately from failure or completion', () => {
+    const run: Run = { id: 'cancelled-run', projectId: worker.projectId, workerId: worker.id, taskId: null, provider: 'ollama', runtime: 'ollama', model: 'local-fixture', status: 'cancelled', providerSessionId: 'local-cancelled-session', output: '', error: 'The local run stopped at its time limit.', createdAt: worker.createdAt, finishedAt: worker.createdAt };
+    const html = render({ worker: { ...worker, status: 'idle' }, runs: [run] });
+    expect(html).toContain('Run cancelled');
+    expect(html).toContain('The local run stopped at its time limit.');
+    expect(html).not.toContain('A run needs attention');
+    expect(html).not.toContain('No task in focus');
+    expect(html).not.toContain('Work completed');
+  });
 });

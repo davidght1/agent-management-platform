@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { type AnySQLiteColumn, check, foreignKey, index, integer, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { type AnySQLiteColumn, check, foreignKey, index, integer, primaryKey, sqliteTable, text, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -167,6 +167,31 @@ export const approvals = sqliteTable('approvals', {
   check('approvals_status_valid', sql`${table.status} IN ('pending', 'approved', 'rejected')`),
   check('approvals_hash_valid', sql`length(${table.proposalHash}) = 64 AND ${table.proposalHash} NOT GLOB '*[^0-9a-f]*'`),
   check('approvals_decision_time', sql`(${table.status} = 'pending') = (${table.decidedAt} IS NULL)`),
+]);
+
+/** Task submission receipts survive an HTTP response being lost or the app restarting. */
+export const taskRunRequests = sqliteTable('task_run_requests', {
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  requestId: text('request_id').notNull(),
+  claimId: text('claim_id').notNull(),
+  taskId: text('task_id').notNull(),
+  workerId: text('worker_id').notNull(),
+  expectedUpdatedAt: text('expected_updated_at'),
+  inputHash: text('input_hash').notNull(),
+  approvalId: text('approval_id'),
+  runId: text('run_id'),
+  invalidatedAt: text('invalidated_at'),
+  createdAt: text('created_at').notNull().default(now),
+}, (table) => [
+  primaryKey({ columns: [table.projectId, table.requestId] }),
+  foreignKey({ columns: [table.projectId, table.taskId], foreignColumns: [tasks.projectId, tasks.id] }).onDelete('cascade'),
+  foreignKey({ columns: [table.projectId, table.workerId], foreignColumns: [workers.projectId, workers.id] }),
+  foreignKey({ columns: [table.projectId, table.approvalId], foreignColumns: [approvals.projectId, approvals.id] }),
+  foreignKey({ columns: [table.projectId, table.runId], foreignColumns: [runs.projectId, runs.id] }),
+  index('task_run_requests_task_idx').on(table.projectId, table.taskId),
+  check('task_run_requests_request_length', sql`length(${table.requestId}) BETWEEN 1 AND 128`),
+  check('task_run_requests_hash_valid', sql`length(${table.inputHash}) = 64 AND ${table.inputHash} NOT GLOB '*[^0-9a-f]*'`),
+  check('task_run_requests_one_outcome', sql`${table.approvalId} IS NULL OR ${table.runId} IS NULL`),
 ]);
 
 export const projectMemory = sqliteTable('project_memory', {

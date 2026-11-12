@@ -187,7 +187,7 @@ describe('Ollama local HTTP adapter (fixture streams, no hosted model or credent
     const { service } = setup({ fetcher: ollamaFetcher() });
     for (const model of ['gpt-oss:120b-cloud', 'fixture:cloud', 'cloud/remote', 'https://example.test/model', '../model']) await expect(service.pullModel(model)).rejects.toThrow('local Ollama model');
     const download = await service.pullModel('fixture-local:small');
-    await vi.waitFor(() => expect(service.downloads()[0]).toMatchObject({ id: download.id, status: 'completed', completed: 1, total: 2 }));
+    await vi.waitFor(() => expect(service.downloads()[0]).toMatchObject({ id: download.id, status: 'completed', completed: 2, total: 2 }));
   });
   it('decodes fragmented UTF-8 NDJSON and its final non-newline event', async () => {
     const normal = ollamaFetcher();

@@ -25,6 +25,8 @@ on:
       - 'scripts/build-desktop.mjs'
       - 'scripts/ensure-electron.mjs'
       - 'scripts/test-desktop-ui.mjs'
+      - 'scripts/test-desktop-*.mjs'
+      - 'scripts/desktop-qa-focus.mjs'
       - 'scripts/test-managed-ollama.mjs'
       - 'scripts/probe-windows-signature.mjs'
       - 'scripts/start-desktop.ps1'
@@ -145,6 +147,7 @@ jobs:
         timeout-minutes: 15
         env:
           AMP_DESKTOP_TEST_MANAGED_DOWNLOAD: '1'
+          AMP_DESKTOP_TEST_MANAGED_RETAIN_RUNTIME: '1'
           AMP_DESKTOP_TEST_MANAGED_OUTPUT: ${{ runner.temp }}/agent-office-managed-ollama
         run: node --import tsx scripts/test-managed-ollama.mjs
       - name: Package Windows x64 installer
@@ -197,7 +200,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Install and test the Windows application
-        timeout-minutes: 7
+        timeout-minutes: 25
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -295,8 +298,16 @@ jobs:
           Remove-Item Env:AMP_DESKTOP_TEST_MODEL -ErrorAction SilentlyContinue
           # Hosted Windows runners have virtual GPUs. These flags affect only the QA child.
           $env:AMP_DESKTOP_TEST_SOFTWARE_GL = '1'
-          node scripts/test-desktop-ui.mjs
-          if ($LASTEXITCODE -ne 0) { throw "Installed Windows UI checks failed (exit $LASTEXITCODE)." }
+          if ($env:AMP_DESKTOP_INSTALLER_SOURCE_RUN) {
+            node scripts/test-desktop-ui.mjs
+            if ($LASTEXITCODE -ne 0) { throw "Installed Windows UI checks failed (exit $LASTEXITCODE)." }
+          } else {
+            $env:AMP_DESKTOP_TEST_WINDOWS_LOCAL = '1'
+            $env:AMP_DESKTOP_TEST_MANAGED_OUTPUT = Join-Path $env:RUNNER_TEMP 'agent-office-managed-ollama'
+            $env:AMP_DESKTOP_TEST_WINDOWS_LOCAL_OUTPUT = Join-Path $env:RUNNER_TEMP 'agent-office-windows-local'
+            node --import tsx scripts/test-desktop-windows-local.mjs
+            if ($LASTEXITCODE -ne 0) { throw "Installed Windows local-model end-to-end checks failed (exit $LASTEXITCODE)." }
+          }
       - name: Publish private desktop alpha
         if: inputs.publish_release == true && github.ref == 'refs/heads/main' && github.repository == 'davidght1/agent-management-platform'
         env:
@@ -353,5 +364,32 @@ jobs:
         with:
           name: Agent-Office-Managed-Ollama-acceptance
           path: ${{ runner.temp }}/agent-office-managed-ollama/evidence.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save private Windows local-model end-to-end evidence
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == '')
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Office-Windows-local-E2E
+          path: |
+            ${{ runner.temp }}/agent-office-windows-local/windows-local-evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/model-download/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/model-download/actual-model-download-completed.png
+            ${{ runner.temp }}/agent-office-windows-local/model-download/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/interactive-result.png
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/office.png
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-office-isolation.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-active-before-interruption.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-restart-recovered.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-failure.png
+            ${{ runner.temp }}/agent-office-windows-local/knowledge/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/knowledge/memory-conflict.png
+            ${{ runner.temp }}/agent-office-windows-local/knowledge/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/chat/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/chat/chat-order-preserved.png
+            ${{ runner.temp }}/agent-office-windows-local/chat/failure.png
           if-no-files-found: warn
           retention-days: 30

@@ -141,9 +141,12 @@ describe('durable office API', () => {
     const project = await office(); const { worker } = await configuredWorker(project);
     const response = await call<{ run: Run }>(`/api/projects/${project.project.id}/workers/${worker.id}/messages`, 'POST', { content: 'Managed work', requestId: crypto.randomUUID() });
     expect(response.data.run.status).toBe('running');
+    // This configured worker is the Manager. Its chat refreshes native/provider
+    // state before a new snapshot; the session is still active at that check.
+    poll.mockResolvedValueOnce({ status: 'running', providerSessionId: 'remote-session', output: '', error: null });
     expect((await call(`/api/projects/${project.project.id}/workers/${worker.id}/messages`, 'POST', { content: 'Duplicate active work', requestId: crypto.randomUUID() })).status).toBe(409);
     const detail = await call<ProjectDetail>(`/api/projects/${project.project.id}`);
-    expect(poll).toHaveBeenCalledTimes(1); expect(detail.data.runs[0]!.status).toBe('completed');
+    expect(poll).toHaveBeenCalledTimes(2); expect(detail.data.runs[0]!.status).toBe('completed'); expect(start).toHaveBeenCalledTimes(1);
     await call(`/api/projects/${project.project.id}`);
     const messages = await call<{ messages: Message[] }>(`/api/projects/${project.project.id}/workers/${worker.id}/messages`);
     expect(messages.data.messages.filter((message) => message.role === 'assistant')).toHaveLength(1);
@@ -394,14 +397,16 @@ describe('durable office API', () => {
     const foreignTask = (await call<{ task: Task }>(`/api/projects/${foreign.project.id}/tasks`, 'POST', { title: 'FOREIGN_MANAGED_TASK_NEVER', workerId: foreignManager.worker.id, requiresApproval: false })).data.task;
     start.mockResolvedValueOnce({ status: 'running', providerSessionId: 'foreign-paused-session', output: 'FOREIGN_MANAGED_OUTPUT_NEVER', error: 'FOREIGN_PROVIDER_ACTION_NEVER', needsAction: true });
     await call(`/api/projects/${foreign.project.id}/tasks/${foreignTask.id}/run`, 'POST', { requestId: crypto.randomUUID() });
+    poll.mockResolvedValueOnce({ status: 'running', providerSessionId: 'own-paused-session', output: 'PRIVATE_MANAGED_OUTPUT_NEVER', error: 'OWN_PROVIDER_ACTION_REQUIRED Bearer private-token-never-share', needsAction: true });
     const response = await call<{ run: Run }>(`/api/projects/${own.project.id}/manager/briefing`, 'POST', { requestId: crypto.randomUUID() });
     expect(response.status).toBe(200);
+    expect(poll).toHaveBeenCalledOnce(); expect(poll.mock.calls[0]![0]).toMatchObject({ providerSessionId: 'own-paused-session' });
     const sent = start.mock.calls.at(-1)![0] as { instructions: string; messages: { role: string; content: string }[] };
     const modelContext = JSON.stringify({ instructions: sent.instructions, messages: sent.messages });
     for (const marker of ['activeRunAttentionExcerptFirst8', 'OWN ATTENTION WORKER', 'OWN MANAGED TASK', 'OWN_PROVIDER_ACTION_REQUIRED', ownRun.data.run.id]) expect(modelContext).toContain(marker);
     for (const marker of ['PRIVATE_MANAGED_OUTPUT_NEVER', 'FOREIGN_MANAGED_TASK_NEVER', 'FOREIGN_MANAGED_OUTPUT_NEVER', 'FOREIGN_PROVIDER_ACTION_NEVER', 'private-token-never-share']) expect(modelContext).not.toContain(marker);
     expect(modelContext).toContain('[REDACTED]');
-    expect(modelContext).toContain('Distinguish an active run needing attention from a failed run');
+    expect(modelContext).toContain('Distinguish an active run needing attention from a failed or cancelled run');
   });
 
   it('persists organization categories and durable worker profile fields with real department counts', async () => {

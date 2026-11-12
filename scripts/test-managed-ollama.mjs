@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { createReadStream, writeFileSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -20,6 +20,16 @@ const output = process.env.AMP_DESKTOP_TEST_MANAGED_OUTPUT ? resolve(process.env
 await mkdir(output, { recursive: true });
 const scratch = await mkdtemp(join(output, 'runtime-'));
 const directory = join(scratch, "managed engine's data");
+const retainRuntime = process.env.AMP_DESKTOP_TEST_MANAGED_RETAIN_RUNTIME === '1';
+const runtimeLocationFile = join(output, 'runtime-location.json');
+// Private runner-local handoff only; never include this file, runtime directories,
+// profiles or model stores in the public/sanitized acceptance evidence upload.
+if (retainRuntime) {
+  assert.ok(process.env.RUNNER_TEMP, 'Retaining the verified runtime requires private RUNNER_TEMP QA storage.');
+  const location = relative(await realpath(process.env.RUNNER_TEMP), await realpath(output));
+  assert.ok(location && !location.startsWith('..') && !isAbsolute(location), 'Retained runtime metadata must remain inside private RUNNER_TEMP QA output.');
+  await rm(runtimeLocationFile, { force: true });
+}
 const evidence = {
   mode: 'real-windows-managed-ollama-qa', sourceCommit: process.env.GITHUB_SHA ?? null,
   platform: process.platform, arch: process.arch, assertions: [], modelWeightDownloads: 0,
@@ -179,6 +189,16 @@ try {
   await engine.dispose();
   check((await jsonAt(independentUrl, '/api/version')).version === ready.installedVersion && external.exitCode === null, 'Managed restart and disposal do not kill another native Ollama process');
   check(evidence.modelWeightDownloads === 0 && !localRequests.some(request => ['/api/pull', '/api/delete', '/api/chat', '/api/generate'].includes(request.path)), 'The acceptance flow never downloads weights, deletes models or performs inference');
+  if (retainRuntime) {
+    await writeFile(runtimeLocationFile, JSON.stringify({
+      format: 1, purpose: 'subsequent-private-windows-local-qa', platform: process.platform, arch: process.arch,
+      sourceCommit: evidence.sourceCommit, outputDirectory: output, scratchDirectory: scratch, managedDirectory: directory,
+      executable: observed.executable, activationReceipt: join(directory, 'active.json'),
+      version: evidence.version, executableSha256, archiveSha256: evidence.release.sha256,
+      signatureVerified: true, signatureVerificationSource: 'actual-production-Authenticode-verification',
+    }, null, 2), { mode: 0o600 });
+  }
+  evidence.runtimeRetainedForAdditionalQa = retainRuntime;
   evidence.passed = true;
 } catch (error) {
   evidence.passed = false; evidence.failure = error instanceof Error ? error.stack : String(error);
@@ -189,6 +209,6 @@ try {
   evidence.observedNativeProcesses = spawned.length;
   evidence.finalEngine = engine?.status();
   await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
-  await rm(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 1000 }).catch(() => {});
+  if (!retainRuntime || !evidence.passed) await rm(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 1000 }).catch(() => {});
   console.info(`Managed Ollama QA evidence: ${join(output, 'evidence.json')}`);
 }

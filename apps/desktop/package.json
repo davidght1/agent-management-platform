@@ -1,6 +1,6 @@
 {
   "name": "@amp/desktop",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Local virtual offices with native Codex, Claude Code and Ollama runtimes",
   "private": true,
   "type": "module",

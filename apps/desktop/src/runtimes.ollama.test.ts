@@ -134,6 +134,41 @@ describe('Ollama model capability and efficiency boundaries (protocol fixtures)'
 });
 
 describe('Ollama bounded sequential downloads (protocol fixtures, no weights downloaded)', () => {
+  it('finishes known byte progress only after native success and verified local metadata despite an omitted final layer count', async () => {
+    const fixture = controlledPulls();
+    let showRequested = false, releaseShow: (response: Response) => void = () => {};
+    const verified = new Promise<Response>(resolve => { releaseShow = resolve; });
+    const { service } = setup(async (input, options) => {
+      if (new URL(String(input)).pathname === '/api/show') { showRequested = true; return verified; }
+      return fixture.fetcher(input, options);
+    });
+    await service.pullModel('fixture-local:small'); await vi.waitFor(() => expect(fixture.calls).toHaveLength(1));
+    fixture.calls[0]!.push({ digest: 'weights', completed: 3_321_714_797, total: 3_324_173_934 });
+    fixture.calls[0]!.finish(); await vi.waitFor(() => expect(showRequested).toBe(true));
+    expect(service.downloads()[0]).toMatchObject({ status: 'downloading', completed: 3_321_714_797, total: 3_324_173_934 });
+    releaseShow(json(completion));
+    await vi.waitFor(() => expect(service.downloads()[0]).toMatchObject({ status: 'completed', completed: 3_324_173_934, total: 3_324_173_934 }));
+  });
+  it('preserves unknown zero totals instead of inventing a byte count after success', async () => {
+    const fixture = controlledPulls(), { service } = setup(fixture.fetcher);
+    await service.pullModel('fixture-local:small'); await vi.waitFor(() => expect(fixture.calls).toHaveLength(1));
+    fixture.calls[0]!.push({ digest: 'unknown-total', completed: 17 }); fixture.calls[0]!.finish();
+    await vi.waitFor(() => expect(service.downloads()[0]).toMatchObject({ status: 'completed', completed: 17, total: 0 }));
+  });
+  it('keeps partial counters when native success is followed by rejected remote metadata', async () => {
+    const fixture = controlledPulls(), { service } = setup(async (input, options) => new URL(String(input)).pathname === '/api/show' ? json({ ...completion, remote_host: 'https://remote.example.test' }) : fixture.fetcher(input, options));
+    await service.pullModel('fixture-local:small'); await vi.waitFor(() => expect(fixture.calls).toHaveLength(1));
+    fixture.calls[0]!.push({ digest: 'weights', completed: 12, total: 100 }); fixture.calls[0]!.finish();
+    await vi.waitFor(() => expect(service.downloads()[0]).toMatchObject({ status: 'failed', completed: 12, total: 100 }));
+  });
+  it('preserves actual partial progress on cancellation', async () => {
+    const fixture = controlledPulls(), { service } = setup(fixture.fetcher);
+    await service.pullModel('fixture-local:small'); await vi.waitFor(() => expect(fixture.calls).toHaveLength(1));
+    fixture.calls[0]!.push({ digest: 'weights', completed: 12, total: 100 });
+    await vi.waitFor(() => expect(service.downloads()[0]?.completed).toBe(12));
+    await service.cancelDownload(service.downloads()[0]!.id);
+    expect(service.downloads()[0]).toMatchObject({ status: 'cancelled', completed: 12, total: 100 });
+  });
   it('downloads a batch one at a time, aggregates actual layer counters and preserves model storage', async () => {
     const fixture = controlledPulls(), { service } = setup(fixture.fetcher);
     const batch = await service.pullModels(['first', 'second']);

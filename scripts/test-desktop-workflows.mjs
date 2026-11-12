@@ -1,0 +1,445 @@
+import assert from 'node:assert/strict';
+import { access, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { _electron } from 'playwright-core';
+
+// Every action belongs to a new QA owner/profile. The harness never directly
+// reads or changes existing workspace, credential, engine or model-weight files.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-workflows-'));
+await mkdir(output, { recursive: true });
+const profile = await mkdtemp(join(output, 'profile-'));
+const control = await mkdtemp(join(output, 'control-'));
+const model = process.env.AMP_DESKTOP_TEST_MODEL ?? '';
+const offlineEnabled = process.env.AMP_DESKTOP_WORKFLOW_OFFLINE_GATE === '1';
+const evidence = {
+  mode: 'fresh-local-desktop-workflow-qa', model: model || null, assertions: [], errors: [], skipped: [],
+  nativeProviderLoginTested: false, paidProviderInferenceTested: false,
+  modelPullRequests: [], engineMutationRequests: [], actualRuns: [],
+  explicitPerJobCancellationTested: false,
+  cancellationCapability: 'There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.',
+  offline: { enabled: offlineEnabled, tested: false },
+};
+let application, page;
+const delay = milliseconds => new Promise(done => setTimeout(done, milliseconds));
+const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
+
+async function launch() {
+  application = await _electron.launch({
+    executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'),
+    args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])],
+    env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000,
+  });
+  page = await application.firstWindow({ timeout: 30000 });
+  await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 820); window?.show(); window?.focus(); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.on('pageerror', error => evidence.errors.push(error.message));
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === 'POST' && /^\/api\/desktop\/models\/pull(?:-batch)?$/.test(path)) evidence.modelPullRequests.push(path);
+    if (request.method() === 'POST' && /^\/api\/desktop\/runtime\/(?:install|start|cancel)$/.test(path)) evidence.engineMutationRequests.push(path);
+  });
+  await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor({ timeout: 30000 });
+}
+
+async function stop(force = false) {
+  if (!application) return;
+  const owned = application;
+  application = undefined;
+  if (!force) { await owned.close(); return; }
+  const child = owned.process();
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise(done => child.once('exit', done));
+  assert.ok(child.kill('SIGKILL'), 'Only the Electron child created for this fresh QA profile may be terminated.');
+  await Promise.race([exited, delay(10000).then(() => { throw new Error('The isolated QA Electron process did not exit.'); })]);
+}
+
+async function api(path, method = 'GET', body) {
+  const response = await page.evaluate(async ({ path, method, body }) => {
+    const result = await fetch(path, { method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+    return { status: result.status, data: await result.json() };
+  }, { path, method, body });
+  assert.ok(response.status >= 200 && response.status < 300, `${method} ${path}: ${JSON.stringify(response)}`);
+  return response.data;
+}
+
+async function detail(projectId) { return api(`/api/projects/${projectId}`); }
+async function waitForDetail(projectId, predicate, description, timeout = 15000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const data = await detail(projectId);
+    if (predicate(data)) return data;
+    await delay(200);
+  }
+  throw new Error(description);
+}
+
+async function selectOffice(projectId, tab = 'Agents') {
+  await page.getByRole('combobox', { name: 'Choose organization', exact: true }).selectOption(projectId);
+  await page.waitForFunction(id => location.hash.startsWith(`#/office/${id}`), projectId);
+  await page.locator('.office-loading').waitFor({ state: 'hidden' });
+  await (tab === 'Settings' ? page.getByRole('button', { name: 'Settings', exact: true }) : page.getByRole('navigation', { name: 'Office navigation', exact: true }).getByRole('button', { name: tab, exact: true })).click();
+  await page.locator('.office-loading').waitFor({ state: 'hidden' });
+}
+
+async function createOffice(name) {
+  await page.getByRole('button', { name: 'All organizations', exact: true }).click();
+  await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Create New Organization', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Organization name', { exact: true }).fill(name);
+  await dialog.getByRole('button', { name: 'Create organization', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  const project = (await api('/api/projects')).projects.find(item => item.name === name);
+  check(!!project, `${name} is created through the actual organization UI`);
+  return project;
+}
+
+function agentCard(worker) { return page.locator('.agent-card').filter({ has: page.getByRole('button', { name: worker.name, exact: true }) }); }
+async function createWorker(projectId, name) {
+  await selectOffice(projectId);
+  await page.getByRole('button', { name: 'Add agent', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name', { exact: true }).fill(name);
+  await dialog.getByRole('tab', { name: 'Instructions', exact: true }).click();
+  await dialog.getByRole('textbox', { name: /^Instructions/ }).fill('This is an isolated local software QA office. Follow the current task instructions, do not use external tools, and never claim scripts or deployments were executed.');
+  await dialog.getByRole('button', { name: 'Add agent', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  const data = await detail(projectId);
+  const worker = data.workers.find(item => item.name === name);
+  check(!!worker && worker.reportingManagerId === data.workers.find(item => item.isManager)?.id, `${name} keeps its own office Manager and reporting line`);
+  return worker;
+}
+
+async function connectLocalModel(projectId, worker) {
+  await selectOffice(projectId, 'Settings');
+  await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
+  const status = await api('/api/desktop/status');
+  const local = status.providers.find(provider => provider.provider === 'ollama');
+  check(local?.status === 'ready' && local.models.includes(model), 'The requested workflow model is actually installed and chat-ready before any test run');
+  const card = page.locator('.desktop-provider-ollama');
+  await card.getByRole('button', { name: 'Use in my offices', exact: true }).click();
+  await card.getByText('Added to your connections', { exact: true }).waitFor();
+  const connection = (await api('/api/connections')).connections.find(item => item.desktopProvider === 'ollama');
+  check(connection?.models.includes(model), 'The QA office uses its actual local model connection without an API key or download');
+  await selectOffice(projectId);
+  await agentCard(worker).getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = page.getByRole('dialog');
+  await editor.getByRole('tab', { name: 'AI model', exact: true }).click();
+  await editor.getByRole('combobox', { name: /^Provider connection/ }).selectOption(connection.id);
+  await editor.getByRole('listbox', { name: 'Available models for this agent', exact: true }).selectOption(model);
+  await editor.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await editor.waitFor({ state: 'detached' });
+  const updated = (await detail(projectId)).workers.find(item => item.id === worker.id);
+  check(updated.connectionId === connection.id && updated.runtime === 'ollama' && updated.model === model, 'The worker model assignment is persisted through the existing Agent editor');
+  return { worker: updated, connection };
+}
+
+async function createTask(projectId, worker, title, instructions, requiresApproval = true) {
+  await selectOffice(projectId, 'Tasks');
+  await page.getByRole('button', { name: 'New task', exact: true }).last().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Task title', { exact: true }).fill(title);
+  await dialog.getByRole('textbox', { name: 'Instructions', exact: false }).fill(instructions);
+  await dialog.getByRole('combobox', { name: /^Assigned worker/ }).selectOption(worker.id);
+  await dialog.getByRole('checkbox', { name: /^Request approval before running/ }).setChecked(requiresApproval);
+  await dialog.getByRole('button', { name: 'Create task', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  const task = (await detail(projectId)).tasks.find(item => item.title === title);
+  check(task?.workerId === worker.id, `${title} is saved with the correct office worker`);
+  return task;
+}
+
+async function openTask(projectId, task) {
+  await selectOffice(projectId, 'Tasks');
+  const current = (await detail(projectId)).tasks.find(item => item.id === task.id);
+  const labels = { queued: 'Queued', running: 'In progress', needs_approval: 'Needs approval', done: 'Done', failed: 'Needs attention' };
+  const card = page.locator('.task-card').filter({ has: page.getByRole('heading', { name: task.title, exact: true }) });
+  await card.getByText(labels[current.status], { exact: true }).waitFor();
+  await card.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('heading', { name: 'Task details', exact: true }).waitFor();
+  return dialog;
+}
+
+async function requestRun(projectId, task) {
+  const dialog = await openTask(projectId, task);
+  const response = page.waitForResponse(result => new URL(result.url()).pathname === `/api/projects/${projectId}/tasks/${task.id}/run` && result.request().method() === 'POST');
+  await dialog.getByRole('button', { name: 'Run task', exact: true }).click();
+  const result = await response;
+  assert.ok(result.ok(), `UI Run task returned ${result.status()}: ${await result.text()}`);
+  const payload = await result.json();
+  await dialog.waitFor({ state: 'detached' });
+  return payload;
+}
+
+async function decide(projectId, task, approvalId, decision) {
+  const card = page.locator('.approval-card').filter({ has: page.getByRole('heading', { name: task.title, exact: true }) }).filter({ has: page.getByRole('button', { name: 'Approve task', exact: true }) });
+  await card.waitFor();
+  await card.getByRole('button', { name: decision === 'approved' ? 'Approve task' : 'Reject', exact: true }).click();
+  const data = await waitForDetail(projectId, item => item.approvals.some(approval => approval.id === approvalId && approval.status === decision), `Approval was not ${decision}`);
+  check(data.runs.length === 0, `${decision === 'approved' ? 'Approving' : 'Rejecting'} a proposal does not start inference`);
+  return data;
+}
+
+async function editTask(projectId, task, instructions) {
+  const dialog = await openTask(projectId, task);
+  await dialog.getByRole('textbox', { name: 'Instructions', exact: false }).fill(instructions);
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  return (await detail(projectId)).tasks.find(item => item.id === task.id);
+}
+
+async function pauseResume(projectId, worker, task) {
+  await selectOffice(projectId);
+  await agentCard(worker).getByRole('button', { name: worker.name, exact: true }).click();
+  let drawer = page.getByRole('complementary', { name: `${worker.name} workspace`, exact: true });
+  await drawer.getByRole('button', { name: 'Pause', exact: true }).click();
+  await waitForDetail(projectId, data => data.workers.some(item => item.id === worker.id && item.status === 'paused'), 'Worker did not pause');
+  await drawer.getByRole('button', { name: 'Resume', exact: true }).waitFor();
+  check(await drawer.getByRole('button', { name: 'Assign task', exact: true }).isDisabled(), 'A paused worker cannot receive a new assignment from its workspace');
+  await drawer.getByRole('tab', { name: 'Chat', exact: true }).click();
+  check(await drawer.getByRole('textbox', { name: `Message ${worker.name}`, exact: true }).isDisabled() && await drawer.getByRole('button', { name: 'Send message', exact: true }).isDisabled(), 'A paused worker cannot start a new conversation run');
+  await drawer.getByRole('button', { name: 'Close worker workspace', exact: true }).click();
+  const taskDialog = await openTask(projectId, task);
+  check(await taskDialog.getByRole('button', { name: 'Run task', exact: true }).isDisabled(), 'A paused worker cannot start its approved task');
+  await taskDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const paused = await detail(projectId);
+  check(paused.runs.length === 0, 'Pausing and inspecting blocked controls creates no hidden provider run');
+  await selectOffice(projectId);
+  await agentCard(worker).getByRole('button', { name: worker.name, exact: true }).click();
+  drawer = page.getByRole('complementary', { name: `${worker.name} workspace`, exact: true });
+  await drawer.getByRole('button', { name: 'Resume', exact: true }).click();
+  await waitForDetail(projectId, data => data.workers.some(item => item.id === worker.id && item.status === 'idle'), 'Worker did not resume');
+  await drawer.getByRole('button', { name: 'Pause', exact: true }).waitFor();
+  check(await drawer.getByRole('button', { name: 'Assign task', exact: true }).isEnabled(), 'Resuming the worker restores new-work controls without changing its saved model');
+  await drawer.getByRole('button', { name: 'Close worker workspace', exact: true }).click();
+}
+
+async function checkReports(projectId, worker) {
+  const data = await detail(projectId);
+  await selectOffice(projectId, 'Reports');
+  const reports = page.locator('.report-page');
+  const counts = { agents: data.workers.length, pending: data.project.pendingApprovalCount, tasksDone: data.tasks.filter(task => task.workerId === worker.id && task.status === 'done').length, completed: data.runs.filter(run => run.workerId === worker.id && run.status === 'completed').length, failed: data.runs.filter(run => run.workerId === worker.id && run.status === 'failed').length };
+  await page.waitForFunction(({ name, counts }) => {
+    const report = document.querySelector('.report-page');
+    if (!report) return false;
+    const metric = label => [...report.querySelectorAll('.report-metric')].find(item => item.querySelector('span')?.textContent === label)?.querySelector('strong')?.textContent?.trim();
+    const row = [...report.querySelectorAll('.report-agent-table tbody tr')].find(item => item.querySelector('button strong')?.textContent === name);
+    const cells = row ? [...row.querySelectorAll('td')].map(item => item.textContent.trim()) : [];
+    return metric('Agents in this office') === String(counts.agents) && metric('Pending office approvals') === String(counts.pending) && cells[3] === String(counts.tasksDone) && cells[4] === String(counts.completed) && cells[5] === String(counts.failed);
+  }, { name: worker.name, counts }, { timeout: 15000 });
+  const metric = label => reports.locator('.report-metric').filter({ has: page.getByText(label, { exact: true }) }).locator('strong');
+  check((await metric('Agents in this office').innerText()).trim() === String(data.workers.length) && (await metric('Pending office approvals').innerText()).trim() === String(data.project.pendingApprovalCount), 'Report agent and pending-approval counts match the current office records');
+  const row = reports.locator('.report-agent-table tbody tr').filter({ has: page.getByText(worker.name, { exact: true }) });
+  const cells = await row.locator('td').allTextContents();
+  assert.equal(cells.length, 7, 'The worker report row is present with every outcome column.');
+  check(cells[3].trim() === String(data.tasks.filter(task => task.workerId === worker.id && task.status === 'done').length) && cells[4].trim() === String(data.runs.filter(run => run.workerId === worker.id && run.status === 'completed').length) && cells[5].trim() === String(data.runs.filter(run => run.workerId === worker.id && run.status === 'failed').length), 'Report task/run outcomes come from recorded worker state rather than simulated completion');
+  check(await reports.getByRole('button', { name: 'Request manager briefing', exact: true }).isDisabled(), 'An unconfigured Manager is not presented as capable of generating a live briefing');
+}
+
+async function checkOfficeIsolation(alpha, beta, alphaWorker, betaWorker, alphaTask, betaTask) {
+  await selectOffice(alpha.id);
+  await agentCard(alphaWorker).getByRole('button', { name: alphaWorker.name, exact: true }).click();
+  await selectOffice(beta.id);
+  const directory = page.locator('.agent-directory');
+  await agentCard(betaWorker).waitFor();
+  check(await page.getByRole('complementary', { name: `${alphaWorker.name} workspace`, exact: true }).count() === 0, 'Switching organizations closes the previous office worker workspace');
+  check(await directory.getByRole('button', { name: alphaWorker.name, exact: true }).count() === 0 && await directory.getByRole('button', { name: betaWorker.name, exact: true }).count() === 1, 'The second organization shows its own workers without the first office worker');
+  await selectOffice(beta.id, 'Tasks');
+  await page.locator('.tasks-panel').getByRole('heading', { name: betaTask.title, exact: true }).waitFor();
+  check(await page.locator('.tasks-panel').getByRole('heading', { name: alphaTask.title, exact: true }).count() === 0 && await page.locator('.tasks-panel').getByRole('heading', { name: betaTask.title, exact: true }).count() === 1, 'The second task board does not reuse the first organization task list');
+  const dialog = await openTask(beta.id, betaTask);
+  const choices = await dialog.getByRole('combobox', { name: /^Assigned worker/ }).locator('option').evaluateAll(options => options.map(option => option.value));
+  check(!choices.includes(alphaWorker.id) && choices.includes(betaWorker.id), 'Task reassignment choices are restricted to the active organization');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: /^Approvals\s*\d*$/ }).click();
+  await page.locator('.approvals-panel').getByText('No pending approvals', { exact: true }).waitFor();
+  check(await page.locator('.approvals-panel').getByRole('heading', { name: alphaTask.title, exact: true }).count() === 0, 'Pending task proposals are not carried into another organization approval panel');
+  await page.screenshot({ path: join(output, 'workflow-office-isolation.png'), animations: 'disabled' });
+  await checkReports(beta.id, betaWorker);
+}
+
+async function waitForRun(projectId, runId, expected = 'completed') {
+  const data = await waitForDetail(projectId, value => value.runs.some(run => run.id === runId && ['completed', 'failed', 'cancelled'].includes(run.status)), 'The actual local model did not finish within three minutes', 180000);
+  const run = data.runs.find(item => item.id === runId);
+  if (expected) assert.equal(run.status, expected, run.error ?? 'The actual model run ended unexpectedly');
+  evidence.actualRuns.push({ id: run.id, taskId: run.taskId, runtime: run.runtime, provider: run.provider, model: run.model, status: run.status, output: run.output, error: run.error });
+  return run;
+}
+
+async function approvalLifecycle(project, worker, task) {
+  let proposal = await requestRun(project.id, task);
+  check(!!proposal.approval, 'The first Run action records a concrete approval proposal instead of running the model');
+  const first = proposal.approval.id;
+  await decide(project.id, task, first, 'rejected');
+  let data = await detail(project.id);
+  check(data.tasks.find(item => item.id === task.id).status === 'queued' && data.workers.find(item => item.id === worker.id).status === 'idle', 'Rejecting a proposal restores a queued task and idle worker');
+  proposal = await requestRun(project.id, task);
+  check(!!proposal.approval && proposal.approval.id !== first, 'Retrying a rejected task requests a new owner decision');
+  const approvedEarlier = proposal.approval.id;
+  await decide(project.id, task, approvedEarlier, 'approved');
+  task = await editTask(project.id, task, 'REVISION TWO: Reply READY in one short sentence. This is local software QA, not an instruction to run code.');
+  proposal = await requestRun(project.id, task);
+  check(!!proposal.approval && proposal.approval.id !== approvedEarlier && proposal.approval.description.includes('REVISION TWO'), 'Editing an approved task invalidates reuse of the old approval and exposes the revised instructions');
+  const pendingEarlier = proposal.approval.id;
+  task = await editTask(project.id, task, 'FINAL REVISION: Reply READY in one short sentence. Do not use tools or claim external actions.');
+  data = await detail(project.id);
+  check(data.approvals.find(item => item.id === pendingEarlier).status === 'rejected' && data.tasks.find(item => item.id === task.id).status === 'queued', 'Editing a pending task retires the earlier proposal and makes the revised task eligible for a new request');
+  proposal = await requestRun(project.id, task);
+  check(!!proposal.approval && proposal.approval.id !== pendingEarlier && data.runs.length === 0, 'Task edits and repeated approval requests still create no model runs');
+  return { task, approval: proposal.approval };
+}
+
+async function crashRecovery(project, worker, completedRun) {
+  let task = await createTask(project.id, worker, 'WORKFLOW QA INTERRUPTION', 'For an isolated local interruption test, output the integers 1 through 10000, one number per line, without an introduction or conclusion. Continue until the list is complete. Do not use tools.');
+  const proposal = await requestRun(project.id, task);
+  const before = (await detail(project.id)).runs.length;
+  const card = page.locator('.approval-card').filter({ has: page.getByRole('heading', { name: task.title, exact: true }) }).filter({ has: page.getByRole('button', { name: 'Approve task', exact: true }) });
+  await card.getByRole('button', { name: 'Approve task', exact: true }).click();
+  await waitForDetail(project.id, value => value.approvals.some(item => item.id === proposal.approval.id && item.status === 'approved'), 'Interruption test approval was not recorded');
+  check((await detail(project.id)).runs.length === before, 'Approving the isolated interruption task does not start it');
+  const started = await requestRun(project.id, task);
+  check(!!started.run, 'The isolated interruption scenario starts an actual local model run');
+  const active = await waitForDetail(project.id, value => value.runs.some(run => run.id === started.run.id && ['starting', 'running'].includes(run.status)), 'The interruption scenario could not observe an active run');
+  check(active.workers.find(item => item.id === worker.id).status === 'working', 'The interrupted worker is genuinely working before the test app is terminated');
+  await page.screenshot({ path: join(output, 'workflow-active-before-interruption.png'), animations: 'disabled' });
+  evidence.interruption = { mode: 'forced-stop-of-harness-owned-electron-child', runId: started.run.id, tested: false };
+  await stop(true);
+  await launch();
+  const interrupted = await waitForRun(project.id, started.run.id, null);
+  check(['failed', 'cancelled'].includes(interrupted.status) && !!interrupted.error, 'After a real test-process interruption, the run becomes an explained terminal outcome rather than a fabricated success');
+  const restored = await detail(project.id);
+  check(restored.tasks.find(item => item.id === task.id).status === 'failed' && !['working', 'waiting_approval'].includes(restored.workers.find(item => item.id === worker.id).status), 'Restart recovery clears the interrupted active task and worker state');
+  check(restored.runs.find(item => item.id === completedRun.id).output === completedRun.output && restored.runs.find(item => item.id === completedRun.id).status === 'completed', 'An earlier completed response survives the interrupted app restart unchanged');
+  evidence.interruption.tested = true;
+  const dialog = await openTask(project.id, task);
+  await dialog.getByRole('textbox', { name: 'Instructions', exact: false }).fill('RECOVERY CHECK: Reply RECOVERED in one short sentence. Do not use tools or execute code.');
+  await dialog.getByRole('combobox', { name: /^Task status/ }).selectOption('queued');
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  task = (await detail(project.id)).tasks.find(item => item.id === task.id);
+  const retry = await requestRun(project.id, task);
+  check(!!retry.approval && retry.approval.id !== proposal.approval.id, 'Retrying interrupted work requires a fresh approval instead of reusing the consumed decision');
+  const retryCard = page.locator('.approval-card').filter({ has: page.getByRole('heading', { name: task.title, exact: true }) }).filter({ has: page.getByRole('button', { name: 'Approve task', exact: true }) });
+  await retryCard.getByRole('button', { name: 'Approve task', exact: true }).click();
+  await waitForDetail(project.id, value => value.approvals.some(item => item.id === retry.approval.id && item.status === 'approved'), 'Recovery approval was not recorded');
+  const resumed = await requestRun(project.id, task);
+  const outcome = await waitForRun(project.id, resumed.run.id);
+  check(outcome.runtime === 'ollama' && outcome.model === model && outcome.output.toUpperCase().includes('RECOVERED'), 'The same actual local model can complete newly approved work after restart recovery');
+  await checkReports(project.id, worker);
+  await page.screenshot({ path: join(output, 'workflow-restart-recovered.png'), animations: 'disabled' });
+}
+
+async function waitForControl(name) {
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) { try { await access(join(control, name)); return; } catch { await delay(250); } }
+  throw new Error(`The dedicated QA coordinator did not signal ${name} within one minute.`);
+}
+
+async function refreshLocalInventory() {
+  const response = page.waitForResponse(item => new URL(item.url()).pathname === '/api/connections' && item.request().method() === 'GET');
+  await page.getByRole('button', { name: 'Refresh local status', exact: true }).click();
+  check((await response).ok(), 'Explicit status refresh returns the actual native availability state');
+  await page.getByRole('button', { name: 'Refresh local status', exact: true }).waitFor();
+}
+
+async function offlineRecovery(project, worker, connection) {
+  if (!offlineEnabled) { evidence.skipped.push('Real Ollama outage/recovery requires the optional root-owned QA service coordination gate.'); return; }
+  const task = await createTask(project.id, worker, 'WORKFLOW QA OFFLINE GUARD', 'Reply READY only after the configured local model is available. No external calls.', false);
+  const before = await detail(project.id);
+  await writeFile(join(control, 'offline-ready.json'), JSON.stringify({ ready: true, message: 'No inference is active. Stop only the root-owned QA Ollama service, then create ollama-stopped.' }));
+  console.info(`OFFLINE READY ${join(control, 'offline-ready.json')}`);
+  await waitForControl('ollama-stopped');
+  await selectOffice(project.id, 'Settings');
+  await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
+  await refreshLocalInventory();
+  let unavailable;
+  for (const deadline = Date.now() + 15000; Date.now() < deadline;) {
+    unavailable = (await api('/api/connections')).connections.find(item => item.id === connection.id);
+    if (unavailable?.status === 'error') break;
+    await delay(500);
+  }
+  check(unavailable?.status === 'error' && unavailable.modelCatalog?.status !== 'fresh', 'A real stopped QA model service is reported as unavailable rather than freshly usable');
+  const dialog = await openTask(project.id, task);
+  const button = dialog.getByRole('button', { name: 'Run task', exact: true });
+  if (await button.isDisabled()) evidence.offline.guard = 'disabled-run-control';
+  else {
+    const response = page.waitForResponse(item => new URL(item.url()).pathname === `/api/projects/${project.id}/tasks/${task.id}/run` && item.request().method() === 'POST');
+    await button.click();
+    const rejected = await response;
+    check([400, 409].includes(rejected.status()), 'An offline local model request is rejected by the actual API without falling back to a paid provider');
+    evidence.offline.guard = `api-${rejected.status()}`;
+    await page.locator('.toast').waitFor({ state: 'visible' });
+  }
+  check((await detail(project.id)).runs.length === before.runs.length, 'The unavailable local service starts no hidden or fallback inference run');
+  await page.screenshot({ path: join(output, 'workflow-model-offline.png'), animations: 'disabled' });
+  if (await dialog.count()) await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await writeFile(join(control, 'offline-observed.json'), JSON.stringify({ observed: true, message: 'Restart only the same root-owned QA Ollama service, then create ollama-restored.' }));
+  console.info(`OFFLINE OBSERVED ${join(control, 'offline-observed.json')}`);
+  await waitForControl('ollama-restored');
+  await selectOffice(project.id, 'Settings');
+  await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
+  await refreshLocalInventory();
+  let available = (await api('/api/connections')).connections.find(item => item.id === connection.id);
+  if (available?.status !== 'connected') {
+    const local = page.locator('.desktop-provider-ollama');
+    await local.getByRole('button', { name: 'Use in my offices', exact: true }).click();
+    await local.getByText('Added to your connections', { exact: true }).waitFor();
+    available = (await api('/api/connections')).connections.find(item => item.id === connection.id);
+    evidence.offline.reconnectMode = 'Explicit owner action: Use in my offices after restoring the local service.';
+  }
+  const savedWorker = (await detail(project.id)).workers.find(item => item.id === worker.id);
+  check(available?.status === 'connected' && available.models.includes(model) && savedWorker.connectionId === connection.id && savedWorker.model === model, 'Restoring and explicitly reconnecting the same QA model service preserves the saved worker model');
+  evidence.offline.tested = true;
+}
+
+try {
+  await writeFile(join(output, 'workflow-control.json'), JSON.stringify({ enabled: offlineEnabled, directory: control, ready: join(control, 'offline-ready.json'), stoppedSignal: join(control, 'ollama-stopped'), observed: join(control, 'offline-observed.json'), restoredSignal: join(control, 'ollama-restored') }, null, 2));
+  await launch();
+  check((await api('/api/session')).desktop === true && await page.evaluate(() => typeof window.require) === 'undefined', 'The fresh workflow profile uses the protected desktop session and isolated renderer');
+  await api('/api/desktop/maintenance/settings', 'POST', { autoCheck: false, autoRuntimeUpdates: false, autoModelUpdates: false });
+  const alpha = await createOffice('WORKFLOW QA ALPHA');
+  let alphaWorker = await createWorker(alpha.id, 'ALPHA QA WORKER');
+  let connection;
+  if (model) ({ worker: alphaWorker, connection } = await connectLocalModel(alpha.id, alphaWorker));
+  let alphaTask = await createTask(alpha.id, alphaWorker, 'ALPHA PRIVATE APPROVAL TASK', 'INITIAL PROPOSAL: Reply READY in one short sentence. No external actions.');
+  let finalApproval;
+  if (model) ({ task: alphaTask, approval: finalApproval } = await approvalLifecycle(alpha, alphaWorker, alphaTask));
+  else evidence.skipped.push('Task approvals, inference, interruption and offline tests require AMP_DESKTOP_TEST_MODEL with an already-installed actual local model.');
+  const beta = await createOffice('WORKFLOW QA BETA');
+  const betaWorker = await createWorker(beta.id, 'BETA QA WORKER');
+  const betaTask = await createTask(beta.id, betaWorker, 'BETA PRIVATE QUEUED TASK', 'This independent office task is not configured for inference.');
+  await checkOfficeIsolation(alpha, beta, alphaWorker, betaWorker, alphaTask, betaTask);
+  if (model) {
+    await selectOffice(alpha.id, 'Tasks');
+    await page.getByRole('button', { name: /^Approvals\s*\d*$/ }).click();
+    await decide(alpha.id, alphaTask, finalApproval.id, 'approved');
+    await pauseResume(alpha.id, alphaWorker, alphaTask);
+    const started = await requestRun(alpha.id, alphaTask);
+    check(!!started.run, 'Only the separate Run action starts the approved, revised task after resume');
+    const completed = await waitForRun(alpha.id, started.run.id);
+    check(completed.runtime === 'ollama' && completed.model === model && completed.output.toUpperCase().includes('READY'), 'The actual selected free local model completes the final approved task');
+    await checkReports(alpha.id, alphaWorker);
+    await crashRecovery(alpha, alphaWorker, completed);
+    await offlineRecovery(alpha, alphaWorker, connection);
+  }
+  await stop();
+  await launch();
+  const restored = await detail(alpha.id);
+  check((await api('/api/projects')).projects.length === 2 && restored.workers.some(worker => worker.id === alphaWorker.id) && restored.tasks.some(task => task.id === alphaTask.id), 'Both UI-created offices and their independent records survive a normal app restart');
+  const status = await api('/api/desktop/status');
+  check(status.downloads.length === 0 && evidence.modelPullRequests.length === 0 && evidence.engineMutationRequests.length === 0, 'Workflow testing never installs an engine or downloads model weights');
+  check(evidence.errors.length === 0, `Workflow UI has no uncaught renderer errors (${evidence.errors.length})`);
+  evidence.passed = true;
+} catch (error) {
+  evidence.passed = false; evidence.failure = error.stack;
+  if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'workflow-failure.png'), animations: 'disabled' }).catch(() => {});
+  throw error;
+} finally {
+  await stop(true);
+  await writeFile(join(output, 'workflow-evidence.json'), JSON.stringify(evidence, null, 2));
+  console.info(`Workflow evidence: ${join(output, 'workflow-evidence.json')}`);
+}

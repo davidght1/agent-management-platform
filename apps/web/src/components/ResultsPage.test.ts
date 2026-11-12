@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ExternalTestRunView, ProjectDetail, ProjectResult, Run, Worker } from '@amp/office-contracts';
-import { assistedOutputDraft, collectResultOutputs, ResultDeliveryMaterial, ResultMaterial, ResultOutputList, selectResultForReview } from './ResultsPage';
+import { assistedOutputDraft, collectResultOutputs, providerOutputDraft, ResultDeliveryMaterial, ResultMaterial, ResultOutputList, selectResultForReview } from './ResultsPage';
 
 const createdAt = '2026-11-10T08:00:00Z';
 const worker: Worker = { id: 'worker-a', projectId: 'office-a', name: 'Test developer', role: 'Developer', jobTitle: '', department: 'Engineering', reportingManagerId: null, workspace: 'A-01', instructions: '', connectionId: null, provider: null, runtime: 'chat', model: 'configured-but-unverified-model', color: '#7c5cdb', avatar: 0, isManager: false, status: 'idle', currentTask: null, createdAt };
@@ -109,6 +109,24 @@ function result(overrides: Partial<ProjectResult> = {}): ProjectResult {
 function material(saved: ProjectResult) { return renderToStaticMarkup(createElement(ResultMaterial, { result: saved, applicationOrigin })); }
 
 describe('interactive result previews', () => {
+  it.each([interactiveHtml, `\`\`\`html\n${interactiveHtml}\n\`\`\``, '<svg xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20"/></svg>'])('adopts a proven visual response as previewable code without altering its source or run evidence', output => {
+    const detail = office({ runs: [{ ...provider, taskId: 'task-a', output }] });
+    const draft = providerOutputDraft(detail, provider.id)!;
+    expect(draft).toMatchObject({ kind: 'code', status: 'draft', content: output, runId: provider.id, workerId: worker.id, taskId: 'task-a' });
+    expect(draft.content).toBe(output);
+    detail.externalTest!.runs[0]!.output = output;
+    expect(assistedOutputDraft(detail, assisted.id)).toMatchObject({ kind: 'code', status: 'draft', content: output, runId: '' });
+  });
+
+  it('keeps ordinary documents and ambiguous mixed responses as documents without silently extracting code', () => {
+    for (const output of ['# Delivery notes\n\nReview the report.', `Here is your page:\n\n\`\`\`html\n${interactiveHtml}\n\`\`\``]) {
+      const detail = office({ runs: [{ ...provider, output }] });
+      expect(providerOutputDraft(detail, provider.id)).toMatchObject({ kind: 'document', status: 'draft', content: output, runId: provider.id });
+    }
+    expect(providerOutputDraft(office({ runs: [{ ...provider, projectId: 'office-b' }] }), provider.id)).toBeNull();
+    expect(providerOutputDraft(office({ runs: [{ ...provider, status: 'running' }] }), provider.id)).toBeNull();
+  });
+
   it('opens standalone HTML as an interactive iframe immediately with an opaque sandbox', () => {
     const html = material(result());
     expect(html).toContain('Interactive preview');

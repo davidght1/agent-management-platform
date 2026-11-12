@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Bot, CheckCheck, ChevronDown, CircleHelp, Copy, ListTodo, LocateFixed, MapPin, MessageSquare, Pause, Pencil, Play, Plus, Send, Share2, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
-import type { Approval, Connection, ExternalTestRunView, Message, Run, SendResponse, Task, Worker } from '@amp/office-contracts';
+import type { Approval, Connection, ExternalTestRunView, Message, ProjectMemory, Run, SendResponse, Task, Worker } from '@amp/office-contracts';
 import { api, json, relativeTime, runtimeLabels, providerLabels, workerStatusLabels, type Mutate } from '../api';
 import { AgentAvatar } from './AgentAvatar';
 import { desktopRuntimeDescription, executionLabel, isDesktopRuntime } from '../desktop';
@@ -50,8 +50,11 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
   const [sharedMessages, setSharedMessages] = useState<Set<string>>(new Set());
   const pendingRequest = useRef<{ content: string; id: string } | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  const latestWorker = useRef(worker.id);
-  latestWorker.current = worker.id;
+  const conversationScope = `${projectId}:${worker.id}`;
+  const latestScope = useRef(conversationScope);
+  latestScope.current = conversationScope;
+  const messageGeneration = useRef(0);
+  const sendInFlight = useRef(false);
 
   const officeWorkers = workers.filter(candidate => candidate.projectId === projectId);
   const manager = officeWorkers.find(candidate => candidate.id === worker.reportingManagerId);
@@ -71,11 +74,13 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
   const nativeRuntime = isDesktopRuntime(worker.runtime);
   const providerActionRequired = !!activeRun && worker.status === 'waiting_approval';
   const failedRun = !activeRun && latestRun?.status === 'failed' ? latestRun : undefined;
+  const cancelledRun = !activeRun && latestRun?.status === 'cancelled' ? latestRun : undefined;
   const activity = externalTestMode ? activeTestRun ? worker.currentTask || 'An assisted-test task is claimed in the connected ChatGPT conversation' : ownerApprovals.length ? `${ownerApprovals[0]!.title} — awaiting your approval` : worker.status === 'paused' ? 'New assisted-test claims are paused' : latestTestRun?.status === 'working' ? 'Recorded claim lease elapsed; waiting for refresh' : latestTestRun?.status === 'completed' ? 'Assisted-test reply saved' : latestTestRun && ['failed', 'expired', 'cancelled'].includes(latestTestRun.status) ? `Assisted-test record: ${latestTestRun.status}` : 'Waiting for the connected ChatGPT conversation' : providerActionRequired ? nativeRuntime ? 'Waiting for your local tool permission' : 'Waiting for an action at the provider'
     : activeRun ? worker.currentTask || 'Responding in worker conversation'
       : worker.status === 'paused' ? 'New work is paused'
         : ownerApprovals.length ? `${ownerApprovals[0]!.title} — awaiting your approval`
-          : worker.status === 'error' || failedRun ? 'A run needs attention' : 'No task in focus';
+          : cancelledRun ? 'The latest run was cancelled'
+            : worker.status === 'error' || failedRun ? 'A run needs attention' : 'No task in focus';
   const panelId = `worker-${worker.id}-details`;
   const tabId = (value: ProfileTab) => `worker-${worker.id}-tab-${value}`;
 
@@ -83,22 +88,24 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
     if (tab !== 'chat') return;
     let cancelled = false;
     const controller = new AbortController();
+    const scope = conversationScope;
     setLoading(true);
     async function load(initial: boolean) {
-      if (!initial && document.hidden) return;
+      if (sendInFlight.current || !initial && document.hidden) return;
+      const generation = ++messageGeneration.current;
       try {
         const result = await api<{ messages: Message[] }>(`/api/projects/${projectId}/workers/${worker.id}/messages`, { signal: controller.signal });
-        if (!cancelled) { setMessages(result.messages); setLoadError(''); }
+        if (!cancelled && latestScope.current === scope && generation === messageGeneration.current) { setMessages(result.messages); setLoadError(''); }
       } catch (error) {
-        if (!cancelled && initial) setLoadError(error instanceof Error ? error.message : 'Could not load this conversation.');
+        if (!cancelled && initial && latestScope.current === scope && generation === messageGeneration.current) setLoadError(error instanceof Error ? error.message : 'Could not load this conversation.');
       } finally {
         if (!cancelled && initial) setLoading(false);
       }
     }
     void load(true);
     const timer = window.setInterval(() => { void load(false); }, 5_000);
-    return () => { cancelled = true; controller.abort(); window.clearInterval(timer); };
-  }, [projectId, worker.id, tab]);
+    return () => { cancelled = true; ++messageGeneration.current; controller.abort(); window.clearInterval(timer); };
+  }, [projectId, worker.id, conversationScope, tab]);
 
   useEffect(() => {
     if (tab === 'chat') end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -113,26 +120,34 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
   }, [onClose]);
 
   async function send() {
-    if (externalTestMode || !draft.trim() || sending || busy || !connected || worker.status === 'paused' || activeRun) return;
+    if (externalTestMode || !draft.trim() || sending || sendInFlight.current || busy || !connected || worker.status === 'paused' || activeRun) return;
     const content = draft.trim();
     if (pendingRequest.current?.content !== content) pendingRequest.current = { content, id: crypto.randomUUID() };
     const requestId = pendingRequest.current.id;
+    const scope = conversationScope;
+    // A successful send is newer than any poll already in flight. Polling resumes
+    // afterwards so later provider replies still arrive in this conversation.
+    ++messageGeneration.current;
+    sendInFlight.current = true;
     setSending(true);
-    const succeeded = await mutate(async () => {
-      const result = await api<SendResponse>(`/api/projects/${projectId}/workers/${worker.id}/messages`, json('POST', { content, requestId }));
-      if (latestWorker.current === worker.id) { setMessages(result.messages); setDraft(''); pendingRequest.current = null; }
-    });
-    if (!succeeded) setDraft(content);
-    setSending(false);
+    try {
+      const succeeded = await mutate(async () => {
+        const result = await api<SendResponse>(`/api/projects/${projectId}/workers/${worker.id}/messages`, json('POST', { content, requestId }));
+        if (latestScope.current === scope) { setMessages(result.messages); setLoadError(''); setLoading(false); setDraft(''); pendingRequest.current = null; }
+      });
+      if (!succeeded && latestScope.current === scope) setDraft(content);
+    } finally {
+      if (latestScope.current === scope) { sendInFlight.current = false; setSending(false); setLoading(false); }
+    }
   }
 
   async function shareToMemory(message: Message) {
     await mutate(async () => {
-      const context = await api<{ memory: { content: string } }>(`/api/projects/${projectId}`);
+      const context = await api<{ memory: ProjectMemory }>(`/api/projects/${projectId}`);
       const addition = `## Shared from ${worker.name}\n\n${message.content}`;
       const content = [context.memory.content.trim(), addition].filter(Boolean).join('\n\n');
       if (content.length > 64000) throw new Error('Office memory is full. Shorten the shared note or edit the memory first.');
-      await api(`/api/projects/${projectId}/memory`, json('PUT', { content }));
+      await api(`/api/projects/${projectId}/memory`, json('PUT', { content, expectedUpdatedAt: context.memory.updatedAt }));
       setSharedMessages(current => new Set([...current, message.id]));
     }, 'Reply shared with this office through project memory');
   }
@@ -169,6 +184,7 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
       {activeRun && <div className="agent-provider-reference"><span>{executionLabel(activeRun) ?? `${providerLabels[activeRun.provider]} · ${runtimeLabels[activeRun.runtime]}`}</span><strong>{activeRun.model}</strong>{activeRun.providerSessionId && <label><span>Provider session reference</span><input readOnly value={activeRun.providerSessionId} aria-label="Provider session reference" onFocus={event => event.currentTarget.select()} /><button className="button button-small button-ghost" onClick={async () => { try { if (!navigator.clipboard) throw new Error('Clipboard unavailable'); await navigator.clipboard.writeText(activeRun.providerSessionId!); setCopiedSession(true); setSessionCopyFailed(false); } catch { setCopiedSession(false); setSessionCopyFailed(true); } }}><Copy size={12} />{copiedSession ? 'Copied' : 'Copy reference'}</button></label>}{sessionCopyFailed && <small role="status">Select the session reference above and copy it manually.</small>}{providerActionRequired && <small>{nativeRuntime ? 'Review the pending local action panel. Office task approval is separate.' : 'Continue in this provider session. An office task approval cannot approve the provider’s own action.'}</small>}</div>}
       {!activeRun && latestRun && executionLabel(latestRun) && <div className="desktop-run-evidence"><strong>{executionLabel(latestRun)}</strong><span>Latest run: {latestRun.status}</span>{latestRun.desktopJob?.workDirectory && <code>{latestRun.desktopJob.workDirectory}</code>}{latestRun.desktopJob?.processExitCode !== undefined && <small>Native process exit code: {latestRun.desktopJob.processExitCode}</small>}{!!latestRun.desktopJob?.observations.length && <ul>{latestRun.desktopJob.observations.map((observation, index) => <li key={index}>{observation}</li>)}</ul>}</div>}
       {failedRun && <div className="agent-profile-notice" role="status"><p>{failedRun.error || 'The provider could not finish the latest run. Review the model connection and try again when ready.'}</p></div>}
+      {cancelledRun && <div className="agent-profile-notice" role="status"><strong>Run cancelled</strong><p>{cancelledRun.error || 'The latest run stopped before completion. Review any saved output before starting another request.'}</p></div>}
       {activeRun && !providerActionRequired && <small className="agent-profile-run"><Spinner label="Run in progress" />{activeRun.error && <span>{activeRun.error}</span>}</small>}
     </div>
     <div className="drawer-tabs agent-profile-tabs" role="tablist" aria-label="Worker details" onKeyDown={event => {

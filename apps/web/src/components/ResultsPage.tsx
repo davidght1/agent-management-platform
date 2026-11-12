@@ -71,6 +71,10 @@ function singleFileHtml(content: string): string | null {
   return fenced && /^(?:<!doctype\s+html\b|<html\b)/i.test(fenced) ? fenced : null;
 }
 
+function adoptedOutputKind(content: string): ResultKind {
+  return singleFileHtml(content) || staticSvgDataUrl(content) ? 'code' : 'document';
+}
+
 /** Prefer a working surface on entry, without overriding a user's selection. */
 export function selectResultForReview(results: ProjectResult[], selectedId: string | null, applicationOrigin: string): ProjectResult | null {
   const selected = selectedId ? results.find(result => result.id === selectedId) : null;
@@ -113,13 +117,23 @@ export function collectResultOutputs(detail: ProjectDetail): ResultOutput[] {
   return [...provider, ...assisted].sort((a, b) => Date.parse(b.run.finishedAt || b.run.createdAt) - Date.parse(a.run.finishedAt || a.run.createdAt));
 }
 
+/** Adopt the exact recorded response; choosing a preview kind does not accept its quality. */
+export function providerOutputDraft(detail: ProjectDetail, runId: string): ResultDraft | null {
+  const output = collectResultOutputs(detail).find(item => item.source === 'provider' && item.run.id === runId);
+  if (!output || output.source !== 'provider') return null;
+  const run = output.run;
+  const worker = detail.workers.find(candidate => candidate.projectId === detail.project.id && candidate.id === run.workerId)!;
+  const task = detail.tasks.find(candidate => candidate.projectId === detail.project.id && candidate.id === run.taskId);
+  return { ...emptyDraft(), title: (task?.title || `${worker.name} output`).slice(0, 160), kind: adoptedOutputKind(run.output), content: run.output, workerId: run.workerId, taskId: run.taskId ?? '', runId: run.id };
+}
+
 export function assistedOutputDraft(detail: ProjectDetail, recordId: string): ResultDraft | null {
   const output = collectResultOutputs(detail).find(item => item.source === 'chatgpt_assisted_test' && item.run.id === recordId);
   if (!output || output.source !== 'chatgpt_assisted_test') return null;
   const worker = detail.workers.find(candidate => candidate.projectId === detail.project.id && candidate.id === output.run.workerId)!;
   const task = detail.tasks.find(candidate => candidate.projectId === detail.project.id && candidate.id === output.run.taskId);
   return {
-    ...emptyDraft(), title: (task?.title || `${worker.name} assisted-test output`).slice(0, 160), content: output.run.output,
+    ...emptyDraft(), title: (task?.title || `${worker.name} assisted-test output`).slice(0, 160), kind: adoptedOutputKind(output.run.output), content: output.run.output,
     summary: `Copied from ${assistedTestModelLabel} record ${output.run.id}. Exact model ID is not verified. This result is an owner-saved copy of the assisted-test output.`,
     workerId: output.run.workerId, taskId: output.run.taskId ?? '', runId: '',
   };
@@ -219,9 +233,8 @@ export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, o
     } finally { operation.current = false; if (current()) void reload.current?.(); }
   }
   function adopt(run: Run) {
-    const worker = workersById.get(run.workerId);
-    const task = detail.tasks.find(candidate => candidate.projectId === projectId && candidate.id === run.taskId);
-    setEditor({ projectId, draft: { ...emptyDraft(), title: (task?.title || `${worker?.name ?? 'Agent'} output`).slice(0, 160), content: run.output, workerId: run.workerId, taskId: run.taskId ?? '', runId: run.id } });
+    const draft = providerOutputDraft(detail, run.id);
+    if (draft) setEditor({ projectId, draft });
   }
   function adoptAssisted(recordId: string) {
     const draft = assistedOutputDraft(detail, recordId);

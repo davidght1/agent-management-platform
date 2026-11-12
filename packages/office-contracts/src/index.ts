@@ -12,6 +12,15 @@ export interface Project { id: string; name: string; description: string; goal: 
 export interface Worker { id: string; projectId: string; name: string; role: string; jobTitle: string; department: string; reportingManagerId: string | null; workspace: string; instructions: string; connectionId: string | null; provider: Provider | null; runtime: Runtime; model: string; color: string; avatar: number; isManager: boolean; status: WorkerStatus; currentTask: string | null; createdAt: string; }
 export interface Message { id: string; projectId: string; workerId: string; role: 'user' | 'assistant' | 'system'; content: string; runId: string | null; createdAt: string; }
 export interface Task { id: string; projectId: string; workerId: string | null; title: string; description: string; status: TaskStatus; requiresApproval: boolean; createdAt: string; updatedAt: string; }
+export interface TaskPatchRequest {
+  title?: string;
+  description?: string;
+  workerId?: string | null;
+  requiresApproval?: boolean;
+  status?: 'queued' | 'done' | 'failed';
+  /** Editors send the version they opened; optional for legacy partial API callers. */
+  expectedUpdatedAt?: string;
+}
 export interface Activity { id: string; projectId: string; workerId: string | null; kind: string; title: string; detail: string; createdAt: string; }
 export interface Approval { id: string; projectId: string; taskId: string; workerId: string | null; title: string; description: string; status: 'pending' | 'approved' | 'rejected'; createdAt: string; decidedAt: string | null; }
 export interface ProjectFile { id: string; projectId: string; name: string; mimeType: string; size: number; createdAt: string; }

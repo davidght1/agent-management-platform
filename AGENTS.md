@@ -50,6 +50,22 @@ product behavior as implemented or verified.
   server is not an authenticated remote service and must not bind a public interface.
 - Worker context is isolated. Share project memory and task summaries explicitly;
   Managers summarize their own Project and do not automatically read other offices.
+- Task and shared-memory editors send their loaded `expectedUpdatedAt` version.
+  Keep atomic compare-and-swap writes, monotonic timestamps and winning-write-only
+  side effects; preserve a stale local draft until an explicit reload. Legacy
+  unversioned API writes retain only server-side concurrency protection.
+  Task submission retries use the durable scoped `task_run_requests` receipt, not
+  whichever pending approval happens to exist. Preserve definition/ABA invalidation,
+  exact request/outcome identity, ownership and safe crash recovery. An approval
+  replay must never implicitly start a provider run.
+- Before a new Manager briefing, synchronize bounded actual run outcomes and report
+  disconnected/unknown native catalogs, failures, cancellations and pending actions.
+  Unknown model availability is not evidence that a model is absent. Keep custom
+  API model identifiers usable and never include credentials or private chats.
+- Chat refreshes must not overwrite a newer send or another conversation. Keep
+  request-generation guards and failed-send drafts, including tab changes while a
+  send is pending. Visual agent output adoption preserves exact source/run evidence
+  and chooses a previewable kind only when the existing HTML/SVG parser verifies it.
 - Encrypt provider connection secrets with AES-GCM under OFFICE_ENCRYPTION_KEY.
   Never commit keys or return plaintext credentials, auth headers or raw secret-bearing
   provider errors to the frontend or logs. Never request provider keys in chat.

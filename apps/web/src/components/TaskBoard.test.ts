@@ -34,6 +34,15 @@ describe('task assignment and execution form', () => {
   it('does not enable an unchanged Save that would invalidate a pending proposal', () => {
     expect(dialog({ task: { ...task, status: 'needs_approval' } })).toContain('<button class="button button-primary" disabled="">Save changes</button>');
   });
+  it('keeps a stale task visible and requires an explicit latest-version review before saving or running', () => {
+    const html = dialog({ task: { ...task, workerId: worker.id }, stale: true });
+    expect(html).toContain('value="Inspect logs"');
+    expect(html).toContain('Your draft is still here and has not been saved.');
+    expect(html).toContain('Loading it discards this draft.');
+    expect(html).toContain('Load latest task');
+    expect(html).toContain('<button class="button button-primary" disabled="">Save changes</button>');
+    expect(html).toContain('<button type="button" class="button button-soft" disabled="">');
+  });
   it('routes a waiting task to Review approval rather than another Run action', () => {
     const html = dialog({ task: { ...task, workerId: worker.id, status: 'needs_approval' } });
     expect(html).toContain('Review approval</button>');

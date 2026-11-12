@@ -25,7 +25,8 @@ const endpoint = 'http://127.0.0.1:11434';
 const execFileAsync = promisify(execFile);
 const pause = milliseconds => new Promise(done => setTimeout(done, milliseconds));
 const evidence = {
-  mode: 'actual-windows-private-local-model-acceptance', sourceCommit: process.env.GITHUB_SHA ?? null,
+  mode: 'actual-windows-private-local-model-acceptance', sourceCommit: process.env.AMP_DESKTOP_INSTALLER_SOURCE_COMMIT ?? process.env.GITHUB_SHA ?? null,
+  validationCommit: process.env.GITHUB_SHA ?? null,
   platform: process.platform, arch: process.arch, model, assertions: [], suites: [],
   nativeProviderLoginTested: false, paidProviderInferenceTested: false,
   repeatedAuthenticodeQuery: false, adoptedExistingService: false,

@@ -44,19 +44,42 @@ async function powershell(script, extra) {
 }
 
 async function captureWindowsIdentity(child, executable) {
-  const observed = await powershell(`$ErrorActionPreference='Stop'; $owned=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop; if(![StringComparer]::OrdinalIgnoreCase.Equals($owned.Path,$env:AMP_QA_EXE)) { throw 'The QA Electron executable does not match its owned launch.' }; @{pid=$owned.Id;startedFileTime=$owned.StartTime.ToUniversalTime().ToFileTimeUtc().ToString()} | ConvertTo-Json -Compress`, { AMP_QA_PID: String(child.pid), AMP_QA_EXE: executable });
-  assert.equal(observed.pid, child.pid, 'The Windows Electron identity must belong to the child this harness launched.');
-  return { ...observed, executable };
+  // Playwright launches Electron through an owned cmd.exe wrapper on Windows.
+  // Its process() PID is therefore not the native application's main PID.
+  const main = await application.evaluate(() => ({ pid: process.pid, executable: process.execPath }));
+  assert.ok(Number.isSafeInteger(main.pid) && main.pid > 0, 'The trusted Electron main process must report its native PID.');
+  assert.equal((await realpath(main.executable)).toLowerCase(), executable.toLowerCase(), 'The trusted Electron main executable must match the selected QA application.');
+  const launcherExecutable = await realpath(child.spawnfile);
+  const observed = await powershell(`
+$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'
+$launcher=Get-Process -Id ([int]$env:AMP_QA_LAUNCHER_PID) -ErrorAction Stop
+if(![StringComparer]::OrdinalIgnoreCase.Equals($launcher.Path,$env:AMP_QA_LAUNCHER_EXE)) { throw 'The QA launcher does not match the exact child this harness created.' }
+$owned=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop
+if(![StringComparer]::OrdinalIgnoreCase.Equals($owned.Path,$env:AMP_QA_EXE) -or $owned.StartTime.ToUniversalTime() -lt $launcher.StartTime.ToUniversalTime()) { throw 'The QA Electron executable does not match its owned launch.' }
+$processes=@(Get-CimInstance Win32_Process); $ancestor=$owned.Id; $found=$false
+for($depth=0;$depth -lt 32;$depth++) {
+  $entry=$processes | Where-Object { $_.ProcessId -eq $ancestor } | Select-Object -First 1
+  if(!$entry) { break }; $ancestor=[int]$entry.ParentProcessId
+  if($ancestor -eq $launcher.Id) { $found=$true; break }
+}
+if(!$found) { throw 'The trusted Electron main process does not descend from its exact QA launcher.' }
+@{pid=$owned.Id;startedFileTime=$owned.StartTime.ToUniversalTime().ToFileTimeUtc().ToString();launcherPid=$launcher.Id;launcherStartedFileTime=$launcher.StartTime.ToUniversalTime().ToFileTimeUtc().ToString()} | ConvertTo-Json -Compress
+`, { AMP_QA_PID: String(main.pid), AMP_QA_EXE: executable, AMP_QA_LAUNCHER_PID: String(child.pid), AMP_QA_LAUNCHER_EXE: launcherExecutable });
+  assert.equal(observed.pid, main.pid, 'The observed Windows main identity must match the trusted Electron process.');
+  assert.equal(observed.launcherPid, child.pid, 'The observed launcher must be the exact child this harness created.');
+  return { ...observed, executable, launcherExecutable };
 }
 
 async function stopWindowsTree(child) {
-  assert.ok(windowsIdentity?.pid === child.pid, 'A forced Windows stop requires the exact recorded QA Electron identity.');
+  assert.ok(windowsIdentity?.launcherPid === child.pid, 'A forced Windows stop requires the exact recorded QA launcher and Electron identities.');
   // SIGKILL on Windows terminates only the main PID. Chromium descendants can
   // retain profile handles and prevent a faithful single restart. Validate the
   // original executable and start identity before stopping only its PID tree;
   // then wait for every observed descendant identity to disappear.
   const stopped = await powershell(`
 $ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'
+$launcher=Get-Process -Id ([int]$env:AMP_QA_LAUNCHER_PID) -ErrorAction Stop
+if(![StringComparer]::OrdinalIgnoreCase.Equals($launcher.Path,$env:AMP_QA_LAUNCHER_EXE) -or $launcher.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_LAUNCHER_STARTED_FILETIME) { throw 'Refusing to stop an application with a different QA launcher identity.' }
 $owned=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop
 if(![StringComparer]::OrdinalIgnoreCase.Equals($owned.Path,$env:AMP_QA_EXE)) { throw 'Refusing to stop a different Electron executable.' }
 if($owned.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_STARTED_FILETIME) { throw 'Refusing to stop a reused Electron PID.' }
@@ -82,8 +105,8 @@ do {
   Start-Sleep -Milliseconds 100
 } while([DateTime]::UtcNow -lt $deadline)
 if($remaining.Count) { throw 'An owned QA Electron process identity remained after the forced stop.' }
-@{verifiedOwnedTree=$true;observedDescendants=($members.Count-1);remainingOwnedProcesses=0} | ConvertTo-Json -Compress
-`, { AMP_QA_PID: String(child.pid), AMP_QA_EXE: windowsIdentity.executable, AMP_QA_STARTED_FILETIME: windowsIdentity.startedFileTime });
+@{verifiedOwnedTree=$true;ownedTarget='trusted-electron-main';observedDescendants=($members.Count-1);remainingOwnedProcesses=0} | ConvertTo-Json -Compress
+`, { AMP_QA_PID: String(windowsIdentity.pid), AMP_QA_EXE: windowsIdentity.executable, AMP_QA_STARTED_FILETIME: windowsIdentity.startedFileTime, AMP_QA_LAUNCHER_PID: String(child.pid), AMP_QA_LAUNCHER_EXE: windowsIdentity.launcherExecutable, AMP_QA_LAUNCHER_STARTED_FILETIME: windowsIdentity.launcherStartedFileTime });
   if (evidence.interruption && !evidence.interruption.processStop) evidence.interruption.processStop = stopped;
 }
 
@@ -118,6 +141,7 @@ async function stop(force = false) {
     const deadline = Date.now() + 10000;
     while (child.exitCode === null && child.signalCode === null && Date.now() < deadline) await delay(100);
     assert.ok(child.exitCode !== null || child.signalCode !== null, 'The isolated QA Electron process must exit before a single restart.');
+    if (process.platform === 'win32' && evidence.interruption?.processStop) evidence.interruption.processStop.launcherExited = true;
   }
   application = undefined;
   windowsIdentity = undefined;

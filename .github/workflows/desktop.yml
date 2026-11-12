@@ -143,7 +143,6 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == ''
         run: npm run desktop:build
       - name: Verify the managed portable Ollama runtime
-        if: github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == ''
         timeout-minutes: 15
         env:
           AMP_DESKTOP_TEST_MANAGED_DOWNLOAD: '1'
@@ -298,16 +297,11 @@ jobs:
           Remove-Item Env:AMP_DESKTOP_TEST_MODEL -ErrorAction SilentlyContinue
           # Hosted Windows runners have virtual GPUs. These flags affect only the QA child.
           $env:AMP_DESKTOP_TEST_SOFTWARE_GL = '1'
-          if ($env:AMP_DESKTOP_INSTALLER_SOURCE_RUN) {
-            node scripts/test-desktop-ui.mjs
-            if ($LASTEXITCODE -ne 0) { throw "Installed Windows UI checks failed (exit $LASTEXITCODE)." }
-          } else {
-            $env:AMP_DESKTOP_TEST_WINDOWS_LOCAL = '1'
-            $env:AMP_DESKTOP_TEST_MANAGED_OUTPUT = Join-Path $env:RUNNER_TEMP 'agent-office-managed-ollama'
-            $env:AMP_DESKTOP_TEST_WINDOWS_LOCAL_OUTPUT = Join-Path $env:RUNNER_TEMP 'agent-office-windows-local'
-            node --import tsx scripts/test-desktop-windows-local.mjs
-            if ($LASTEXITCODE -ne 0) { throw "Installed Windows local-model end-to-end checks failed (exit $LASTEXITCODE)." }
-          }
+          $env:AMP_DESKTOP_TEST_WINDOWS_LOCAL = '1'
+          $env:AMP_DESKTOP_TEST_MANAGED_OUTPUT = Join-Path $env:RUNNER_TEMP 'agent-office-managed-ollama'
+          $env:AMP_DESKTOP_TEST_WINDOWS_LOCAL_OUTPUT = Join-Path $env:RUNNER_TEMP 'agent-office-windows-local'
+          node --import tsx scripts/test-desktop-windows-local.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Installed Windows local-model end-to-end checks failed (exit $LASTEXITCODE)." }
       - name: Publish private desktop alpha
         if: inputs.publish_release == true && github.ref == 'refs/heads/main' && github.repository == 'davidght1/agent-management-platform'
         env:
@@ -359,7 +353,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Save private managed runtime acceptance evidence
-        if: always() && (github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == '')
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Managed-Ollama-acceptance
@@ -367,7 +361,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Save private Windows local-model end-to-end evidence
-        if: always() && (github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == '')
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Windows-local-E2E

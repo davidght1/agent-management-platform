@@ -415,4 +415,4 @@ The draft-migration refusal and interrupted initial product generation described
 above also remain failures in their original evidence. Platform installation,
 source checking and bounded reconciliation now have successful current receipts.
 Three assisted reference products were accepted separately; native Ollama
-product acceptance remains pending.
+product acceptance was not achieved in this campaign.

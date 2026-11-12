@@ -1,0 +1,141 @@
+name: Publish verified desktop 0.7.0
+
+# Delivery only: never rebuild or rerun the accepted installer.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-verified-desktop-v0.7.0
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'davidght1/agent-management-platform'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v0.7.0
+          persist-credentials: false
+      - name: Verify private repository, accepted run, artifact and existing tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d37f583547c7f2cdda4a3a0797419bb45013552f
+          gh api "repos/$GITHUB_REPOSITORY" > "$RUNNER_TEMP/repository.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/43260446900" > "$RUNNER_TEMP/acceptance.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13964670335" > "$RUNNER_TEMP/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/43272805258" > "$RUNNER_TEMP/foundation.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          temporary = Path(os.environ['RUNNER_TEMP'])
+          read = lambda name: json.loads((temporary / (name + '.json')).read_text())
+          repository = read('repository')
+          assert repository['full_name'] == 'davidght1/agent-management-platform' and repository['private'] is True
+          run = read('acceptance')
+          assert run['id'] == 43260446900 and run['status'] == 'completed' and run['conclusion'] == 'success'
+          assert run['head_sha'] == 'b6f0edd21e0562f0da2e18570caaef33c2828250'
+          assert run['repository']['full_name'] == repository['full_name'] == run['head_repository']['full_name']
+          assert run['path'].split('@')[0] == '.github/workflows/desktop.yml'
+          artifact = read('artifact')
+          assert artifact['id'] == 13964670335 and artifact['name'] == 'Agent-Office-Windows-x64' and artifact['expired'] is False
+          assert artifact['workflow_run']['id'] == run['id'] and artifact['workflow_run']['head_sha'] == run['head_sha']
+          foundation = read('foundation')
+          assert foundation['id'] == 43272805258 and foundation['status'] == 'completed' and foundation['conclusion'] == 'success'
+          assert foundation['head_sha'] == 'd37f583547c7f2cdda4a3a0797419bb45013552f'
+          assert foundation['repository']['full_name'] == repository['full_name'] == foundation['head_repository']['full_name']
+          assert foundation['path'].split('@')[0] == '.github/workflows/ci.yml'
+          assert not any(release['tag_name'] == 'v0.7.0' for page in read('releases') for release in page), 'Existing releases must not be overwritten.'
+          print('Verified private repository, exact successful runs, immutable artifact and release absence.')
+          PY
+      - name: Download the exact accepted installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '13964670335'
+          path: accepted-installer
+          merge-multiple: true
+          repository: ${{ github.repository }}
+          run-id: '43260446900'
+          github-token: ${{ github.token }}
+      - name: Verify installer and package exact tagged source and reference products
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, re, zipfile
+          from pathlib import Path
+          directory = Path('accepted-installer')
+          name = 'Agent-Office-Setup-0.7.0.exe'
+          expected = '29347c1698429eeeeb5dd8722675295dd4bc83ef4319d411fc42f205642b5ddb'
+          installer = directory / name
+          assert installer.is_file() and not installer.is_symlink() and installer.stat().st_size == 368098240
+          assert hashlib.file_digest(installer.open('rb'), 'sha256').hexdigest() == expected
+          checksum = directory / (name + '.sha256')
+          assert checksum.is_file() and not checksum.is_symlink()
+          assert re.fullmatch(expected + r'\s+\*?' + re.escape(name), checksum.read_text().strip(), re.IGNORECASE)
+          qa = Path('docs/qa')
+          manifest = json.loads((qa / 'desktop-v0.7.0-foreground-reference-manifest-2026-11-12.json').read_text())
+          assert manifest['executionSource'] == 'chatgpt_assisted_test' and manifest['modelId'] is None
+          assert manifest['allThreeCodeProductsUiAccepted'] is True and manifest['normalProviderRuns'] == 0
+          expected_products = {
+              'taskboard': 'cdc9205643b7293c0afc74ccd743d212e378d4b5f3179273d58652d5d49c5f64',
+              'inventory': 'c799328be5684472e7dd3213abd385e9f7c290463d037d345e80aa602c7a5460',
+              'csv': 'b978d81347fb038489be457c17dd6037e7c35642b4d176d68b4a3fcde49b0ca7',
+          }
+          assert {product['id'] for product in manifest['products']} == set(expected_products) and len(manifest['products']) == 3
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP']) / 'Agent-Office-Reference-Products-0.7.0.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+              for product in manifest['products']:
+                  identity = product['id']
+                  assert product['rawFile'] == f'desktop-v0.7.0-reference-{identity}-actual-foreground.txt'
+                  raw = (qa / product['rawFile']).read_bytes()
+                  assert len(raw) == product['rawBytes'] and hashlib.sha256(raw).hexdigest() == product['rawSourceSha256'] == expected_products[identity]
+                  archive.writestr(identity + '.html', raw)
+              archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
+              archive.writestr('README.txt', 'Open index.html after extracting. These are actual foreground ChatGPT-assisted reference products accepted in Office UI tests. They are not native/Ollama/subscription integration passes. Standalone browser storage is separate from Office preview data. No model, provider connection or Office database is included.\n')
+              archive.writestr('index.html', '<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Office — מוצרי ייחוס</title><style>body{font:18px system-ui;background:#f4f3fa;color:#252036;max-width:850px;margin:60px auto;padding:24px}a{display:block;background:white;color:#5326bd;padding:24px;margin:16px 0;border-radius:16px}p{line-height:1.7}</style><h1>שלושה מוצרי ייחוס לבדיקה</h1><p>תוצרים של בדיקות בסיוע ChatGPT. אלה אינם תוצרים מאושרים של המודלים המקומיים ואינם הוכחה לחיבור מנוי Codex או Claude. הנתונים נשמרים בדפדפן בנפרד מנתוני Office.</p><a href="taskboard.html">לוח משימות בעברית</a><a href="inventory.html">ניהול מלאי</a><a href="csv.html">ניתוח CSV</a></html>')
+          print('Verified exact accepted installer bytes and three unchanged reference products.')
+          PY
+          git archive --format=zip --prefix=agent-management-platform/ --output="$RUNNER_TEMP/agent-office-source-d37f583.zip" HEAD
+      - name: Publish private QA prerelease without changing its existing tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Check visibility and absence again immediately before the write.
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases-before-write.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          pages = json.loads((Path(os.environ['RUNNER_TEMP']) / 'releases-before-write.json').read_text())
+          assert not any(release['tag_name'] == 'v0.7.0' for page in pages for release in page), 'Existing releases must not be overwritten.'
+          PY
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          Agent Office 0.7.0 adds persistent interactive HTML results, recovery exports, explicit revision history and clearer text-only model capabilities.
+
+          This **QA prerelease** delivers the exact Windows x64 installer that passed **254 installed-app assertions** in [acceptance run 43260446900](https://github.com/davidght1/agent-management-platform/actions/runs/43260446900). It was built from `f9338ad7eda844159e41674c125f88f9d11e7eec` and validated unchanged with `b6f0edd21e0562f0da2e18570caaef33c2828250`; this publication does not rebuild it. Tagged source `d37f583547c7f2cdda4a3a0797419bb45013552f` adds QA tools/evidence only. [Foundation CI 43272805258](https://github.com/davidght1/agent-management-platform/actions/runs/43272805258) passed **728/728 tests**, including seven actual PostgreSQL cases.
+
+          `Agent-Office-Setup-0.7.0.exe`: 368,098,240 bytes; SHA-256 `29347c1698429eeeeb5dd8722675295dd4bc83ef4319d411fc42f205642b5ddb`. The installer is not publisher-signed; the adjacent SHA-256 verifies file integrity, not publisher identity.
+
+          The reference ZIP contains three exact working products genuinely produced in foreground ChatGPT-assisted tests and accepted through Office UI/data/restoration review. Extract it and open `index.html`. A separate actual Manager report passed 64 approval/status checks while leaving the pending owner approval undecided. These references are distinct from native/Ollama/provider acceptance.
+
+          The separate local-model campaign made 22 actual runs (21 completed, one cancelled), with **zero accepted products**. Arbitrary autonomous product quality and an absence of all bugs are not certified. There is no durable autonomous cross-provider scheduler; text-only chat adapters have no browser/terminal/repository tools. Native subscription sign-in and paid inference remain untested. Claude subscription integration is gated on prior provider approval; standalone Claude Code is separate. Local offices and chats are not automatically synchronized between computers.
+
+          [Hebrew installation guide](https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-install.he.md) · [Detailed QA report](https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-e2e-v0.7.0.md)
+          NOTES
+          gh release create v0.7.0 \
+            accepted-installer/Agent-Office-Setup-0.7.0.exe \
+            accepted-installer/Agent-Office-Setup-0.7.0.exe.sha256 \
+            "$RUNNER_TEMP/agent-office-source-d37f583.zip" \
+            "$RUNNER_TEMP/Agent-Office-Reference-Products-0.7.0.zip" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title 'Agent Office 0.7.0 — Verified desktop QA' \
+            --notes-file "$RUNNER_TEMP/release-notes.md"

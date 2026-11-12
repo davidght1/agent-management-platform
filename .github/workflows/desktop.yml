@@ -388,6 +388,10 @@ jobs:
             ${{ runner.temp }}/agent-office-windows-local/knowledge/evidence.json
             ${{ runner.temp }}/agent-office-windows-local/knowledge/memory-conflict.png
             ${{ runner.temp }}/agent-office-windows-local/knowledge/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/organization-conflict.png
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/worker-conflict.png
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/failure.png
             ${{ runner.temp }}/agent-office-windows-local/chat/evidence.json
             ${{ runner.temp }}/agent-office-windows-local/chat/chat-order-preserved.png
             ${{ runner.temp }}/agent-office-windows-local/chat/failure.png

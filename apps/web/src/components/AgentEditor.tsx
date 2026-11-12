@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BookOpen, Check, CircleUserRound, Cpu, FileText, Pause, Play, Search, Sparkles, UserRound, X } from 'lucide-react';
-import type { Connection, ExternalTestRunView, NewWorker, Run, Runtime, Worker } from '@amp/office-contracts';
-import { api, json, providerLabels, runtimeLabels, type Mutate } from '../api';
+import type { Connection, ExternalTestRunView, NewWorker, Run, Runtime, Worker, WorkerPatchRequest } from '@amp/office-contracts';
+import { api, json, providerLabels, RequestError, runtimeLabels, type Mutate } from '../api';
 import { connectionDescription, connectionRuntimes, desktopRuntimeDescription, isDesktopRuntime } from '../desktop';
 import { AgentAvatar } from './AgentAvatar';
 import { agentDepartments, agentRoleCategories, agentRolePresets, type AgentRolePreset } from './role-catalog';
 import { Field } from './ui';
 import { assistedTestModelLabel, assistedTestModelNotice, assistedTestNotice } from '../external-test';
+import { approximateWorkspace, numberedWorkspaces } from '../workspaces';
 import { AgentModelPicker, AgentModelSources, agentConnectionGroups, connectionNeedsAttention, defaultAgentModel } from './AgentModelPicker';
 
 export type AgentEditorTab = 'profile' | 'avatar' | 'instructions' | 'model';
@@ -28,8 +29,42 @@ export interface AgentEditorProps {
 
 const colors = ['#7c5cdb', '#2d9c95', '#e5b842', '#dc6b82', '#3c8fd1', '#ad6ecb', '#e28b49', '#617085'];
 const roleByName = (name: string) => agentRolePresets.find(role => role.name.toLowerCase() === name.toLowerCase());
+const editRevision = (worker?: Worker) => typeof worker?.editRevision === 'number' && Number.isSafeInteger(worker.editRevision) && worker.editRevision >= 0 ? worker.editRevision : undefined;
 
-export function AgentEditor({ projectId, workers: allWorkers, worker, connections, runs, mutate, busy, onClose, onConnect, onRefreshModels, initialTab = 'profile', externalTestMode = false, externalTestRuns = [] }: AgentEditorProps) {
+export function AgentEditor(props: AgentEditorProps) {
+  const [baseline, setBaseline] = useState(() => props.worker ? { ...props.worker } : undefined);
+  const [formRevision, setFormRevision] = useState(0);
+  const [saveConflict, setSaveConflict] = useState(false);
+  const [loadingLatest, setLoadingLatest] = useState(false);
+  const [reloadError, setReloadError] = useState('');
+  const reloadController = useRef<AbortController | null>(null);
+  const baselineRef = useRef(baseline); baselineRef.current = baseline;
+  const current = baseline ? props.worker?.id === baseline.id ? props.worker : props.workers.find(candidate => candidate.id === baseline.id && candidate.projectId === props.projectId) : undefined;
+  const loadedRevision = editRevision(baseline), currentRevision = editRevision(current);
+  const draftStale = !!baseline && (loadedRevision === undefined || saveConflict || currentRevision !== undefined && currentRevision > loadedRevision);
+  useEffect(() => () => reloadController.current?.abort(), []);
+  async function reload() {
+    if (!baseline || loadingLatest) return;
+    const opened = baseline;
+    reloadController.current?.abort();
+    const controller = new AbortController(); reloadController.current = controller;
+    setLoadingLatest(true); setReloadError('');
+    try {
+      const { worker } = await api<{ worker: Worker }>(`/api/projects/${props.projectId}/workers/${opened.id}`, { signal: controller.signal });
+      if (controller.signal.aborted || baselineRef.current !== opened) return;
+      if (!worker || worker.id !== opened.id || worker.projectId !== props.projectId) throw new Error('This agent does not belong to this office.');
+      if (editRevision(worker) === undefined) throw new Error('The latest agent did not include a valid edit version. Your draft is still open.');
+      setBaseline({ ...worker }); setFormRevision(value => value + 1); setSaveConflict(false); setReloadError('');
+    } catch (error) {
+      if (!controller.signal.aborted && baselineRef.current === opened) setReloadError(error instanceof Error ? error.message : 'The latest agent could not be loaded. Your draft is still open.');
+    } finally { if (!controller.signal.aborted) setLoadingLatest(false); }
+  }
+  const currentOperationsVerified = current && loadedRevision !== undefined && currentRevision !== undefined && currentRevision >= loadedRevision;
+  const worker = baseline ? { ...baseline, ...(currentOperationsVerified ? { status: current.status, currentTask: current.currentTask } : {}) } : undefined;
+  return <AgentEditorForm key={`${baseline?.id ?? 'new-agent'}-${formRevision}`} {...props} {...(worker ? { worker } : {})} draftStale={draftStale} loadingLatest={loadingLatest} reloadError={reloadError} onReload={() => { void reload(); }} onConflict={() => setSaveConflict(true)} />;
+}
+
+function AgentEditorForm({ projectId, workers: allWorkers, worker, connections, runs, mutate, busy, onClose, onConnect, onRefreshModels, initialTab = 'profile', externalTestMode = false, externalTestRuns = [], draftStale, loadingLatest, reloadError, onReload, onConflict }: AgentEditorProps & { draftStale: boolean; loadingLatest: boolean; reloadError: string; onReload: () => void; onConflict: () => void }) {
   const workers = allWorkers.filter(candidate => candidate.projectId === projectId);
   const id = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -37,7 +72,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
   closeRef.current = onClose;
   const defaultRole = roleByName(worker?.role ?? 'Delivery Manager');
   const occupied = new Map(workers.filter(candidate => candidate.id !== worker?.id && candidate.workspace).map(candidate => [candidate.workspace, candidate.name]));
-  const firstDesk = Array.from({ length: 96 }, (_, index) => `A-${String(index + 1).padStart(2, '0')}`).find(desk => !occupied.has(desk)) ?? '';
+  const firstDesk = numberedWorkspaces.find(desk => !occupied.has(desk)) ?? '';
   const [tab, setTab] = useState<AgentEditorTab>(initialTab);
   const [name, setName] = useState(worker?.name ?? '');
   const [role, setRole] = useState(worker?.role ?? defaultRole?.name ?? '');
@@ -63,7 +98,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
   const activeTestClaim = externalTestMode && (externalTestRuns.some(run => run.projectId === projectId && run.workerId === worker?.id && run.status === 'working') || worker?.status === 'working');
   const instructionBytes = new TextEncoder().encode(instructions).length;
   const departments = [...new Set([...agentDepartments, ...workers.map(candidate => candidate.department).filter(Boolean), department].filter(Boolean))];
-  const workspaceOptions = [...new Set(['CEO', ...Array.from({ length: 96 }, (_, index) => `A-${String(index + 1).padStart(2, '0')}`), ...workers.map(candidate => candidate.workspace).filter(Boolean), workspace].filter(Boolean))];
+  const workspaceOptions = [...new Set(['CEO', ...numberedWorkspaces, ...workers.map(candidate => candidate.workspace).filter(Boolean), workspace].filter(Boolean))];
   const excludedManagers = new Set(worker ? [worker.id] : []);
   let changed = true;
   while (changed) {
@@ -108,17 +143,28 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || !role.trim() || instructionBytes > 32_000 || activeTestClaim || (!externalTestMode && (runtimeMismatch || (connectionId && !model.trim())))) return;
-    const body: NewWorker & { status?: 'idle' | 'paused' } = {
+    const expectedEditRevision = editRevision(worker);
+    if (draftStale || loadingLatest || worker && expectedEditRevision === undefined || !name.trim() || !role.trim() || instructionBytes > 32_000 || activeTestClaim || (!externalTestMode && (runtimeMismatch || (connectionId && !model.trim())))) return;
+    const body: NewWorker & WorkerPatchRequest = {
       name: name.trim(), role: role.trim(), jobTitle: jobTitle.trim(), department: department.trim(), reportingManagerId: reportingManagerId || null, workspace: workspace.trim(),
       instructions, ...(!externalTestMode ? { connectionId: connectionId || null, runtime, model: model.trim() } : {}), color, avatar, isManager: worker?.isManager ?? false,
       ...(!worker || active !== (worker.status !== 'paused') ? { status: active ? 'idle' : 'paused' } : {}),
+      ...(worker && expectedEditRevision !== undefined ? { expectedEditRevision } : {}),
     };
-    await mutate(async () => { await api(worker ? `/api/projects/${projectId}/workers/${worker.id}` : `/api/projects/${projectId}/workers`, json(worker ? 'PATCH' : 'POST', body)); onClose(); }, worker ? 'Agent changes saved' : 'Agent added to this office');
+    await mutate(async () => {
+      try { await api(worker ? `/api/projects/${projectId}/workers/${worker.id}` : `/api/projects/${projectId}/workers`, json(worker ? 'PATCH' : 'POST', body)); }
+      catch (error) { if (worker && error instanceof RequestError && error.status === 409) onConflict(); throw error; }
+      onClose();
+    }, worker ? 'Agent changes saved' : 'Agent added to this office');
   }
   async function toggleExisting() {
-    if (!worker || activeTestClaim) return;
-    await mutate(async () => { await api(`/api/projects/${projectId}/workers/${worker.id}`, json('PATCH', { status: worker.status === 'paused' ? 'idle' : 'paused' })); onClose(); }, worker.status === 'paused' ? 'Agent reactivated' : externalTestMode ? 'Agent deactivated for new test claims' : 'Agent deactivated; existing provider work is not cancelled');
+    const expectedEditRevision = editRevision(worker);
+    if (!worker || activeTestClaim || draftStale || loadingLatest || expectedEditRevision === undefined) return;
+    await mutate(async () => {
+      try { await api(`/api/projects/${projectId}/workers/${worker.id}`, json('PATCH', { status: worker.status === 'paused' ? 'idle' : 'paused', expectedEditRevision })); }
+      catch (error) { if (error instanceof RequestError && error.status === 409) onConflict(); throw error; }
+      onClose();
+    }, worker.status === 'paused' ? 'Agent reactivated' : externalTestMode ? 'Agent deactivated for new test claims' : 'Agent deactivated; existing provider work is not cancelled');
   }
 
   return <div className="agent-editor-backdrop modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -134,7 +180,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
         ['profile', 'Profile', UserRound], ['avatar', 'Avatar', CircleUserRound], ['instructions', 'Instructions', FileText], ['model', 'AI model', Cpu],
       ] as const).map(([value, label, Icon]) => <button type="button" key={value} id={`${id}-${value}-tab`} role="tab" aria-selected={tab === value} aria-controls={`${id}-${value}`} className={tab === value ? 'active' : ''} onClick={() => setTab(value)}><Icon size={14} />{label}</button>)}</div>
       <form className="agent-editor-form" onSubmit={event => { void submit(event); }}>
-        <div className="agent-editor-scroll"><fieldset className="agent-editor-body" disabled={activeTestClaim}>{activeTestClaim && <div className="field-note external-test-notice">This agent has an active assisted-test claim. Profile edits are available after that claim finishes or expires.</div>}
+        <div className="agent-editor-scroll">{draftStale && <div className="inline-warning" role="alert">This agent changed or its edit version needs verification. Your draft is still here and has not been saved. Load the latest agent before saving or changing its active status. Loading it discards this draft.<button type="button" className="inline-link" disabled={busy || loadingLatest} onClick={onReload}>{loadingLatest ? 'Loading latest agent…' : 'Load latest agent'}</button></div>}{reloadError && <div className="inline-warning" role="alert">{reloadError}</div>}<fieldset className="agent-editor-body" disabled={activeTestClaim}>{activeTestClaim && <div className="field-note external-test-notice">This agent has an active assisted-test claim. Profile edits are available after that claim finishes or expires.</div>}
           <section id={`${id}-profile`} role="tabpanel" aria-labelledby={`${id}-profile-tab`} hidden={tab !== 'profile'}>
             <Field label="Name"><input required value={name} maxLength={120} onChange={event => setName(event.target.value)} placeholder="Agent name" /></Field>
             <div className="agent-role-label">Role</div>
@@ -145,7 +191,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
             <div className="agent-role-summary"><span className="agent-role-summary-icon"><FileText size={17} /></span><div><strong>{preset?.name || role || 'Custom role'}</strong><span>{preset?.category || 'Custom'}{department ? ` · ${department}` : ''}{selectedManager ? ` · reports to ${selectedManager.name}` : ''}</span><p>{preset?.summary || 'Define this agent’s responsibilities in the Instructions tab.'}</p></div><button type="button" onClick={() => setTab('instructions')}><BookOpen size={13} />{preset ? 'Predefined instructions' : 'Instructions'}</button></div>
             <p className="agent-field-note">Choose a category, then a role. The role brings predefined instructions; add your own on the Instructions tab.</p>
             <div className="agent-form-grid"><Field label="Job title" hint="Optional — shown instead of the role name"><input value={jobTitle} maxLength={100} onChange={event => setJobTitle(event.target.value)} placeholder={role || 'Job title'} /></Field><Field label="Department"><select value={customDepartment ? '__custom' : department} onChange={event => { if (event.target.value === '__custom') { setCustomDepartment(true); setDepartment(''); } else { setCustomDepartment(false); setDepartment(event.target.value); } }}><option value="">Unassigned</option>{departments.map(value => <option key={value} value={value}>{value}</option>)}<option value="__custom">Add department…</option></select>{customDepartment && <input aria-label="New department name" value={department} maxLength={100} onChange={event => setDepartment(event.target.value)} placeholder="New department name" />}</Field></div>
-            <div className="agent-form-grid"><Field label="Reporting manager" hint="People in this agent’s reporting line are excluded to prevent cycles."><select value={reportingManagerId} onChange={event => setReportingManagerId(event.target.value)}><option value="">No reporting manager</option>{managerOptions.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name} — {candidate.jobTitle || candidate.role}</option>)}</select></Field><Field label="Workspace" hint="Choose an available desk. Occupied desks cannot be reassigned here."><select value={workspace} onChange={event => setWorkspace(event.target.value)}><option value="">Unassigned</option>{workspaceOptions.map(value => <option key={value} value={value} disabled={occupied.has(value)}>{value === 'CEO' ? 'CEO · Manager cabin' : `${value} · Open Workspace`}{value === worker?.workspace ? ' — current desk' : occupied.has(value) ? ` — occupied by ${occupied.get(value)}` : ''}</option>)}</select></Field></div>
+            <div className="agent-form-grid"><Field label="Reporting manager" hint="People in this agent’s reporting line are excluded to prevent cycles."><select value={reportingManagerId} onChange={event => setReportingManagerId(event.target.value)}><option value="">No reporting manager</option>{managerOptions.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name} — {candidate.jobTitle || candidate.role}</option>)}</select></Field><Field label="Workspace" hint="Numbered desks A-01–A-48 reserve an exact position. Other saved labels use an approximate position."><select value={workspace} onChange={event => setWorkspace(event.target.value)}><option value="">Unassigned</option>{workspaceOptions.map(value => <option key={value} value={value} disabled={occupied.has(value)}>{value === 'CEO' ? 'CEO · Manager cabin' : `${value} · ${approximateWorkspace(value) ? 'Saved label · approximate position' : 'Open Workspace'}`}{value === worker?.workspace ? ' — current desk' : occupied.has(value) ? ` — occupied by ${occupied.get(value)}` : ''}</option>)}</select></Field></div>
             <div className="agent-status-field"><span>Status</span><label className="agent-status-switch"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /><span className="agent-toggle-track"><span /></span><span>{active ? 'Active — accepts new work' : 'Inactive — new work is paused'}</span></label>{activeRun && <small>Current provider work continues until it finishes, even when this agent is inactive.</small>}</div>
           </section>
           <section id={`${id}-avatar`} role="tabpanel" aria-labelledby={`${id}-avatar-tab`} hidden={tab !== 'avatar'}>
@@ -167,7 +213,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
             </>}
           </section>
         </fieldset></div>
-        <footer className="agent-editor-footer"><div>{worker && <button type="button" className={`button ${worker.status === 'paused' ? 'button-ghost' : 'button-danger'}`} disabled={busy || activeTestClaim || (worker.status === 'paused' && activeRun)} onClick={() => { void toggleExisting(); }}>{worker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}{worker.status === 'paused' ? 'Reactivate' : 'Deactivate'}</button>}</div><div><button type="button" className="button button-ghost" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary" disabled={busy || activeTestClaim || !name.trim() || !role.trim() || instructionBytes > 32000 || (!externalTestMode && (runtimeMismatch || (!!connectionId && !model.trim())))}>{worker ? 'Save changes' : 'Add agent'}</button></div></footer>
+        <footer className="agent-editor-footer"><div>{worker && <button type="button" className={`button ${worker.status === 'paused' ? 'button-ghost' : 'button-danger'}`} disabled={busy || draftStale || loadingLatest || activeTestClaim || (worker.status === 'paused' && activeRun)} onClick={() => { void toggleExisting(); }}>{worker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}{worker.status === 'paused' ? 'Reactivate' : 'Deactivate'}</button>}</div><div><button type="button" className="button button-ghost" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary" disabled={busy || draftStale || loadingLatest || activeTestClaim || !name.trim() || !role.trim() || instructionBytes > 32000 || (!externalTestMode && (runtimeMismatch || (!!connectionId && !model.trim())))}>{worker ? 'Save changes' : 'Add agent'}</button></div></footer>
       </form>
     </div>
   </div>;

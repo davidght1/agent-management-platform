@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { access, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { access, mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
 
 // Every action belongs to a new QA owner/profile. The harness never directly
@@ -22,16 +24,77 @@ const evidence = {
   cancellationCapability: 'There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.',
   offline: { enabled: offlineEnabled, tested: false },
 };
-let application, page;
+let application, page, windowsIdentity;
 const delay = milliseconds => new Promise(done => setTimeout(done, milliseconds));
 const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
+const execFileAsync = promisify(execFile);
+// The harness normally runs as plain JavaScript. Load the existing production
+// Windows environment helper through tsx only on Windows, preserving its
+// Windows PowerShell module-path correction without changing Linux callers.
+const windowsPowerShellEnvironment = process.platform === 'win32'
+  ? (await (await import('tsx/esm/api')).tsImport('../apps/desktop/src/managed-ollama.ts', import.meta.url)).windowsPowerShellEnvironment
+  : undefined;
+
+async function powershell(script, extra) {
+  const environment = windowsPowerShellEnvironment(process.env, extra);
+  const systemRootKey = Object.keys(environment).find(key => key.toLowerCase() === 'systemroot');
+  const executable = join(environment[systemRootKey] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const result = await execFileAsync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, shell: false, env: environment, timeout: 20000, maxBuffer: 65536 });
+  return JSON.parse(result.stdout.trim().replace(/^\uFEFF/, ''));
+}
+
+async function captureWindowsIdentity(child, executable) {
+  const observed = await powershell(`$ErrorActionPreference='Stop'; $owned=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop; if(![StringComparer]::OrdinalIgnoreCase.Equals($owned.Path,$env:AMP_QA_EXE)) { throw 'The QA Electron executable does not match its owned launch.' }; @{pid=$owned.Id;startedFileTime=$owned.StartTime.ToUniversalTime().ToFileTimeUtc().ToString()} | ConvertTo-Json -Compress`, { AMP_QA_PID: String(child.pid), AMP_QA_EXE: executable });
+  assert.equal(observed.pid, child.pid, 'The Windows Electron identity must belong to the child this harness launched.');
+  return { ...observed, executable };
+}
+
+async function stopWindowsTree(child) {
+  assert.ok(windowsIdentity?.pid === child.pid, 'A forced Windows stop requires the exact recorded QA Electron identity.');
+  // SIGKILL on Windows terminates only the main PID. Chromium descendants can
+  // retain profile handles and prevent a faithful single restart. Validate the
+  // original executable and start identity before stopping only its PID tree;
+  // then wait for every observed descendant identity to disappear.
+  const stopped = await powershell(`
+$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'
+$owned=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop
+if(![StringComparer]::OrdinalIgnoreCase.Equals($owned.Path,$env:AMP_QA_EXE)) { throw 'Refusing to stop a different Electron executable.' }
+if($owned.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_STARTED_FILETIME) { throw 'Refusing to stop a reused Electron PID.' }
+$members=@{}; $members[$owned.Id]=$env:AMP_QA_STARTED_FILETIME
+$processes=@(Get-CimInstance Win32_Process)
+do {
+  $added=$false
+  foreach($candidate in $processes) {
+    if($members.ContainsKey([int]$candidate.ParentProcessId) -and !$members.ContainsKey([int]$candidate.ProcessId)) {
+      $childProcess=Get-Process -Id ([int]$candidate.ProcessId) -ErrorAction SilentlyContinue
+      if($childProcess -and $childProcess.StartTime.ToUniversalTime() -ge $owned.StartTime.ToUniversalTime()) { $members[$childProcess.Id]=$childProcess.StartTime.ToUniversalTime().ToFileTimeUtc().ToString(); $added=$true }
+    }
+  }
+} while($added)
+$currentRoot=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop
+if(![StringComparer]::OrdinalIgnoreCase.Equals($currentRoot.Path,$env:AMP_QA_EXE) -or $currentRoot.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_STARTED_FILETIME) { throw 'The owned Electron identity changed before the forced stop.' }
+& ([IO.Path]::Combine($env:SystemRoot,'System32','taskkill.exe')) /PID $env:AMP_QA_PID /T /F | Out-Null
+if($LASTEXITCODE -ne 0) { throw 'The owned QA Electron process tree could not be stopped.' }
+$deadline=[DateTime]::UtcNow.AddSeconds(10)
+do {
+  $remaining=@($members.GetEnumerator() | Where-Object { $current=Get-Process -Id ([int]$_.Key) -ErrorAction SilentlyContinue; $current -and $current.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -eq $_.Value })
+  if(!$remaining.Count) { break }
+  Start-Sleep -Milliseconds 100
+} while([DateTime]::UtcNow -lt $deadline)
+if($remaining.Count) { throw 'An owned QA Electron process identity remained after the forced stop.' }
+@{verifiedOwnedTree=$true;observedDescendants=($members.Count-1);remainingOwnedProcesses=0} | ConvertTo-Json -Compress
+`, { AMP_QA_PID: String(child.pid), AMP_QA_EXE: windowsIdentity.executable, AMP_QA_STARTED_FILETIME: windowsIdentity.startedFileTime });
+  if (evidence.interruption && !evidence.interruption.processStop) evidence.interruption.processStop = stopped;
+}
 
 async function launch() {
+  const executablePath = await realpath(process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'));
   application = await _electron.launch({
-    executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'),
+    executablePath,
     args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])],
     env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000,
   });
+  windowsIdentity = process.platform === 'win32' ? await captureWindowsIdentity(application.process(), executablePath) : undefined;
   page = await application.firstWindow({ timeout: 30000 });
   await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 820); window?.show(); window?.focus(); });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -47,13 +110,17 @@ async function launch() {
 async function stop(force = false) {
   if (!application) return;
   const owned = application;
-  application = undefined;
-  if (!force) { await owned.close(); return; }
+  if (!force) { await owned.close(); application = undefined; windowsIdentity = undefined; return; }
   const child = owned.process();
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  const exited = new Promise(done => child.once('exit', done));
-  assert.ok(child.kill('SIGKILL'), 'Only the Electron child created for this fresh QA profile may be terminated.');
-  await Promise.race([exited, delay(10000).then(() => { throw new Error('The isolated QA Electron process did not exit.'); })]);
+  if (child.exitCode === null && child.signalCode === null) {
+    if (process.platform === 'win32') await stopWindowsTree(child);
+    else assert.ok(child.kill('SIGKILL'), 'Only the Electron child created for this fresh QA profile may be terminated.');
+    const deadline = Date.now() + 10000;
+    while (child.exitCode === null && child.signalCode === null && Date.now() < deadline) await delay(100);
+    assert.ok(child.exitCode !== null || child.signalCode !== null, 'The isolated QA Electron process must exit before a single restart.');
+  }
+  application = undefined;
+  windowsIdentity = undefined;
 }
 
 async function api(path, method = 'GET', body) {
@@ -439,7 +506,10 @@ try {
   if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'workflow-failure.png'), animations: 'disabled' }).catch(() => {});
   throw error;
 } finally {
-  await stop(true);
-  await writeFile(join(output, 'workflow-evidence.json'), JSON.stringify(evidence, null, 2));
-  console.info(`Workflow evidence: ${join(output, 'workflow-evidence.json')}`);
+  try { await stop(true); }
+  catch (error) { evidence.passed = false; evidence.cleanupFailure = error.stack; process.exitCode = 1; console.error('Workflow cleanup failed:', error); }
+  finally {
+    await writeFile(join(output, 'workflow-evidence.json'), JSON.stringify(evidence, null, 2));
+    console.info(`Workflow evidence: ${join(output, 'workflow-evidence.json')}`);
+  }
 }

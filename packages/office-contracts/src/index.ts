@@ -9,7 +9,7 @@ export type RunStatus = 'starting' | 'running' | 'completed' | 'failed' | 'cance
 export type OfficeTemplate = 'blank' | 'log-monitor' | 'deployment' | 'inventory';
 export interface User { id: string; name: string; email: string; }
 export interface Project { id: string; name: string; description: string; goal: string; theme: string; categories: string[]; repositoryUrl: string | null; archived: boolean; createdAt: string; updatedAt: string; workerCount: number; departmentCount: number; runningCount: number; pendingApprovalCount: number; isTestOffice?: boolean; }
-export interface Worker { id: string; projectId: string; name: string; role: string; jobTitle: string; department: string; reportingManagerId: string | null; workspace: string; instructions: string; connectionId: string | null; provider: Provider | null; runtime: Runtime; model: string; color: string; avatar: number; isManager: boolean; status: WorkerStatus; currentTask: string | null; createdAt: string; }
+export interface Worker { id: string; projectId: string; name: string; role: string; jobTitle: string; department: string; reportingManagerId: string | null; workspace: string; instructions: string; connectionId: string | null; provider: Provider | null; runtime: Runtime; model: string; color: string; avatar: number; isManager: boolean; status: WorkerStatus; currentTask: string | null; createdAt: string; /** Actual API responses always include this; optional for older fixtures/readers. */ editRevision?: number; }
 export interface Message { id: string; projectId: string; workerId: string; role: 'user' | 'assistant' | 'system'; content: string; runId: string | null; createdAt: string; }
 export interface Task { id: string; projectId: string; workerId: string | null; title: string; description: string; status: TaskStatus; requiresApproval: boolean; createdAt: string; updatedAt: string; }
 export interface TaskPatchRequest {
@@ -33,6 +33,7 @@ export interface SendResponse { run: Run; messages: Message[]; }
 export interface ApiError { error: { code: string; message: string; }; }
 export interface NewProject { name: string; description?: string; goal?: string; theme?: string; categories?: string[]; repositoryUrl?: string; template?: OfficeTemplate; }
 export interface NewWorker { name: string; role: string; jobTitle?: string; department?: string; reportingManagerId?: string | null; workspace?: string; status?: 'idle' | 'paused'; instructions?: string; connectionId?: string | null; runtime?: Runtime; model?: string; color?: string; avatar?: number; isManager?: boolean; }
+export type WorkerPatchRequest = Partial<NewWorker> & { /** Editors send their captured revision; legacy partial callers may omit it. */ expectedEditRevision?: number; };
 export type ResultKind = 'website' | 'code' | 'document' | 'report' | 'other';
 export type ResultStatus = 'draft' | 'ready_for_review' | 'changes_requested' | 'accepted';
 export interface ProjectResult { id: string; projectId: string; title: string; kind: ResultKind; status: ResultStatus; summary: string; content: string; url: string | null; workerId: string | null; taskId: string | null; runId: string | null; fileId: string | null; createdAt: string; updatedAt: string; }

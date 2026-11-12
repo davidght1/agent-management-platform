@@ -22,7 +22,7 @@ export interface OfficeMeetingsProps {
   detail: ProjectDetail;
   mutate: Mutate;
   busy: boolean;
-  onTasks: () => void;
+  onOpenTask: (taskId: string) => void;
   onApprovals: () => void;
 }
 
@@ -117,10 +117,10 @@ export function OfficeReports({ detail, onBriefing, onOpenWorker, onOpenResult, 
       const ownRuns = runs.filter(run => run.workerId === worker.id);
       return <tr key={worker.id}><td><button className="table-agent" onClick={() => onOpenWorker(worker.id)}><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={30} /><span><strong>{worker.name}</strong><small>{worker.jobTitle || worker.role}</small></span></button></td><td>{worker.department?.trim() || 'Unassigned'}</td><td>{reportingManager ? <button className="inline-link" onClick={() => onOpenWorker(reportingManager.id)}>{reportingManager.name}</button> : <span className="muted">{worker.isManager ? 'Office manager' : 'Not assigned'}</span>}</td><td>{tasks.filter(task => task.workerId === worker.id && task.status === 'done').length}</td><td>{ownRuns.filter(run => run.status === 'completed').length}</td><td>{ownRuns.filter(run => run.status === 'failed').length}</td><td><Badge tone={worker.status === 'error' ? 'red' : worker.status === 'waiting_approval' ? 'amber' : worker.status === 'working' ? 'blue' : 'neutral'} dot>{workerStatusLabels[worker.status]}</Badge></td></tr>;
     })}</tbody></table></div> : <Empty icon={<Users size={25} />} title="No agent results yet">Add agents to start building an office team.</Empty>}</section>
-    <section className="report-section"><div className="report-section-heading"><h3>Recent run results</h3><span>Latest 10 runs in this view</span></div>{latestRuns.length ? <div className="work-table-wrap"><table className="work-table report-runs-table"><caption className="sr-only">Recent run outcomes</caption><thead><tr><th scope="col">Agent</th><th scope="col">Work</th><th scope="col">Outcome</th><th scope="col">Created</th><th scope="col"><span className="sr-only">Open result</span></th></tr></thead><tbody>{latestRuns.slice(0, 10).map(run => {
+    <section className="report-section"><div className="report-section-heading"><h3>Recent run results</h3><span>Latest 10 runs in this view</span></div>{latestRuns.length ? <div className="work-table-wrap"><table className="work-table report-runs-table"><caption className="sr-only">Recent run outcomes</caption><thead><tr><th scope="col">Agent</th><th scope="col">Work</th><th scope="col">Outcome</th><th scope="col">Created</th><th scope="col"><span className="sr-only">Open agent chat</span></th></tr></thead><tbody>{latestRuns.slice(0, 10).map(run => {
       const worker = byWorker.get(run.workerId)!;
       const task = tasks.find(item => item.id === run.taskId);
-      return <tr key={run.id}><td>{worker.name}</td><td>{run.taskId ? task?.title ?? 'Task outside this recent history' : 'Agent conversation'}{run.error && <p className="activity-detail" dir="auto">{run.error}</p>}</td><td><Badge tone={stateTone(run.status)}>{runLabels[run.status]}</Badge></td><td><time dateTime={run.createdAt}>{dateText(run.createdAt)}</time></td><td><button className="inline-link" onClick={() => onOpenResult(worker.id)}>Open result <ArrowUpRight size={13} /></button></td></tr>;
+      return <tr key={run.id}><td>{worker.name}</td><td>{run.taskId ? task?.title ?? 'Task outside this recent history' : 'Agent conversation'}{run.error && <p className="activity-detail" dir="auto">{run.error}</p>}</td><td><Badge tone={stateTone(run.status)}>{runLabels[run.status]}</Badge></td><td><time dateTime={run.createdAt}>{dateText(run.createdAt)}</time></td><td><button className="inline-link" onClick={() => onOpenResult(worker.id)}>Open agent chat <ArrowUpRight size={13} /></button></td></tr>;
     })}</tbody></table></div> : <Empty icon={<BarChart3 size={25} />} title="No recorded runs yet">Run a task or start an agent conversation to record an outcome.</Empty>}<p className="page-scope-note">Conversation output stays in the relevant agent workspace. This report shows recorded status and safe error detail.</p></section>
   </section>;
 }
@@ -155,7 +155,7 @@ function MeetingAgendaDialog({ projectId, manager, workers, mutate, busy, onClos
   </form></Modal>;
 }
 
-export function OfficeMeetings({ detail, mutate, busy, onTasks, onApprovals }: OfficeMeetingsProps) {
+export function OfficeMeetings({ detail, mutate, busy, onOpenTask, onApprovals }: OfficeMeetingsProps) {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -192,7 +192,7 @@ export function OfficeMeetings({ detail, mutate, busy, onTasks, onApprovals }: O
         <details className="meeting-description"><summary>View agenda</summary><pre dir="auto">{task.description || 'No agenda detail has been added.'}</pre></details>
         {latest?.error && <p className="inline-warning" dir="auto">{latest.error}</p>}
         {task.status === 'done' && latest?.status !== 'completed' && <p className="page-scope-note">This task is marked done. No completed preparation run is included in this recent history.</p>}
-        <div className="meeting-row-actions"><span>{task.requiresApproval ? <><ShieldCheck size={13} /> Approval required before preparation</> : 'Uses the approval setting saved on this task'}</span><div><button className="button button-small button-ghost" onClick={onTasks}><FileText size={14} /> View task</button>{task.status === 'needs_approval' ? <button className="button button-small button-soft" disabled={busy} onClick={onApprovals}><ShieldCheck size={14} /> Review approvals</button> : task.status !== 'done' && <button className="button button-small button-soft" disabled={!canPrepare} onClick={() => { void prepare(task); }}><Play size={13} /> {task.status === 'running' ? 'Preparing brief' : task.status === 'failed' ? 'Retry preparation' : 'Prepare brief'}</button>}</div></div>
+        <div className="meeting-row-actions"><span>{task.requiresApproval ? <><ShieldCheck size={13} /> Approval required before preparation</> : 'Uses the approval setting saved on this task'}</span><div><button className="button button-small button-ghost" onClick={() => onOpenTask(task.id)}><FileText size={14} /> View task</button>{task.status === 'needs_approval' ? <button className="button button-small button-soft" disabled={busy} onClick={onApprovals}><ShieldCheck size={14} /> Review approvals</button> : task.status !== 'done' && <button className="button button-small button-soft" disabled={!canPrepare} onClick={() => { void prepare(task); }}><Play size={13} /> {task.status === 'running' ? 'Preparing brief' : task.status === 'failed' ? 'Retry preparation' : 'Prepare brief'}</button>}</div></div>
         {!canPrepare && !['done', 'needs_approval', 'running'].includes(task.status) && <p className="page-scope-note">{detail.project.isTestOffice ? 'Prepare this test agenda through the connected ChatGPT conversation.' : detail.project.archived ? 'Restore this office before preparing a brief.' : active ? 'The assigned agent already has active work.' : 'The assigned agent needs a connected model and must be resumed before preparing a brief.'}</p>}
       </article>;
     })}</div> : <Empty icon={<CalendarDays size={26} />} title={meetings.length ? 'No matching meeting agendas' : 'No meeting agendas yet'} action={!meetings.length && manager ? <button className="button button-soft" disabled={busy || detail.project.archived} onClick={() => setCreating(true)}><Plus size={15} /> Plan a meeting</button> : undefined}>{meetings.length ? 'Change the search or status filter to find an agenda.' : 'Save an agenda for your manager to prepare when you are ready.'}</Empty>}

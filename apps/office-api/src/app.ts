@@ -32,9 +32,9 @@ const repo = z.string().max(2048).refine((value) => {
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash; } catch { return false; }
 }, 'Use an HTTPS repository URL without credentials');
 const projectCreate = z.object({ name, description: textBytes(16_000).optional(), goal: textBytes(32_000).optional(), theme: z.string().regex(/^[a-z0-9-]{1,32}$/).optional(), categories: categories.optional(), repositoryUrl: repo.optional(), template: z.enum(['blank', 'log-monitor', 'deployment', 'inventory']).optional() }).strict();
-const projectPatch = projectCreate.omit({ template: true }).partial().extend({ archived: z.boolean().optional() }).strict();
+const projectPatch = projectCreate.omit({ template: true }).partial().extend({ archived: z.boolean().optional(), expectedUpdatedAt: z.iso.datetime().nullable().optional() }).strict();
 const workerCreate = z.object({ name, role: z.string().trim().min(1).max(240), jobTitle: profileText.optional(), department: profileText.optional(), reportingManagerId: id.nullable().optional(), workspace: workspaceName.optional(), status: z.enum(['idle', 'paused']).optional(), instructions: textBytes(32_000).optional(), connectionId: id.nullable().optional(), runtime: runtime.optional(), model: z.string().max(200).optional(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), avatar: z.number().int().min(0).max(255).optional(), isManager: z.boolean().optional() }).strict();
-const workerPatch = workerCreate.partial().extend({ status: z.enum(['idle', 'paused']).optional() }).strict();
+const workerPatch = workerCreate.partial().extend({ status: z.enum(['idle', 'paused']).optional(), expectedEditRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional() }).strict();
 const taskCreate = z.object({ title: z.string().trim().min(1).max(240), description: textBytes(32_000).optional(), workerId: id.nullable().optional(), requiresApproval: z.boolean().optional() }).strict();
 const taskPatch = taskCreate.partial().extend({ status: z.enum(['queued', 'done', 'failed']).optional(), expectedUpdatedAt: z.iso.datetime().optional() }).strict();
 const request = z.object({ requestId: z.string().min(1).max(128) }).strict();
@@ -185,14 +185,24 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     return c.json({ project, workers, tasks: tasks.map(taskFromRow), activity: activity.map(activityFromRow), memory, files: files.map(fileFromRow), approvals: approvals.map(approvalFromRow), runs: runs.map(runFromRow), ...(externalTest ? { externalTest } : {}) } satisfies ProjectDetail);
   });
   app.patch('/api/projects/:projectId', async (c) => {
-    const input = await body(c, projectPatch), store = storeFor(c), projectId = routeId(c, 'projectId'); await store.project(projectId);
+    const input = await body(c, projectPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), current = await store.project(projectId);
+    const { expectedUpdatedAt, ...changes } = input;
+    const conflict = () => new ApiFault(409, 'project_changed', 'Organization settings changed in another view. Your draft was not saved. Load the latest organization before trying again.');
+    if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== current.updatedAt) throw conflict();
     if (input.archived) {
       const active = await store.first(`SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status IN ('starting','running') LIMIT 1`, [projectId, store.ownerId]);
       const testActive = await store.first(`SELECT r.id FROM external_test_runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND p.owner_id=? AND r.status='working' LIMIT 1`, [projectId, store.ownerId]);
       if (active || testActive) throw new ApiFault(409, 'office_busy', 'Wait for active runs to finish before archiving this office.');
     }
-    const fields: [string, unknown][] = Object.entries(input).map(([key, value]) => [({ repositoryUrl: 'repository_url', categories: 'categories_json' } as Record<string, string>)[key] ?? key, key === 'archived' ? Number(value) : key === 'categories' ? JSON.stringify(value) : key === 'repositoryUrl' ? value || null : value]);
-    if (fields.length) await store.exec(`UPDATE projects SET ${fields.map(([key]) => `${key}=?`).join(',')},updated_at=? WHERE id=? AND owner_id=?`, [...fields.map(([, value]) => value), stamp(), projectId, store.ownerId]);
+    const fields: [string, unknown][] = Object.entries(changes).filter(([key, value]) => key === 'categories' ? JSON.stringify(value) !== JSON.stringify(current.categories) : value !== (key === 'repositoryUrl' ? current.repositoryUrl ?? '' : current[key as keyof typeof current])).map(([key, value]) => [({ repositoryUrl: 'repository_url', categories: 'categories_json' } as Record<string, string>)[key] ?? key, key === 'archived' ? Number(value) : key === 'categories' ? JSON.stringify(value) : key === 'repositoryUrl' ? value || null : value]);
+    if (fields.length) {
+      const now = new Date(Math.max(Date.now(), Date.parse(current.updatedAt) + 1)).toISOString(), activityId = identifier();
+      const written = await store.db.batch([
+        store.statement(`UPDATE projects SET ${fields.map(([key]) => `${key}=?`).join(',')},updated_at=? WHERE id=? AND owner_id=? AND updated_at=?`, [...fields.map(([, value]) => value), now, projectId, store.ownerId, current.updatedAt]),
+        store.statement(`INSERT INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,p.id,NULL,'office.updated','Office settings updated','',? FROM projects p WHERE p.id=? AND p.owner_id=? AND changes()=1`, [activityId, now, projectId, store.ownerId]),
+      ]);
+      if (!written[0]?.meta.changes) throw conflict();
+    }
     return c.json({ project: await store.project(projectId) });
   });
   app.post('/api/projects/:projectId/workers', async (c) => {
@@ -208,11 +218,14 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
     await store.db.batch([created.statement, store.activityStatement(projectId, created.workerId, 'worker.created', `${input.name} joined the office`, input.role)]);
     return c.json({ worker: await store.worker(projectId, created.workerId) }, 201);
   });
+  app.get('/api/projects/:projectId/workers/:workerId', async (c) => c.json({ worker: await storeFor(c).worker(routeId(c, 'projectId'), routeId(c, 'workerId')) }));
   app.patch('/api/projects/:projectId/workers/:workerId', async (c) => {
     const rawInput = await body(c, workerPatch), store = storeFor(c), projectId = routeId(c, 'projectId'), workerId = routeId(c, 'workerId'), project = await store.project(projectId);
-    if (project.isTestOffice) validateTestWorkerBinding(rawInput);
-    const input = project.isTestOffice ? { ...rawInput, connectionId: null, runtime: 'chat' as const, model: CHATGPT_TEST_MODEL_LABEL } : rawInput;
+    const { expectedEditRevision, ...changes } = rawInput;
+    if (project.isTestOffice) validateTestWorkerBinding(changes);
+    const input = project.isTestOffice ? { ...changes, connectionId: null, runtime: 'chat' as const, model: CHATGPT_TEST_MODEL_LABEL } : changes;
     const existing = await store.worker(projectId, workerId);
+    if (expectedEditRevision !== undefined && expectedEditRevision !== existing.editRevision) throw new ApiFault(409, 'worker_changed', 'This agent changed in another view. Your draft was not saved. Load the latest agent before trying again.');
     const activeTest = await store.first(`SELECT r.id FROM external_test_runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.worker_id=? AND p.owner_id=? AND r.status='working' LIMIT 1`, [projectId, workerId, store.ownerId]);
     const testExecutionChanged = (['name', 'role', 'instructions', 'connectionId', 'runtime', 'model'] as const).some(key => input[key] !== undefined && input[key] !== existing[key]);
     if (activeTest && (testExecutionChanged || input.status === 'idle')) throw new ApiFault(409, 'worker_busy', 'This worker has an active ChatGPT-assisted test claim. Wait for its reply or lease expiry before changing execution settings.');
@@ -226,18 +239,22 @@ export function createApp(overrides: Partial<ProviderDependencies> = {}) {
       if (active) throw new ApiFault(409, 'worker_busy', 'This worker has an active run. Its status will update when the provider finishes.');
     }
     const fieldNames: Record<string, string> = { connectionId: 'connection_id', isManager: 'is_manager', jobTitle: 'job_title', reportingManagerId: 'reporting_manager_id' };
-    const fields = Object.entries(input).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'isManager' ? Number(value) : value]);
+    const fields = Object.entries(input).filter(([key, value]) => value !== existing[key as keyof typeof existing]).map(([key, value]): [string, unknown] => [fieldNames[key] ?? key, key === 'isManager' ? Number(value) : value]);
     if (fields.length) {
-      const now = stamp();
+      const now = stamp(), activityId = identifier();
+      const won = { sql: 'EXISTS(SELECT 1 FROM activity edit WHERE edit.id=? AND edit.project_id=?)', values: [activityId, projectId] };
       const executionChanged = (['name', 'role', 'instructions', 'connectionId', 'runtime', 'model'] as const).some((key) => input[key] !== undefined && input[key] !== existing[key]);
-      const statements = [store.statement(`UPDATE workers SET ${fields.map(([key]) => `${key}=?`).join(',')} WHERE id=? AND project_id=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), workerId, projectId, store.ownerId])];
+      const statements = [
+        store.statement(`UPDATE workers SET ${fields.map(([key]) => `${key}=?`).join(',')} WHERE id=? AND project_id=? AND edit_revision=? AND EXISTS(SELECT 1 FROM projects p WHERE p.id=workers.project_id AND p.owner_id=?)`, [...fields.map(([, value]) => value), workerId, projectId, existing.editRevision ?? 0, store.ownerId]),
+        store.statement(`INSERT INTO activity (id,project_id,worker_id,kind,title,detail,created_at) SELECT ?,w.project_id,w.id,'worker.updated',?,?,? FROM workers w JOIN projects p ON p.id=w.project_id WHERE w.id=? AND w.project_id=? AND p.owner_id=? AND changes()=1`, [activityId, `${input.name ?? existing.name} was updated`, input.status === 'paused' ? 'New work is paused; existing provider sessions are not cancelled.' : 'Worker settings saved.', now, workerId, projectId, store.ownerId]),
+      ];
       if (executionChanged) statements.push(
-        store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND worker_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]),
-        store.statement(`UPDATE tasks SET status='queued',updated_at=? WHERE project_id=? AND worker_id=? AND status='needs_approval' AND NOT EXISTS(SELECT 1 FROM approvals a WHERE a.project_id=tasks.project_id AND a.task_id=tasks.id AND a.status='pending') AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?)`, [now, projectId, workerId, store.ownerId]),
+        store.statement(`UPDATE approvals SET status='rejected',decided_at=? WHERE project_id=? AND worker_id=? AND status='pending' AND EXISTS(SELECT 1 FROM projects p WHERE p.id=approvals.project_id AND p.owner_id=?) AND ${won.sql}`, [now, projectId, workerId, store.ownerId, ...won.values]),
+        store.statement(`UPDATE tasks SET status='queued',updated_at=CASE WHEN updated_at>=? THEN strftime('%Y-%m-%dT%H:%M:%fZ',updated_at,'+0.001 seconds') ELSE ? END WHERE project_id=? AND worker_id=? AND status='needs_approval' AND NOT EXISTS(SELECT 1 FROM approvals a WHERE a.project_id=tasks.project_id AND a.task_id=tasks.id AND a.status='pending') AND EXISTS(SELECT 1 FROM projects p WHERE p.id=tasks.project_id AND p.owner_id=?) AND ${won.sql}`, [now, now, projectId, workerId, store.ownerId, ...won.values]),
       );
-      statements.push(store.reconcileWorkerStatement(projectId, workerId));
-      statements.push(store.activityStatement(projectId, workerId, 'worker.updated', `${input.name ?? existing.name} was updated`, input.status === 'paused' ? 'New work is paused; existing provider sessions are not cancelled.' : 'Worker settings saved.'));
-      await store.db.batch(statements);
+      statements.push(store.reconcileWorkerStatement(projectId, workerId, won));
+      const written = await store.db.batch(statements);
+      if (!written[0]?.meta.changes) throw new ApiFault(409, 'worker_changed', 'This agent changed while your draft was being saved. Your draft was not saved. Load the latest agent before trying again.');
     }
     return c.json({ worker: await store.worker(projectId, workerId) });
   });

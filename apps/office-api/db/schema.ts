@@ -59,6 +59,7 @@ export const workers = sqliteTable('workers', {
   isManager: integer('is_manager', { mode: 'boolean' }).notNull().default(false),
   status: text('status', { enum: ['idle', 'working', 'waiting_approval', 'paused', 'error'] }).notNull().default('idle'),
   currentTask: text('current_task'),
+  editRevision: integer('edit_revision').notNull().default(0),
   createdAt: text('created_at').notNull().default(now),
 }, (table) => [
   unique('workers_project_id_unique').on(table.projectId, table.id),
@@ -74,6 +75,7 @@ export const workers = sqliteTable('workers', {
   check('workers_job_title_length', sql`length(${table.jobTitle}) <= 100`),
   check('workers_department_length', sql`length(${table.department}) <= 100`),
   check('workers_workspace_length', sql`length(${table.workspace}) <= 100`),
+  check('workers_edit_revision_valid', sql`typeof(${table.editRevision}) = 'integer' AND ${table.editRevision} >= 0`),
 ]);
 
 export const tasks = sqliteTable('tasks', {

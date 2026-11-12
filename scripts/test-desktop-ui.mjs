@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
+import { focusDesktopQaPreview } from './desktop-qa-focus.mjs';
 
 // Dedicated local QA profile. Never opens or approves work in a user's workspace.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,6 +14,41 @@ const profile = await mkdtemp(join(output, 'profile-'));
 const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, paidProviderInferenceTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [], engineMutationRequests: [], agentModelPicker: { sourceGroups: [], localModelTested: false, subscriptionModelCatalogTested: false } };
 let application, page;
 const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
+async function checkOfficeNavigation(projectId, manager, worker) {
+  const title = 'NAVIGATION QA 061';
+  await officeTab(projectId, 'meetings');
+  await page.getByRole('button', { name: 'New meeting', exact: true }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Meeting title', { exact: true }).fill(title);
+  await dialog.getByLabel('Agenda', { exact: true }).fill('Check exact task navigation without asking a provider to prepare a brief.');
+  await dialog.getByLabel('Desired outcome', { exact: true }).fill('The saved agenda opens its own task.');
+  await dialog.getByRole('button', { name: 'Save agenda', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  const detail = await api(`/api/projects/${projectId}`);
+  const task = detail.tasks.find(item => item.title === `Meeting: ${title}`);
+  check(task?.workerId === manager.id && task.requiresApproval && task.status === 'queued' && detail.runs.length === 0, 'Saving a meeting agenda creates only its approval-required Manager preparation task, with no inference');
+  await officeTab(projectId, 'tasks');
+  await page.getByRole('combobox', { name: 'Filter tasks by worker', exact: true }).selectOption(worker.id);
+  await officeTab(projectId, 'meetings');
+  await page.locator('.meeting-row').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).getByRole('button', { name: 'View task', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Task title', { exact: true }).waitFor();
+  check(await dialog.getByLabel('Task title', { exact: true }).inputValue() === task.title && await dialog.getByRole('combobox', { name: /^Assigned worker/ }).inputValue() === manager.id, 'Meeting View task opens its exact saved preparation task rather than a generic task board');
+  check(await page.getByRole('combobox', { name: 'Filter tasks by worker', exact: true }).inputValue() === '', 'Exact task navigation clears an unrelated worker filter');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  const search = page.getByRole('textbox', { name: 'Search agents, tasks and pages', exact: true });
+  await search.fill(title);
+  await search.press('Enter');
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Task title', { exact: true }).waitFor();
+  check(await dialog.getByLabel('Task title', { exact: true }).inputValue() === task.title && await search.inputValue() === '', 'Global search Enter opens the exact matching task and clears the search');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await search.fill('Reports');
+  await search.press('Enter');
+  await page.getByRole('heading', { name: 'Reports', exact: true }).waitFor();
+  check((await page.url()).endsWith(`/office/${projectId}/reports`) && await search.inputValue() === '', 'Global search Enter opens a matching page when no organization, worker or task matches');
+  check((await api(`/api/projects/${projectId}`)).runs.length === 0, 'Meeting and global-search navigation never start a provider run');
+}
 async function launch() {
   application = await _electron.launch({ executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'), args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])], env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000 });
   page = await application.firstWindow({ timeout: 30000 });
@@ -348,6 +384,7 @@ try {
   detail = await api(`/api/projects/${project.id}`);
   let worker = detail.workers.find(worker => worker.name === 'Local QA Worker');
   check(worker?.reportingManagerId === manager.id, 'UI-created worker reports to the office Manager');
+  await checkOfficeNavigation(project.id, manager, worker);
   await checkAgentModelSources(project.id, worker);
   const other = (await api('/api/projects', 'POST', { name: 'ISOLATED QA OFFICE', template: 'blank' })).project;
   const wrong = await page.evaluate(async ({ projectId, workerId }) => (await fetch(`/api/projects/${projectId}/workers/${workerId}/messages`)).status, { projectId: other.id, workerId: worker.id });
@@ -411,6 +448,7 @@ try {
   await officeTab(project.id, 'results');
   const iframe = page.frameLocator('iframe[title="Visual QA task board interactive preview"]');
   await iframe.getByRole('heading', { name: 'לוח בדיקה מקומי' }).waitFor();
+  evidence.previewFocus = (await focusDesktopQaPreview(application, page, saved.id)).focus;
   await iframe.getByLabel('משימה חדשה').fill('בדיקה עובדת');
   await iframe.getByRole('button', { name: 'הוספה', exact: true }).click();
   await iframe.locator('li').waitFor({ timeout: 5000 });

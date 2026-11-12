@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Worker, WorkerStatus } from '@amp/office-contracts';
 import { createOfficeLayout, getWorkerPlacement, type DeskPosition, type WorkerPlacement, type OfficeLayout, type OfficeCameraPreset, type OfficeZoneId } from './scene-layout';
+import { approximateWorkspace } from '../workspaces';
 
 export interface OfficeSceneProps {
   workers: Worker[];
@@ -727,12 +728,12 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme, 
             ref={(node) => { if (node) labelNodes.current.set(worker.id, node); else labelNodes.current.delete(worker.id); }}
             type="button" onClick={() => { void selectWorker(worker.id); }}
             className={`office-scene-label${selectedWorkerId === worker.id ? ' is-selected' : ''}${layout.desks.length > 14 && selectedWorkerId !== worker.id ? ' is-compact' : ''}`}
-            aria-label={`Open ${worker.name}, workspace ${worker.workspace || 'unassigned'}, ${statusNames[worker.status]}`}
+            aria-label={`Open ${worker.name}, workspace ${worker.workspace || 'unassigned'}${approximateWorkspace(worker.workspace) ? ', approximate position' : ''}, ${statusNames[worker.status]}`}
             aria-pressed={selectedWorkerId === worker.id}
             data-worker-location={worker.status === 'idle' || worker.status === 'paused' ? 'lounge' : worker.status === 'waiting_approval' ? 'review' : 'desk'}
-            title={`${worker.name} · Workspace: ${worker.workspace || 'Unassigned desk'} · ${statusNames[worker.status]}${worker.currentTask ? ` · ${worker.currentTask}` : ''}`}>
+            title={`${worker.name} · Workspace: ${worker.workspace || 'Unassigned desk'}${approximateWorkspace(worker.workspace) ? ' · approximate position' : ''} · ${statusNames[worker.status]}${worker.currentTask ? ` · ${worker.currentTask}` : ''}`}>
             <span className="office-scene-label-name">{worker.isManager && <span className="office-scene-manager-star" aria-hidden="true">✦</span>}{worker.name}</span>
-            <span className="office-scene-label-workspace">{worker.workspace || 'Unassigned desk'}</span>
+            <span className="office-scene-label-workspace">{worker.workspace || 'Unassigned desk'}{approximateWorkspace(worker.workspace) ? ' · approximate' : ''}</span>
             <span className="office-scene-label-state"><i style={{ background: statusColors[worker.status] }} />{statusNames[worker.status]}</span>
           </button>)}
         </div>
@@ -747,7 +748,7 @@ export function OfficeScene({ workers, selectedWorkerId, onSelectWorker, theme, 
       {unavailable && <div className="office-scene-fallback">
         <div className="office-scene-fallback-heading"><strong>Your office team</strong><span>3D is unavailable on this device. Every worker is still one click away.</span></div>
         <div className="office-scene-fallback-grid">{shownWorkers.map((worker) => <button type="button" key={worker.id} onClick={() => { void selectWorker(worker.id); }} className={selectedWorkerId === worker.id ? 'is-selected' : ''}>
-          <MiniDesk color={validColor(worker.color, accent)} status={worker.status} /><strong>{worker.name}</strong><span className="office-scene-label-workspace">{worker.workspace || 'Unassigned desk'}</span><span><i style={{ background: statusColors[worker.status] }} />{statusNames[worker.status]}</span>
+          <MiniDesk color={validColor(worker.color, accent)} status={worker.status} /><strong>{worker.name}</strong><span className="office-scene-label-workspace">{worker.workspace || 'Unassigned desk'}{approximateWorkspace(worker.workspace) ? ' · approximate' : ''}</span><span><i style={{ background: statusColors[worker.status] }} />{statusNames[worker.status]}</span>
         </button>)}</div>
       </div>}
       {!workers.length && !unavailable && <div className="office-scene-empty"><span>THE OFFICE IS READY</span><strong>A little room for big ideas.</strong><p>Add your first worker to give this office its team.</p></div>}

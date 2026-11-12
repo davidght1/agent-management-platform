@@ -1,4 +1,6 @@
 import type { Worker, WorkerStatus } from '@amp/office-contracts';
+import { getWorkspaceSlot } from '../workspaces';
+export { getWorkspaceSlot } from '../workspaces';
 
 export type OfficeCameraPreset = 'overview' | 'team' | 'manager' | 'lounge';
 export type OfficeZoneId = 'manager' | 'lounge' | 'focus' | 'meeting' | 'engagement' | 'pantry' | 'reception' | 'team';
@@ -46,12 +48,6 @@ export interface OfficeLayout {
   zones: OfficeZone[];
   loungeLaneX: number;
   overflow: Worker[];
-}
-
-/** Known workspace identifiers reserve their actual numbered bench position. */
-export function getWorkspaceSlot(workspace: string | undefined): number | null {
-  const match = /^A-(0[1-9]|[1-3]\d|4[0-8])$/i.exec(workspace?.trim() ?? '');
-  return match ? Number(match[1]) - 1 : null;
 }
 
 function orderWorkers(a: Worker, b: Worker): number {

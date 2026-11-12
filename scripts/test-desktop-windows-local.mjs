@@ -188,6 +188,7 @@ try {
   await runSuite('desktop-ui', 'scripts/test-desktop-ui.mjs');
   await runSuite('workflows', 'scripts/test-desktop-workflows.mjs', 'workflow-evidence.json');
   await runSuite('knowledge', 'scripts/test-desktop-knowledge.mjs');
+  await runSuite('edit-conflicts', 'scripts/test-desktop-edit-conflicts.mjs');
   await runSuite('chat', 'scripts/test-desktop-chat.mjs');
   await inspectOwned(serverRecord, true);
   check((await localJson('/api/version')).version === location.version, 'All actual Windows local inference suites keep using the same verified owned runtime');

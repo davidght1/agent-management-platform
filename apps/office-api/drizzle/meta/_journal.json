@@ -71,6 +71,13 @@
       "when": 1794471686612,
       "tag": "0009_task-run-requests",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1794475552735,
+      "tag": "0010_worker-edit-revision",
+      "breakpoints": true
     }
   ]
 }

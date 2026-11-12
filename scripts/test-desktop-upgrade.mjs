@@ -16,24 +16,32 @@ if (!profile) { evidence.skipped = true; evidence.skipReason = 'An explicit prev
 assert.ok(profile.includes(`${sep}desktop-e2e${sep}`) && /[\\/]profile-[A-Za-z0-9_-]+$/.test(profile), 'Use a dedicated desktop-e2e QA profile, never the normal user workspace.');
 const check = (value, description) => { assert.ok(value, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
 const tables = ['projects', 'workers', 'tasks', 'runs', 'messages', 'approvals', 'project_results', 'result_feedback', 'project_memory', 'files'];
+let originalColumns;
 function snapshot() {
   const db = new DatabaseSync(join(profile, 'office.sqlite'), { readOnly: true });
   try {
     const data = {};
+    const columns = Object.fromEntries(tables.map(table => [table, db.prepare(`PRAGMA table_info(${table})`).all().map(column => column.name)]));
+    originalColumns ??= columns;
     for (const table of tables) {
-      const rows = db.prepare(`SELECT * FROM ${table}`).all().map(row => Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
+      // Compare every original field exactly; additive migration defaults are
+      // checked separately rather than silently dropped from the before data.
+      const selected = originalColumns[table].map(name => `"${name.replaceAll('"', '""')}"`).join(', ');
+      const rows = db.prepare(`SELECT ${selected} FROM ${table}`).all().map(row => Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
       rows.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
       data[table] = { count: rows.length, sha256: createHash('sha256').update(JSON.stringify(rows)).digest('hex') };
     }
     const hasReceipts = !!db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='task_run_requests'").get();
     const foreignKeys = db.prepare('PRAGMA foreign_key_check').all();
-    return { tables: data, hasReceipts, foreignKeys };
+    const hasWorkerRevision = columns.workers.includes('edit_revision');
+    const nonzeroWorkerRevisions = hasWorkerRevision ? Number(db.prepare('SELECT count(*) AS count FROM workers WHERE edit_revision != 0 OR edit_revision IS NULL').get().count) : null;
+    return { tables: data, columns, hasReceipts, hasWorkerRevision, nonzeroWorkerRevisions, foreignKeys };
   } finally { db.close(); }
 }
 let application, page;
 try {
   evidence.before = snapshot();
-  check(!evidence.before.hasReceipts, 'The existing QA workspace predates the new task-submission migration');
+  check(!evidence.before.hasWorkerRevision, 'The existing QA workspace predates the worker edit-revision migration');
   check(evidence.before.tables.projects.count > 0 && evidence.before.tables.project_results.count > 0, 'The old application profile contains real previously saved QA offices and deliverables');
   application = await _electron.launch({ executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'), args: [...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])], env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000 });
   page = await application.firstWindow({ timeout: 30000 });
@@ -47,6 +55,7 @@ try {
   await application.close(); application = undefined;
   evidence.after = snapshot();
   check(evidence.after.hasReceipts && evidence.after.foreignKeys.length === 0, 'The new migration is applied with valid cross-table ownership references');
+  check(evidence.after.hasWorkerRevision && evidence.after.nonzeroWorkerRevisions === 0, 'Every existing worker receives the initial edit revision without changing its definition');
   for (const table of tables) check(JSON.stringify(evidence.after.tables[table]) === JSON.stringify(evidence.before.tables[table]), `Upgrade preserves every existing ${table} record exactly`);
   check(evidence.errors.length === 0, 'The actual workspace upgrade produces no uncaught renderer exception');
   evidence.passed = true;

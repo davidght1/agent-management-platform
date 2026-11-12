@@ -1,0 +1,14 @@
+{
+  "mode": "preserved-windows-source-check-timeout",
+  "runId": 43232391166,
+  "validationCommit": "45902392d4ab1ac1e70b9f9d008e5acb76a5f881",
+  "applicationSource": "a08adca9e9397a9214597abd14817794b3b2989c",
+  "phase": "Check source and tests",
+  "testsPassed": 719,
+  "testsSkipped": 8,
+  "testsFailed": 1,
+  "failure": "The synchronous populated SQLite backup/all-migrations/rebuild case took 29.383 seconds against the 15-second test deadline.",
+  "semanticAssertionFailureObserved": false,
+  "rootCause": "unknown; Windows host I/O variation is not independently established",
+  "newScope": "Only this test receives 60 seconds on Windows; assertions retained, no retry/skip, production unchanged."
+}

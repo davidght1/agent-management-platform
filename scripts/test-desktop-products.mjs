@@ -16,6 +16,8 @@ const model = process.env.AMP_DESKTOP_TEST_MODEL ?? '';
 const csvModel = process.env.AMP_DESKTOP_TEST_CSV_MODEL ?? model;
 const refinerModel = process.env.AMP_DESKTOP_TEST_REFINER_MODEL ?? '';
 const refinerUpgradeModel = process.env.AMP_DESKTOP_TEST_REFINER_UPGRADE_MODEL ?? '';
+const freshModel = process.env.AMP_DESKTOP_TEST_FRESH_MODEL ?? '';
+const requestedFresh = new Set((process.env.AMP_DESKTOP_TEST_PRODUCTS_FRESH ?? '').split(',').map(value => value.trim()).filter(Boolean));
 const initialProductModel = product => product.id === 'csv' ? csvModel : model;
 const productModel = product => product.model ?? initialProductModel(product);
 const stage = process.env.AMP_DESKTOP_TEST_PRODUCTS_STAGE ?? 'review';
@@ -70,9 +72,21 @@ const specs = [
     ].join('\n'),
   },
 ];
+if (requestedFresh.delete('all')) for (const spec of specs) requestedFresh.add(spec.id);
+assert.ok([...requestedFresh].every(id => specs.some(spec => spec.id === id)), 'Fresh rebuild selection must name existing acceptance products.');
+if (requestedFresh.size) assert.ok(freshModel, 'A fresh rebuild requires its explicitly selected installed model.');
+function freshSpec(spec) {
+  const constraints = {
+    taskboard: 'Use one array of task records with identity, title and completion. Keep the input form outside list rendering. A native checkbox and its associated label must use the task title as text. Filtering only chooses real visible task rows; a celebration must never replace saved task rows. Accept ANY nonempty trimmed title including punctuation and markup characters; no blacklists or hard-coded input cases. Save only valid changes.',
+    inventory: 'Use one stable native form with real submit handling so Enter in any input and Save both work once. Use built-in string trimming, not an undefined trim helper. Validate all fields before changing the array; blank quantities are invalid before numeric conversion. Quantities must be finite nonnegative integers; never sanitize invalid negative/fractional input into a different valid number. Save upserts by unique trimmed SKU with no duplicate records. Every valid save updates rows, global statistics and JSON storage; initial load renders stored records. Never move focus away while the user types a SKU.',
+    csv: 'Use a character-loop parser with explicit quoted-field state, doubled-quote handling and CRLF/LF support, not naive comma splitting or illegal continue in a callback. Parse and validate ALL rows and numbers before committing any successful result. On any error clear ALL metrics and old rows and preserve the input. Repeated analysis replaces results instead of accumulating them. Keep DOM element references distinct from numeric variables. Prevent default form navigation and keep tbody separate from headers. Store and restore the actual textarea input.',
+  };
+  const brief = spec.id === 'taskboard' ? spec.brief.replace('A title containing <b>בדיקה</b> must render literally, not create markup.', 'Accept every nonempty trimmed title, including all strings with markup characters, and render its exact text without creating markup.') : spec.brief;
+  return { ...spec, brief: [brief, 'Fresh implementation from these complete requirements only. No prior source or private worker chat is supplied. Do not copy old implementations.', constraints[spec.id], 'Use compact dark high-contrast text and solid white/purple surfaces, visible focus outlines and responsive layout. Target one COMPLETE standalone HTML/CSS/JavaScript file of at most about6000UTF-8 bytes without dropping any required behavior or public ID. Return only the complete document; no echoed request, explanation, test claims or sample records.'].join('\n\n') };
+}
 
-if (process.argv.includes('--describe')) {
-  console.info(JSON.stringify(specs.map(({ id, name, brief }) => ({ id, name, brief: commonBrief + '\n\n' + brief })), null, 2));
+if (process.argv.includes('--describe') || process.argv.includes('--describe-fresh')) {
+  console.info(JSON.stringify(specs.map(spec => process.argv.includes('--describe-fresh') ? freshSpec(spec) : spec).map(({ id, name, brief }) => ({ id, name, brief: commonBrief + '\n\n' + brief })), null, 2));
   process.exit(0);
 }
 await mkdir(output, { recursive: true });
@@ -91,6 +105,7 @@ if (process.env.AMP_DESKTOP_TEST_PRODUCTS_RESUME === '1') {
   if (evidence.csvModel) assert.equal(evidence.csvModel, csvModel, 'Resume must retain the explicitly selected CSV Builder model.');
   if (evidence.refinerModel) assert.equal(evidence.refinerModel, refinerModel, 'Resume must retain the explicitly selected optional Refiner model.');
   if (evidence.refinerUpgradeModel) assert.equal(evidence.refinerUpgradeModel, refinerUpgradeModel, 'Resume must retain the explicitly selected optional Refiner upgrade model.');
+  if (evidence.freshModel) assert.equal(evidence.freshModel, freshModel, 'Resume must retain the explicitly chosen fresh Builder model.');
   assert.ok(resolve(evidence.profile).startsWith(output + sep) && /[\\/]profile-[A-Za-z0-9_-]+$/.test(evidence.profile), 'Only this harness output directory can be resumed.');
   if (evidence.failure) {
     const name = 'prior-stage-' + Date.now() + '-evidence.json', snapshot = JSON.stringify(evidence, null, 2);
@@ -105,6 +120,8 @@ if (process.env.AMP_DESKTOP_TEST_PRODUCTS_RESUME === '1') {
 evidence.csvModel = csvModel;
 evidence.refinerModel = refinerModel;
 evidence.refinerUpgradeModel = refinerUpgradeModel;
+evidence.freshModel = freshModel;
+evidence.requestedFreshProducts = [...requestedFresh];
 let application, page, mainIdentity;
 const check = (value, description) => { assert.ok(value, description); evidence.assertions.push(description); console.info('PASS ' + description); };
 async function checkpoint() {
@@ -112,7 +129,10 @@ async function checkpoint() {
   await rename(manifestFile + '.tmp', manifestFile);
 }
 async function launch() {
-  evidence.launches.push({ sourceCommitProvidedByCoordinator: process.env.AMP_DESKTOP_TEST_SOURCE_COMMIT ?? null, compiledMainSha256: sha256(await readFile(join(root, 'apps/desktop/dist/main.cjs'))), at: new Date().toISOString() });
+  const harnessSource = await readFile(fileURLToPath(import.meta.url));
+  const harnessFile = 'executed-products-harness-' + sha256(harnessSource) + '.mjs';
+  await writeFile(join(output, harnessFile), harnessSource);
+  evidence.launches.push({ sourceCommitProvidedByCoordinator: process.env.AMP_DESKTOP_TEST_SOURCE_COMMIT ?? null, compiledMainSha256: sha256(await readFile(join(root, 'apps/desktop/dist/main.cjs'))), harnessSourceSha256: sha256(harnessSource), harnessSnapshotFile: harnessFile, at: new Date().toISOString() });
   application = await _electron.launch({
     executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'),
     args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])],
@@ -293,7 +313,7 @@ async function prepareProduct(spec) {
   const product = { id: spec.id, name: spec.name, model: chosenModel, projectId: project.id, workerId: worker.id, managerId: manager.id, connectionId: connection.id, attempts: [], passed: false };
   evidence.products.push(product); await checkpoint(); return product;
 }
-async function generate(product, spec, number, repair) {
+async function generate(product, spec, number, repair, previousResultId = repair?.resultId) {
   const title = spec.name + ' — actual AI version ' + number;
   const instructions = commonBrief + '\n\n' + spec.brief + (repair ? '\n\nOwner review of the previous result:\n' + repair.feedback + '\n\nReturn the full corrected HTML, not a patch. The original model response is explicitly shared below:\n' + repair.output : '');
   assert.ok(Buffer.byteLength(instructions) <= 32000, 'The complete product request fits the actual task instruction limit.');
@@ -309,6 +329,7 @@ async function generate(product, spec, number, repair) {
   let detail = await api('/api/projects/' + product.projectId);
   const task = detail.tasks.find(item => item.title === title);
   assert.ok(task?.requiresApproval);
+  check(task.description === instructions, title + ': the stored task contains the complete actual owner brief without input clipping');
   const originalRunIds = new Set(detail.runs.map(item => item.id));
   await page.getByText(title, { exact: true }).first().click();
   await page.getByRole('button', { name: 'Run task', exact: true }).click();
@@ -326,7 +347,7 @@ async function generate(product, spec, number, repair) {
   detail = await api('/api/projects/' + product.projectId);
   const run = detail.runs.find(item => item.taskId === task.id && !originalRunIds.has(item.id));
   assert.ok(run);
-  const attempt = { number, title, taskId: task.id, runId: run.id, approvalId: approval.id, instructionSha256: sha256(instructions), tests: [], passed: null };
+  const attempt = { number, title, taskId: task.id, runId: run.id, workerId: product.workerId, approvalId: approval.id, instructionSha256: sha256(task.description), ...(previousResultId ? { replacesResultId: previousResultId } : {}), tests: [], passed: null };
   product.attempts.push(attempt); await checkpoint();
   if (product.id !== 'taskboard') await checkAsyncExitDuringRun(product, attempt);
   const deadline = Date.now() + timeout;
@@ -350,11 +371,12 @@ async function generate(product, spec, number, repair) {
   check(await dialog.getByRole('textbox', { name: /^Content \/ source/ }).inputValue() === finished.output, title + ': adoption preserves the exact original response without replacing or editing its HTML');
   attempt.adoptedKind = await dialog.getByRole('combobox', { name: 'Kind', exact: true }).inputValue();
   await dialog.getByRole('textbox', { name: 'Title', exact: true }).fill(title);
-  if (repair?.resultId) await dialog.getByLabel('Replaces result', { exact: true }).selectOption(repair.resultId);
+  if (previousResultId) await dialog.getByLabel('Replaces result', { exact: true }).selectOption(previousResultId);
   await dialog.getByRole('button', { name: 'Save result', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
   const saved = (await api('/api/projects/' + product.projectId + '/results')).results.find(item => item.title === title);
   check(saved?.runId === run.id && saved.taskId === task.id && saved.workerId === product.workerId && saved.content === finished.output, title + ': the saved draft retains exact content and linked run/task/worker provenance');
+  if (previousResultId) check(saved.supersedesResultId === previousResultId, title + ': the owner explicitly links the new exact-source result to the latest failed predecessor');
   check(saved.status === 'draft', title + ': generation/adoption alone does not accept the product quality');
   Object.assign(attempt, { resultId: saved.id, savedStatus: saved.status, savedContentSha256: sha256(saved.content) });
   await checkpoint();
@@ -364,7 +386,7 @@ async function verifyStoredAttempt(product, attempt) {
   const run = (await api('/api/projects/' + product.projectId + '/runs/' + attempt.runId)).run;
   const original = await readFile(join(output, attempt.originalOutputFile), 'utf8');
   const saved = (await api('/api/projects/' + product.projectId + '/results')).results.find(item => item.id === attempt.resultId);
-  check(run.status === 'completed' && sha256(run.output) === attempt.originalOutputSha256 && original === run.output && saved?.content === original && saved.runId === run.id, product.name + ': resumed review keeps the exact previous real response and its provenance');
+  check(run.status === 'completed' && sha256(run.output) === attempt.originalOutputSha256 && original === run.output && saved?.content === original && saved.runId === run.id && saved.workerId === run.workerId && saved.taskId === run.taskId, product.name + ': resumed review keeps the exact previous real response and its provenance');
 }
 async function preserveInterruptedGeneration(product, attempt) {
   const run = (await api('/api/projects/' + product.projectId + '/runs/' + attempt.runId)).run;
@@ -410,6 +432,7 @@ async function nativeFocus(frame, resultId, id) {
   }
 }
 async function nativeClick(frame, attempt, id) {
+  attempt.lastAction = { kind: 'trusted native click', publicControlId: id };
   await frame.locator('#' + id).scrollIntoViewIfNeeded();
   await nativeFocus(frame, attempt.resultId, id);
   await frame.evaluate(id => {
@@ -426,6 +449,7 @@ async function nativeClick(frame, attempt, id) {
   if (observed?.id !== id || observed.trusted !== true) { const error = new Error('The harness did not observe its actual trusted native click on #' + id); error.name = 'HarnessInteractionFailure'; throw error; }
 }
 async function nativeFill(frame, attempt, id, value) {
+  attempt.lastAction = { kind: 'fill public control', publicControlId: id, value: value.slice(0, 2000) };
   await nativeFocus(frame, attempt.resultId, id);
   await frame.locator('#' + id).fill(value);
 }
@@ -437,7 +461,7 @@ async function waitText(frame, selector, expected) {
     if (actual === expected) return;
     await sleep(50);
   }
-  assert.equal(actual, expected);
+  assert.equal(actual, expected, 'Public metric ' + selector + ': expected ' + JSON.stringify(expected) + ', observed ' + JSON.stringify(actual));
 }
 async function visibleMessage(frame, id) {
   return frame.locator('#' + id).evaluate(element => {
@@ -454,6 +478,7 @@ async function taskboardFlow(product, attempt, frame) {
   quality(attempt, await frame.evaluate(() => document.documentElement.lang === 'he' && document.documentElement.dir === 'rtl'), 'Hebrew language and RTL direction are declared');
   quality(attempt, await frame.locator('#task-list input[type="checkbox"]').count() === 0, 'A first-use task board begins without manufactured example tasks; an empty-state message is allowed');
   await nativeFill(frame, attempt, 'task-title', 'בדיקת לקוח');
+  attempt.lastAction = { kind: 'native keyboard Enter', publicControlId: 'task-title', value: 'בדיקת לקוח' };
   await frame.locator('#task-title').press('Enter');
   await frame.locator('#task-list li:visible').first().waitFor();
   quality(attempt, await frame.locator('#task-list li:visible').count() === 1 && (await frame.locator('#task-list').innerText()).includes('בדיקת לקוח'), 'A real keyboard Enter adds the first Hebrew task exactly once');
@@ -492,14 +517,17 @@ async function taskboardFlow(product, attempt, frame) {
     attempt.expectedState = { kind: 'taskboard', titles: ['הכנת דוח', '<b>בדיקה</b>'], completed: [] };
   }
 }
-async function inventoryRow(frame, sku) { return frame.locator('#inventory-body tr').filter({ has: frame.getByRole('cell', { name: sku, exact: true }) }); }
+async function inventoryRow(frame, sku) {
+  const escaped = sku.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return frame.locator('#inventory-body tr').filter({ has: frame.getByRole('cell', { name: new RegExp('^' + escaped + '$', 'i') }) });
+}
 async function inventoryQuantity(frame, sku) {
   const text = (await (await inventoryRow(frame, sku)).getByRole('cell').nth(2).innerText()).trim();
   const token = text.match(/^-?\d+(?:\.\d+)?(?=$|\s|[^\d.])/);
   return token ? Number(token[0]) : NaN;
 }
 async function inventoryUnchanged(frame) {
-  return await frame.locator('#inventory-body tr:visible').count() === 2 && (await frame.locator('#inventory-units').innerText()).trim() === '8' && await inventoryQuantity(frame, 'A-10') === 8 && await inventoryQuantity(frame, 'B-20') === 0;
+  return await frame.locator('#inventory-body tr:visible').count() === 2 && (await frame.locator('#inventory-count').innerText()).trim() === '2' && (await frame.locator('#inventory-units').innerText()).trim() === '8' && await inventoryQuantity(frame, 'A-10') === 8 && await inventoryQuantity(frame, 'B-20') === 0;
 }
 async function inventorySave(frame, attempt, sku, name, quantity) {
   await nativeFill(frame, attempt, 'sku', sku); await nativeFill(frame, attempt, 'item-name', name); await nativeFill(frame, attempt, 'quantity', quantity);
@@ -510,8 +538,9 @@ async function inventoryFlow(product, attempt, frame) {
   quality(attempt, (await frame.locator('#inventory-count').innerText()).trim() === '0' && (await frame.locator('#inventory-units').innerText()).trim() === '0', 'First-use inventory has zero records and units; an empty-state table message is allowed');
   await nativeFill(frame, attempt, 'sku', '');
   await frame.locator('#sku').pressSequentially('A-10');
-  quality(attempt, await frame.locator('#sku').inputValue() === 'A-10', 'Typing a full SKU keeps keyboard focus and preserves every character');
+  quality(attempt, (await frame.locator('#sku').inputValue()).toLowerCase() === 'a-10', 'Typing a full SKU preserves every character; canonical display case is allowed by the brief');
   await nativeFill(frame, attempt, 'item-name', 'כבל USB'); await nativeFill(frame, attempt, 'quantity', '5');
+  attempt.lastAction = { kind: 'native keyboard Enter', publicControlId: 'quantity', values: { sku: 'A-10', name: 'כבל USB', quantity: '5' }, expected: 'one saved inventory record and five units' };
   await frame.locator('#quantity').press('Enter');
   await waitText(frame, '#inventory-count', '1');
   quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 1 && await inventoryQuantity(frame, 'A-10') === 5, 'Real keyboard Enter saves the first stock item exactly once');
@@ -519,9 +548,9 @@ async function inventoryFlow(product, attempt, frame) {
   await waitText(frame, '#inventory-count', '2'); await waitText(frame, '#inventory-units', '7');
   quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 2, 'Two items yield two distinct records and seven total units');
   await nativeFill(frame, attempt, 'inventory-search', 'usb');
-  quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 1 && (await frame.locator('#inventory-body').innerText()).includes('A-10') && (await frame.locator('#inventory-units').innerText()).trim() === '7', 'Case-insensitive name search filters rows without changing global totals');
+  quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 1 && (await frame.locator('#inventory-body').innerText()).toLowerCase().includes('a-10') && (await frame.locator('#inventory-units').innerText()).trim() === '7', 'Case-insensitive name search filters rows without changing global totals');
   await nativeFill(frame, attempt, 'inventory-search', '');
-  await inventorySave(frame, attempt, 'A-10', 'כבל USB', '8');
+  await inventorySave(frame, attempt, ' A-10 ', 'כבל USB', '8');
   await waitText(frame, '#inventory-units', '10');
   quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 2 && await inventoryQuantity(frame, 'A-10') === 8, 'Updating an existing SKU replaces quantity without creating a duplicate');
   await inventorySave(frame, attempt, 'B-20', 'מקלדת', '0');
@@ -687,6 +716,11 @@ async function sharedQuality(product, attempt, frame, iframe) {
   attempt.screenshots = [product.id + '-v' + attempt.number + '-product.png', product.id + '-v' + attempt.number + '-narrow.png'];
 }
 async function feedback(product, attempt, content, decision) {
+  if (attempt.feedback?.content === content && attempt.feedback.decision === decision) {
+    const existing = await api('/api/projects/' + product.projectId + '/results');
+    check(existing.results.find(item => item.id === attempt.resultId)?.status === decision && existing.feedback.some(item => item.resultId === attempt.resultId && item.content === content), attempt.title + ': resumed review reuses its already stored concrete owner feedback');
+    return;
+  }
   await selectResult(product, attempt, false);
   await page.getByLabel('Feedback on ' + attempt.title, { exact: true }).fill(content);
   await page.getByLabel('Feedback decision', { exact: true }).selectOption(decision);
@@ -695,15 +729,82 @@ async function feedback(product, attempt, content, decision) {
   const data = await api('/api/projects/' + product.projectId + '/results');
   const saved = data.results.find(item => item.id === attempt.resultId);
   check(saved?.status === decision && data.feedback.some(item => item.resultId === attempt.resultId && item.content === content), attempt.title + ': actual owner feedback and review status are stored');
+  if (attempt.feedback && attempt.feedback.content !== content) { attempt.feedbackHistory ??= []; attempt.feedbackHistory.push(attempt.feedback); }
   attempt.feedback = { content, decision };
   await checkpoint();
 }
+function boundedText(value, bytes) {
+  let text = '', size = 0;
+  for (const point of value) { const length = Buffer.byteLength(point); if (size + length > bytes) break; text += point; size += length; }
+  return text;
+}
+async function captureFailureObservations(product, attempt, frame, errorsBefore) {
+  const observations = { resultId: attempt.resultId, capturedAt: new Date().toISOString(), action: attempt.lastAction ?? null, parentRuntimeDiagnostics: [], rendererMessagesDuringCase: evidence.rendererErrors.slice(errorsBefore).map(error => boundedText(error.message, 1000)).slice(-10), publicControls: {} };
+  try {
+    observations.parentRuntimeDiagnostics = (await page.getByRole('alert').filter({ hasText: 'The generated product reported runtime problems.' }).locator('li').allInnerTexts()).slice(0, 10).map(text => boundedText(text, 1000));
+    if (frame && !frame.isDetached()) {
+      const ids = product.id === 'taskboard' ? ['task-title', 'task-filter', 'task-error'] : product.id === 'inventory' ? ['sku', 'item-name', 'quantity', 'inventory-count', 'inventory-units', 'inventory-error'] : ['csv-input', 'csv-error', 'data-row-count', 'total-quantity', 'total-value'];
+      for (const id of ids) {
+        const control = frame.locator('#' + id);
+        if (await control.count()) observations.publicControls[id] = await control.evaluate(element => {
+          let displayed = !!element.getBoundingClientRect().width && !!element.getBoundingClientRect().height;
+          for (let current = element; current; current = current.parentElement) { const style = getComputedStyle(current); if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) displayed = false; }
+          return { value: 'value' in element ? element.value : undefined, text: element.textContent?.trim().slice(0, 2000), displayed };
+        });
+      }
+    }
+  } catch (error) { observations.captureLimitation = error.message; }
+  attempt.actualFailureObservations = observations;
+}
+async function failureFeedback(product, attempt, findings) {
+  const failures = attempt.tests.filter(item => item.passed === false).map(item => item.name).join('\n');
+  const actual = attempt.actualFailureObservations;
+  const runtime = actual ? '\n\nActual observations from this saved result browser case:\n' + boundedText(JSON.stringify(actual), 3000) : '';
+  const source = findings.length ? '\n\nSeparate read-only source findings (not browser-verified; original source SHA256 ' + attempt.originalOutputSha256 + '):\n' + findings.join('\n') : '';
+  const full = 'Actual browser review found these failures:\n' + failures + runtime + source + '\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.';
+  if (Buffer.byteLength(full) <= 7500) return full;
+  const file = product.id + '-v' + attempt.number + '-complete-qa-feedback.txt';
+  await writeFile(join(output, file), full);
+  attempt.feedbackExcerpt = { completeFile: file, completeSha256: sha256(full), excerptedForUiByteLimit: true };
+  return boundedText(full, 7300) + '\n[QA feedback excerpt shortened for the input limit; complete observations are preserved in evidence.]';
+}
+async function appendKnownLateDiagnosticFeedback() {
+  if (!requestedFresh.has('inventory')) return;
+  let observation;
+  try { observation = JSON.parse(await readFile(join(output, 'inventory-v2-later-diagnostic-review.json'), 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return; throw error; }
+  const product = evidence.products.find(item => item.id === 'inventory');
+  const attempt = product?.attempts.find(item => item.originalOutputSha256 === observation.sourceSha256);
+  if (!attempt || attempt.laterDiagnosticFeedbackRecorded) return;
+  assert.equal(observation.includedInOriginalV2Feedback, false);
+  assert.equal(observation.generatedSourceEdited, false);
+  assert.ok(typeof observation.actualRuntimeDiagnostic === 'string' && observation.actualRuntimeDiagnostic.length <= 1000);
+  const content = 'Later browser review of the original saved failure screenshot found this actual preview runtime diagnostic: ' + observation.actualRuntimeDiagnostic + '. This observation was discovered AFTER version3 had already been requested; it was NOT part of the original generic version2 feedback and was NOT supplied to that running request. The failure followed filling SKU, name and quantity5 and pressing Enter; inventory-count remained0 instead1. The original source remains unchanged (SHA256 ' + observation.sourceSha256 + ').';
+  await feedback(product, attempt, content, 'changes_requested');
+  attempt.laterDiagnosticFeedbackRecorded = { at: new Date().toISOString(), source: 'inventory-v2-later-diagnostic-review.json', preservesEarlierFeedback: true };
+  await checkpoint();
+}
 async function reviewAttempt(product, attempt) {
+  if (attempt.passed === true && attempt.persistedState) {
+    if (attempt.reviewedOnCompiledMainSha256) assert.equal(attempt.reviewedOnCompiledMainSha256, evidence.launches.at(-1).compiledMainSha256, 'A previously passed partial review needs explicit revalidation after an application build change.');
+    const actual = await api('/api/projects/' + product.projectId);
+    const recorded = new Set(product.attempts.map(item => item.runId));
+    assert.ok(!actual.runs.some(item => item.workerId === product.workerId && !recorded.has(item.id)), 'An already-sent unrecorded revision must be recovered before any duplicate inference.');
+    await verifyStoredAttempt(product, attempt);
+    const { frame } = await selectResult(product, attempt);
+    await verifyPersisted(attempt, frame);
+    attempt.positiveReviewResume = { at: new Date().toISOString(), originalFirstUseChecksPreserved: true, persistedUiRechecked: true };
+    await checkpoint();
+    return true;
+  }
+  assert.ok(!(attempt.failureCategory === 'harness_or_platform' && attempt.lastAction), 'A prior interrupted UI review needs explicit state-preserving QA recovery; do not replay first-use mutations against its existing data.');
   attempt.tests = [];
   const source = await readFile(join(output, attempt.originalOutputFile), 'utf8');
   if (attempt.adoptedKind !== 'code' || !/<\/html>/i.test(source) || source.includes('[Display output truncated.]')) {
     attempt.tests.push({ name: 'A complete previewable HTML product was returned', passed: false });
-    attempt.passed = false; attempt.failureCategory = 'generated_artifact'; await checkpoint(); return false;
+    attempt.passed = false; attempt.failureCategory = 'generated_artifact';
+    await selectResult(product, attempt, false); await captureFailureObservations(product, attempt, null, evidence.rendererErrors.length);
+    await checkpoint(); return false;
   }
   const { frame, iframe } = await selectResult(product, attempt);
   const capability = await frame.evaluate(() => window.OfficePreviewCapabilities?.persistentLocalStorage === true);
@@ -719,10 +820,12 @@ async function reviewAttempt(product, attempt) {
     await verifyPersisted(attempt, reopened.frame);
     quality(attempt, evidence.rendererErrors.length === errorsBefore, 'Using the actual generated product caused no uncaught renderer exception');
     attempt.passed = true;
+    attempt.reviewedOnCompiledMainSha256 = evidence.launches.at(-1).compiledMainSha256;
   } catch (error) {
     attempt.passed = false; attempt.failure = error.stack;
     attempt.failureCategory = error.name === 'GeneratedProductFailure' || error.name === 'AssertionError' || error.name === 'TimeoutError' ? 'generated_artifact' : 'harness_or_platform';
     if (!attempt.tests.some(item => item.passed === false)) attempt.tests.push({ name: error.message, passed: false });
+    await captureFailureObservations(product, attempt, frame, errorsBefore);
     await page.screenshot({ path: join(output, product.id + '-v' + attempt.number + '-failure.png'), animations: 'disabled', timeout: 10000 }).catch(() => {});
   }
   await checkpoint(); return attempt.passed;
@@ -765,7 +868,7 @@ async function addExplicitRefiner(product, spec, chosenModel, title = 'Coder Ref
   check(refiner?.model === chosenModel && refiner.reportingManagerId === product.managerId && detail.workers.find(item => item.id === previous.id)?.model === previous.model, spec.name + ': a real new Refiner joins the same Manager while the original Builder keeps its model');
   product.primaryWorkerId ??= previous.id; product.primaryModel ??= previous.model;
   product.agentChoices ??= [];
-  product.agentChoices.push({ method: 'actual_add_agent_and_revision_selector', previousWorkerId: previous.id, previousModel: previous.model, workerId: refiner.id, model: refiner.model, at: new Date().toISOString() });
+  product.agentChoices.push({ method: 'actual_add_agent_and_explicit_model_selection', previousWorkerId: previous.id, previousModel: previous.model, workerId: refiner.id, model: refiner.model, at: new Date().toISOString() });
   product.workerId = refiner.id; product.model = refiner.model; product.refinerWorkerId = refiner.id;
   await checkpoint();
 }
@@ -834,6 +937,29 @@ async function reviewProduct(product, spec) {
   }
   let attempt = product.attempts.at(-1);
   let repairs = product.repairs ?? 0;
+  if (product.freshSpecRebuild?.phase === 'fresh_worker_selected') {
+    assert.ok(attempt.workerId === product.freshSpecRebuild.workerId && attempt.resultId, 'An interrupted fresh-build transaction requires explicit QA recovery before any duplicate task or inference.');
+    Object.assign(product.freshSpecRebuild, { phase: 'actual_response_adopted', runId: attempt.runId, resultId: attempt.resultId });
+  }
+  if (requestedFresh.has(product.id) && !product.freshSpecRebuild) {
+    check(attempt.feedback?.decision === 'changes_requested', spec.name + ': a fresh rebuild retains the rejected predecessor and its actual owner decision');
+    const previous = attempt;
+    const completeSpec = freshSpec(spec);
+    const brief = commonBrief + '\n\n' + completeSpec.brief;
+    await writeFile(join(output, product.id + '-fresh-complete-brief.txt'), brief);
+    await addExplicitRefiner(product, completeSpec, freshModel, 'Concise Builder');
+    const messages = (await api('/api/projects/' + product.projectId + '/workers/' + product.workerId + '/messages')).messages;
+    check(messages.length === 0, spec.name + ': the explicitly selected fresh Builder has no private chat history');
+    product.freshSpecRebuild = { model: freshModel, workerId: product.workerId, priorResultId: previous.resultId, priorSourceSupplied: false, privateHistorySupplied: false, completeBriefSha256: sha256(brief), targetOutputBytes: 6000, previousBoundedRepairs: repairs, previousBudgetExhausted: !!product.exhaustedRepairBudget, phase: 'fresh_worker_selected' };
+    delete product.exhaustedRepairBudget;
+    await checkpoint();
+    attempt = await generate(product, completeSpec, product.attempts.length + 1, undefined, previous.resultId);
+    Object.assign(product.freshSpecRebuild, { phase: 'actual_response_adopted', runId: attempt.runId, resultId: attempt.resultId, actualOutputBytes: Buffer.byteLength(await readFile(join(output, attempt.originalOutputFile))) });
+    await checkpoint();
+  } else if (product.exhaustedRepairBudget && (!requestedFresh.has(product.id) || product.freshSpecRebuild)) {
+    check(attempt.passed === false && attempt.feedback?.decision === 'changes_requested', spec.name + ': previously exhausted negative outcome is retained without replaying first-use mutations');
+    return;
+  }
   if (product.id === 'taskboard' && product.refinerWorkerId && repairs === 1 && product.attempts.length === 1 && attempt.feedback?.decision === 'changes_requested') {
     check(process.env.AMP_DESKTOP_TEST_PRODUCTS_RESUME_REVISION === '1', 'Resuming the failed pre-send revision selector needs explicit QA recovery opt-in');
     check(evidence.previousFailures?.some(item => item.failure?.includes("getByLabel('Revision agent'")), 'This recovery is limited to the recorded pre-send implicit-label selector mismatch');
@@ -858,9 +984,8 @@ async function reviewProduct(product, spec) {
       product.acceptedAttempt = attempt.number; await checkpoint(); return;
     }
     if (attempt.failureCategory !== 'generated_artifact') throw new Error(product.name + ': a harness/platform issue must be repaired without asking the model to disguise it.');
-    const failures = attempt.tests.filter(item => item.passed === false).map(item => item.name).join('\n');
     const findings = await sourceFindings(attempt);
-    const content = 'Actual browser review found these failures:\n' + failures + (findings.length ? '\n\nSeparate read-only source findings (not browser-verified; exact original source SHA256 ' + attempt.originalOutputSha256 + '):\n' + findings.join('\n') : '') + '\n\nPlease repair the causes and return the complete corrected product. Do not claim the checks passed before they are run.';
+    const content = await failureFeedback(product, attempt, findings);
     await feedback(product, attempt, content, 'changes_requested');
     if (product.id === 'taskboard' && refinerModel && !product.refinerWorkerId && repairs === 0) {
       await addExplicitRefiner(product, spec, refinerModel);
@@ -1006,6 +1131,7 @@ try {
     evidence.reviewNotice = 'Real model responses and original drafts are retained. No functional, persistence or quality pass is claimed by generation-only mode.';
   } else {
     evidence.stage = 'functional-review';
+    await appendKnownLateDiagnosticFeedback();
     for (const spec of specs) await reviewProduct(evidence.products.find(item => item.id === spec.id), spec);
     await verifyFinalIsolation();
     await verifyRestart();

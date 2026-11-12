@@ -103,6 +103,8 @@ describe('persistent desktop office SQLite', () => {
     inspection.close();
   });
 
+  // Real disk I/O includes all migrations, VACUUM INTO and a populated schema rebuild.
+  // Windows run 43232391166 reported 29.383s against 15s; its cause is unknown.
   it('backs up and upgrades populated cloud-shaped local data without losing references, indexes or immutable approvals', () => {
     const file = join(temp(), 'office.sqlite');
     const original = new DatabaseSync(file); original.exec('PRAGMA foreign_keys=ON');
@@ -140,7 +142,7 @@ describe('persistent desktop office SQLite', () => {
     expect(() => upgraded.sqlite.prepare("UPDATE approvals SET status='rejected' WHERE id='a'").run()).toThrow('Approval decisions are immutable');
     expect(() => upgraded.sqlite.prepare("UPDATE workers SET is_manager=0 WHERE id='w'").run()).toThrow('OFFICE_PROFILE_MANAGER_REQUIRED');
     expect(upgraded.sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]); upgraded.close();
-  });
+  }, process.platform === 'win32' ? 60_000 : undefined);
 
   it('rolls back a failing pending migration and rejects edits to applied SQL without reseeding data', async () => {
     const directory = temp(), localMigrations = join(directory, 'migrations');

@@ -25,7 +25,13 @@ if (!model) {
 }
 const check = (value, description) => { assert.ok(value, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
 const delay = ms => new Promise(done => setTimeout(done, ms));
-let application, page, releaseStale, releaseBlocked;
+let application, page, releaseStale, releaseBlocked, failure;
+async function drainChatRoutes() {
+  releaseStale?.(); releaseBlocked?.();
+  // Wait for every gated callback before disabling interception. Immediate
+  // unroute can auto-handle a request while its callback still plans to continue.
+  if (page && !page.isClosed()) await page.unrouteAll({ behavior: 'wait' });
+}
 try {
   application = await _electron.launch({
     executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'),
@@ -98,7 +104,7 @@ try {
     check(await composer.inputValue() === draft, 'Changing tabs during a failed send preserves the draft for retry');
     check((await api(path)).messages.length === 0, 'The controlled send failure starts no inference and records no fabricated reply');
     await page.screenshot({ path: join(output, expectLoadingBug ? 'baseline-chat-loading.png' : 'chat-loading-recovered.png'), animations: 'disabled' });
-    await page.unroute(`**${path}`);
+    await drainChatRoutes();
   }
   runChecks: {
   if (failuresOnly) {
@@ -164,7 +170,7 @@ try {
   check(expectRace ? keptPrompt === 0 && keptReply === 0 : keptPrompt === 1 && keptReply === 1, expectRace ? 'Baseline reproduction: the old real GET removes both newer messages' : 'The old real GET cannot replace the newer prompt and actual model reply');
   await page.screenshot({ path: join(output, expectRace ? 'baseline-race.png' : 'chat-order-preserved.png'), animations: 'disabled' });
   releaseBlocked();
-  await page.unroute(`**${messagesPath}`);
+  await drainChatRoutes();
   await page.getByRole('button', { name: 'Close worker workspace', exact: true }).click();
   await page.evaluate(id => { location.hash = `/office/${id}/agents`; }, other.id);
   await page.locator('.agent-card').getByRole('button', { name: otherWorker.name, exact: true }).click();
@@ -190,7 +196,7 @@ try {
     check(await composer.inputValue() === recoveryDraft, `Failed send ${attempt + 1} preserves the original draft`);
   }
   check(failedRequests.length === 2 && failedRequests[0].requestId === failedRequests[1].requestId && failedRequests.every(request => request.content === recoveryDraft), 'Retry keeps its original request identity and exact message without starting another inference');
-  await page.unroute(`**${otherMessagesPath}`);
+  await drainChatRoutes();
   await checkFailedSendAfterTabSwitch();
   const persisted = await api(messagesPath);
   check(persisted.messages.some(message => message.content === prompt) && persisted.messages.some(message => message.content === run.output), 'Both messages remain persisted in their original worker and office');
@@ -200,10 +206,13 @@ try {
 } catch (error) {
   evidence.passed = false; evidence.failure = error.stack;
   if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {});
-  throw error;
+  failure = error;
 } finally {
-  releaseStale?.(); releaseBlocked?.();
-  await application?.close();
+  try { await drainChatRoutes(); }
+  catch (error) { evidence.passed = false; evidence.routeCleanupFailure = error.stack; failure ??= error; }
+  try { await application?.close(); }
+  catch (error) { evidence.passed = false; evidence.applicationCleanupFailure = error.stack; failure ??= error; }
   await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
   console.info(`Chat QA evidence: ${join(output, 'evidence.json')}`);
 }
+if (failure) throw failure;

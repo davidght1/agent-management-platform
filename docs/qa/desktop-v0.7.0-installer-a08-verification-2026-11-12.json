@@ -1,0 +1,11 @@
+{
+  "mode": "independent-private-installer-bytes",
+  "sourceCommit": "a08adca9e9397a9214597abd14817794b3b2989c",
+  "sourceRunId": 43227434412,
+  "sourceArtifactId": 13950730046,
+  "fileName": "Agent-Office-Setup-0.7.0.exe",
+  "bytes": 368098290,
+  "sha256": "92366ad712e1d6003fbf53c6c1f84c99c4ebf9a6ed38d72f507b3c1a70f32612",
+  "adjacentChecksumMatches": true,
+  "windowsOverallAcceptance": "pending; first a08 run failed in QA chat route teardown, independent preview suite passed"
+}

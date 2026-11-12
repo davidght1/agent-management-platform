@@ -1,0 +1,184 @@
+{
+  "mode": "isolated-headless-generated-product-browser-diagnostic",
+  "sourceRawSha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66",
+  "extractedHtmlSha256": "62672cd356ef56798deea4199bedfb3ff2336c321bec66d93a92c24cd7e795b5",
+  "extractedHtmlBytes": 9460,
+  "modelOutputModified": false,
+  "productionBootstrapSha256": "74fdb14376a56edd860a0c38d41f3be250b572f7958c17ca47283541d5c2942a",
+  "extractorSha256": "c8944d3be0598ea9960f8042f0a3cb871ee976d7231a21bb420430d4e459e146",
+  "productionOpaqueCsp": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  "fullAppE2E": false,
+  "sqlitePersistenceTested": false,
+  "ephemeralStateAndAckOnly": true,
+  "providerCalls": 0,
+  "publicNetworkRequests": [],
+  "rendererErrors": [],
+  "cases": [
+    {
+      "case": "exact-checkbox-accessible-name",
+      "state": {
+        "rows": 1,
+        "visibleListItems": [
+          "בדיקת לקוח"
+        ],
+        "titleTexts": [
+          "בדיקת לקוח"
+        ],
+        "checkboxes": 1,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794491159762,
+            "title": "בדיקת לקוח",
+            "completed": false
+          }
+        ]
+      },
+      "exactTitleRoleMatches": 0,
+      "checkboxAriaSnapshot": "- checkbox",
+      "checkboxAttributes": {
+        "ariaLabel": null,
+        "ariaLabelledBy": null,
+        "id": "task-check-1794491159762",
+        "associatedLabels": 0
+      },
+      "requirementMet": false
+    },
+    {
+      "case": "literal-markup-title",
+      "state": {
+        "rows": 0,
+        "visibleListItems": [
+          "אין משימות"
+        ],
+        "titleTexts": [],
+        "checkboxes": 0,
+        "filter": "all",
+        "data": []
+      },
+      "visibleValidation": "יש להזין שם משימה (לא רווח בלבד).",
+      "retainedInput": "<b>בדיקה</b>",
+      "actualBoldElementCount": 0,
+      "requirementMet": false
+    },
+    {
+      "case": "completed-rows-in-all-and-done",
+      "before": {
+        "rows": 2,
+        "visibleListItems": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "titleTexts": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": 2,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794491162813,
+            "title": "בדיקת לקוח",
+            "completed": false
+          },
+          {
+            "id": 1794491163107,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ]
+      },
+      "all": {
+        "rows": 0,
+        "visibleListItems": [
+          "הכל סיימת! 🎉"
+        ],
+        "titleTexts": [],
+        "checkboxes": 0,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794491162813,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794491163107,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ]
+      },
+      "done": {
+        "rows": 0,
+        "visibleListItems": [
+          "הכל סיימת! 🎉"
+        ],
+        "titleTexts": [],
+        "checkboxes": 0,
+        "filter": "done",
+        "data": [
+          {
+            "id": 1794491162813,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794491163107,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ]
+      },
+      "open": {
+        "rows": 1,
+        "visibleListItems": [
+          "הכנת דוח"
+        ],
+        "titleTexts": [
+          "הכנת דוח"
+        ],
+        "checkboxes": 1,
+        "filter": "open",
+        "data": [
+          {
+            "id": 1794491162813,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794491163107,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ]
+      },
+      "requirementMet": false
+    }
+  ],
+  "nativeClicks": [
+    {
+      "label": "Add בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add <b>בדיקה</b>",
+      "trusted": true
+    },
+    {
+      "label": "Add בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add הכנת דוח",
+      "trusted": true
+    },
+    {
+      "label": "Complete first task",
+      "trusted": true
+    }
+  ],
+  "sourceRawStillUnchanged": true,
+  "diagnosticExecutionPassed": true,
+  "testedRequirementsPassed": false
+}

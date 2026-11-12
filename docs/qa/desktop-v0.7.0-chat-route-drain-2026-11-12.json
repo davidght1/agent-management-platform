@@ -1,0 +1,39 @@
+{
+  "mode": "controlled-loopback-route-lifecycle",
+  "inference": false,
+  "appSourceChanged": false,
+  "assertions": [
+    "Cleanup waits for all three gated callbacks before disabling interception",
+    "Every delayed real loopback request receives its intended response",
+    "Delayed fulfillment and both continuations execute exactly once",
+    "All active route callbacks finish before cleanup returns",
+    "Each routed request reaches the readonly server exactly once",
+    "After cleanup, a new request never re-enters the removed handler",
+    "The original controlled quality failure remains visible through cleanup",
+    "Failure cleanup releases its gate and drains one pending fulfillment before closing",
+    "Browser closes only after the final gated route has drained"
+  ],
+  "requests": [
+    "/",
+    "/api/messages?i=1",
+    "/api/messages?i=2",
+    "/api/messages?i=3",
+    "/api/messages?i=after-cleanup"
+  ],
+  "actions": [
+    {
+      "key": "1",
+      "action": "fulfill"
+    },
+    {
+      "key": "2",
+      "action": "continue"
+    },
+    {
+      "key": "3",
+      "action": "continue"
+    }
+  ],
+  "passed": true,
+  "actualChatHarnessDrainFunction": true
+}

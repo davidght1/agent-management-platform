@@ -1,10 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Approval, Connection, Project, ProjectDetail, Run, Task, Worker } from '@amp/office-contracts';
+import { OUTPUT_TOKEN_LIMIT_WARNING } from '@amp/office-contracts';
 import { openDesktopDatabase } from '../../desktop/src/database.js';
 import { createApp } from '../src/app.js';
 import type { OfficeEnv } from '../src/types.js';
 import type { ProviderRunInput, ProviderRunResult } from '../src/providers/index.js';
+import { managerSnapshot } from '../src/manager.js';
+import { OfficeStore } from '../src/store.js';
 
 const migrations = fileURLToPath(new URL('../drizzle/', import.meta.url));
 const complete = (): ProviderRunResult => ({ status: 'completed', providerSessionId: null, output: 'Explicit recovery protocol fixture, no provider was called.', error: null });
@@ -99,6 +102,43 @@ describe('manager failure and approval recovery through the office API (controll
     const detail = (await call<ProjectDetail>(`/api/projects/${project.id}`)).data;
     expect(detail.tasks.find(item => item.id === pending.id)!.status).toBe('failed');
     expect((await runTask(pending, 'fresh-retry')).data.run.status).toBe('completed');
+  });
+
+  it('reports completed-but-incomplete output as current attention, retaining raw status and excluding private artifact bodies', async () => {
+    const pending = await task();
+    start.mockResolvedValueOnce({ status: 'completed', providerSessionId: null, output: 'PRIVATE-PARTIAL-HTML-BODY', error: OUTPUT_TOKEN_LIMIT_WARNING });
+    const run = (await runTask(pending, 'incomplete-response')).data.run;
+    expect(run).toMatchObject({ status: 'completed', error: OUTPUT_TOKEN_LIMIT_WARNING });
+    const input = await briefing();
+    expect(input).toContain('output_incomplete'); expect(input).toContain(run.id); expect(input).toContain('"outputIncomplete":true');
+    expect(input).not.toContain('PRIVATE-PARTIAL-HTML-BODY');
+    const store = new OfficeStore(env.DB, 'recovery-owner');
+    const snapshot = JSON.parse(await managerSnapshot(store, project.id, await store.project(project.id), await store.workers(project.id)));
+    expect(snapshot.incompleteOutputCurrentWorkerCount).toBe(1);
+    expect(snapshot.incompleteOutputHistoryCount).toBe(1);
+    expect(snapshot.incompleteOutputRunsExcerptFirst8[0]).toMatchObject({ runId: run.id, status: 'completed', outputIncomplete: true, attentionScope: 'current_attention' });
+    expect(snapshot.recentFailedRunsExcerptFirst8.some((item: { runId: string }) => item.runId === run.id)).toBe(false);
+    // A successful deliberate follow-up clears current warning attention; the
+    // old bounded diagnostic must not pretend the fresh response is incomplete.
+    expect((await runTask(await task(), 'complete-followup')).data.run.status).toBe('completed');
+    const fresh = JSON.parse(await managerSnapshot(store, project.id, await store.project(project.id), await store.workers(project.id)));
+    expect(fresh.incompleteOutputCurrentWorkerCount).toBe(0);
+    expect(fresh.incompleteOutputRunsExcerptFirst8[0]).toMatchObject({ runId: run.id, attentionScope: 'historical_diagnostic' });
+  });
+
+  it('does not label an ordinary completed response or a generic non-prefix message as incomplete output', async () => {
+    const pending = await task();
+    const run = (await runTask(pending, 'ordinary-response')).data.run;
+    expect(run.status).toBe('completed');
+    const store = new OfficeStore(env.DB, 'recovery-owner');
+    for (const error of ['Ordinary metadata without a trusted output warning prefix', 'output incomplete: this is not the canonical trusted prefix']) {
+      database.sqlite.prepare('UPDATE runs SET error=? WHERE id=?').run(error, run.id);
+      const snapshot = JSON.parse(await managerSnapshot(store, project.id, await store.project(project.id), await store.workers(project.id)));
+      expect(snapshot.incompleteOutputCurrentWorkerCount).toBe(0);
+      expect(snapshot.incompleteOutputHistoryCount).toBe(0);
+      expect(snapshot.incompleteOutputRunsExcerptFirst8).toEqual([]);
+      expect(snapshot.workersNeedingAttentionExcerptFirst12.some((item: { reasons: string[] }) => item.reasons.includes('output_incomplete'))).toBe(false);
+    }
   });
 
   it('requires a new owner decision after denial and after a failed approved run', async () => {

@@ -152,6 +152,16 @@ describe('local runtime security boundaries (protocol fixtures, no live provider
     const input = run('no-permission'); await service.start(input, scope(root));
     expect(await finished(service, input)).toMatchObject({ status: 'completed', output: fragmentText });
   });
+  it('preserves a native HTML prefix and reports an incomplete saved response instead of silently keeping its tail', async () => {
+    const { service, root, metadata } = setup();
+    metadata({ completeText: '<!doctype html><html><body>' + 'ש🙂'.repeat(30_000) + '</body></html>' });
+    const input = run('no-permission'); await service.start(input, scope(root));
+    const response = await finished(service, input);
+    expect(response.status).toBe('completed'); expect(response.output.startsWith('<!doctype html>')).toBe(true);
+    expect(response.error).toMatch(/^Output incomplete:/);
+    expect(response.output).toContain('[Output incomplete:');
+    expect(new TextEncoder().encode(response.output).length).toBeLessThanOrEqual(80_000);
+  });
 });
 
 describe('Ollama local HTTP adapter (fixture streams, no hosted model or credential)', () => {

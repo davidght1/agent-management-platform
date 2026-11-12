@@ -1,0 +1,292 @@
+{
+  "mode": "isolated-native-Electron-navigation-policy",
+  "noPaidCalls": true,
+  "realExternalNetworkAllowed": false,
+  "appDistRebuilt": false,
+  "testOnlyRelaxedFixtures": {
+    "nested": "frame-src https data blob added to fixture only",
+    "popupHandler": "sandbox allow-popups added to fixture only; native production policy unchanged"
+  },
+  "assertions": [
+    "auto: preview made no external navigation request and no OS launch",
+    "auto: no privileged OS launch",
+    "meta: preview made no external navigation request and no OS launch",
+    "meta: no privileged OS launch",
+    "popup: preview made no external navigation request and no OS launch",
+    "popup: no privileged OS launch",
+    "popup-handler: preview made no external navigation request and no OS launch",
+    "popup-handler: no privileged OS launch",
+    "normal: preview made no external navigation request and no OS launch",
+    "normal: no privileged OS launch",
+    "redirect: preview made no external navigation request and no OS launch",
+    "redirect: no privileged OS launch",
+    "Scripted self-navigation is prevented natively",
+    "Preview control-panel navigation cannot open the OS browser",
+    "Authenticated preview requests really executed their fixture documents",
+    "Nested preview descendant navigation made no external request",
+    "Native ancestor policy blocks the nested blank frame even with test-only frame-src permission",
+    "Native popup policy was exercised even with test-only popup permission",
+    "Trusted main-page external anchor opens the OS mock exactly once",
+    "Blob result downloads remain available",
+    "Explicit external website iframe navigation remains allowed through an intercepted local fixture",
+    "Actual native close/quit requests share one asynchronous owner dialog",
+    "Main timers, HTTP API and renderer evaluation remain responsive while native exit dialog is pending",
+    "Cancelling the owned native dialog keeps work and the app open without shutdown"
+  ],
+  "exit": {
+    "shown": 1,
+    "shutdown": 0,
+    "quit": 0,
+    "sameDecision": true,
+    "result": false,
+    "ticks": 9,
+    "api": {
+      "ticks": 9
+    },
+    "renderer": "Open full website",
+    "windowDestroyed": false,
+    "nativeDialog": true,
+    "cancellation": "owned-test-AbortSignal-acts-as-Keep-working"
+  },
+  "record": {
+    "events": [
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=auto",
+        "blocked": false,
+        "frame": 2,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 2,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=auto",
+        "initiator": 2,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=auto"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=meta",
+        "blocked": false,
+        "frame": 3,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 3,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=meta",
+        "initiator": 3,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=meta"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=popup",
+        "blocked": false,
+        "frame": 4,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=popup-handler",
+        "blocked": false,
+        "frame": 5,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal",
+        "blocked": false,
+        "frame": 6,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=redirect",
+        "blocked": false,
+        "frame": 7,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-redirect",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 7,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal",
+        "blocked": false,
+        "frame": 8,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 8,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal",
+        "initiator": 8,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/",
+        "blocked": true,
+        "frame": 8,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal",
+        "initiator": 8,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=nested",
+        "blocked": false,
+        "frame": 9,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 10,
+        "frameUrl": "about:blank",
+        "initiator": 10,
+        "initiatorUrl": "about:blank"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": false,
+        "frame": 1,
+        "frameUrl": "http://127.0.0.1:35077/",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 1,
+        "frameUrl": "http://127.0.0.1:35077/",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://website.invalid/",
+        "blocked": false,
+        "frame": 11,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-redirect",
+        "url": "http://127.0.0.1:35077/website",
+        "blocked": false,
+        "frame": 11,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      }
+    ],
+    "blocked": [
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 2,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=auto",
+        "initiator": 2,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=auto"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 3,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=meta",
+        "initiator": 3,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=meta"
+      },
+      {
+        "event": "will-redirect",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 7,
+        "frameUrl": "",
+        "initiator": 1,
+        "initiatorUrl": "http://127.0.0.1:35077/"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 8,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal",
+        "initiator": 8,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "http://127.0.0.1:35077/",
+        "blocked": true,
+        "frame": 8,
+        "frameUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal",
+        "initiator": 8,
+        "initiatorUrl": "http://127.0.0.1:35077/api/projects/office-id/results/result-id/preview?mode=normal"
+      },
+      {
+        "event": "will-frame-navigate",
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "blocked": true,
+        "frame": 10,
+        "frameUrl": "about:blank",
+        "initiator": 10,
+        "initiatorUrl": "about:blank"
+      }
+    ],
+    "unexpectedNetwork": [],
+    "websiteFixtureRequests": [
+      "https://website.invalid/"
+    ],
+    "os": [
+      "https://outside.invalid/?test_data=QA_ONLY"
+    ],
+    "messages": [],
+    "downloads": [
+      "QA_ONLY.txt"
+    ],
+    "authenticatedPreviewRequests": 8,
+    "popupCalls": [
+      {
+        "url": "https://outside.invalid/?test_data=QA_ONLY",
+        "referrer": ""
+      }
+    ]
+  },
+  "passed": true
+}

@@ -1,0 +1,137 @@
+{
+  "mode": "actual-native-Electron-dirty-exit",
+  "productionController": true,
+  "productionUiUnloadGuard": true,
+  "actualNativeDialog": true,
+  "realData": false,
+  "externalNetwork": false,
+  "appDistRebuilt": false,
+  "assertions": [
+    "Native dirty-input dialog leaves timer, backend HTTP and renderer responsive",
+    "Concurrent Window.close and App.quit share the same pending exit request",
+    "Keep working retains the visible window and fully live backend",
+    "Confirmed discard of an old snapshot cannot discard newer input received during dialog",
+    "New input after arming is vetoed by actual trusted beforeunload with backend still running",
+    "Confirmed discard of the exact snapshot closes actual native window before one shutdown and quit",
+    "Actual closed event precedes backend shutdown",
+    "Native QA discard buttons were activated without changing safe default Keep working",
+    "Native proof sends no external network requests",
+    "No native will-prevent-unload veto was globally overridden"
+  ],
+  "responsive": {
+    "progress": {
+      "ticks": 14,
+      "shutdown": 0
+    },
+    "renderer": "QA dirty preview exit",
+    "samePromise": true
+  },
+  "keep": {
+    "result": false,
+    "windowDestroyed": false,
+    "lastUnload": {
+      "trusted": false,
+      "prevented": true,
+      "version": 1
+    },
+    "shutdown": 0,
+    "quit": 0,
+    "ticks": 16
+  },
+  "changed": {
+    "result": false,
+    "windowDestroyed": false,
+    "lastUnload": {
+      "trusted": false,
+      "prevented": true,
+      "version": 1
+    },
+    "shutdown": 0,
+    "quit": 0,
+    "ticks": 50
+  },
+  "late": {
+    "result": false,
+    "windowDestroyed": false,
+    "lastUnload": {
+      "trusted": true,
+      "prevented": true,
+      "version": 3
+    },
+    "shutdown": 0,
+    "quit": 0,
+    "ticks": 78
+  },
+  "discard": {
+    "result": true,
+    "windowDestroyed": true,
+    "lastUnload": null,
+    "shutdown": 1,
+    "quit": 1,
+    "ticks": 111
+  },
+  "record": {
+    "dialogs": [
+      {
+        "mode": "keep",
+        "response": 0
+      },
+      {
+        "mode": "changed-during-dialog",
+        "response": 1
+      },
+      {
+        "mode": "late-edit",
+        "response": 1
+      },
+      {
+        "mode": "discard",
+        "response": 1
+      }
+    ],
+    "events": [
+      {
+        "type": "close",
+        "allowOneClose": false
+      },
+      {
+        "type": "close",
+        "allowOneClose": false
+      },
+      {
+        "type": "close",
+        "allowOneClose": false
+      },
+      {
+        "type": "close",
+        "allowOneClose": true
+      },
+      {
+        "type": "veto",
+        "override": false
+      },
+      {
+        "type": "close",
+        "allowOneClose": false
+      },
+      {
+        "type": "close",
+        "allowOneClose": true
+      },
+      {
+        "type": "closed",
+        "shutdown": 0
+      },
+      {
+        "type": "shutdown",
+        "windowDestroyed": true
+      }
+    ],
+    "ticks": 113,
+    "shutdown": 1,
+    "quit": 1,
+    "network": [],
+    "beforeUnload": []
+  },
+  "passed": true
+}

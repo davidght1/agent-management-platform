@@ -302,6 +302,20 @@ jobs:
           $env:AMP_DESKTOP_TEST_WINDOWS_LOCAL_OUTPUT = Join-Path $env:RUNNER_TEMP 'agent-office-windows-local'
           node --import tsx scripts/test-desktop-windows-local.mjs
           if ($LASTEXITCODE -ne 0) { throw "Installed Windows local-model end-to-end checks failed (exit $LASTEXITCODE)." }
+      - name: Verify installed preview persistence without provider inference
+        timeout-minutes: 10
+        env:
+          AMP_DESKTOP_TEST_EXECUTABLE: ${{ runner.temp }}/agent-office-installed/agent-office.exe
+          AMP_DESKTOP_TEST_OUTPUT: ${{ runner.temp }}/agent-office-preview-reliability
+          AMP_DESKTOP_TEST_SOFTWARE_GL: '1'
+          AMP_DESKTOP_TEST_SOURCE_COMMIT: ${{ env.AMP_DESKTOP_INSTALLER_SOURCE_COMMIT }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:AMP_DESKTOP_TEST_MODEL -ErrorAction SilentlyContinue
+          # This fixture uses its own fresh QA profile and never calls a provider.
+          node scripts/test-desktop-preview-reliability.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Installed Windows preview reliability checks failed (exit $LASTEXITCODE)." }
       - name: Publish private desktop alpha
         if: inputs.publish_release == true && github.ref == 'refs/heads/main' && github.repository == 'davidght1/agent-management-platform'
         env:
@@ -358,6 +372,23 @@ jobs:
         with:
           name: Agent-Office-Managed-Ollama-acceptance
           path: ${{ runner.temp }}/agent-office-managed-ollama/evidence.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save private preview reliability evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Office-Windows-preview-reliability
+          # Exact QA evidence files only. Never include the profile-* directories.
+          path: |
+            ${{ runner.temp }}/agent-office-preview-reliability/evidence.json
+            ${{ runner.temp }}/agent-office-preview-reliability/actual-preview-export.json
+            ${{ runner.temp }}/agent-office-preview-reliability/actual-retained-preview-export.json
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-data-saved.png
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-conflict-preserved.png
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-runtime-diagnostic.png
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-kind-change-preserved.png
+            ${{ runner.temp }}/agent-office-preview-reliability/failure.png
           if-no-files-found: warn
           retention-days: 30
       - name: Save private Windows local-model end-to-end evidence

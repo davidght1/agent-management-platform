@@ -19,6 +19,7 @@ import { DesktopPermissions } from './components/DesktopConnections';
 import { connectionDescription } from './desktop';
 import { activateCommandTarget, firstCommandTarget, type CommandTarget } from './command-search';
 import { officePaletteOptions } from './office-palettes';
+import { bindPreviewUnloadGuard, confirmLeavePreview } from './preview-unsaved';
 import './desktop.css';
 const OfficeScene = lazy(async () => ({ default: (await import('./components/OfficeScene')).OfficeScene }));
 
@@ -141,18 +142,29 @@ export default function App() {
   const consumeTaskOpen = useCallback(() => setTaskToOpen(null), []);
   function navigate(next: MainView, id: string | null = null, nextTab: OfficeTab = 'office') {
     const hash = next === 'office' && id ? `#/office/${id}${nextTab === 'office' ? '' : '/' + nextTab}` : `#/${next}`;
+    if (window.location.hash !== hash && !confirmLeavePreview()) return false;
     setView(next); setSelectedId(next === 'office' ? id : null); setTab(nextTab);
     setMobileNav(false); setSelectedWorkerId(null); setEditingWorkerId(null); setWorkerDialog(false);
     setReviewOnly(false); setCommandSearch(''); setNewTaskRequest(false); setTaskToOpen(null); setAttentionOpen(false);
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    window.dispatchEvent(new Event('office-route-accepted'));
+    return true;
   }
-  function goTab(next: OfficeTab) { if (selectedId) navigate('office', selectedId, next); }
+  function goTab(next: OfficeTab) { return !!selectedId && navigate('office', selectedId, next); }
   useEffect(() => { setProjectDialog(null); setWorkerDialog(false); setEditingWorkerId(null); setConnectionDialog(null); setAvatarsOpen(false); setAttentionOpen(false); setLayoutOpen(false); }, [selectedId, view]);
   useEffect(() => {
-    const handle = () => { const route = readRoute(); setView(route.view); setSelectedId(route.projectId); setTab(route.tab); setMobileNav(false); setCommandSearch(''); setNewTaskRequest(false); setTaskToOpen(null); setSelectedWorkerId(null); setEditingWorkerId(null); setAttentionOpen(false); };
+    let acceptedHash = window.location.hash;
+    const remember = () => { acceptedHash = window.location.hash; };
+    const handle = () => {
+      if (window.location.hash !== acceptedHash && !confirmLeavePreview()) { window.history.replaceState(null, '', acceptedHash); return; }
+      acceptedHash = window.location.hash;
+      const route = readRoute(); setView(route.view); setSelectedId(route.projectId); setTab(route.tab); setMobileNav(false); setCommandSearch(''); setNewTaskRequest(false); setTaskToOpen(null); setSelectedWorkerId(null); setEditingWorkerId(null); setAttentionOpen(false);
+    };
+    window.addEventListener('office-route-accepted', remember);
     window.addEventListener('hashchange', handle);
     window.addEventListener('popstate', handle);
-    return () => { window.removeEventListener('hashchange', handle); window.removeEventListener('popstate', handle); };
+    const unbindUnload = bindPreviewUnloadGuard(window);
+    return () => { window.removeEventListener('office-route-accepted', remember); window.removeEventListener('hashchange', handle); window.removeEventListener('popstate', handle); unbindUnload(); };
   }, []);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); searchInput.current?.focus(); } };
@@ -377,14 +389,14 @@ export default function App() {
   const pendingReviews = activeProjects.reduce((count, project) => count + project.pendingApprovalCount, 0) + (connections.desktop?.permissions.length ?? 0);
   function openConnections() { setWorkerDialog(false); setEditingWorkerId(null); setSelectedWorkerId(null); setSettingsTab('models'); if (selectedId) goTab('settings'); else navigate('connections'); }
   function openWorkerResult(id: string) { setDrawerInitialTab('chat'); setSelectedWorkerId(id); }
-  function openTask(id: string) { setSelectedWorkerId(null); goTab('tasks'); setTaskFilter(''); setTaskToOpen(id); }
+  function openTask(id: string) { if (!goTab('tasks')) return; setSelectedWorkerId(null); setTaskFilter(''); setTaskToOpen(id); }
   function openWorker(id: string) { setDrawerInitialTab('overview'); setSelectedWorkerId(id); }
   function editWorker(worker: Worker, initialTab: 'profile' | 'avatar' | 'instructions' | 'model' = 'profile') { setSelectedWorkerId(null); setEditorTab(initialTab); setEditingWorkerId(worker.id); setWorkerDialog(false); }
   function addWorker() { setEditorTab('profile'); setEditingWorkerId(null); setWorkerDialog(true); }
-  function locateWorker(id: string) { setSelectedWorkerId(null); goTab('office'); setFocusWorkerId(id); setFocusToken(value => value + 1); }
-  function openWorkerTasks(id: string) { setSelectedWorkerId(null); goTab('tasks'); setTaskFilter(id); }
-  function assignWorker(id: string) { setSelectedWorkerId(null); goTab('tasks'); setTaskFilter(id); setNewTaskRequest(true); }
-  function newTask() { setSelectedWorkerId(null); goTab('tasks'); setTaskFilter(''); setNewTaskRequest(true); }
+  function locateWorker(id: string) { if (!goTab('office')) return; setSelectedWorkerId(null); setFocusWorkerId(id); setFocusToken(value => value + 1); }
+  function openWorkerTasks(id: string) { if (!goTab('tasks')) return; setSelectedWorkerId(null); setTaskFilter(id); }
+  function assignWorker(id: string) { if (!goTab('tasks')) return; setSelectedWorkerId(null); setTaskFilter(id); setNewTaskRequest(true); }
+  function newTask() { if (!goTab('tasks')) return; setSelectedWorkerId(null); setTaskFilter(''); setNewTaskRequest(true); }
 
   async function briefing() {
     if (!detail) return;

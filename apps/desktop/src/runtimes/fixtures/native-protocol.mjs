@@ -13,7 +13,9 @@ if (process.argv.includes('auth')) {
 const send = value => process.stdout.write(`${JSON.stringify(value)}\n`);
 let threadId = '', turnId = '', requested = false;
 async function completed(allowed) {
-  if (metadata().fragmentText) {
+  if (typeof metadata().completeText === 'string') {
+    send({ method: 'item/agentMessage/delta', params: { threadId, turnId, itemId: 'message_fixture', delta: metadata().completeText } });
+  } else if (metadata().fragmentText) {
     const frame = Buffer.from(JSON.stringify({ method: 'item/agentMessage/delta', params: { threadId, turnId, itemId: 'message_fixture', delta: metadata().fragmentText } }) + '\n');
     for (const byte of frame) { process.stdout.write(Buffer.from([byte])); await new Promise(done => setTimeout(done, 2)); }
   } else {

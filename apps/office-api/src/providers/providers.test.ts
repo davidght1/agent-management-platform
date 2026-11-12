@@ -82,12 +82,28 @@ describe('provider request boundaries', () => {
     expect(run.output).not.toContain('not a user response');
   });
 
+  it('preserves complete code beyond the old display limit and warns on actual saved-output truncation', async () => {
+    const html = '<!doctype html><html><body>' + 'x'.repeat(20_000) + '</body></html>';
+    expect(await startProviderRun({ ...base, fetcher: routes(() => ({ status: 'completed', output_text: html })) })).toMatchObject({ status: 'completed', output: html, error: null });
+    const oversized = '<!doctype html>' + 'ש🙂'.repeat(30_000) + API_KEY;
+    const result = await startProviderRun({ ...base, fetcher: routes(() => ({ status: 'completed', output_text: oversized })) });
+    expect(result.status).toBe('completed');
+    expect(result.output.startsWith('<!doctype html>')).toBe(true);
+    expect(new TextEncoder().encode(result.output).length).toBeLessThanOrEqual(80_000);
+    expect(result.output).toContain('[Output incomplete:'); expect(result.output).not.toContain(API_KEY);
+    expect(result.error).toMatch(/^Output incomplete:/);
+  });
+
   it('preserves a stopped Claude response as failed instead of claiming the task completed', async () => {
     const fetcher = routes(() => ({ content: [{ type: 'text', text: 'Partial result' }], stop_reason: 'max_tokens' }));
     const run = await startProviderRun({ ...base, provider: 'anthropic', fetcher });
     expect(run.status).toBe('failed');
     expect(run.output).toBe('Partial result');
     expect(run.error).toContain('stopped');
+  });
+  it('keeps an authoritative empty managed completion empty and warns instead of inventing an artifact response', async () => {
+    const fetcher = routes(url => url.includes('/turns?') ? { data: [{ id: 'turn-empty', status: 'completed' }] } : url.includes('/items?') ? { data: [] } : { status: 'idle' });
+    expect(await pollProviderRun({ provider: 'openai', runtime: 'codex', apiKey: API_KEY, providerSessionId: 'session-empty', fetcher })).toMatchObject({ status: 'completed', output: '', error: expect.stringMatching(/^Output incomplete:/) });
   });
 
   it('requires authoritative terminal evidence for all nonstreaming chat providers', async () => {

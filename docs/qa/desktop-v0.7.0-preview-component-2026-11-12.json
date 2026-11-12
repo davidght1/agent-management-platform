@@ -1,0 +1,101 @@
+{
+  "mode": "production-preview-component-with-controlled-state-transport",
+  "nativeProviderLoginTested": false,
+  "browserExecutable": "/usr/bin/chromium",
+  "assertions": [
+    "Storage is hydrated synchronously before generated code reads it",
+    "Saved HTML-like storage values cannot escape the trusted bootstrap script",
+    "A real generated-product click persists its scoped localStorage through the parent CAS endpoint",
+    "Rapid mutations, property access/deletion and prototype-named keys persist without prototype pollution",
+    "An explicit preview reload restores saved UTF-8 product data",
+    "Native Storage property existence and enumeration survive a saved reload",
+    "A generated document self-reload resets its sequence and subsequent edits still persist",
+    "Messages from the prior document cannot write after a same-URL iframe reload",
+    "A stale frame save preserves both the newer server state and the unsaved current product state",
+    "The trusted exit contract gives an unchanged dirty preview a stable opaque snapshot token",
+    "Further edits after a save conflict remain local and do not overwrite server data",
+    "The owner can export unsaved preview data before deciding to reload",
+    "A newer local storage edit invalidates an earlier native discard snapshot",
+    "The owner-approved current dirty snapshot can arm one trusted close",
+    "A synthetic beforeunload probe still reports unsaved data instead of consuming an owner approval",
+    "UI-only input during a pending native discard prompt invalidates its older snapshot approval",
+    "Explicit conflict reload restores the other writer’s current saved data",
+    "Feedback/status metadata changes do not reload the frame or discard unsaved input",
+    "A changed artifact preserves the interactive old preview until explicit replacement",
+    "Loading a new artifact generation resets source-bound data instead of leaking old-version state",
+    "Metadata updates stay non-destructive after an explicit reload too",
+    "A message with a different frame nonce cannot trigger an authenticated state write",
+    "The storage bridge preserves the opaque parent DOM boundary",
+    "The generated product never receives Node access",
+    "A lost acknowledgement never masquerades as a confirmed save",
+    "Explicit reload can recover the actual committed data after a lost acknowledgement",
+    "A self-reload during an unacknowledged PUT preserves the previous unsaved state for explicit recovery export",
+    "Explicit reload recovers the eventually committed state after a pending-write document reload",
+    "A forged ready message cannot claim unknown data was saved without a real PUT acknowledgement",
+    "Actual generated-product runtime exceptions become visible in the parent review surface",
+    "The full Results material preserves the old HTML frame when a remote update becomes a document",
+    "Only an explicit dismissal removes a retained previous HTML preview",
+    "Returning to identical HTML resets dismissal so a later kind change preserves the new interactive draft",
+    "A newer result on background refresh cannot replace the initially selected interactive product",
+    "A selected result omitted by the bounded list is revalidated and retained without discarding its preview"
+  ],
+  "requests": [
+    {
+      "expectedRevision": 5,
+      "sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data": {
+        "count": "3",
+        "safe": "</script><script>window.hacked=1</script>"
+      }
+    },
+    {
+      "expectedRevision": 6,
+      "sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data": {
+        "count": "3",
+        "safe": "</script><script>window.hacked=1</script>",
+        "bar": "עברית",
+        "__proto__": "own data"
+      }
+    },
+    {
+      "expectedRevision": 7,
+      "sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data": {
+        "count": "4",
+        "safe": "</script><script>window.hacked=1</script>",
+        "bar": "עברית",
+        "__proto__": "own data"
+      }
+    },
+    {
+      "expectedRevision": 8,
+      "sourceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data": {
+        "count": "5",
+        "safe": "</script><script>window.hacked=1</script>",
+        "bar": "עברית",
+        "__proto__": "own data"
+      }
+    },
+    {
+      "expectedRevision": 9,
+      "sourceHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "data": {
+        "count": "2"
+      }
+    },
+    {
+      "expectedRevision": 10,
+      "sourceHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "data": {
+        "count": "4"
+      }
+    }
+  ],
+  "expectedGeneratedErrors": [
+    "Intentional generated-product fixture failure"
+  ],
+  "providerCalls": 0,
+  "passed": true
+}

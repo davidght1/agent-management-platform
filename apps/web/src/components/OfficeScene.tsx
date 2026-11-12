@@ -53,6 +53,7 @@ function accentFor(theme: string): string {
   if (/blue|ocean|sky/i.test(theme)) return '#6b94bb';
   if (/green|mint|sage|emerald/i.test(theme)) return '#75a493';
   if (/orange|amber|warm/i.test(theme)) return '#cb986c';
+  if (/sand|walnut/i.test(theme)) return '#b99c78';
   if (/rose|pink/i.test(theme)) return '#bd8d9c';
   return '#9485bf';
 }

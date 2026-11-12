@@ -21,7 +21,7 @@ export const taskFromRow = (r: Row): Task => ({ id: str(r, 'id'), projectId: str
 export const approvalFromRow = (r: Row): Approval => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), taskId: str(r, 'task_id'), workerId: nullable(r, 'worker_id'), title: str(r, 'title'), description: str(r, 'description'), status: str(r, 'status') as Approval['status'], createdAt: str(r, 'created_at'), decidedAt: nullable(r, 'decided_at') });
 export const activityFromRow = (r: Row): Activity => {
   const kind = str(r, 'kind');
-  const detail = kind === 'run.requested' ? nullable(r, 'run_task_title') ?? 'New conversation request' : kind === 'run.completed' ? 'Response saved in worker conversation.' : kind === 'run.cancelled' ? 'The run was cancelled.' : str(r, 'detail');
+  const detail = kind === 'run.requested' ? nullable(r, 'run_task_title') ?? 'New conversation request' : kind === 'run.completed' ? 'Response saved; product behavior has not been independently verified.' : kind === 'run.cancelled' ? 'The run was cancelled.' : str(r, 'detail');
   return { id: str(r, 'id'), projectId: str(r, 'project_id'), workerId: nullable(r, 'worker_id'), kind, title: str(r, 'title'), detail, createdAt: str(r, 'created_at') };
 };
 export const fileFromRow = (r: Row): ProjectFile => ({ id: str(r, 'id'), projectId: str(r, 'project_id'), name: str(r, 'name'), mimeType: str(r, 'mime_type'), size: Number(r.size ?? 0), createdAt: str(r, 'created_at') });

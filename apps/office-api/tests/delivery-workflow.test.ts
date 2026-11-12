@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Approval, Connection, Project, ProjectDetail, Run, Task, Worker } from '@amp/office-contracts';
 import { createApp } from '../src/app.js';
 import { contextFor, proposalHash } from '../src/runs.js';
-import { DELIVERY_WORKFLOW_POLICY } from '../src/delivery-workflow.js';
+import { DELIVERY_WORKFLOW_POLICY, TEXT_ONLY_DELIVERY_POLICY } from '../src/delivery-workflow.js';
 import { callExternalTestTool } from '../src/external-test.js';
 import { OfficeStore, identifier, stamp } from '../src/store.js';
 import type { OfficeEnv } from '../src/types.js';
@@ -63,6 +63,7 @@ describe('shared evidence-based delivery workflow', () => {
       const serverContext = await contextFor(store, created.project.id, worker);
       expect(supplied.instructions).toBe(serverContext.instructions);
       expect(supplied.instructions).toContain(DELIVERY_WORKFLOW_POLICY);
+      expect(supplied.instructions).not.toContain(TEXT_ONLY_DELIVERY_POLICY);
       expect(supplied.instructions).toContain('approval, credential, connected machine runner');
       expect(supplied.instructions).toContain('exit code or explicit runtime completion outcome');
       expect(supplied.modelId).toBeNull();

@@ -2,12 +2,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import type { DesktopJobInfo, DesktopLogin, DesktopModelDownload, DesktopPermission, DesktopProvider, DesktopProviderStatus } from '@amp/office-contracts';
+import { boundSavedOutput, OUTPUT_EMPTY_WARNING, OUTPUT_SIZE_WARNING, OUTPUT_TOKEN_LIMIT_WARNING } from '@amp/office-contracts';
 import type { ProviderPollInput, ProviderRunInput, ProviderRunResult } from '../../office-api/src/providers/index.js';
 import { CodexRpc, record, type RpcRecord, type RpcRequest } from './runtimes/rpc.js';
 import { commandOutput, findDesktopCommand, isOfficialAuthUrl, startProcess, subscriptionEnvironment, type DesktopCommand } from './runtimes/process.js';
 import { codexScopedConfiguration } from './runtimes/codex-policy.js';
 import { concurrencyLimit, ollamaMetadata, ollamaPullProgress, ollamaRemote, ollamaThinking, type OllamaModelMetadata } from './runtimes/ollama.js';
 import { collectNativeModels, isLocalModelIdentifier, isNativeModelIdentifier, listCodexModels, type NativeModelCatalog } from './runtimes/model-catalog.js';
+import { LOCAL_MODEL_CONTEXT_TOKENS, LOCAL_MODEL_INPUT_BYTES } from '../../office-api/src/delivery-workflow.js';
 
 interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; }
 interface StoredJob extends DesktopJobInfo {
@@ -81,7 +83,6 @@ export interface DesktopRuntimes {
   dispose(): Promise<void>;
 }
 
-const OUTPUT_LIMIT = 80_000;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const text = (value: unknown) => typeof value === 'string' ? value : '';
 const records = (value: unknown) => Array.isArray(value) ? value.map(record) : [];
@@ -185,8 +186,15 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const addObservation = (job: StoredJob, message: string) => { job.observations.push(message.slice(0, 800)); if (job.observations.length > 80) job.observations.shift(); save(); };
   const sessionKey = (provider: DesktopProvider, scope: JobScope, account: RpcRecord) => `${provider}:${scope.projectId}:${scope.workerId}:${createHash('sha256').update(accountIdentity(account)).digest('hex')}`;
   const result = (job: StoredJob): ProviderRunResult => ({ status: job.status, providerSessionId: job.id, output: job.output, error: job.error, ...(job.status === 'running' && [...pending.values()].some(item => item.view.jobId === job.id) ? { needsAction: true } : {}) });
+  const setOutput = (job: StoredJob, value: string, append = false) => {
+    const previousLimit = job.error === OUTPUT_SIZE_WARNING;
+    const saved = boundSavedOutput(value); job.output = saved.output;
+    if (saved.truncated || append && previousLimit) job.error = OUTPUT_SIZE_WARNING;
+    else if (previousLimit) job.error = null;
+  };
   const update = (job: StoredJob, status: StoredJob['status'], error: string | null = null) => {
-    job.status = status; job.error = error; save();
+    job.status = status;
+    job.error = error ?? (status === 'completed' ? job.error ?? (!job.output.trim() ? OUTPUT_EMPTY_WARNING : null) : null); save();
     if (status !== 'running') for (const [id, permission] of pending) if (permission.view.jobId === job.id) { pending.delete(id); permission.answer(false); }
   };
   async function ask(job: StoredJob, kind: DesktopPermission['kind'], title: string, description: string, details: { command?: string; paths?: string[] } = {}, signal?: AbortSignal): Promise<boolean> {
@@ -528,17 +536,17 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
         if (method === 'serverRequest/resolved') nativeApprovals.get(String(params.requestId))?.abort();
         else if (method === 'item/agentMessage/delta') {
           const itemId = text(params.itemId); outputItems.set(itemId, (outputItems.get(itemId) ?? '') + text(params.delta));
-          job.output = [...outputItems.values()].join('\n\n').slice(-OUTPUT_LIMIT); save();
+          setOutput(job, [...outputItems.values()].join('\n\n')); save();
         } else if (method === 'item/completed') {
           const item = record(params.item);
-          if (item.type === 'agentMessage') { outputItems.set(text(item.id), text(item.text)); job.output = [...outputItems.values()].join('\n\n').slice(-OUTPUT_LIMIT); save(); }
+          if (item.type === 'agentMessage') { outputItems.set(text(item.id), text(item.text)); setOutput(job, [...outputItems.values()].join('\n\n')); save(); }
           else if (item.type === 'commandExecution') addObservation(job, `Native command ${text(item.status)}${typeof item.exitCode === 'number' ? `; exit code ${item.exitCode}` : ''}.`);
           else if (item.type === 'fileChange') addObservation(job, `Native file change ${text(item.status)}; ${records(item.changes).length} path(s).`);
         } else if (method === 'turn/started') turnId = text(record(params.turn).id);
         else if (method === 'turn/completed') {
           const turn = record(params.turn);
           for (const item of records(turn.items)) if (item.type === 'agentMessage') outputItems.set(text(item.id), text(item.text));
-          if (outputItems.size) job.output = [...outputItems.values()].join('\n\n').slice(-OUTPUT_LIMIT);
+          if (outputItems.size) setOutput(job, [...outputItems.values()].join('\n\n'));
           if (turn.status === 'completed') finish();
           else finish(new RuntimeError(turn.status === 'interrupted' ? 'The native Codex turn was interrupted.' : 'The native Codex turn failed. Review its saved response and native account limits.'));
         }
@@ -613,13 +621,13 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
         if (nativeId) { job.nativeSessionId = nativeId; state.sessions[key] = nativeId; save(); }
         if (message.type === 'stream_event') {
           const delta = record(record(message.event).delta);
-          if (delta.type === 'text_delta') { job.output = (job.output + text(delta.text)).slice(-OUTPUT_LIMIT); save(); }
+          if (delta.type === 'text_delta') { setOutput(job, job.output + text(delta.text), true); save(); }
         } else if (message.type === 'assistant') {
           const content = records(record(message.message).content).filter(block => block.type === 'text').map(block => text(block.text)).join('\n');
-          if (content) { job.output = content.slice(-OUTPUT_LIMIT); save(); }
+          if (content) { setOutput(job, content); save(); }
         } else if (message.type === 'result') {
           terminal = true;
-          if (typeof message.result === 'string') job.output = message.result.slice(-OUTPUT_LIMIT);
+          if (typeof message.result === 'string') setOutput(job, message.result);
           if (message.subtype !== 'success' || message.is_error === true) throw new RuntimeError('Claude Code could not complete the turn. Review its saved response, native permissions and subscription limits.');
           addObservation(job, 'The official Claude Code runtime returned a successful turn result. This is not independent verification of every task outcome.');
         }
@@ -633,21 +641,29 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     if (!localModel(input.model)) throw new RuntimeError('Choose a downloaded local Ollama model, not a cloud model.');
     const catalog = await ollamaStatus();
     if (!catalog.models.includes(input.model)) throw new RuntimeError('Download and select this model on the local Ollama service first.');
-    const modelInfo = ollamaMetadata(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }), signal: controller.signal })).json());
+    const rawModelInfo = record(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }), signal: controller.signal })).json());
+    const modelInfo = ollamaMetadata(rawModelInfo);
     if (modelInfo.remote) throw new RuntimeError('This Ollama model is routed to a cloud service. Select a model stored and executed locally.');
     if (!modelInfo.capabilities?.includes('completion')) throw new RuntimeError('This model does not have verified local text completion support. Choose a supported chat model or update Ollama.');
-    const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, ...ollamaThinking(modelInfo), messages: [{ role: 'system', content: input.instructions }, ...input.messages] }) });
-    let done = false;
+    const supported = Object.entries(record(rawModelInfo.model_info)).filter(([key, value]) => key.endsWith('.context_length') && typeof value === 'number' && Number.isSafeInteger(value) && value > 0).map(([, value]) => Number(value));
+    const contextTokens = Math.min(LOCAL_MODEL_CONTEXT_TOKENS, ...supported);
+    const inputBytes = new TextEncoder().encode([input.instructions, ...input.messages.map(message => message.content)].join('\n\n')).length;
+    const byteBudget = Math.min(LOCAL_MODEL_INPUT_BYTES, Math.max(0, (contextTokens - Math.min(1_024, Math.floor(contextTokens / 2))) * 2));
+    if (inputBytes > byteBudget) throw new RuntimeError('The complete request exceeds this local model’s supported context budget. Shorten the task or shared context, or choose a model with a larger context. No prompt was sent.');
+    addObservation(job, `Local text context: requested ${contextTokens} tokens; ${inputBytes} UTF-8 input bytes within a ${byteBudget}-byte budget. Tokenization and memory use depend on the model; no browser, machine or repository tools are attached.`);
+    const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, options: { num_ctx: contextTokens }, ...ollamaThinking(modelInfo), messages: [{ role: 'system', content: input.instructions }, ...input.messages] }) });
+    let done = false, tokenLimit = false;
     await readLines(response, event => {
       if (remoteModel(event)) throw new RuntimeError('Ollama reported remote execution. This desktop lane only accepts local models.');
       if (event.error) throw new RuntimeError('The local model could not complete its response. Check its availability and computer resources.');
-      job.output = (job.output + text(record(event.message).content)).slice(-OUTPUT_LIMIT);
-      if (event.done === true) done = true;
+      setOutput(job, job.output + text(record(event.message).content), true);
+      if (event.done === true) { done = true; tokenLimit = event.done_reason === 'length'; }
       save();
     });
     if (!done) throw new RuntimeError('The local model stream ended without completion evidence.');
     if (!job.output.trim()) throw new RuntimeError('The local model completed without a visible answer. Try another chat model or simplify the request.');
     if (controller.signal.aborted) throw new RuntimeError('The local model turn was stopped.');
+    if (tokenLimit) job.error = OUTPUT_TOKEN_LIMIT_WARNING;
     addObservation(job, 'The local Ollama service returned a completed response; no machine tools were executed by this adapter.'); update(job, 'completed');
   }
   async function start(input: ProviderRunInput, scope: JobScope): Promise<ProviderRunResult> {

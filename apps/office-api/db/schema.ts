@@ -245,6 +245,8 @@ export const projectResults = sqliteTable('project_results', {
   taskId: text('task_id'),
   runId: text('run_id'),
   fileId: text('file_id'),
+  supersedesResultId: text('supersedes_result_id').references((): AnySQLiteColumn => projectResults.id),
+  previewSourceRevision: integer('preview_source_revision').notNull().default(0),
   createdAt: text('created_at').notNull().default(now),
   updatedAt: text('updated_at').notNull().default(now),
 }, (table) => [
@@ -254,6 +256,8 @@ export const projectResults = sqliteTable('project_results', {
   foreignKey({ columns: [table.projectId, table.workerId, table.runId], foreignColumns: [runs.projectId, runs.workerId, runs.id] }),
   foreignKey({ columns: [table.projectId, table.fileId], foreignColumns: [files.projectId, files.id] }),
   index('project_results_project_updated_idx').on(table.projectId, table.updatedAt),
+  uniqueIndex('project_results_single_successor_idx').on(table.projectId, table.supersedesResultId).where(sql`${table.supersedesResultId} IS NOT NULL`),
+  check('project_results_not_self_replacement', sql`${table.supersedesResultId} IS NULL OR ${table.supersedesResultId} <> ${table.id}`),
   check('project_results_title_length', sql`length(${table.title}) BETWEEN 1 AND 160`),
   check('project_results_kind_valid', sql`${table.kind} IN ('website', 'code', 'document', 'report', 'other')`),
   check('project_results_status_valid', sql`${table.status} IN ('draft', 'ready_for_review', 'changes_requested', 'accepted')`),
@@ -262,6 +266,22 @@ export const projectResults = sqliteTable('project_results', {
   check('project_results_url_bound', sql`${table.url} IS NULL OR length(${table.url}) <= 4096`),
   check('project_results_website_url_required', sql`${table.kind} <> 'website' OR (${table.url} IS NOT NULL AND ${table.url} LIKE 'https://%')`),
   check('project_results_run_worker_required', sql`${table.runId} IS NULL OR ${table.workerId} IS NOT NULL`),
+  check('project_results_preview_source_revision_valid', sql`typeof(${table.previewSourceRevision})='integer' AND ${table.previewSourceRevision} BETWEEN 0 AND 9007199254740991`),
+]);
+
+export const resultPreviewState = sqliteTable('result_preview_state', {
+  projectId: text('project_id').notNull(),
+  resultId: text('result_id').notNull(),
+  sourceHash: text('source_hash').notNull(),
+  revision: integer('revision').notNull(),
+  stateJson: text('state_json').notNull(),
+  updatedAt: text('updated_at').notNull().default(now),
+}, table => [
+  primaryKey({ columns: [table.projectId, table.resultId] }),
+  foreignKey({ columns: [table.projectId, table.resultId], foreignColumns: [projectResults.projectId, projectResults.id], name: 'result_preview_state_result_fk' }).onDelete('cascade'),
+  check('result_preview_state_hash_valid', sql`length(${table.sourceHash})=64 AND ${table.sourceHash} NOT GLOB '*[^a-f0-9]*'`),
+  check('result_preview_state_revision_valid', sql`typeof(${table.revision})='integer' AND ${table.revision} BETWEEN 1 AND 9007199254740991`),
+  check('result_preview_state_json_valid', sql`json_valid(${table.stateJson}) AND json_type(${table.stateJson})='object' AND length(CAST(${table.stateJson} AS BLOB))<=262144`),
 ]);
 
 export const resultFeedback = sqliteTable('result_feedback', {

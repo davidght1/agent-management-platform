@@ -72,7 +72,11 @@ describe('desktop loopback capability host', () => {
     const { result } = await saved.json() as { result: { id: string; updatedAt: string } };
     const preview = await call(`/api/projects/${project.id}/results/${result.id}/preview?version=${encodeURIComponent(result.updatedAt)}`);
     expect(preview.status).toBe(200);
-    expect(await preview.text()).toBe(html);
+    const served = await preview.text();
+    expect(served).toMatch(/^<!doctype html><script data-office-preview-runtime>/);
+    expect(served).toContain(html.slice('<!doctype html>'.length));
+    const stored = await call(`/api/projects/${project.id}/results/${result.id}`);
+    expect((await stored.json() as { result: { content: string } }).result.content).toBe(html);
     expect(preview.headers.get('content-security-policy')).toContain("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'");
     expect(preview.headers.get('content-security-policy')).not.toContain('allow-same-origin');
     expect((await call('/mcp')).status).toBe(404);

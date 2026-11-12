@@ -109,6 +109,15 @@ function result(overrides: Partial<ProjectResult> = {}): ProjectResult {
 function material(saved: ProjectResult) { return renderToStaticMarkup(createElement(ResultMaterial, { result: saved, applicationOrigin })); }
 
 describe('interactive result previews', () => {
+  it('keeps incomplete HTML as an explicitly unverified document rather than a runnable product', () => {
+    const run = { ...provider, output: interactiveHtml, error: 'Output incomplete: the model reached its token limit.' };
+    const detail = office({ runs: [run] });
+    expect(providerOutputDraft(detail, run.id)).toMatchObject({ kind: 'document', status: 'draft', content: interactiveHtml, runId: run.id, summary: expect.stringContaining('Output incomplete:') });
+    const view = outputList(detail);
+    expect(view).toContain('Incomplete output');
+    expect(view).toContain('Request a complete response');
+    expect(view).not.toContain('result-status-accepted');
+  });
   it.each([interactiveHtml, `\`\`\`html\n${interactiveHtml}\n\`\`\``, '<svg xmlns="http://www.w3.org/2000/svg"><rect width="20" height="20"/></svg>'])('adopts a proven visual response as previewable code without altering its source or run evidence', output => {
     const detail = office({ runs: [{ ...provider, taskId: 'task-a', output }] });
     const draft = providerOutputDraft(detail, provider.id)!;
@@ -127,20 +136,20 @@ describe('interactive result previews', () => {
     expect(providerOutputDraft(office({ runs: [{ ...provider, status: 'running' }] }), provider.id)).toBeNull();
   });
 
-  it('opens standalone HTML as an interactive iframe immediately with an opaque sandbox', () => {
+  it('loads scoped saved state before mounting an untrusted HTML preview', () => {
     const html = material(result());
     expect(html).toContain('Interactive preview');
-    expect(html).toContain('<iframe');
-    expect(html).toContain('src="/api/projects/office-a/results/html-v1/preview?version=2026-11-10T08%3A01%3A00Z"');
+    expect(html).toContain('Opening saved preview data');
+    expect(html).not.toContain('<iframe');
     expect(html).not.toMatch(/srcdoc=/i);
-    expect(html).toContain('sandbox="allow-scripts allow-forms"');
+    // ResultPreview's browser/route tests verify the opaque mounted frame after hydration.
     expect(html).not.toContain('allow-same-origin');
     expect(html).not.toContain('allow-top-navigation');
     expect(html).not.toContain('allow-popups');
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('document.querySelector');
     expect(html).not.toContain('<pre class="result-content');
-    expect(html).toContain('Use the app here, then leave feedback below.');
+    expect(html).toContain('Saving data is not a product test or approval.');
   });
 
   it('offers clearly labeled Preview and Code controls with Preview selected initially', () => {
@@ -154,7 +163,7 @@ describe('interactive result previews', () => {
 
   it('renders a complete fenced HTML file without showing the Markdown fence as app content', () => {
     const html = material(result({ content: `\`\`\`html\n${interactiveHtml}\n\`\`\`` }));
-    expect(html).toContain('/api/projects/office-a/results/html-v1/preview?version=');
+    expect(html).toContain('Opening saved preview data');
     expect(html).not.toContain('```');
   });
 
@@ -222,6 +231,12 @@ describe('interactive result previews', () => {
 });
 
 describe('default result selection', () => {
+  it('opens a current accepted replacement while preserving explicit historical inspection', () => {
+    const previous = result({ id: 'v1', updatedAt: '2026-11-12T12:00:00Z', status: 'changes_requested', replacementResultId: 'v2', supersededByResultId: 'v2' });
+    const current = result({ id: 'v2', updatedAt: '2026-11-11T12:00:00Z', status: 'accepted', supersedesResultId: 'v1' });
+    expect(selectResultForReview([previous, current], null, applicationOrigin)?.id).toBe('v2');
+    expect(selectResultForReview([previous, current], 'v1', applicationOrigin)?.id).toBe('v1');
+  });
   const oldWebsite = result({ id: 'html-v1', title: 'Website v1', updatedAt: '2026-11-10T08:01:00Z' });
   const newWebsite = result({ id: 'html-v2', title: 'Website v2', updatedAt: '2026-11-10T08:05:00Z' });
   const managerReport = result({ id: 'manager-report', kind: 'report', title: 'Manager report', content: 'The current review is ready.', updatedAt: '2026-11-10T08:10:00Z' });

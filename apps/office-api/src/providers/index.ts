@@ -1,4 +1,5 @@
 import type { Provider, Runtime } from '@amp/office-contracts';
+import { boundSavedOutput, OUTPUT_EMPTY_WARNING, OUTPUT_SIZE_WARNING } from '@amp/office-contracts';
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 export interface ProviderMessage { role: 'user' | 'assistant'; content: string; }
@@ -41,7 +42,6 @@ const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
 const ANTHROPIC_VERSION = '2026-10-21';
 const MANAGED_BETA = 'managed-agents-2026-04-01';
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-const MAX_OUTPUT_CHARS = 16000;
 export const MANAGED_CLAUDE_BUDGET_CENTS = 125;
 export const isDesktopRuntime = (runtime: string): boolean => ['desktop-codex', 'desktop-claude', 'ollama'].includes(runtime);
 
@@ -76,12 +76,7 @@ function sessionId(value: unknown): string {
   }
   return value;
 }
-function output(value: string, apiKey: string): string {
-  const sanitized = value.split(apiKey).join('[REDACTED]');
-  return sanitized.length > MAX_OUTPUT_CHARS
-    ? `${sanitized.slice(0, MAX_OUTPUT_CHARS - 40)}\n[Display output truncated.]`
-    : sanitized;
-}
+function output(value: string, apiKey: string) { return boundSavedOutput(value.split(apiKey).join('[REDACTED]')); }
 function apiError(status: number): ProviderError {
   if (status === 401) return new ProviderError('provider_authentication_failed', 'The provider rejected this API key. Reconnect the provider.', 401);
   if (status === 403) return new ProviderError('provider_access_denied', 'This provider account does not have access to the selected model or runtime.', 403);
@@ -169,7 +164,9 @@ function validateRuntime(provider: Provider, runtime: Runtime): void {
 }
 function finalResult(status: ProviderRunResult['status'], providerSessionId: string | null, result: string, apiKey: string, error: string | null = null): ProviderRunResult {
   if (providerSessionId?.includes(apiKey)) throw new ProviderError('provider_response_invalid', 'The provider returned an invalid session reference.');
-  return { status, providerSessionId, output: output(result, apiKey), error };
+  const saved = output(result, apiKey);
+  const warning = saved.truncated ? OUTPUT_SIZE_WARNING : status === 'completed' && !saved.output.trim() ? OUTPUT_EMPTY_WARNING : null;
+  return { status, providerSessionId, output: saved.output, error: error ?? warning };
 }
 function contentText(content: unknown, acceptedTypes: readonly string[]): string {
   return records(content).filter(part => acceptedTypes.includes(text(part.type))).map(part => text(part.text)).join('\n');
@@ -286,7 +283,7 @@ export async function pollProviderRun(input: ProviderPollInput): Promise<Provide
     const messages = records(items.data).reverse().filter(item => item.type === 'message' && item.role === 'assistant' && (!rootTurn || item.turn_id === rootTurn.id));
     const finalMessages = messages.filter(message => message.phase === 'final_answer');
     const result = (finalMessages.length ? finalMessages : messages).map(message => contentText(message.content, ['output_text'])).join('\n\n');
-    if (rootTurn?.status === 'completed') return finalResult('completed', id, result || 'The managed turn completed without a text response.', input.apiKey);
+    if (rootTurn?.status === 'completed') return finalResult('completed', id, result, input.apiKey);
     if (rootTurn?.status === 'cancelled') return finalResult('cancelled', id, result, input.apiKey, 'The managed turn was cancelled.');
     if (rootTurn?.status === 'failed' || session.status === 'failed') return finalResult('failed', id, result, input.apiKey, 'The managed coding session failed. Review provider access, limits, and task configuration.');
     if (session.status === 'requires_action' || rootTurn?.status === 'waiting') return { ...finalResult('running', id, result, input.apiKey, 'This managed session needs additional provider-side input or approval before it can continue.'), needsAction: true };
@@ -305,7 +302,7 @@ export async function pollProviderRun(input: ProviderPollInput): Promise<Provide
   const idle = history.find(event => event.type === 'session.status_idle');
   const stopReason = record(idle?.stop_reason).type;
   if (session.status === 'terminated') return finalResult('failed', id, result, input.apiKey, 'The managed coding session was terminated.');
-  if (session.status === 'idle' && idle && stopReason === 'end_turn') return finalResult('completed', id, result || 'The managed turn completed without a text response.', input.apiKey);
+  if (session.status === 'idle' && idle && stopReason === 'end_turn') return finalResult('completed', id, result, input.apiKey);
   if (session.status === 'idle' && ['requires_action', 'budget_reached'].includes(text(stopReason))) {
     const reason = stopReason === 'budget_reached' ? 'The managed session reached its $1.25 USD run budget.' : 'The managed session needs additional provider-side input or approval.';
     return { ...finalResult('running', id, result, input.apiKey, reason), needsAction: true };

@@ -357,7 +357,7 @@ describe('durable office API', () => {
     const detail = await call<ProjectDetail>(`/api/projects/${project.project.id}`);
     const activity = JSON.stringify(detail.data.activity);
     expect(activity).not.toContain('PRIVATE_PROMPT_MARKER'); expect(activity).not.toContain('PRIVATE_OUTPUT_MARKER');
-    expect(activity).toContain('New conversation request'); expect(activity).toContain('Response saved in worker conversation.');
+    expect(activity).toContain('New conversation request'); expect(activity).toContain('Response saved; product behavior has not been independently verified.');
     const messages = await call<{ messages: Message[] }>(`/api/projects/${project.project.id}/workers/${worker.id}/messages`);
     expect(JSON.stringify(messages.data.messages)).toContain('PRIVATE_PROMPT_MARKER'); expect(JSON.stringify(messages.data.messages)).toContain('PRIVATE_OUTPUT_MARKER');
   });

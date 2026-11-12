@@ -1,0 +1,82 @@
+{
+  "mode": "actual-desktop-model-download",
+  "model": "qwen2.5-coder:1.5b",
+  "assertions": [
+    "The actual library shows download size and hardware guidance before installation",
+    "The selected real model download can be cancelled through its own queue entry",
+    "Verified download completion shows all known model bytes complete",
+    "The downloaded model appears in the actual verified local text-model inventory",
+    "The download preserves every previously installed QA model",
+    "Every actual download request is for the explicitly selected model tag",
+    "The download workflow has no uncaught renderer exceptions"
+  ],
+  "requests": [
+    {
+      "path": "/api/desktop/models/pull",
+      "body": {
+        "model": "qwen2.5-coder:1.5b"
+      }
+    },
+    {
+      "path": "/api/desktop/models/downloads/ad2b5366-b7ab-4634-90d3-9f18965dec4c/cancel",
+      "body": {}
+    },
+    {
+      "path": "/api/desktop/models/pull",
+      "body": {
+        "model": "qwen2.5-coder:1.5b"
+      }
+    }
+  ],
+  "states": [
+    {
+      "status": "downloading",
+      "completed": 0,
+      "total": 0
+    },
+    {
+      "status": "cancelled",
+      "completed": 0,
+      "total": 0
+    },
+    {
+      "status": "downloading",
+      "completed": 0,
+      "total": 0
+    },
+    {
+      "status": "completed",
+      "completed": 986062089,
+      "total": 986062089
+    }
+  ],
+  "nativeProviderLoginTested": false,
+  "paidInferenceTested": false,
+  "errors": [],
+  "catalog": {
+    "tag": "qwen2.5-coder:1.5b",
+    "bytes": 986062089,
+    "license": "Apache-2.0",
+    "manifestDigest": "sha256:d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668"
+  },
+  "previouslyInstalled": [
+    "qwen3.5:4b-q4_K_M",
+    "qwen3:0.6b"
+  ],
+  "coldDownload": true,
+  "cancelAndResumeTested": true,
+  "download": {
+    "id": "8de62941-c3be-42a0-91f8-27750c45851e",
+    "model": "qwen2.5-coder:1.5b",
+    "status": "completed",
+    "completed": 986062089,
+    "total": 986062089,
+    "message": "Local model download completed. Refresh the model list."
+  },
+  "installedModelsAfter": [
+    "qwen2.5-coder:1.5b",
+    "qwen3.5:4b-q4_K_M",
+    "qwen3:0.6b"
+  ],
+  "passed": true
+}

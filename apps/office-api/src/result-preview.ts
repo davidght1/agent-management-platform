@@ -2,6 +2,8 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { OfficeStore } from './store.js';
 import { ApiFault, type OfficeHonoEnv } from './types.js';
+import { readPreviewSource } from './preview-state.js';
+import { buildPreviewDocument } from './preview-bootstrap.js';
 
 // This response is a separate document: srcDoc would inherit the control panel's
 // script-src 'self' policy and prevent a saved single-file app from running.
@@ -25,17 +27,22 @@ export function registerResultPreviewRoutes(app: Hono<OfficeHonoEnv>) {
     const store = new OfficeStore(c.env.DB, c.get('user').id);
     // The trusted Sites identity and both owner/project predicates apply even
     // when a preview URL is opened directly or a version parameter is changed.
-    const result = await store.first('SELECT r.kind,r.content,r.updated_at FROM project_results r JOIN projects p ON p.id=r.project_id WHERE r.id=? AND r.project_id=? AND p.owner_id=?', [resultId.data, projectId.data, store.ownerId]);
-    if (!result) throw new ApiFault(404, 'not_found', 'Result not found in this office.');
     const version = c.req.query('version');
-    if (version !== undefined && version !== String(result.updated_at)) throw new ApiFault(409, 'result_changed', 'This result changed. Refresh Results before opening its preview.');
-    const html = result.kind === 'code' ? singleFileHtml(String(result.content ?? '')) : null;
+    const result = await readPreviewSource(store, projectId.data, resultId.data);
+    if (version !== undefined && version !== result.updatedAt) throw new ApiFault(409, 'result_changed', 'This result changed. Refresh Results before opening its preview.');
+    const expectedSource = c.req.query('sourceHash');
+    if (expectedSource !== undefined && expectedSource !== result.state.sourceHash) throw new ApiFault(409, 'preview_source_changed', 'This result changed. Refresh Results before opening its preview.');
+    const html = result.kind === 'code' ? singleFileHtml(result.content) : null;
     if (!html) throw new ApiFault(400, 'result_preview_unavailable', 'Only a saved single-file HTML code result has an interactive preview.');
-    return c.body(html, 200, {
+    const suppliedNonce = c.req.query('previewNonce');
+    if (suppliedNonce !== undefined && !/^[a-zA-Z0-9_-]{16,128}$/.test(suppliedNonce)) throw new ApiFault(400, 'invalid_preview_nonce', 'Refresh Results before opening this preview.');
+    const document = buildPreviewDocument(html, { ...result.state, nonce: suppliedNonce ?? crypto.randomUUID(), parentOrigin: new URL(c.req.url).origin });
+    return c.body(document, 200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': previewPolicy,
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'X-DNS-Prefetch-Control': 'off',
       'Referrer-Policy': 'no-referrer',
     });
   });

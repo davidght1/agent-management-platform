@@ -113,6 +113,41 @@ describe('Ollama model capability and efficiency boundaries (protocol fixtures)'
     });
     expect(await startAndFinish(service, root, run('fixture-chat'))).toMatchObject({ status: 'failed', output: '', error: expect.stringContaining('without a visible answer') });
   });
+  it('retains a long document prefix and marks saved-output/token exhaustion without inventing product verification', async () => {
+    const source = '<!doctype html>' + 'ש🙂'.repeat(30_000);
+    const { service, root } = setup(async url => {
+      if (String(url).endsWith('/api/tags')) return json({ models: [{ name: 'fixture-chat' }] });
+      if (String(url).endsWith('/api/show')) return json(completion);
+      return lines([{ message: { content: source } }, { done: true, done_reason: 'length' }]);
+    });
+    const result = await startAndFinish(service, root, run('fixture-chat'));
+    expect(result.status).toBe('completed'); expect(result.error).toMatch(/^Output incomplete:.*token limit/);
+    expect(result.output.startsWith('<!doctype html>')).toBe(true);
+    expect(result.output).toContain('[Output incomplete:');
+    expect(new TextEncoder().encode(result.output).length).toBeLessThanOrEqual(80_000);
+  });
+  it('requests a bounded explicit context and refuses an oversized request without sending chat', async () => {
+    let context = 0, chats = 0;
+    const { service, root } = setup(async (url, options) => {
+      if (String(url).endsWith('/api/tags')) return json({ models: [{ name: 'fixture-chat' }] });
+      if (String(url).endsWith('/api/show')) return json({ ...completion, model_info: { 'fixture.context_length': 8_192 } });
+      chats++; context = JSON.parse(String(options?.body)).options.num_ctx;
+      return lines([{ message: { content: 'READY' }, done: true, done_reason: 'stop' }]);
+    });
+    expect(await startAndFinish(service, root, run('fixture-chat'))).toMatchObject({ status: 'completed', error: null });
+    expect(context).toBe(8_192);
+    const input = { ...run('fixture-chat'), instructions: 'required'.repeat(5_000) };
+    expect(await startAndFinish(service, root, input)).toMatchObject({ status: 'failed', error: expect.stringContaining('No prompt was sent') });
+    expect(chats).toBe(1);
+  });
+  it('marks a short token-limited answer incomplete even when it fits the saved-output bound', async () => {
+    const { service, root } = setup(async url => {
+      if (String(url).endsWith('/api/tags')) return json({ models: [{ name: 'fixture-chat' }] });
+      if (String(url).endsWith('/api/show')) return json(completion);
+      return lines([{ message: { content: '<!doctype html><html><body>Partial' }, done: true, done_reason: 'length' }]);
+    });
+    expect(await startAndFinish(service, root, run('fixture-chat'))).toMatchObject({ status: 'completed', output: '<!doctype html><html><body>Partial', error: expect.stringContaining('output token limit') });
+  });
   it('rechecks the selected metadata before chat even when a cached catalog previously allowed it', async () => {
     let shows = 0, chats = 0;
     const { service, root } = setup(async url => {

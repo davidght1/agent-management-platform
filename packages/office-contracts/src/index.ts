@@ -36,7 +36,7 @@ export interface NewWorker { name: string; role: string; jobTitle?: string; depa
 export type WorkerPatchRequest = Partial<NewWorker> & { /** Editors send their captured revision; legacy partial callers may omit it. */ expectedEditRevision?: number; };
 export type ResultKind = 'website' | 'code' | 'document' | 'report' | 'other';
 export type ResultStatus = 'draft' | 'ready_for_review' | 'changes_requested' | 'accepted';
-export interface ProjectResult { id: string; projectId: string; title: string; kind: ResultKind; status: ResultStatus; summary: string; content: string; url: string | null; workerId: string | null; taskId: string | null; runId: string | null; fileId: string | null; createdAt: string; updatedAt: string; }
+export interface ProjectResult { id: string; projectId: string; title: string; kind: ResultKind; status: ResultStatus; summary: string; content: string; url: string | null; workerId: string | null; taskId: string | null; runId: string | null; fileId: string | null; supersedesResultId?: string | null; replacementResultId?: string | null; supersededByResultId?: string | null; createdAt: string; updatedAt: string; }
 export interface ResultFeedback { id: string; projectId: string; resultId: string; content: string; createdAt: string; }
 export interface ResultsResponse { results: ProjectResult[]; feedback: ResultFeedback[]; }
 /** Foreground assistance from an authenticated ChatGPT test session, not a provider API connection. */
@@ -46,3 +46,5 @@ export type ExternalTestRunStatus = 'working' | 'completed' | 'failed' | 'cancel
 export interface ExternalTestRunView { id: string; projectId: string; workerId: string; taskId: string | null; approvalId: string | null; executionSource: 'chatgpt_assisted_test'; modelId: null; status: ExternalTestRunStatus; output: string; error: string | null; resultId: string | null; createdAt: string; finishedAt: string | null; leaseExpiresAt: string; }
 
 export * from './local-models.js';
+
+export * from './output-integrity.js';

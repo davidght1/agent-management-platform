@@ -1315,6 +1315,14 @@ fieldset.meeting-participants { display: grid; grid-template-columns: repeat(2,m
 .result-status-ready_for_review { color: #805aa9; background: #f2ebfd; }
 .result-status-changes_requested { color: #986f2d; background: #fff5e0; }
 .result-status-accepted { color: #357c52; background: #eaf7ef; }
+.result-status-historical { color: #647184; background: #edf0f5; }
+.result-preview-state { margin: 14px 20px; padding: 12px 14px; border: 1px solid #e1e7ef; border-radius: 7px; background: #f8fafc; color: #536177; font-size: 12px; }
+.result-preview-state p { line-height: 1.65; overflow-wrap: anywhere; }
+.result-preview-state>div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.result-preview-state .button { font-size: 12px; }
+.result-preview-state[data-preview-save-state="error"] { background: #fff8ed; border-color: #eacfa8; color: #80561f; }
+.result-preview-state[data-preview-save-state="saved"] { border-color: #cde3d5; }
+.result-workspace>.inline-link { margin: 10px 20px; }
 .result-card h3 { color: #374151; font-size: 14px; font-weight: 600; line-height: 1.5; margin: 12px 0 7px; overflow-wrap: anywhere; }
 .result-card>p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.7; color: #6b7280; overflow-wrap: anywhere; }
 .result-card>footer { display: flex; align-items: center; justify-content: space-between; gap: 9px; border-top: 1px solid #ece7f4; margin-top: 13px; padding-top: 10px; font-size: 12px; color: #7a8493; }
@@ -1547,6 +1555,9 @@ fieldset.meeting-participants { display: grid; grid-template-columns: repeat(2,m
 [data-theme=dark] :is(.result-card>p,.result-summary-text,.result-feedback-item p,.run-output-card>pre,.approval-context dd) { color: #b5c2d5; }
 [data-theme=dark] :is(.result-workspace-heading,.result-meta,.result-feedback,.result-feedback-item,.results-tabs,.result-card>footer) { border-color: #344156; }
 [data-theme=dark] .result-next-step, [data-theme=dark] .approval-waiting { background: #30291e; border-color: #594832; color: #d1b47e; }
+[data-theme=dark] .result-preview-state { background: #202b3b; border-color: #3b4a60; color: #d0d8e5; }
+[data-theme=dark] .result-preview-state[data-preview-save-state="error"] { background: #30291e; border-color: #705c3b; color: #ead4b0; }
+[data-theme=dark] .result-preview-state[data-preview-save-state="saved"] { border-color: #456b54; }
 [data-theme=dark] .result-next-step>span, [data-theme=dark] .approval-waiting p { color: #c5b190; }
 
 /* Office approvals remain separate from provider session actions. */

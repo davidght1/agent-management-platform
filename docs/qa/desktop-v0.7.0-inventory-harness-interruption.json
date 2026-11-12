@@ -1,0 +1,15 @@
+{
+  "mode": "preserved-real-provider-partial-after-harness-deadline",
+  "runId": "1c733530-5175-4471-8c0e-4c669b09d736",
+  "nativeJobStatus": "cancelled",
+  "error": "The local run was stopped or reached its time limit.",
+  "createdAt": "2026-11-12T11:23:17.255Z",
+  "observedAt": "2026-11-12T11:48:09.310228+00:00",
+  "sha256": "49223c1c8fed6117b6f972b1218148811677a709c9ad125bc5246bec46b0ea09",
+  "chars": 11848,
+  "bytes": 12104,
+  "completedProduct": false,
+  "usableQualityClaim": false,
+  "cause": "10-minute harness deadline opened synchronous native exit dialog; main stream reader blocked until runtime 20-minute limit elapsed",
+  "appCloseAfterTerminal": true
+}

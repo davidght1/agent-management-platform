@@ -158,6 +158,24 @@ product behavior as implemented or verified.
   task does not verify execution of a saved script artifact. Label local working
   directories, process outcomes and unverified script execution separately; never
   manufacture script success, deployment URLs or live provider verification.
+- A completed response is not a verified product. Preserve incomplete/size-limited
+  output with an explicit warning, never silently adopt it as a ready application.
+  Result replacements are explicit scoped links; only accepted descendants make
+  prior results historical. Preserve original artifacts and feedback, reject forks,
+  cycles and stale historical edits, and count current results in Manager summaries.
+- HTML previews keep an opaque sandbox. The authenticated parent owns bounded,
+  source-bound preview storage and atomic revision saves; never expose credentials
+  to the child or add allow-same-origin. Conflicts/lost acknowledgements retain
+  local edits for export and explicit reload. Code toggles, background refresh and
+  changed result kinds must not silently discard a live preview/recovery copy.
+  Changing code in place starts new source storage; recommend a separate explicitly
+  linked result to retain a previous app. Storage acknowledgements are not tests.
+- Saved preview frames/descendants cannot open OS links or navigate away. Trusted
+  main-document links use the validated external handler; retain parent exports.
+  Exit confirmation must be asynchronous so deciding to stay does not stop model
+  output, HTTP handling or status updates. Coalesce pending close/quit decisions.
+  Keep the backend alive until the actual window closed event. Discard approval
+  binds to an exact changing preview snapshot; honor new/unknown unload vetoes.
 - Site sign-in does not grant provider plan usage. Hosted plan-sharing OAuth remains
   a separate registered integration. Desktop native subscription sign-in is a
   distinct implemented Codex route; Claude subscription integration remains gated

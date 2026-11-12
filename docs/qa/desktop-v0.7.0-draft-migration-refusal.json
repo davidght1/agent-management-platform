@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-11-12T12:15:18.779301+00:00",
+  "category": "qa_draft_migration_checksum_mismatch",
+  "profilePreserved": "/workspace/scratch/desktop-e2e/products-062/profile-lb7mLC",
+  "sqliteIntegrity": "ok",
+  "migration": "0011_result-supersession.sql",
+  "recordedHash": "f9fc42068a7aae39f52e87b448dfead635cc7b8893bb42af96c6d42d3c310596",
+  "finalSourceHash": "21bb0cddf01c09d1fd7366a18f5609fd6aab4ecb8f24cde0a3928dc6844fee9f",
+  "nativeErrorScreenshot": "startup-07-direct-native.png",
+  "oldRealTaskboardSourceSha256": "79694fef0b84bc90fb4c6e4038f03554476ef5ff68410bce982e6b4eea170edf",
+  "inferenceStarted": false,
+  "databaseModifiedByInvestigation": false,
+  "ownedDirectStartupPid": 62856,
+  "ownedDirectStartupExitCode": 0,
+  "launchTimeoutDoesNotEstablishMigrationLoop": true
+}

@@ -43,10 +43,11 @@ describe('owner-authenticated isolated result documents', () => {
     const saved = await result((await office()).id);
     const response = await call(`${path(saved)}?version=${encodeURIComponent(saved.updatedAt)}`);
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe(html);
+    expect((await response.text()).replace(/<script data-office-preview-runtime>[\s\S]*?<\/script>/, '')).toBe(html);
     expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('x-dns-prefetch-control')).toBe('off');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     const policy = response.headers.get('content-security-policy')!;
     expect(policy).toBe("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
@@ -57,7 +58,7 @@ describe('owner-authenticated isolated result documents', () => {
     // not depend on the caller remembering an iframe sandbox attribute.
     const direct = await call(path(saved));
     expect(direct.headers.get('content-security-policy')).toBe(policy);
-    expect(await direct.text()).toBe(html);
+    expect((await direct.text()).replace(/<script data-office-preview-runtime>[\s\S]*?<\/script>/, '')).toBe(html);
   });
 
   it('unwraps one whole HTML fence and permits an html-root document', async () => {
@@ -66,7 +67,7 @@ describe('owner-authenticated isolated result documents', () => {
       const saved = await result(project.id, source);
       const response = await call(path(saved));
       expect(response.status).toBe(200);
-      expect(await response.text()).toBe(source.startsWith('\n') ? html : source);
+      expect((await response.text()).replace(/<script data-office-preview-runtime>[\s\S]*?<\/script>/, '')).toBe(source.startsWith('\n') ? html : source);
     }
   });
 
@@ -75,7 +76,7 @@ describe('owner-authenticated isolated result documents', () => {
     const saved = await result((await office()).id, source);
     const response = await call(path(saved));
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe(source);
+    expect((await response.text()).replace(/<script data-office-preview-runtime>[\s\S]*?<\/script>/, '')).toBe(source);
     const policy = response.headers.get('content-security-policy')!;
     expect(policy.split(';')[0]).toBe('sandbox allow-scripts allow-forms');
     expect(policy).toContain("form-action 'none'");
@@ -134,7 +135,7 @@ describe('owner-authenticated isolated result documents', () => {
     expect(await stale.json()).toMatchObject({ error: { code: 'result_changed' } });
     const current = await call(`${path(saved)}?version=${encodeURIComponent(revised.updatedAt)}`);
     expect(current.status).toBe(200);
-    expect(await current.text()).toBe(revised.content);
+    expect((await current.text()).replace(/<script data-office-preview-runtime>[\s\S]*?<\/script>/, '')).toBe(revised.content);
   });
 
   it('keeps the parent app script policy strict while allowing isolated children and HTTPS website previews', async () => {

@@ -78,6 +78,20 @@
       "when": 1794475552735,
       "tag": "0010_worker-edit-revision",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1794481839991,
+      "tag": "0011_result-supersession",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1794482097539,
+      "tag": "0012_result-preview-state",
+      "breakpoints": true
     }
   ]
 }

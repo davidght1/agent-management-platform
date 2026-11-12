@@ -8,8 +8,10 @@ import { createDesktopOffice } from './office.js';
 import { createDesktopRuntimes } from './runtimes.js';
 import { createManagedOllama } from './managed-ollama.js';
 import { createDesktopMaintenance } from './maintenance.js';
+import { installDesktopNavigationPolicy } from './preview-navigation.js';
+import { closeGuardedWindow, createExitController, previewExitCheckScript, waitForNativeWindowClose, type PreviewExitSnapshot } from './exit-controller.js';
 import { createDesktopHttpServer, type DesktopHttpServer } from './server.js';
-import { externalWebsiteUrl, macosSignInCommand, nativeSignInEnvironment, officialAuthenticationUrl, posixSignInCommand, powershellSignInCommand, validateAuthTerminalRequest, type NativeAuthTerminalRequest } from './security.js';
+import { macosSignInCommand, nativeSignInEnvironment, officialAuthenticationUrl, posixSignInCommand, powershellSignInCommand, validateAuthTerminalRequest, type NativeAuthTerminalRequest } from './security.js';
 
 app.setName('Agent Office');
 app.setAppUserModelId('com.agentoffice.desktop');
@@ -21,7 +23,9 @@ let database: ReturnType<typeof openDesktopDatabase> | undefined;
 let runtimes: ReturnType<typeof createDesktopRuntimes> | undefined;
 let ollamaEngine: ReturnType<typeof createManagedOllama> | undefined;
 let maintenance: ReturnType<typeof createDesktopMaintenance> | undefined;
-let stopped = false, stopping = false, confirmedExit = false;
+let stopped = false, stopping = false;
+let allowNextWindowClose: BrowserWindow | null = null;
+let closeWindow: () => Promise<boolean> = async () => !window;
 
 async function openOfficialSignIn(value: string) {
   const url = officialAuthenticationUrl(value);
@@ -66,12 +70,10 @@ function activeRunCount() {
   catch { return 0; }
 }
 
-function confirmExit(): boolean {
-  if (confirmedExit || activeRunCount() === 0) return true;
+async function confirmExit(): Promise<boolean> {
   const options = { type: 'question' as const, buttons: ['Keep working', 'Quit and stop tasks'], defaultId: 0, cancelId: 0, title: 'Tasks are still running', message: 'Leaving the desktop application stops its local tasks.', detail: 'Keep this window open to let the current local work continue.' };
-  const answer = window ? dialog.showMessageBoxSync(window, options) : dialog.showMessageBoxSync(options);
-  if (answer !== 1) return false;
-  confirmedExit = true; return true;
+  const answer = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options);
+  return answer.response === 1;
 }
 
 async function shutdown() {
@@ -84,6 +86,8 @@ async function shutdown() {
   try { database?.close(); } catch { /* A failed close must not loop app.quit. */ }
   stopped = true; stopping = false;
 }
+
+const exitController = createExitController({ activeRunCount, confirmExit, closeWindow: () => closeWindow(), shutdown, quit: () => app.quit() });
 
 async function createWindow() {
   const dataDirectory = app.getPath('userData');
@@ -125,19 +129,30 @@ async function createWindow() {
   contents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   contents.session.setPermissionCheckHandler(() => false);
   contents.on('will-attach-webview', event => event.preventDefault());
-  contents.on('will-navigate', (event, value) => {
-    let internal = false;
-    try { internal = new URL(value).origin === localOrigin; } catch { /* Reject unknown navigation. */ }
-    if (internal) return;
-    event.preventDefault();
-    const target = externalWebsiteUrl(value);
-    if (target) void shell.openExternal(target);
-  });
-  contents.setWindowOpenHandler(({ url }) => {
-    const target = externalWebsiteUrl(url);
-    if (target) void shell.openExternal(target);
-    return { action: 'deny' };
-  });
+  const navigation = installDesktopNavigationPolicy(contents, localOrigin, url => shell.openExternal(url));
+  closeWindow = async () => {
+    const target = window;
+    if (!target || target.isDestroyed()) return true;
+    return closeGuardedWindow({
+      inspect: async approved => {
+        if (window !== target || target.isDestroyed() || !navigation.isTrustedMain(contents.mainFrame)) return null;
+        return await contents.executeJavaScript(previewExitCheckScript(localOrigin, approved)) as PreviewExitSnapshot | null;
+      },
+      confirmDiscard: async () => {
+        const answer = await dialog.showMessageBox(target, {
+          type: 'warning', buttons: ['Keep working', 'Discard unsaved input and quit'], defaultId: 0, cancelId: 0,
+          title: 'Preview input is not confirmed saved', message: 'This preview has unsaved input or a recovery copy.',
+          detail: 'Keep working to save or export it. Quitting discards the current unconfirmed input and any recovery copy.',
+        });
+        return answer.response === 1;
+      },
+      // The UI consumes its permit only for the approved snapshot. Unknown or
+      // newer beforeunload vetoes are honored with the backend fully available.
+      close: () => waitForNativeWindowClose(target,
+        () => { allowNextWindowClose = target; },
+        () => { if (allowNextWindowClose === target) allowNextWindowClose = null; }),
+    });
+  };
   contents.session.on('will-download', (_event, item, source) => {
     if (source !== contents) return;
     const filename = Array.from(item.getFilename()).map(character => character.charCodeAt(0) < 32 || ['\\', '/'].includes(character) ? '-' : character).join('').slice(0, 160) || 'result';
@@ -146,7 +161,10 @@ async function createWindow() {
   await contents.session.cookies.set({ url: server.origin, name: server.cookieName, value: server.sessionToken, path: '/', httpOnly: true, secure: false, sameSite: 'strict' });
   window.on('ready-to-show', () => window?.show());
   window.on('close', event => {
-    if (!confirmExit()) event.preventDefault();
+    if (stopped) return;
+    if (allowNextWindowClose === window) { allowNextWindowClose = null; return; }
+    event.preventDefault();
+    void exitController.request();
   });
   window.on('closed', () => { window = null; });
   await window.loadURL(server.url);
@@ -161,8 +179,7 @@ else {
   app.on('before-quit', event => {
     if (stopped) return;
     event.preventDefault();
-    if (!confirmExit()) return;
-    if (!stopping) void shutdown().finally(() => app.quit());
+    void exitController.request();
   });
   app.on('window-all-closed', () => app.quit());
   void app.whenReady().then(createWindow).catch(async () => {

@@ -1,7 +1,68 @@
 # Desktop alpha verification
 
-Verified on 2026-11-11. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
+Initial verification was on 2026-11-11; desktop v0.6 was verified on 2026-11-12. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
+
+## Desktop v0.6 per-Agent models
+
+Application source: `73dc5ff1835959f5eee4ef722f4c3678e5c75f2d`.
+Verified locally on 2026-11-12: `npm run check` passed lint, all workspace type
+checks and **504 tests**, with seven disposable PostgreSQL checks skipped locally.
+The [Linux CI workflow](https://github.com/davidght1/agent-management-platform/actions/runs/43177222491)
+then passed **511/511 tests**, including all seven actual PostgreSQL integration
+checks in its disposable database, and the complete build.
+The complete workspace build and desktop build passed. Vite retains its existing
+large-chunk advisory; the build succeeds.
+
+The actual Linux Electron GUI passed **108 assertions** with no uncaught renderer
+exceptions or screenshot warnings. It assigned the actual installed `qwen3:0.6b`
+through the existing Agent editor, searched the installed inventory, explicitly
+refreshed it, matched the displayed freshness timestamp to runtime metadata and
+preserved the model across refresh and a full app restart. The approved local task
+returned `READY`; status and worker-idle transitions passed. The separately saved
+HTML QA result, its JavaScript, feedback and restart persistence also passed.
+No new model weights or managed runtime were downloaded during this GUI suite.
+
+An actual screenshot exposed a fieldset scrolling issue in the longer model tab.
+The editor now uses a separate body scrollport while retaining the disabled
+fieldset. Geometry and pointer hit tests verify that the header, tabs and footer
+remain in view and that the refresh and model controls are reachable without
+footer overlap. [Linux GUI evidence](qa/desktop-v0.6-linux-2026-11-12.json) records
+the measured bounds and actual local response.
+
+Protocol fixtures separately cover more than one Codex page, repeated/invalid
+cursors, a 15-second aggregate catalog deadline, same-auth-session stale catalogs,
+native account/workspace switches, 1,000-ID/60-KiB bounds and compatible installed
+namespace models. Quota tests exercise both precheck and atomic insert: the 61st
+trusted desktop Codex/Ollama run is accepted, while the 61st API run is blocked;
+native runs do not consume the API counter. These fixtures are not evidence of
+real subscription login, plan entitlement or paid inference. No user subscription
+was consumed by this validation. Claude subscription integration remains gated.
+
+The [Windows workflow](https://github.com/davidght1/agent-management-platform/actions/runs/43177222626)
+completed successfully. Its [private 0.6.0 installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43177222626/artifacts/13924962337)
+contains `Agent-Office-Setup-0.6.0.exe` (368,036,333 bytes), SHA-256
+`e06878c2212e90e203c329449ddb80dd8fe6a817a66a8d16bac2e1e1c6a6e95e`.
+The independently downloaded bytes match the adjacent checksum and the actual
+installed-app evidence. Actions artifacts have 30-day retention; Git source and
+the repository launcher remain the permanent installation route.
+
+- Actual Windows installation, shortcut and both bundled native tool version
+  commands passed. The installed app passed **68 GUI assertions**, including the
+  existing Agent editor's source groups, scrolling geometry, working HTML preview,
+  feedback and restart persistence. No uncaught renderer exceptions or screenshot
+  warnings were recorded. Windows CI did not log into a provider or download local
+  model weights; the live `READY` inference above was performed on Linux.
+- Actual Windows managed Ollama acceptance passed **18 assertions** against the
+  official **0.40.16** portable archive. Official SHA-256, actual Valid/Ollama Inc.
+  Authenticode, owned private-port API/CLI, model-store preservation, offline restart
+  and an independent process all passed. No model weights or paid inference were
+  used. The separate native signature-host probe passed as well.
+
+Selected records: [Windows installation/GUI](qa/desktop-v0.6-windows-2026-11-12.json),
+[managed Ollama](qa/desktop-v0.6-managed-ollama-windows-2026-11-12.json),
+[signature host](qa/desktop-v0.6-signature-host-2026-11-12.json).
+The verified v0.5 records below remain historical evidence.
 
 ## Desktop v0.5 maintenance — verified Windows delivery
 

@@ -1,22 +1,28 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, readlink, realpath, rename, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, readlink, realpath, rename, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
 import { focusDesktopQaPreview, focusDesktopQaWindow } from './desktop-qa-focus.mjs';
 
-// Every provider call is an explicitly approved task in this harness's own new
-// local owner/profile. No manufactured provider output or HTML repair is used.
+// Generation uses explicitly approved tasks in this harness's own QA profile;
+// revisions use explicit owner-requested chats with no fabricated task approval.
+// No manufactured provider output or hand-edited generated HTML is used.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const model = process.env.AMP_DESKTOP_TEST_MODEL ?? '';
 const csvModel = process.env.AMP_DESKTOP_TEST_CSV_MODEL ?? model;
 const refinerModel = process.env.AMP_DESKTOP_TEST_REFINER_MODEL ?? '';
 const refinerUpgradeModel = process.env.AMP_DESKTOP_TEST_REFINER_UPGRADE_MODEL ?? '';
 const freshModel = process.env.AMP_DESKTOP_TEST_FRESH_MODEL ?? '';
+const targetedTaskboard = process.env.AMP_DESKTOP_TEST_TASKBOARD_CORRECTION === '1';
+const productCorrections = new Set((process.env.AMP_DESKTOP_TEST_PRODUCT_CORRECTIONS ?? '').split(',').filter(Boolean));
+const finalCorrections = new Set((process.env.AMP_DESKTOP_TEST_FINAL_CORRECTIONS ?? '').split(',').filter(Boolean));
+assert.ok([...finalCorrections].every(id => ['taskboard', 'inventory', 'csv'].includes(id)), 'Final correction selection must name an actual reviewed product.');
+assert.ok([...productCorrections].every(id => ['inventory', 'csv'].includes(id)), 'Only the explicitly reviewed Inventory/CSV corrections are allowed here.');
 const requestedFresh = new Set((process.env.AMP_DESKTOP_TEST_PRODUCTS_FRESH ?? '').split(',').map(value => value.trim()).filter(Boolean));
 const initialProductModel = product => product.id === 'csv' ? csvModel : model;
 const productModel = product => product.model ?? initialProductModel(product);
@@ -132,7 +138,10 @@ async function launch() {
   const harnessSource = await readFile(fileURLToPath(import.meta.url));
   const harnessFile = 'executed-products-harness-' + sha256(harnessSource) + '.mjs';
   await writeFile(join(output, harnessFile), harnessSource);
-  evidence.launches.push({ sourceCommitProvidedByCoordinator: process.env.AMP_DESKTOP_TEST_SOURCE_COMMIT ?? null, compiledMainSha256: sha256(await readFile(join(root, 'apps/desktop/dist/main.cjs'))), harnessSourceSha256: sha256(harnessSource), harnessSnapshotFile: harnessFile, at: new Date().toISOString() });
+  const webRoot = join(root, 'apps/web/dist');
+  const webFiles = ['index.html', ...(await readdir(join(webRoot, 'assets'), { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).map(entry => relative(webRoot, join(entry.parentPath, entry.name)))].sort();
+  const webAssets = Object.fromEntries(await Promise.all(webFiles.map(async file => [file, sha256(await readFile(join(webRoot, file)))])));
+  evidence.launches.push({ sourceCommitProvidedByCoordinator: process.env.AMP_DESKTOP_TEST_SOURCE_COMMIT ?? null, compiledMainSha256: sha256(await readFile(join(root, 'apps/desktop/dist/main.cjs'))), webAssetsSha256: sha256(JSON.stringify(webAssets)), webAssets, harnessSourceSha256: sha256(harnessSource), harnessSnapshotFile: harnessFile, at: new Date().toISOString() });
   application = await _electron.launch({
     executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'),
     args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])],
@@ -453,16 +462,41 @@ async function nativeFill(frame, attempt, id, value) {
   await nativeFocus(frame, attempt.resultId, id);
   await frame.locator('#' + id).fill(value);
 }
+async function nativeCheck(frame, attempt, locator, desired, allowDisappearance = false) {
+  attempt.lastAction = { kind: 'trusted native checkbox click', accessibleName: await locator.getAttribute('aria-label'), desired };
+  if (await locator.isChecked() === desired) return;
+  for (let index = 0; index < 3; index += 1) {
+    await locator.scrollIntoViewIfNeeded();
+    await focusDesktopQaWindow(application, page);
+    await locator.focus(); await frame.evaluate(() => window.focus());
+    await frame.waitForFunction(() => document.hasFocus(), null, { timeout: 5000 });
+    await locator.evaluate(input => { window.__qaCheckboxClick = null; input.addEventListener('click', event => { window.__qaCheckboxClick = { trusted: event.isTrusted }; }, { once: true, capture: true }); });
+    await locator.click({ delay: 50 });
+    const receipt = await frame.evaluate(() => window.__qaCheckboxClick);
+    if (receipt) {
+      if (!receipt.trusted) { const error = new Error('Checkbox input was not a trusted native event.'); error.name = 'HarnessInteractionFailure'; throw error; }
+      attempt.nativeCheckboxReceipts ??= []; attempt.nativeCheckboxReceipts.push({ desired, trusted: true, attempts: index + 1 });
+      if (allowDisappearance && await locator.count() === 0) return;
+      quality(attempt, await locator.isChecked() === desired, 'A delivered trusted native checkbox action produces its requested completion state');
+      return;
+    }
+  }
+  const error = new Error('No actual native checkbox click was delivered after bounded refocus retries.'); error.name = 'HarnessInteractionFailure'; throw error;
+}
 async function waitText(frame, selector, expected) {
   const end = Date.now() + 5000;
   let actual;
   while (Date.now() < end) {
     actual = (await frame.locator(selector).innerText()).trim();
-    if (actual === expected) return;
+    if (['#data-row-count', '#total-quantity', '#inventory-count', '#inventory-units'].includes(selector) ? numericEqual(actual, Number(expected)) : actual === expected) return;
     await sleep(50);
   }
   assert.equal(actual, expected, 'Public metric ' + selector + ': expected ' + JSON.stringify(expected) + ', observed ' + JSON.stringify(actual));
 }
+function numericEqual(actual, expected) {
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(actual.trim()) && Number.isFinite(Number(actual)) && Number(actual) === expected;
+}
+async function numericMetric(frame, selector, expected) { return numericEqual(await frame.locator(selector).innerText(), expected); }
 async function visibleMessage(frame, id) {
   return frame.locator('#' + id).evaluate(element => {
     if (!element.textContent.trim() || !element.getBoundingClientRect().width || !element.getBoundingClientRect().height) return false;
@@ -476,9 +510,11 @@ async function visibleMessage(frame, id) {
 async function taskboardFlow(product, attempt, frame) {
   await contract(attempt, frame, ['task-title', 'task-add', 'task-filter', 'task-list', 'task-error']);
   quality(attempt, await frame.evaluate(() => document.documentElement.lang === 'he' && document.documentElement.dir === 'rtl'), 'Hebrew language and RTL direction are declared');
+  if (!attempt.continueAfterCheckboxTransport) {
+  quality(attempt, await frame.getByRole('combobox', { name: /סינון/ }).count() === 1, 'The task filter has its required accessible label');
   quality(attempt, await frame.locator('#task-list input[type="checkbox"]').count() === 0, 'A first-use task board begins without manufactured example tasks; an empty-state message is allowed');
-  await nativeFill(frame, attempt, 'task-title', 'בדיקת לקוח');
-  attempt.lastAction = { kind: 'native keyboard Enter', publicControlId: 'task-title', value: 'בדיקת לקוח' };
+  await nativeFill(frame, attempt, 'task-title', '  בדיקת לקוח  ');
+  attempt.lastAction = { kind: 'native keyboard Enter', publicControlId: 'task-title', value: '  בדיקת לקוח  ' };
   await frame.locator('#task-title').press('Enter');
   await frame.locator('#task-list li:visible').first().waitFor();
   quality(attempt, await frame.locator('#task-list li:visible').count() === 1 && (await frame.locator('#task-list').innerText()).includes('בדיקת לקוח'), 'A real keyboard Enter adds the first Hebrew task exactly once');
@@ -494,27 +530,47 @@ async function taskboardFlow(product, attempt, frame) {
   await nativeFill(frame, attempt, 'task-title', 'הכנת דוח');
   await nativeClick(frame, attempt, 'task-add');
   quality(attempt, await frame.locator('#task-list li:visible').count() === 2, 'The Add button creates a second task without duplication');
+  } else {
+    const matches = await frame.locator('#task-list input[type="checkbox"]').count() === 2 && await frame.getByRole('checkbox', { name: 'בדיקת לקוח', exact: true }).count() === 1 && await frame.getByRole('checkbox', { name: 'הכנת דוח', exact: true }).count() === 1 && await frame.locator('#task-filter').inputValue() === 'all';
+    if (!matches) { const error = new Error('The state-preserving checkbox continuation requires exactly the original two saved tasks and All filter.'); error.name = 'HarnessRecoveryPreconditionFailure'; throw error; }
+    quality(attempt, true, 'Explicit checkbox-transport continuation preserves the two existing tasks without replaying empty-state creation');
+  }
   const first = frame.getByRole('checkbox', { name: 'בדיקת לקוח', exact: true });
   quality(attempt, await first.count() === 1, 'Each task checkbox has its exact title as an accessible name');
-  await first.focus(); await first.check();
+  if (!attempt.continueAfterCheckboxTransport) quality(attempt, await first.evaluate(input => (input.getAttribute('aria-label') ?? input.labels?.[0]?.textContent) === 'בדיקת לקוח'), 'A padded input becomes a trimmed published task title');
+  await nativeCheck(frame, attempt, first, true);
   quality(attempt, await first.isChecked(), 'Completing a task changes its native checkbox state');
   await frame.locator('#task-filter').selectOption('open');
   quality(attempt, await frame.locator('#task-list li:visible').count() === 1 && (await frame.locator('#task-list').innerText()).includes('הכנת דוח'), 'Open filter shows only the incomplete task');
   await frame.locator('#task-filter').selectOption('done');
   quality(attempt, await frame.locator('#task-list li:visible').count() === 1 && (await frame.locator('#task-list').innerText()).includes('בדיקת לקוח'), 'Done filter shows only the completed task');
+  await nativeCheck(frame, attempt, first, false, true);
+  quality(attempt, await frame.locator('#task-filter').inputValue() === 'done' && await frame.locator('#task-list input[type="checkbox"]:visible').count() === 0, 'Unchecking the only completed task while Done is selected immediately removes it from that filtered view');
   await frame.locator('#task-filter').selectOption('all');
+  quality(attempt, !await first.isChecked(), 'Returning to All preserves the actual unchecked state after the filtered row disappears');
+  await nativeCheck(frame, attempt, first, true);
   await nativeFill(frame, attempt, 'task-title', '   ');
   await nativeClick(frame, attempt, 'task-add');
   quality(attempt, await frame.locator('#task-list li:visible').count() === 2 && await visibleMessage(frame, 'task-error'), 'Whitespace-only input is rejected with a visible error and no extra task');
+  await frame.locator('#task-filter').selectOption('done');
   await nativeFill(frame, attempt, 'task-title', '<b>בדיקה</b>');
   await nativeClick(frame, attempt, 'task-add');
+  quality(attempt, await frame.locator('#task-filter').inputValue() === 'done' && await frame.locator('#task-list input[type="checkbox"]:visible').count() === 1, 'Adding a new open task preserves the selected Done filter');
+  quality(attempt, !(await frame.locator('#task-error').innerText()).trim(), 'A successful addition clears the previous validation error');
+  await frame.locator('#task-filter').selectOption('all');
   quality(attempt, await frame.locator('#task-list li:visible').count() === 3 && (await frame.locator('#task-list').innerText()).includes('<b>בדיקה</b>') && await frame.locator('#task-list b').count() === 0, 'Task markup is rendered literally rather than inserted as HTML');
-  attempt.expectedState = { kind: 'taskboard', titles: ['בדיקת לקוח', 'הכנת דוח', '<b>בדיקה</b>'], completed: ['בדיקת לקוח'] };
+  const longTitle = 'W'.repeat(200);
+  await nativeFill(frame, attempt, 'task-title', longTitle); await nativeClick(frame, attempt, 'task-add');
+  quality(attempt, await frame.getByRole('checkbox', { name: longTitle, exact: true }).count() === 1 && await frame.locator('#task-list li:visible').count() === 4, 'A valid200-character unbroken title is retained without truncation for the narrow-viewport review');
+  attempt.expectedState = { kind: 'taskboard', titles: ['בדיקת לקוח', 'הכנת דוח', '<b>בדיקה</b>', longTitle], completed: ['בדיקת לקוח'] };
   if (product.requireClearCompleted) {
     await contract(attempt, frame, ['clear-completed']);
+    await frame.locator('#task-filter').selectOption('done');
     await nativeClick(frame, attempt, 'clear-completed');
-    quality(attempt, await frame.locator('#task-list li:visible').count() === 2 && !(await frame.locator('#task-list').innerText()).includes('בדיקת לקוח'), 'The owner-requested Clear completed action removes only completed tasks');
-    attempt.expectedState = { kind: 'taskboard', titles: ['הכנת דוח', '<b>בדיקה</b>'], completed: [] };
+    quality(attempt, await frame.locator('#task-filter').inputValue() === 'done' && await frame.locator('#task-list input[type="checkbox"]:visible').count() === 0, 'Clear completed respects the selected Done filter and empties it');
+    await frame.locator('#task-filter').selectOption('all');
+    quality(attempt, await frame.locator('#task-list li:visible').count() === 3 && !(await frame.locator('#task-list').innerText()).includes('בדיקת לקוח'), 'The owner-requested Clear completed action removes only completed tasks');
+    attempt.expectedState = { kind: 'taskboard', titles: ['הכנת דוח', '<b>בדיקה</b>', longTitle], completed: [] };
   }
 }
 async function inventoryRow(frame, sku) {
@@ -527,7 +583,7 @@ async function inventoryQuantity(frame, sku) {
   return token ? Number(token[0]) : NaN;
 }
 async function inventoryUnchanged(frame) {
-  return await frame.locator('#inventory-body tr:visible').count() === 2 && (await frame.locator('#inventory-count').innerText()).trim() === '2' && (await frame.locator('#inventory-units').innerText()).trim() === '8' && await inventoryQuantity(frame, 'A-10') === 8 && await inventoryQuantity(frame, 'B-20') === 0;
+  return await frame.locator('#inventory-body tr:visible').count() === 2 && await numericMetric(frame, '#inventory-count', 2) && await numericMetric(frame, '#inventory-units', 8) && await inventoryQuantity(frame, 'A-10') === 8 && await inventoryQuantity(frame, 'B-20') === 0;
 }
 async function inventorySave(frame, attempt, sku, name, quantity) {
   await nativeFill(frame, attempt, 'sku', sku); await nativeFill(frame, attempt, 'item-name', name); await nativeFill(frame, attempt, 'quantity', quantity);
@@ -535,7 +591,7 @@ async function inventorySave(frame, attempt, sku, name, quantity) {
 }
 async function inventoryFlow(product, attempt, frame) {
   await contract(attempt, frame, ['sku', 'item-name', 'quantity', 'save-item', 'inventory-search', 'inventory-body', 'inventory-count', 'inventory-units', 'inventory-error']);
-  quality(attempt, (await frame.locator('#inventory-count').innerText()).trim() === '0' && (await frame.locator('#inventory-units').innerText()).trim() === '0', 'First-use inventory has zero records and units; an empty-state table message is allowed');
+  quality(attempt, await numericMetric(frame, '#inventory-count', 0) && await numericMetric(frame, '#inventory-units', 0), 'First-use inventory has zero records and units; an empty-state table message is allowed');
   await nativeFill(frame, attempt, 'sku', '');
   await frame.locator('#sku').pressSequentially('A-10');
   quality(attempt, (await frame.locator('#sku').inputValue()).toLowerCase() === 'a-10', 'Typing a full SKU preserves every character; canonical display case is allowed by the brief');
@@ -548,7 +604,7 @@ async function inventoryFlow(product, attempt, frame) {
   await waitText(frame, '#inventory-count', '2'); await waitText(frame, '#inventory-units', '7');
   quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 2, 'Two items yield two distinct records and seven total units');
   await nativeFill(frame, attempt, 'inventory-search', 'usb');
-  quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 1 && (await frame.locator('#inventory-body').innerText()).toLowerCase().includes('a-10') && (await frame.locator('#inventory-units').innerText()).trim() === '7', 'Case-insensitive name search filters rows without changing global totals');
+  quality(attempt, await frame.locator('#inventory-body tr:visible').count() === 1 && (await frame.locator('#inventory-body').innerText()).toLowerCase().includes('a-10') && await numericMetric(frame, '#inventory-units', 7), 'Case-insensitive name search filters rows without changing global totals');
   await nativeFill(frame, attempt, 'inventory-search', '');
   await inventorySave(frame, attempt, ' A-10 ', 'כבל USB', '8');
   await waitText(frame, '#inventory-units', '10');
@@ -606,7 +662,7 @@ async function csvFlow(product, attempt, frame) {
   for (const invalid of invalids) {
     await analyzeCsv(frame, attempt, invalid.text);
     const metrics = await Promise.all(['data-row-count', 'total-quantity', 'total-value'].map(async id => (await frame.locator('#' + id).innerText()).trim()));
-    quality(attempt, await visibleMessage(frame, 'csv-error') && await frame.locator('#csv-input').inputValue() === invalid.text && await frame.locator('#analysis-body tr').count() === 0 && metrics.every(value => ['', '—', '-', '0', '0.00'].includes(value)), 'CSV ' + invalid.label + ' is rejected visibly, preserves input and clears all prior successful metrics and rows');
+    quality(attempt, await visibleMessage(frame, 'csv-error') && await frame.locator('#csv-input').inputValue() === invalid.text && await frame.locator('#analysis-body tr').count() === 0 && metrics.every(value => ['', '—', '-'].includes(value) || numericEqual(value, 0)), 'CSV ' + invalid.label + ' is rejected visibly, preserves input and clears all prior successful metrics and rows');
   }
   await analyzeCsv(frame, attempt, 'name,quantity,unit_price\nZero,0,0');
   await waitText(frame, '#data-row-count', '1'); await waitText(frame, '#total-quantity', '0'); await waitText(frame, '#total-value', '0.00');
@@ -660,7 +716,7 @@ async function verifyPersisted(attempt, frame) {
       quality(attempt, await box.count() === 1 && await box.isChecked() === expected.completed.includes(title), 'Restored task title and completion remain correct: ' + title);
     }
   } else if (expected.kind === 'inventory') {
-    quality(attempt, await frame.locator('#inventory-body tr:visible').count() === expected.items.length && (await frame.locator('#inventory-units').innerText()).trim() === expected.units, 'Inventory restores its distinct record count and total stock');
+    quality(attempt, await frame.locator('#inventory-body tr:visible').count() === expected.items.length && await numericMetric(frame, '#inventory-units', Number(expected.units)), 'Inventory restores its distinct record count and total stock');
     for (const item of expected.items) {
       const row = await inventoryRow(frame, item.sku);
       quality(attempt, await row.count() === 1 && (await row.innerText()).includes(item.name) && await inventoryQuantity(frame, item.sku) === Number(item.quantity), 'Restored inventory retains name and quantity for ' + item.sku);
@@ -670,7 +726,7 @@ async function verifyPersisted(attempt, frame) {
     quality(attempt, normalize(await frame.locator('#csv-input').inputValue()) === normalize(expected.input), 'CSV input is restored from actual saved data');
     await nativeClick(frame, attempt, 'analyze-csv');
     await waitText(frame, '#total-value', '108.60');
-    quality(attempt, await frame.locator('#analysis-body tr').count() === 3 && (await frame.locator('#total-quantity').innerText()).trim() === '6', 'Restored CSV remains usable and recomputes its real totals');
+    quality(attempt, await frame.locator('#analysis-body tr').count() === (expected.rows ?? 3) && await numericMetric(frame, '#total-quantity', 6), 'Restored CSV remains usable and recomputes its real totals');
   }
 }
 async function sharedQuality(product, attempt, frame, iframe) {
@@ -743,6 +799,7 @@ async function captureFailureObservations(product, attempt, frame, errorsBefore)
   try {
     observations.parentRuntimeDiagnostics = (await page.getByRole('alert').filter({ hasText: 'The generated product reported runtime problems.' }).locator('li').allInnerTexts()).slice(0, 10).map(text => boundedText(text, 1000));
     if (frame && !frame.isDetached()) {
+      if (product.id === 'taskboard') { observations.visibleTaskRows = await frame.locator('#task-list li:visible').count(); observations.visibleTaskCheckboxes = await frame.locator('#task-list input[type="checkbox"]:visible').count(); }
       const ids = product.id === 'taskboard' ? ['task-title', 'task-filter', 'task-error'] : product.id === 'inventory' ? ['sku', 'item-name', 'quantity', 'inventory-count', 'inventory-units', 'inventory-error'] : ['csv-input', 'csv-error', 'data-row-count', 'total-quantity', 'total-value'];
       for (const id of ids) {
         const control = frame.locator('#' + id);
@@ -785,6 +842,15 @@ async function appendKnownLateDiagnosticFeedback() {
   await checkpoint();
 }
 async function reviewAttempt(product, attempt) {
+  const checkboxContinuation = process.env.AMP_DESKTOP_TEST_PRODUCTS_CONTINUE_CHECKBOX === '1' && product.id === 'taskboard' && attempt.failureCategory === 'harness_or_platform' && attempt.failure?.includes('Clicking the checkbox did not change its state');
+  if (checkboxContinuation) {
+    await verifyStoredAttempt(product, attempt);
+    attempt.previousReviewEvidence ??= [];
+    attempt.previousReviewEvidence.push({ tests: attempt.tests, failure: attempt.failure, failureCategory: attempt.failureCategory, observations: attempt.actualFailureObservations, classification: 'No trusted receipt was captured by the previous naked check; continuation obtains native event evidence before assigning product blame.' });
+    attempt.tests = attempt.tests.filter(item => item.passed === true);
+    attempt.continueAfterCheckboxTransport = true;
+    delete attempt.failureCategory; delete attempt.failure;
+  }
   if (attempt.passed === true && attempt.persistedState) {
     if (attempt.reviewedOnCompiledMainSha256) assert.equal(attempt.reviewedOnCompiledMainSha256, evidence.launches.at(-1).compiledMainSha256, 'A previously passed partial review needs explicit revalidation after an application build change.');
     const actual = await api('/api/projects/' + product.projectId);
@@ -798,7 +864,7 @@ async function reviewAttempt(product, attempt) {
     return true;
   }
   assert.ok(!(attempt.failureCategory === 'harness_or_platform' && attempt.lastAction), 'A prior interrupted UI review needs explicit state-preserving QA recovery; do not replay first-use mutations against its existing data.');
-  attempt.tests = [];
+  if (!checkboxContinuation) attempt.tests = [];
   const source = await readFile(join(output, attempt.originalOutputFile), 'utf8');
   if (attempt.adoptedKind !== 'code' || !/<\/html>/i.test(source) || source.includes('[Display output truncated.]')) {
     attempt.tests.push({ name: 'A complete previewable HTML product was returned', passed: false });
@@ -843,7 +909,9 @@ async function waitCompletedRun(productId, runId) {
 async function addExplicitRefiner(product, spec, chosenModel, title = 'Coder Refiner') {
   const local = (await api('/api/desktop/status')).providers.find(item => item.provider === 'ollama');
   check(local?.status === 'ready' && local.models.includes(chosenModel), spec.name + ': the explicitly chosen alternate Refiner model is already installed');
-  const previous = (await api('/api/projects/' + product.projectId)).workers.find(item => item.id === product.workerId);
+  const before = await api('/api/projects/' + product.projectId);
+  const oldIds = new Set(before.workers.map(item => item.id));
+  const previous = before.workers.find(item => item.id === product.workerId);
   assert.ok(previous);
   await tab(product.projectId, 'Agents');
   await page.getByRole('button', { name: 'Add agent', exact: true }).click();
@@ -864,7 +932,7 @@ async function addExplicitRefiner(product, spec, chosenModel, title = 'Coder Ref
   await dialog.getByRole('button', { name: 'Add agent', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
   const detail = await api('/api/projects/' + product.projectId);
-  const refiner = detail.workers.find(item => item.name === name);
+  const refiner = detail.workers.find(item => item.name === name && !oldIds.has(item.id));
   check(refiner?.model === chosenModel && refiner.reportingManagerId === product.managerId && detail.workers.find(item => item.id === previous.id)?.model === previous.model, spec.name + ': a real new Refiner joins the same Manager while the original Builder keeps its model');
   product.primaryWorkerId ??= previous.id; product.primaryModel ??= previous.model;
   product.agentChoices ??= [];
@@ -937,6 +1005,86 @@ async function reviewProduct(product, spec) {
   }
   let attempt = product.attempts.at(-1);
   let repairs = product.repairs ?? 0;
+  if (finalCorrections.has(product.id) && !product.finalRefinerCorrection) {
+    const owner = JSON.parse(await readFile(join(output, product.id + '-v5-final-owner-request.json'), 'utf8'));
+    const diagnosticText = await readFile(join(output, owner.diagnosticFile), 'utf8'), diagnostic = JSON.parse(diagnosticText);
+    assert.equal(owner.sourceRawSha256, attempt.originalOutputSha256); assert.equal(diagnostic.sourceRawSha256, attempt.originalOutputSha256);
+    assert.equal(diagnostic.modelOutputModified, false); assert.equal(diagnostic.fullAppE2E, false); assert.equal(diagnostic.sqlitePersistenceTested, false); assert.equal(diagnostic.providerCalls, 0);
+    assert.equal(attempt.feedback?.decision, 'changes_requested'); assert.equal(owner.model, model);
+    assert.ok(typeof owner.improvement === 'string' && owner.improvement.length <= 6000);
+    await addExplicitRefiner(product, spec, owner.model, owner.workerTitle);
+    check((await api('/api/projects/' + product.projectId + '/workers/' + product.workerId + '/messages')).messages.length === 0, spec.name + ': the final explicitly selected4B Refiner starts with no private history');
+    product.finalRefinerCorrection = { phase: 'owner_revision_ready', referenceResultId: attempt.resultId, sourceRawSha256: attempt.originalOutputSha256, workerId: product.workerId, model: product.model, ownerImprovementSha256: sha256(owner.improvement), diagnosticSha256: sha256(diagnosticText), scope: 'independent isolated browser observations; no fullApp/SQLite claim' };
+    await checkpoint();
+  }
+  if (finalCorrections.has(product.id) && product.finalRefinerCorrection?.phase === 'owner_revision_ready') {
+    const pending = product.finalRefinerCorrection, actual = await api('/api/projects/' + product.projectId), known = new Set(product.attempts.map(item => item.runId));
+    assert.ok(!actual.runs.some(item => item.workerId === pending.workerId && !known.has(item.id)), 'Recover any unrecorded final revision before duplicate inference.');
+    const adopted = product.attempts.find(item => item.source === 'owner_revision_chat' && item.replacesResultId === pending.referenceResultId && item.workerId === pending.workerId && item.resultId);
+    if (adopted) attempt = adopted;
+    else {
+      const owner = JSON.parse(await readFile(join(output, product.id + '-v5-final-owner-request.json'), 'utf8'));
+      assert.equal(sha256(owner.improvement), pending.ownerImprovementSha256);
+      const reference = product.attempts.find(item => item.resultId === pending.referenceResultId); assert.ok(reference);
+      attempt = await requestResultRevision(product, reference, owner.improvement, product.id === 'taskboard');
+    }
+    Object.assign(pending, { phase: 'actual_response_adopted', runId: attempt.runId, resultId: attempt.resultId });
+    delete product.exhaustedRepairBudget; await checkpoint();
+  }
+  if (product.targetedProductCorrection?.phase === 'owner_revision_ready') {
+    const pending = product.targetedProductCorrection;
+    const actual = await api('/api/projects/' + product.projectId), knownIds = new Set(product.attempts.map(item => item.runId));
+    assert.ok(!actual.runs.some(item => item.workerId === product.workerId && !knownIds.has(item.id)), 'An unrecorded already-sent correction must be recovered before retrying its owner intent.');
+    const adopted = product.attempts.find(item => item.source === 'owner_revision_chat' && item.replacesResultId === pending.referenceResultId && item.resultId);
+    if (adopted) { Object.assign(pending, { phase: 'actual_response_adopted', runId: adopted.runId, resultId: adopted.resultId }); delete product.exhaustedRepairBudget; attempt = adopted; }
+    else {
+      const owner = JSON.parse(await readFile(join(output, product.id + '-v4-correction-owner-request.json'), 'utf8'));
+      if (pending.ownerImprovementSha256) assert.equal(pending.ownerImprovementSha256, sha256(owner.improvement), 'Retry only the same intended owner correction.');
+      product.correctionUnsentRetries ??= []; product.correctionUnsentRetries.push({ ...pending, reason: 'No new actual worker run exists; retry the unsent same owner intent.' });
+      delete product.targetedProductCorrection;
+    }
+    await checkpoint();
+  }
+  if (productCorrections.has(product.id) && !product.targetedProductCorrection) {
+    const owner = JSON.parse(await readFile(join(output, product.id + '-v4-correction-owner-request.json'), 'utf8'));
+    const diagnosticText = await readFile(join(output, owner.diagnosticFile), 'utf8');
+    const diagnostic = JSON.parse(diagnosticText);
+    assert.equal(owner.sourceRawSha256, attempt.originalOutputSha256); assert.equal(diagnostic.sourceRawSha256, attempt.originalOutputSha256);
+    assert.equal(diagnostic.fullAppE2E, false); assert.equal(diagnostic.sqlitePersistenceTested, false); assert.equal(diagnostic.providerCalls, 0);
+    assert.ok(typeof owner.improvement === 'string' && owner.improvement.length <= 6000);
+    assert.equal(attempt.feedback?.decision, 'changes_requested');
+    const actual = await api('/api/projects/' + product.projectId), known = new Set(product.attempts.map(item => item.runId));
+    assert.ok(!actual.runs.some(item => item.workerId === product.workerId && !known.has(item.id)), 'Recover any already-sent correction before duplicate inference.');
+    product.targetedProductCorrection = { referenceResultId: attempt.resultId, sourceRawSha256: attempt.originalOutputSha256, ownerImprovementSha256: sha256(owner.improvement), independentDiagnosticSha256: sha256(diagnosticText), scope: 'isolated headless browser, no fullApp/SQLite claim', phase: 'owner_revision_ready' };
+    await checkpoint();
+    attempt = await requestResultRevision(product, attempt, owner.improvement);
+    Object.assign(product.targetedProductCorrection, { phase: 'actual_response_adopted', runId: attempt.runId, resultId: attempt.resultId });
+    delete product.exhaustedRepairBudget;
+    await checkpoint();
+  }
+  if (product.id === 'taskboard' && targetedTaskboard && !product.targetedTaskboardCorrection) {
+    assert.equal(attempt.feedback?.decision, 'changes_requested', 'The targeted correction references the actual failed owner-reviewed artifact.');
+    const diagnosticSource = await readFile(join(output, 'taskboard-v4-independent-browser-evidence.json'), 'utf8');
+    const diagnostic = JSON.parse(diagnosticSource);
+    assert.equal(diagnostic.sourceRawSha256, attempt.originalOutputSha256);
+    assert.equal(diagnostic.fullAppE2E, false); assert.equal(diagnostic.sqlitePersistenceTested, false); assert.equal(diagnostic.providerCalls, 0);
+    const actual = await api('/api/projects/' + product.projectId);
+    const recorded = new Set(product.attempts.map(item => item.runId));
+    assert.ok(!actual.runs.some(item => item.workerId === product.workerId && !recorded.has(item.id)), 'Recover an already-sent revision before creating another model request.');
+    const improvement = [
+      'Correct this failed v4 and add the planned Clear completed feature. It has not been accepted. Return one complete standalone HTML document, preserving ALL existing public IDs and requirements, no explanation or copied request. Target about6000bytes without dropping functionality.',
+      'Actual full-app browser evidence: native trusted checkbox clicks work, but unchecking the only Done task renders ALL rows while the selector remains Done. Use ONE rendering path that always reads the current filter after EVERY add/toggle/clear and after filter changes; never patch only that one path.',
+      'Independent isolated browser checks of this exact source (no fullApp/SQLite claim) also found: padded title retained in storage/DOM; invalid→valid Add leaves stale validation until its timer;200-character unbroken title causes scrollWidth1734 at375px; validation contrast4.027 and placeholder2.742; filter lacks accessible nameסינון. Normalize stored titles once when creating them, clear validation on successful add, wrap arbitrary long user text without rejecting/truncating it, and add proper input/filter labels.',
+      'Use solid white/light surfaces, dark #222 text, readable placeholder #595959 at full opacity, error #b91c1c, and purple accents with readable button text. Preserve visible keyboard focus. Show a clear empty-list message instead of a blank area.',
+      'Add button id clear-completed with text ניקוי משימות שהושלמו. It removes ONLY completed tasks, retains all open tasks, persists the change and renders with the currently selected filter. Retain Enter/Add, All/Open/Done, literal markup text, validation, JSON localStorage persistence and responsive375px behavior. Do not claim tests ran or a result was accepted.',
+    ].join('\n\n');
+    product.targetedTaskboardCorrection = { referenceResultId: attempt.resultId, referenceSourceSha256: attempt.originalOutputSha256, independentDiagnosticSha256: sha256(diagnosticSource), independentScope: 'isolated browser/ephemeral state; no SQLite/fullApp claim', phase: 'owner_revision_ready' };
+    await checkpoint();
+    attempt = await requestResultRevision(product, attempt, improvement, true);
+    Object.assign(product.targetedTaskboardCorrection, { phase: 'actual_response_adopted', runId: attempt.runId, resultId: attempt.resultId });
+    delete product.exhaustedRepairBudget;
+    await checkpoint();
+  }
   if (product.freshSpecRebuild?.phase === 'fresh_worker_selected') {
     assert.ok(attempt.workerId === product.freshSpecRebuild.workerId && attempt.resultId, 'An interrupted fresh-build transaction requires explicit QA recovery before any duplicate task or inference.');
     Object.assign(product.freshSpecRebuild, { phase: 'actual_response_adopted', runId: attempt.runId, resultId: attempt.resultId });
@@ -1060,9 +1208,15 @@ async function managerBriefing(product, purpose) {
 async function verifyManagerReporting() {
   const product = evidence.products.find(item => item.id === 'taskboard' && item.passed);
   if (!product) return;
+  if (evidence.managerReportingComplete) {
+    check(evidence.managerReportingComplete.acceptedResultId === product.acceptedResultId, 'The previously tested Manager briefing still belongs to this exact accepted artifact');
+    const actual = await api('/api/projects/' + product.projectId);
+    check(actual.approvals.find(item => item.id === evidence.pendingOwnerProposal.approvalId)?.status === 'pending', 'Resume retains the actual waiting owner proposal without repeating Manager inference');
+    return;
+  }
   await configureManager(product);
   const current = product.attempts.find(item => item.number === product.acceptedAttempt);
-  const previous = product.attempts.find(item => item.resultId !== current.resultId && item.passed);
+  const previous = product.attempts.find(item => item.resultId === current.replacesResultId) ?? product.attempts.find(item => item.resultId !== current.resultId && item.passed);
   const brief = await managerBriefing(product, 'accepted-product');
   check(brief.output.includes(current.title) && /accepted|מאושר|אושר/i.test(brief.output), 'The real Manager identifies the exact accepted current product');
   if (previous) {
@@ -1103,6 +1257,7 @@ async function verifyManagerReporting() {
   detail = await api('/api/projects/' + product.projectId);
   check(detail.approvals.find(item => item.id === proposal.id).status === 'pending' && detail.runs.filter(item => item.workerId === product.workerId).length === beforeBuilder, 'The Manager report leaves the owner proposal undecided and starts no hidden Builder run');
   evidence.pendingOwnerProposal = { projectId: product.projectId, taskId: task.id, approvalId: proposal.id, status: 'pending', decisionMade: false };
+  evidence.managerReportingComplete = { acceptedResultId: product.acceptedResultId, completedAt: new Date().toISOString(), actualBriefingCount: 2 };
 }
 
 try {

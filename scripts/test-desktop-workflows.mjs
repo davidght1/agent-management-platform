@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { access, mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { access, lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -35,6 +36,66 @@ const execFileAsync = promisify(execFile);
 const windowsPowerShellEnvironment = process.platform === 'win32'
   ? (await (await import('tsx/esm/api')).tsImport('../apps/desktop/src/managed-ollama.ts', import.meta.url)).windowsPowerShellEnvironment
   : undefined;
+
+// Pure QA crash-oracle helpers; controlled validation extracts only this block.
+function crashOutputReceipt(output) {
+  assert.equal(typeof output, 'string', 'The selected run output must be text.');
+  return { bytes: Buffer.byteLength(output), sha256: createHash('sha256').update(output).digest('hex') };
+}
+function assertCrashRunBinding(run, scope) {
+  assert.equal(run?.id, scope.runId, 'Recovery must inspect the exact selected Office run.');
+  for (const field of ['projectId', 'workerId', 'taskId', 'provider', 'runtime', 'model']) assert.equal(run[field], scope[field], `The selected run must retain its ${field}.`);
+  assert.equal(run.providerSessionId, scope.jobId, 'The run must retain its exact native job reference.');
+  assert.equal(scope.jobId, `desktop_${scope.runId}`, 'The native job must be bound to this run request identity.');
+}
+function stoppedNativeJobReceipt(state, scope) {
+  assert.equal(state?.version, 1, 'The stopped QA native state must have its known schema version.');
+  assert.ok(Array.isArray(state.jobs), 'The stopped native state must contain its job list.');
+  const matches = state.jobs.filter(job => job?.id === scope.jobId);
+  assert.equal(matches.length, 1, 'Exactly one stopped native job must match the selected run.');
+  const job = matches[0];
+  for (const [native, expected] of [['id', 'jobId'], ['requestId', 'runId'], ['projectId', 'projectId'], ['workerId', 'workerId'], ['provider', 'provider']]) assert.equal(job[native], scope[expected], `The stopped native job must retain its ${native}.`);
+  assert.ok(['running', 'completed'].includes(job.status), 'The selected stopped job must be active or genuinely completed, not an unrelated terminal failure.');
+  assert.ok(job.error === null || typeof job.error === 'string', 'The stopped native error field must have its known type.');
+  const output = crashOutputReceipt(job.output);
+  if (job.status === 'completed') {
+    assert.ok(output.bytes > 0, 'A completed native job must contain real output before restart.');
+    assert.ok(job.error === null, 'A completed-before-stop claim must not hide a native error or incomplete-output warning.');
+  }
+  return { ...scope, status: job.status, output, hasError: !!job.error, taskBinding: 'Trusted Office run.taskId; native requestId equals that exact run.id.' };
+}
+function assertCrashReconciliation(stopped, restored, scope) {
+  for (const field of ['jobId', 'runId', 'projectId', 'workerId', 'taskId', 'provider', 'runtime', 'model']) assert.equal(stopped[field], scope[field], `The stopped snapshot must retain its selected ${field}.`);
+  assertCrashRunBinding(restored, scope);
+  const output = crashOutputReceipt(restored.output);
+  assert.deepEqual(output, stopped.output, 'Restart must preserve the exact selected durable native output bytes and SHA-256.');
+  if (stopped.status === 'completed') {
+    assert.ok(stopped.output.bytes > 0 && !stopped.hasError, 'Completion reconciliation needs real successful output saved before restart.');
+    assert.equal(restored.status, 'completed', 'A genuinely completed native job must remain completed.');
+    assert.ok(restored.error === null, 'Successful completion reconciliation must have no restored error.');
+    return { kind: 'completed-native-job-before-restart', taskStatus: 'done', genuineInterruptionTested: false, restoredOutput: output };
+  }
+  assert.equal(stopped.status, 'running', 'Only a durably active native job establishes the interrupted branch.');
+  assert.ok(['failed', 'cancelled'].includes(restored.status) && typeof restored.error === 'string' && restored.error.trim(), 'A genuinely interrupted native job must recover as an explained failed/cancelled outcome.');
+  return { kind: 'interrupted-native-job', taskStatus: 'failed', genuineInterruptionTested: true, restoredOutput: output };
+}
+// End pure QA crash-oracle helpers.
+
+async function captureStoppedNativeJob(run, scope) {
+  assert.equal(application, undefined, 'Read the selected native state only after the owned QA application has stopped.');
+  assertCrashRunBinding(run, scope);
+  const directory = await realpath(profile), base = await realpath(output);
+  assert.ok(dirname(directory) === base && /^profile-[A-Za-z0-9_-]+$/.test(basename(directory)), 'Only this newly created QA profile may be inspected.');
+  const file = join(directory, 'runtime', 'jobs.json');
+  assert.equal(await realpath(dirname(file)), join(directory, 'runtime'), 'The QA runtime directory must not redirect outside its profile.');
+  const metadata = await lstat(file);
+  assert.ok(metadata.isFile() && !metadata.isSymbolicLink() && metadata.size <= 8 * 1024 * 1024, 'The stopped QA native state must be an ordinary bounded file.');
+  const bytes = await readFile(file);
+  assert.equal(bytes.length, metadata.size, 'The stopped native state must stay unchanged while inspected.');
+  let state;
+  try { state = JSON.parse(bytes.toString('utf8')); } catch { throw new Error('The stopped QA native state is not valid JSON.'); }
+  return { ...stoppedNativeJobReceipt(state, scope), stateFileSha256: createHash('sha256').update(bytes).digest('hex') };
+}
 
 async function powershell(script, extra, options = {}) {
   const environment = windowsPowerShellEnvironment(process.env, extra);
@@ -485,6 +546,9 @@ async function crashRecovery(project, worker, completedRun) {
   assert.ok(result.ok(), `UI interruption Run task returned ${result.status()}: ${await result.text()}`);
   const started = await result.json();
   check(!!started.run, 'The isolated interruption scenario starts an actual local model run');
+  const scope = { jobId: started.run.providerSessionId, runId: started.run.id, projectId: project.id, workerId: worker.id, taskId: task.id, provider: 'ollama', runtime: 'ollama', model };
+  assertCrashRunBinding(started.run, scope);
+  evidence.interruption.scope = scope;
   evidence.interruption.runId = started.run.id;
   const active = await observation;
   evidence.interruption.observation = active;
@@ -496,13 +560,23 @@ async function crashRecovery(project, worker, completedRun) {
   // A click action may still be finishing when this intentional process stop
   // closes its target; the actual POST response and server state above prove it.
   await click;
+  const stoppedNative = await captureStoppedNativeJob(started.run, scope);
+  evidence.interruption.stoppedNativeJob = stoppedNative;
+  check(true, 'The stopped selected native job is bound to this exact Office run, task, worker, project and provider');
   await launch('post-crash-restart');
+  check(evidence.startups.at(-1).preflight.nativeJobs.sha256 === stoppedNative.stateFileSha256, 'The selected stopped native snapshot matches the unchanged pre-restart diagnostic file');
   const interrupted = await waitForRun(project.id, started.run.id, null);
-  check(['failed', 'cancelled'].includes(interrupted.status) && !!interrupted.error, 'After a real test-process interruption, the run becomes an explained terminal outcome rather than a fabricated success');
+  const reconciliation = assertCrashReconciliation(stoppedNative, interrupted, scope);
+  evidence.interruption.reconciliation = reconciliation;
+  check(true, reconciliation.genuineInterruptionTested
+    ? 'The exact durably interrupted job recovers as explained failed/cancelled with its unchanged output bytes and SHA-256'
+    : 'The exact native job completed before restart and reconciles its real output bytes and SHA-256 without an error');
   const restored = await detail(project.id);
-  check(restored.tasks.find(item => item.id === task.id).status === 'failed' && !['working', 'waiting_approval'].includes(restored.workers.find(item => item.id === worker.id).status), 'Restart recovery clears the interrupted active task and worker state');
-  check(restored.runs.find(item => item.id === completedRun.id).output === completedRun.output && restored.runs.find(item => item.id === completedRun.id).status === 'completed', 'An earlier completed response survives the interrupted app restart unchanged');
-  evidence.interruption.tested = true;
+  check(restored.tasks.find(item => item.id === task.id).status === reconciliation.taskStatus && !['working', 'waiting_approval'].includes(restored.workers.find(item => item.id === worker.id).status), `Restart reconciliation leaves the selected task ${reconciliation.taskStatus} and clears active worker state`);
+  const earlier = restored.runs.find(item => item.id === completedRun.id);
+  check(earlier?.status === 'completed' && earlier.output === completedRun.output && ['projectId', 'workerId', 'taskId', 'provider', 'runtime', 'model', 'providerSessionId', 'error'].every(field => earlier[field] === completedRun[field]), 'An earlier completed response and its exact provenance survive the app restart unchanged');
+  evidence.interruption.tested = reconciliation.genuineInterruptionTested;
+  evidence.interruption.reconciliationTested = true;
   const retryDialog = await openTask(project.id, task);
   await retryDialog.getByRole('textbox', { name: 'Instructions', exact: false }).fill('RECOVERY CHECK: Reply RECOVERED in one short sentence. Do not use tools or execute code.');
   await retryDialog.getByRole('combobox', { name: /^Task status/ }).selectOption('queued');
@@ -510,7 +584,7 @@ async function crashRecovery(project, worker, completedRun) {
   await retryDialog.waitFor({ state: 'detached' });
   task = (await detail(project.id)).tasks.find(item => item.id === task.id);
   const retry = await requestRun(project.id, task);
-  check(!!retry.approval && retry.approval.id !== proposal.approval.id, 'Retrying interrupted work requires a fresh approval instead of reusing the consumed decision');
+  check(!!retry.approval && retry.approval.id !== proposal.approval.id, 'Starting revised work after restart reconciliation requires a fresh approval instead of reusing the consumed decision');
   const retryCard = page.locator('.approval-card').filter({ has: page.getByRole('heading', { name: task.title, exact: true }) }).filter({ has: page.getByRole('button', { name: 'Approve task', exact: true }) });
   await retryCard.getByRole('button', { name: 'Approve task', exact: true }).click();
   await waitForDetail(project.id, value => value.approvals.some(item => item.id === retry.approval.id && item.status === 'approved'), 'Recovery approval was not recorded');

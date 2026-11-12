@@ -30,6 +30,7 @@ on:
       - 'scripts/test-managed-ollama.mjs'
       - 'scripts/probe-windows-signature.mjs'
       - 'scripts/start-desktop.ps1'
+      - 'scripts/install-desktop-ci.ps1'
       - 'Launch-Agent-Office.cmd'
       - 'package.json'
       - 'package-lock.json'
@@ -128,14 +129,14 @@ jobs:
           Write-Host "Installer package version: $desktopVersion"
       - name: Install locked dependencies
         run: npm ci
-      - name: Validate Windows launcher syntax
+      - name: Validate Windows PowerShell syntax
         shell: pwsh
         run: |
-          $tokens = $null
-          $parseErrors = $null
-          [Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/start-desktop.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
-          if ($parseErrors.Count -gt 0) {
-            throw ($parseErrors | Out-String)
+          foreach ($script in @('scripts/start-desktop.ps1', 'scripts/install-desktop-ci.ps1')) {
+            $tokens = $null
+            $parseErrors = $null
+            [Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $script), [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) { throw ($parseErrors | Out-String) }
           }
       - name: Check source and tests
         run: npm run check
@@ -208,16 +209,10 @@ jobs:
           $evidenceDirectory = Join-Path $env:RUNNER_TEMP 'agent-office-acceptance'
           New-Item -ItemType Directory -Path $evidenceDirectory -Force | Out-Null
 
-          # NSIS /D must be last and unquoted; it consumes the remaining command line.
-          $installation = Start-Process -FilePath $installer -ArgumentList "/S /currentuser /D=$installDirectory" -PassThru
-          $null = $installation.Handle
-          if (-not $installation.WaitForExit(180000)) {
-            $installation.Kill($true)
-            throw 'The Windows installer did not finish within three minutes.'
-          }
-          if ($installation.ExitCode -ne 0) {
-            throw "The Windows installer failed (exit $($installation.ExitCode))."
-          }
+          # The same installer bytes get a bounded cold-install window. Preserve
+          # process/file-phase evidence even if installation fails before GUI tests.
+          $diagnosticsPath = Join-Path $evidenceDirectory 'installer-diagnostics.json'
+          $installation = & ./scripts/install-desktop-ci.ps1 -Installer $installer -InstallDirectory $installDirectory -EvidencePath $diagnosticsPath -TimeoutSeconds 480
           $executable = Join-Path $installDirectory 'agent-office.exe'
           if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
             throw 'The installer did not produce agent-office.exe in its requested directory.'
@@ -352,6 +347,7 @@ jobs:
         with:
           name: Agent-Office-Windows-acceptance
           path: |
+            ${{ runner.temp }}/agent-office-acceptance/installer-diagnostics.json
             ${{ runner.temp }}/agent-office-acceptance/installation-evidence.json
             ${{ runner.temp }}/agent-office-acceptance/evidence.json
             ${{ runner.temp }}/agent-office-acceptance/interactive-result.png

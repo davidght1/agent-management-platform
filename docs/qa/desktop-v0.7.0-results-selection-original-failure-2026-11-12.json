@@ -1,0 +1,9 @@
+{
+  "mode": "controlled-transport-production-ResultsPage-source",
+  "providerCalls": 0,
+  "sourceHasSelectionVersion": false,
+  "passed": true,
+  "selectionBeforeLateResponse": "QA result B",
+  "selectionAfterLateResponse": "QA result A",
+  "reproduced": true
+}

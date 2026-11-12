@@ -1,0 +1,12 @@
+{
+  "mode": "independent-private-installer-bytes",
+  "sourceCommit": "0d8aec0e128e9834219b9b3224ef9ad9bc38c546",
+  "sourceWorkflowRun": 43217609458,
+  "artifactId": 13945815181,
+  "fileName": "Agent-Office-Setup-0.7.0.exe",
+  "bytes": 368096650,
+  "sha256": "ae464973ca45a89113d632122469174a9be651f9b2f0b7adacf4bbb1acbb1c8d",
+  "adjacentChecksumMatches": true,
+  "zipBytes": 368175883,
+  "windowsAcceptanceInThisRecord": false
+}

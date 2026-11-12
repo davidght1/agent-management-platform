@@ -1,0 +1,215 @@
+{
+  "mode": "desktop-generated-products",
+  "format": 1,
+  "profile": "/workspace/scratch/desktop-e2e/products-070/profile-3vEs1E",
+  "model": "qwen3.5:4b-q4_K_M",
+  "stage": "generated-drafts-awaiting-review",
+  "manufacturedModelOutput": false,
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "assertions": [
+    "Hebrew task board: a new independent office automatically has its own Manager",
+    "Hebrew task board: the explicit QA model is actually installed and locally chat-compatible",
+    "Hebrew task board: its own Builder reports to its Manager and retains the chosen model",
+    "Hebrew task board: the actual configured Builder model matches the explicit product selection",
+    "Hebrew task board — actual AI version 1: a concrete approval proposal starts no model inference",
+    "Hebrew task board — actual AI version 1: approving does not itself start inference",
+    "Hebrew task board — actual AI version 1: the exact installed local model produced the recorded nonempty output",
+    "Hebrew task board — actual AI version 1: adoption preserves the exact original response without replacing or editing its HTML",
+    "Hebrew task board — actual AI version 1: the saved draft retains exact content and linked run/task/worker provenance",
+    "Hebrew task board — actual AI version 1: generation/adoption alone does not accept the product quality",
+    "Inventory manager: a new independent office automatically has its own Manager",
+    "Inventory manager: the explicit QA model is actually installed and locally chat-compatible",
+    "Inventory manager: its own Builder reports to its Manager and retains the chosen model",
+    "Inventory manager: the actual configured Builder model matches the explicit product selection",
+    "Inventory manager — actual AI version 1: a concrete approval proposal starts no model inference",
+    "Inventory manager — actual AI version 1: approving does not itself start inference",
+    "Opening an actual exit decision returns without blocking the Electron main process",
+    "Authenticated renderer read-only API and CDP remain responsive while the actual exit decision is pending",
+    "Native Keep working leaves this actual app and its real generation available",
+    "Inventory manager — actual AI version 1: the exact installed local model produced the recorded nonempty output",
+    "Inventory manager — actual AI version 1: adoption preserves the exact original response without replacing or editing its HTML",
+    "Inventory manager — actual AI version 1: the saved draft retains exact content and linked run/task/worker provenance",
+    "Inventory manager — actual AI version 1: generation/adoption alone does not accept the product quality",
+    "CSV analysis dashboard: a new independent office automatically has its own Manager",
+    "CSV analysis dashboard: the explicit QA model is actually installed and locally chat-compatible",
+    "CSV analysis dashboard: its own Builder reports to its Manager and retains the chosen model",
+    "CSV analysis dashboard: the actual configured Builder model matches the explicit product selection",
+    "CSV analysis dashboard — actual AI version 1: a concrete approval proposal starts no model inference",
+    "CSV analysis dashboard — actual AI version 1: approving does not itself start inference",
+    "CSV analysis dashboard — actual AI version 1: the exact installed local model produced the recorded nonempty output",
+    "CSV analysis dashboard — actual AI version 1: adoption preserves the exact original response without replacing or editing its HTML",
+    "CSV analysis dashboard — actual AI version 1: the saved draft retains exact content and linked run/task/worker provenance",
+    "CSV analysis dashboard — actual AI version 1: generation/adoption alone does not accept the product quality",
+    "Product generation downloads no runtime or model weights"
+  ],
+  "products": [
+    {
+      "id": "taskboard",
+      "name": "Hebrew task board",
+      "model": "qwen3.5:4b-q4_K_M",
+      "projectId": "90d2664b-107c-45f7-8542-8d75441842e4",
+      "workerId": "20f7f852-8fd7-4416-9c3e-24a4005f17c4",
+      "managerId": "aae18443-9aa1-4fe0-8b25-35d67c01661e",
+      "connectionId": "329d9c8d-4278-4af9-9e5a-e89c1f040d37",
+      "attempts": [
+        {
+          "number": 1,
+          "title": "Hebrew task board — actual AI version 1",
+          "taskId": "4323ffaf-0b0f-4694-b44b-8d3e4cd8cecc",
+          "runId": "f2a00c25-5b5a-45ea-b915-49af9f0206e4",
+          "approvalId": "5d649cd7-e41b-432a-bce0-25dc4659baca",
+          "instructionSha256": "5159611b8bb701a9d9254b98aa253b79ff1d7430920256a5e7c554ac813db279",
+          "tests": [],
+          "passed": null,
+          "runStatus": "completed",
+          "runtime": "ollama",
+          "model": "qwen3.5:4b-q4_K_M",
+          "provider": "ollama",
+          "originalOutputSha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3",
+          "originalOutputFile": "taskboard-v1-actual-model-response.txt",
+          "adoptedKind": "code",
+          "resultId": "61b4f0f7-780e-4a79-8aba-58d58b75c0fd",
+          "savedStatus": "draft",
+          "savedContentSha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3"
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "inventory",
+      "name": "Inventory manager",
+      "model": "qwen3.5:4b-q4_K_M",
+      "projectId": "fbfb61b2-8199-4d99-8aec-dd72e13519e0",
+      "workerId": "3f051194-9c15-42b0-accd-e577c968dcdf",
+      "managerId": "a8c528bd-0daf-45d5-bd94-e08d9a14ceff",
+      "connectionId": "329d9c8d-4278-4af9-9e5a-e89c1f040d37",
+      "attempts": [
+        {
+          "number": 1,
+          "title": "Inventory manager — actual AI version 1",
+          "taskId": "bc9e519e-24a8-40e1-8cd7-cff9395c1389",
+          "runId": "21f8d493-b1e7-426c-be39-295def9ed7ec",
+          "approvalId": "ef4ef44e-480c-4b3c-8ceb-444fc2dd2109",
+          "instructionSha256": "de008c2bd26312c146d952d30662f0e502b086ec1275818b34bf2237e94ed1f8",
+          "tests": [],
+          "passed": null,
+          "runStatus": "completed",
+          "runtime": "ollama",
+          "model": "qwen3.5:4b-q4_K_M",
+          "provider": "ollama",
+          "originalOutputSha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3",
+          "originalOutputFile": "inventory-v1-actual-model-response.txt",
+          "adoptedKind": "code",
+          "resultId": "83cd715b-378c-43d1-ad26-5f9c431789fb",
+          "savedStatus": "draft",
+          "savedContentSha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3"
+        }
+      ],
+      "passed": false
+    },
+    {
+      "id": "csv",
+      "name": "CSV analysis dashboard",
+      "model": "qwen2.5-coder:1.5b",
+      "projectId": "26a1e880-2ed8-4712-a786-237c739b30e8",
+      "workerId": "4ad476cf-8b6a-4501-af95-d5dbae45b20f",
+      "managerId": "47faa02a-b54a-4870-bc2e-30559a6c41a9",
+      "connectionId": "329d9c8d-4278-4af9-9e5a-e89c1f040d37",
+      "attempts": [
+        {
+          "number": 1,
+          "title": "CSV analysis dashboard — actual AI version 1",
+          "taskId": "390e2079-078f-4f40-a9d1-a166f1417ee5",
+          "runId": "5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+          "approvalId": "10582d3c-531e-4d28-80e4-76cfecfbecc6",
+          "instructionSha256": "79b448d8370fdf1807174db09fc20e5263d8edb245b941d7dbfa2782276c237d",
+          "tests": [],
+          "passed": null,
+          "runStatus": "completed",
+          "runtime": "ollama",
+          "model": "qwen2.5-coder:1.5b",
+          "provider": "ollama",
+          "originalOutputSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+          "originalOutputFile": "csv-v1-actual-model-response.txt",
+          "adoptedKind": "code",
+          "resultId": "8cfd0f76-6f81-4c02-b1ad-470da49178f2",
+          "savedStatus": "draft",
+          "savedContentSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8"
+        }
+      ],
+      "passed": false
+    }
+  ],
+  "rendererErrors": [
+    {
+      "message": "Illegal continue statement: no surrounding iteration statement",
+      "stack": ""
+    }
+  ],
+  "modelPullRequests": [],
+  "launches": [
+    {
+      "sourceCommitProvidedByCoordinator": null,
+      "compiledMainSha256": "617de8300f2d5687e10b5fe566eac5adac3a0e2d15247d6528af588e093d9ed8",
+      "at": "2026-11-12T12:16:01.861Z",
+      "applicationVersion": "0.7.0"
+    }
+  ],
+  "csvModel": "qwen2.5-coder:1.5b",
+  "ownerId": "9fbb5a3a-427f-4768-83be-6430a37c7be6",
+  "asyncExit": {
+    "tested": true,
+    "mode": "actual-native-exit-dialog-during-real-generation",
+    "runId": "21f8d493-b1e7-426c-be39-295def9ed7ec",
+    "model": "qwen3.5:4b-q4_K_M",
+    "beforeOutputChars": 0,
+    "providerApprovalDecided": false,
+    "nativeDialog": {
+      "dialogWindow": 4194306,
+      "ownedMainPid": 63442,
+      "transientFor": 2097154
+    },
+    "readLatencyMs": 11,
+    "duringOutputChars": 0,
+    "nativeDialogStillOpen": {
+      "dialogWindow": 4194306,
+      "ownedMainPid": 63442,
+      "transientFor": 2097154
+    },
+    "keepWorking": {
+      "dialogWindow": 4194306,
+      "ownedMainPid": 63442,
+      "transientFor": 2097154,
+      "nativeKey": "Return",
+      "decision": "Keep working"
+    },
+    "afterStatus": "running"
+  },
+  "generationComplete": true,
+  "passed": null,
+  "reviewNotice": "Real model responses and original drafts are retained. No functional, persistence or quality pass is claimed by generation-only mode.",
+  "cleanupJobs": [
+    {
+      "id": "desktop_f2a00c25-5b5a-45ea-b915-49af9f0206e4",
+      "status": "completed",
+      "outputSha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3",
+      "outputFile": null,
+      "error": null
+    },
+    {
+      "id": "desktop_21f8d493-b1e7-426c-be39-295def9ed7ec",
+      "status": "completed",
+      "outputSha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3",
+      "outputFile": null,
+      "error": null
+    },
+    {
+      "id": "desktop_5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+      "status": "completed",
+      "outputSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+      "outputFile": null,
+      "error": null
+    }
+  ]
+}

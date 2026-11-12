@@ -1,0 +1,16 @@
+{
+  "mode": "production-results-component-with-controlled-GET-transport",
+  "sourceSha256": "0bd7777684179a21ee17221a87a9b88647efa830a292139b4f847be4b3f8c98b",
+  "providerCalls": 0,
+  "assertions": [
+    "A late bounded-list fallback for A cannot replace the newer explicit selection B",
+    "A late historical GET cannot override a newer result selection or insert an unrequested historical card",
+    "A late historical GET cannot switch back from the newer Agent outputs tab",
+    "A stale historical lookup error cannot replace or attach an obsolete error to the current result",
+    "Selection race fixtures produce no renderer exception, API mutation, provider call or external network request"
+  ],
+  "rendererErrors": [],
+  "mutationRequests": [],
+  "unexpectedRequests": [],
+  "passed": true
+}

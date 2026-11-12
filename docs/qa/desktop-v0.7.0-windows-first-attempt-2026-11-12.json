@@ -1,0 +1,15 @@
+{
+  "mode": "windows-installer-first-acceptance-attempt",
+  "runId": 43217609458,
+  "url": "https://github.com/davidght1/agent-management-platform/actions/runs/43217609458",
+  "sourceCommit": "0d8aec0e128e9834219b9b3224ef9ad9bc38c546",
+  "result": "failed",
+  "failedStep": "Install and test the Windows application",
+  "reason": "Silent NSIS installation exceeded the original 180-second limit before GUI acceptance began.",
+  "rootCause": "unknown; no installer process/phase evidence was recorded in this first attempt",
+  "buildAndPackagingSucceeded": true,
+  "artifactId": 13945815181,
+  "installerSha256": "ae464973ca45a89113d632122469174a9be651f9b2f0b7adacf4bbb1acbb1c8d",
+  "nativePaidSignInTested": false,
+  "rerunPolicy": "Same exact installer bytes; bounded 480-second helper records process/file phases and preserves failures."
+}

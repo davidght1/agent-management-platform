@@ -1,0 +1,22 @@
+{
+  "mode": "source-checks-and-builds",
+  "applicationSource": "0d8aec0e128e9834219b9b3224ef9ad9bc38c546",
+  "local": {
+    "lint": "passed",
+    "workspaceTypes": "passed",
+    "testsPassed": 683,
+    "testsSkipped": 7,
+    "skipReason": "PostgreSQL integration needs an explicit disposable database; all seven ran in Foundation CI."
+  },
+  "foundationCi": {
+    "url": "https://github.com/davidght1/agent-management-platform/actions/runs/43217609035",
+    "conclusion": "success",
+    "updatedAt": "2026-11-12T12:27:43Z",
+    "testsPassed": 690,
+    "testsSkipped": 0,
+    "actualDisposablePostgreSqlCases": 7,
+    "workspaceBuild": "passed"
+  },
+  "desktopBuildBoundary": "Earlier 0.7 checkpoint compiled locally; final source main/exit passed focused types, tests and actual native helpers. Windows delivery tracked separately.",
+  "providerInferenceProvenByThisReceipt": false
+}

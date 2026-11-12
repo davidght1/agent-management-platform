@@ -1,8 +1,10 @@
 # Desktop 0.7.0 product-quality and end-to-end campaign
 
 Draft validation report, 2026-11-12. The 0.7.0 working tree is still being tested;
-the final application/validation commits, installer checksum and Windows delivery
-have not been recorded here. A successful older 0.6.1 installer run is historical
+application source is `0d8aec0e128e9834219b9b3224ef9ad9bc38c546`.
+[Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43217609035)
+passed 690/690 tests including seven actual PostgreSQL cases and the complete build.
+Windows acceptance and final generated-product outcomes remain pending. A successful older 0.6.1 installer run is historical
 evidence, not acceptance of the new behavior described below. The hosted Site v6
 and its D1 database remain separate and were not deployed by this campaign.
 
@@ -21,7 +23,7 @@ selection/recovery hardening and its additional checks are still being integrate
 | --- | --- | --- |
 | Local checking | Coordinator reported 683 passed, seven PostgreSQL tests skipped locally | Lint, workspace types and automated regression coverage at that checkpoint. Skipped PostgreSQL tests are not local passes. |
 | Workspace and desktop builds | Coordinator reported passed; desktop rebuilt after the later UI selection change | Compilation/bundling of the working source. This is not a Windows installer or an account sign-in test. |
-| Isolated native Electron policy proof | 24 baseline assertions passed | Controlled navigation/exit policy exercise using production helpers in a separate Electron harness; its application distribution was not rebuilt. No real external network or provider calls. The later unsaved-native-close interaction is a separate open item. |
+| Isolated native Electron policy proof | 24 baseline assertions passed | Controlled navigation/exit policy exercise using production helpers in a separate Electron harness; its application distribution was not rebuilt. No real external network or provider calls. The later unsaved-native-close interaction has a separate ten-assertion native proof. |
 | Production preview component in Chromium | 35 assertions passed | Real DOM/storage/message behavior with controlled state transport, including parent selection and retained-frame recovery. This supersedes the initial 25-assertion component checkpoint. |
 | Actual desktop preview-reliability scenario | 31 assertions passed | Real local Office API/SQLite, session, saved preview state, restart, conflicts and changed-source recovery. The HTML is an explicit authored QA fixture; there was no provider inference or invented approval. |
 | Real-model multi-product campaign | In progress | Actual generated products and revisions. Final functional results and model/run identities are still pending. |
@@ -32,7 +34,7 @@ The native baseline proof receipt was inspected at
 portable bridge receipt was inspected at
 `/tmp/office-preview-bridge-Uz1R0Y/evidence.json`. Those workspace paths
 are not permanent delivery links. The selected
-[30-assertion component receipt](qa/desktop-v0.7.0-preview-component-2026-11-12.json)
+[35-assertion component receipt](qa/desktop-v0.7.0-preview-component-2026-11-12.json)
 and [31-assertion actual desktop receipt](qa/desktop-v0.7.0-preview-reliability-linux-2026-11-12.json)
 are available with this draft. Final source/installer provenance remains pending.
 
@@ -46,7 +48,7 @@ are available with this draft. Final source/installer provenance remains pending
 | Preview runtime errors could be hidden inside the iframe. | Runtime exceptions, unhandled rejections, blocked resources and storage failures are surfaced in the trusted Results review surface. | Deliberate authored-fixture failures are not AI-generation failures. Absence of an exception is not proof that business logic is correct. |
 | Artifact navigation could attempt to reach the control panel, another origin or a privileged OS browser launch. | Native host controls track saved-preview frame identity and descendants across navigation/process changes. Untrusted frame navigation/redirects/popups are denied; trusted Office website links and result downloads have separate paths. | The isolated Electron proof uses intercepted local destinations and an OS-open mock. It is not a public-site deployment/browser-compatibility test. |
 | Closing the desktop during generation could block the main process in a synchronous native dialog. | Close/quit events share one asynchronous decision and one shutdown. Main timers, authenticated HTTP handling and renderer evaluation remain responsive while an exit decision is pending. | The native proof used an owned test cancellation of the real dialog as Keep working. Full current-app/window-close acceptance is separate. |
-| Native close could interact incorrectly with an unsaved preview's beforeunload decision. | A follow-up fix is being integrated so backend shutdown waits for actual window closure and trusted UI exit intent is scoped precisely. | Open validation item. The isolated 24-assertion baseline does not establish this interaction; no pass is assigned yet. |
+| Native close could interact incorrectly with an unsaved preview's beforeunload decision. | Backend shutdown waits for actual window closure. One-use discard permission binds to the exact changing trusted UI snapshot; a newer or unknown unload veto keeps the backend alive. | Ten separate actual native Electron assertions passed, using production helpers/UI guard and a real native dialog. The final full-app 31-assertion scenario also passed ordinary restart/close on the rebuilt source. |
 | Saved output could silently lose its beginning, end at a token limit or contain no visible response. | Saved output retains a UTF-8-safe prefix within 80,000 bytes and marks size truncation. Token-limit and empty-response outcomes carry explicit incomplete-output warnings. A completed transport response remains distinct from a verified product. | Controlled runtime/provider regressions; no new paid-provider inference is implied. |
 | A follow-up worker could lack its prior artifact or owner feedback, while optional context crowded out the request. | Bounded own-artifact/feedback context and explicit revision references precede optional history. Owner instructions are not silently truncated to fit a local model; oversized requests fail clearly and optional excerpts are labelled. | Input/context regressions and the pending real revision campaign. Workers' private chats remain isolated; Manager receives metadata and owner feedback rather than artifact bodies. |
 | A Manager could report a replaced v1 as another unfinished deliverable. | The owner explicitly links a replacement. Current Manager counts exclude an older result only when a linked accepted descendant exists. Historical statuses/content/feedback remain intact and are labelled as history. | New API/SQLite/Manager tests; actual real-model briefing acceptance remains part of the live campaign. No relationship is inferred from titles or prose. |

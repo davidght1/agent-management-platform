@@ -35,7 +35,7 @@ repair-and-delivery system.
 
 | Surface | Recorded result | What it establishes |
 | --- | --- | --- |
-| Latest Foundation CI | [728/728 tests passed](https://github.com/davidght1/agent-management-platform/actions/runs/43260362496), including seven actual disposable PostgreSQL cases; complete build passed | Validator source `b6f0edd21e0562f0da2e18570caaef33c2828250`, with lint and workspace types. PostgreSQL is separate from local Office SQLite/D1. |
+| Tagged-source Foundation CI | [728/728 tests passed](https://github.com/davidght1/agent-management-platform/actions/runs/43272805258), including seven actual disposable PostgreSQL cases; complete build passed | Tagged source `d37f583547c7f2cdda4a3a0797419bb45013552f`, with lint and workspace types. PostgreSQL is separate from local Office SQLite/D1. |
 | Local checking and builds | On `f9338ad`: 19 focused UI tests, type checking, lint and desktop build passed. Earlier full local checking on `a08adca` passed 721 tests with seven PostgreSQL skips, plus workspace/desktop builds | The earlier full-suite source and latest focused source remain distinct. Local skips are not passes; compilation is distinct from installation and provider sign-in. |
 | Latest Windows source checking | 720 tests passed, eight skipped; checks/build and exact original-installer byte verification/install steps passed | Validation source is `b6f0edd`; installed production source is `f9338ad`. Foundation supplies the actual PostgreSQL coverage. |
 | Actual installed Windows local suites | **223 assertions passed**: model download 7, baseline GUI 114, Knowledge 18, editor conflicts 12, chat 14, workflows 58 | Six real installed-app suites, including bounded local-model responses, persistence and exact durable-job reconciliation. See the [suite receipt](qa/desktop-v0.7.0-f933-windows-local-2026-11-12.json). |
@@ -48,6 +48,8 @@ repair-and-delivery system.
 | Native real-model multi-product campaign | **Finished; no local products accepted** | Its failed responses and active authorized attempts remain separate from platform and assisted reference acceptance. |
 
 ## Verified Windows delivery and crash recovery
+
+The [private QA prerelease v0.7.0](https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.0) now contains this exact verified installer, its checksum, tagged source and three portable assisted reference applications. [Publication run 43274569988](https://github.com/davidght1/agent-management-platform/actions/runs/43274569988) succeeded without rebuilding the installer; GitHub reports the same accepted installer SHA-256. The [release receipt](qa/desktop-v0.7.0-private-release-2026-11-12.json) records all four uploaded assets and their service digests.
 
 The [private installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43260446900/artifacts/13964670335)
 contains the exact original `Agent-Office-Setup-0.7.0.exe`, **368,098,240 bytes**,

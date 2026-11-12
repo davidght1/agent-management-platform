@@ -1,0 +1,81 @@
+{
+  "kind": "actual-private-qa-prerelease-publication",
+  "repositoryVisibility": "PRIVATE",
+  "release": {
+    "assets": [
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.0/Agent-Office-Reference-Products-0.7.0.zip",
+        "digest": "sha256:bdc42d93112dad2329588f0f29040df0270137ff5fd6c194fb964d010c05da3f",
+        "id": 740498630,
+        "name": "Agent-Office-Reference-Products-0.7.0.zip",
+        "size": 18944,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.0/Agent-Office-Setup-0.7.0.exe",
+        "digest": "sha256:29347c1698429eeeeb5dd8722675295dd4bc83ef4319d411fc42f205642b5ddb",
+        "id": 740498627,
+        "name": "Agent-Office-Setup-0.7.0.exe",
+        "size": 368098240,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.0/Agent-Office-Setup-0.7.0.exe.sha256",
+        "digest": "sha256:559890c9db45b4e197947dbec4028dedb1b9b438077dbfa2fb8120c30e0acc76",
+        "id": 740498628,
+        "name": "Agent-Office-Setup-0.7.0.exe.sha256",
+        "size": 96,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.0/agent-office-source-d37f583.zip",
+        "digest": "sha256:4296909b7d364882cd6dd21200de284601ef9b75bc7dcb4eb696310fa73085c2",
+        "id": 740498632,
+        "name": "agent-office-source-d37f583.zip",
+        "size": 2144907,
+        "state": "uploaded"
+      }
+    ],
+    "draft": false,
+    "html_url": "https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.0",
+    "id": 443319512,
+    "prerelease": true,
+    "tag_name": "v0.7.0"
+  },
+  "publicationWorkflowSource": "edde68346f8de35755a4e69bf849e676072a79c8",
+  "publicationRun": {
+    "id": 43274569988,
+    "conclusion": "success",
+    "url": "https://github.com/davidght1/agent-management-platform/actions/runs/43274569988"
+  },
+  "tagSource": "d37f583547c7f2cdda4a3a0797419bb45013552f",
+  "installerSource": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+  "validatorSource": "b6f0edd21e0562f0da2e18570caaef33c2828250",
+  "windowsAcceptanceRun": 43260446900,
+  "windowsInstalledAssertions": 254,
+  "sourceCI": {
+    "run": 43272805258,
+    "testsPassed": 728,
+    "buildPassed": true
+  },
+  "nativeLocalModelCampaign": {
+    "actualRuns": 22,
+    "completedRuns": 21,
+    "cancelledRuns": 1,
+    "acceptedProducts": 0
+  },
+  "referenceProducts": {
+    "executionSource": "chatgpt_assisted_test",
+    "modelId": null,
+    "acceptedCodeProducts": 3,
+    "managerReportChecks": 64,
+    "notNativeOrPaidProviderAcceptance": true
+  },
+  "deliveryNotes": [
+    "Exact accepted installer was downloaded and verified; publication did not rebuild it.",
+    "Release demo ZIP is a minimal portable export of the three unchanged SHA-verified reference HTML sources, manifest and launch index. The separate larger local export additionally includes QA screenshots.",
+    "Release source ZIP is git archive of the exact tag; separate local source exports include a history bundle.",
+    "The direct local upload attempt failed with401 and its temporary draft was removed. The successful private Actions publication used GitHub own workflow token.",
+    "No autonomous scheduler or universal model-product-quality certification; owner provider login/paid inference untested."
+  ]
+}

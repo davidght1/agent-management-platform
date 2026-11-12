@@ -24,7 +24,7 @@ foreground assisted reference products passed Office UI/data/restoration review.
 The separate 22-run local-model campaign accepted no product, so this delivery
 does not certify arbitrary autonomous coding or universal model quality. See the
 [0.7.0 verification report](docs/desktop-e2e-v0.7.0.md) for exact provenance,
-working references, failed responses and remaining limits.
+working references, failed responses and remaining limits. The [private QA prerelease](https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.0) includes the verified Windows installer and three ready-to-open reference apps.
 
 The earlier Desktop 0.6.1 hardens concurrent office/Agent/task/memory edits, task retries,
 chat refresh, Manager readiness, task navigation and native transport shutdown.

@@ -1,0 +1,73 @@
+{
+  "mode": "preserved-exact-f933-reuse-failure",
+  "windowsRun": 43253277317,
+  "validationCommit": "3b24c62f49761dea61c5bed69efc8d8482246d9d",
+  "installerSourceCommit": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+  "originalInstallerRun": 43247399234,
+  "originalInstallerArtifactId": 13959022209,
+  "reuploadedInstallerArtifactId": 13959304264,
+  "installerBytes": 368098240,
+  "installerSha256": "29347c1698429eeeeb5dd8722675295dd4bc83ef4319d411fc42f205642b5ddb",
+  "installationElapsedSeconds": 51.6,
+  "installationExitCode": 0,
+  "windowsConclusion": "failure",
+  "failedStep": "Install and test the Windows application",
+  "failureClassification": "Owned-tree stop PowerShell subprocess exceeded its 20000 ms deadline. code null, killed true, SIGTERM, empty stdout/stderr. Underlying PowerShell phase/cause not captured.",
+  "selectedStoppedNativeSnapshotCaptured": false,
+  "postCrashStartupRecorded": false,
+  "newReconciliationOracleReached": false,
+  "initialStartupReadyAfterMs": 9853,
+  "finalCleanupVerifiedOwnedTreeStop": {
+    "verifiedOwnedTree": true,
+    "remainingOwnedProcesses": 0,
+    "observedDescendants": 5,
+    "ownedTarget": "trusted-electron-main",
+    "launcherExited": true
+  },
+  "fiveCompletedSuiteAssertions": 165,
+  "completeSuites": [
+    {
+      "name": "model-download",
+      "passed": true,
+      "assertionCount": 7,
+      "evidenceFile": "model-download/evidence.json"
+    },
+    {
+      "name": "desktop-ui",
+      "passed": true,
+      "assertionCount": 114,
+      "evidenceFile": "desktop-ui/evidence.json"
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "assertionCount": 18,
+      "evidenceFile": "knowledge/evidence.json"
+    },
+    {
+      "name": "edit-conflicts",
+      "passed": true,
+      "assertionCount": 12,
+      "evidenceFile": "edit-conflicts/evidence.json"
+    },
+    {
+      "name": "chat",
+      "passed": true,
+      "assertionCount": 14,
+      "evidenceFile": "chat/evidence.json"
+    }
+  ],
+  "partialWorkflowPositiveAssertions": 41,
+  "previewPassed": true,
+  "previewAssertions": 31,
+  "managedPassed": true,
+  "managedAssertionsSeparate": 18,
+  "foundationRun": 43253076135,
+  "foundationConclusion": "success",
+  "foundationTestsPassed": 728,
+  "foundationActualPostgreSqlCases": 7,
+  "paidProviderSignInOrInferenceTested": false,
+  "generatedProductsAcceptanceProven": false,
+  "prior199AndFirstF933ArtifactsChanged": false,
+  "scope": "This is a failed QA helper stop, not a failed new reconciliation assertion or a proven product regression. No automatic retry, local app action, build, model call or push was performed by the collector."
+}

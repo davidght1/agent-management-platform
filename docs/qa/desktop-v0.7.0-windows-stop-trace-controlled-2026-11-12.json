@@ -1,0 +1,168 @@
+{
+  "mode": "controlled-windows-owned-stop-trace-validation",
+  "passed": true,
+  "applicationLaunched": false,
+  "providerCalls": 0,
+  "actualWindowsPowerShellExecuted": false,
+  "scriptSha256": "6481cc23f247e64c6ea676a89f6c42bd07e3025ddcd07618466afa81b5ebcf08",
+  "baseline": "HEAD QA3b24 owned-tree script",
+  "assertions": [
+    "Successful stop retains a scenario-specific safe receipt.",
+    "Only the stop request explicitly uses the bounded60s outer timeout and existing64KiB output cap.",
+    "Stop diagnostic records the unchanged10s gone deadline and bounded15s CIM operation.",
+    "First script trace reports launch-to-first-observation latency.",
+    "Enumeration trace retains only its bounded process count.",
+    "Split and unterminated final stderr records are retained safely.",
+    "The original owned-tree success summary remains intact.",
+    "The helper stays an explicit hidden executable without a shell.",
+    "The helper receives the exact selected main and launcher PID identities.",
+    "Unknown labels, fields, malformed JSON and out-of-range timing/count values cannot enter evidence.",
+    "Rejected and oversized stderr is represented by counts only.",
+    "Private arbitrary stderr content never survives in the trace.",
+    "At most24 phase records are retained even for repetitive input.",
+    "timeout: receipt keeps the last safe phase and explicit failure class.",
+    "timeout: raw command/environment/stderr is absent from receipt and thrown error.",
+    "output-cap: receipt keeps the last safe phase and explicit failure class.",
+    "output-cap: raw command/environment/stderr is absent from receipt and thrown error.",
+    "spawn: receipt keeps the last safe phase and explicit failure class.",
+    "spawn: raw command/environment/stderr is absent from receipt and thrown error.",
+    "Invalid stdout fails with a fixed metadata-only diagnostic.",
+    "Unexpected receipt field types fail closed.",
+    "Ordinary PowerShell helpers retain their20s default and ordinary JSON response.",
+    "The existing startup observer explicit budget and output bound remain available.",
+    "Non-stop PowerShell failure handling is unchanged.",
+    "After removing instrumentation and the explicit CIM operation timeout, the full owned-stop script is byte-identical to its prior ownership/kill/wait logic.",
+    "Termination retains exact PID-tree scope and no name-based kill.",
+    "The inner10s wait still checks every captured descendant start identity.",
+    "The previously reviewed completed-versus-interrupted reconciliation oracle is unchanged.",
+    "Scenario stop and final cleanup are distinguishable without adding a retry.",
+    "All controlled success/failure receipts remain free of private sentinel data."
+  ],
+  "controlledReceipts": [
+    {
+      "purpose": "crash-scenario",
+      "invocation": 1,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "owned-tree-stopped",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "script-start",
+          "elapsedMs": 0,
+          "observedAfterMs": 150
+        },
+        {
+          "phase": "launcher-check",
+          "elapsedMs": 1,
+          "observedAfterMs": 150
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 430,
+          "observedAfterMs": 600
+        },
+        {
+          "phase": "tree-enumerated",
+          "elapsedMs": 440,
+          "observedAfterMs": 600,
+          "count": 38
+        },
+        {
+          "phase": "descendants-bound",
+          "elapsedMs": 450,
+          "observedAfterMs": 600,
+          "count": 5
+        },
+        {
+          "phase": "taskkill",
+          "elapsedMs": 451,
+          "observedAfterMs": 600
+        },
+        {
+          "phase": "descendants-gone",
+          "elapsedMs": 510,
+          "observedAfterMs": 600,
+          "count": 0
+        },
+        {
+          "phase": "complete",
+          "elapsedMs": 511,
+          "observedAfterMs": 600
+        }
+      ],
+      "elapsedMs": 600
+    },
+    {
+      "purpose": "cleanup",
+      "invocation": 2,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "outer-time-budget-exceeded",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 28,
+          "observedAfterMs": 0
+        }
+      ],
+      "ignoredStderrLines": 1,
+      "elapsedMs": 123
+    },
+    {
+      "purpose": "cleanup",
+      "invocation": 3,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "helper-output-budget-exceeded",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 28,
+          "observedAfterMs": 0
+        }
+      ],
+      "ignoredStderrLines": 1,
+      "elapsedMs": 123
+    },
+    {
+      "purpose": "cleanup",
+      "invocation": 4,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "helper-process-failed",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 28,
+          "observedAfterMs": 0
+        }
+      ],
+      "ignoredStderrLines": 1,
+      "elapsedMs": 123
+    }
+  ]
+}

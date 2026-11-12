@@ -22,6 +22,7 @@ const evidence = {
   mode: 'fresh-local-desktop-workflow-qa', model: model || null, assertions: [], errors: [], skipped: [],
   nativeProviderLoginTested: false, paidProviderInferenceTested: false,
   modelPullRequests: [], engineMutationRequests: [], actualRuns: [], startups: [],
+  windowsStopDiagnostics: [],
   explicitPerJobCancellationTested: false,
   cancellationCapability: 'There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.',
   offline: { enabled: offlineEnabled, tested: false },
@@ -97,12 +98,74 @@ async function captureStoppedNativeJob(run, scope) {
   return { ...stoppedNativeJobReceipt(state, scope), stateFileSha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
+// Pure bounded stop-trace parser; stderr text is never retained in QA evidence.
+function windowsStopTraceCollector(receipt, started) {
+  const phases = new Set(['script-start', 'launcher-check', 'launcher-verified', 'main-check', 'main-verified', 'tree-enumeration', 'tree-enumerated', 'descendants-bound', 'main-recheck', 'main-verified-before-stop', 'taskkill', 'taskkill-finished', 'descendant-wait', 'descendants-gone', 'descendants-remain', 'complete']);
+  const prefix = 'AMP_QA_STOP_PHASE ';
+  let pending = '', dropping = false;
+  const increment = key => { receipt[key] = Math.min(1000000, (receipt[key] ?? 0) + 1); };
+  const line = value => {
+    if (!value.startsWith(prefix)) { increment('ignoredStderrLines'); return; }
+    let parsed;
+    try { parsed = JSON.parse(value.slice(prefix.length)); } catch { increment('ignoredStderrLines'); return; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.keys(parsed).some(key => !['phase', 'elapsedMs', 'count'].includes(key)) || !phases.has(parsed.phase) || !Number.isSafeInteger(parsed.elapsedMs) || parsed.elapsedMs < 0 || parsed.elapsedMs > 120000 || (parsed.count !== undefined && (!Number.isSafeInteger(parsed.count) || parsed.count < 0 || parsed.count > 1000000))) { increment('ignoredStderrLines'); return; }
+    if (receipt.phases.length >= 24) { increment('droppedPhaseRecords'); return; }
+    receipt.phases.push({ phase: parsed.phase, elapsedMs: parsed.elapsedMs, observedAfterMs: Math.max(0, Math.min(120000, Date.now() - started)), ...(parsed.count === undefined ? {} : { count: parsed.count }) });
+  };
+  return {
+    feed(chunk) {
+      // Bound even an unterminated or malicious stderr line. Node separately
+      // bounds total subprocess output through maxBuffer.
+      for (const part of String(chunk).split(/(?<=\n)/)) {
+        if (!dropping) {
+          if (pending.length + part.length > 2048) { pending = ''; dropping = true; increment('oversizedStderrLines'); }
+          else pending += part;
+        }
+        if (part.endsWith('\n')) {
+          if (!dropping) line(pending.trimEnd());
+          pending = ''; dropping = false;
+        }
+      }
+    },
+    finish() { if (pending && !dropping) line(pending.trimEnd()); pending = ''; },
+  };
+}
+// End pure bounded stop-trace parser.
+
 async function powershell(script, extra, options = {}) {
   const environment = windowsPowerShellEnvironment(process.env, extra);
   const systemRootKey = Object.keys(environment).find(key => key.toLowerCase() === 'systemroot');
   const executable = join(environment[systemRootKey] ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const result = await execFileAsync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, shell: false, env: environment, timeout: options.timeout ?? 20000, maxBuffer: options.maxBuffer ?? 65536 });
-  return JSON.parse(result.stdout.trim().replace(/^\uFEFF/, ''));
+  const started = Date.now(), trace = options.stopTrace;
+  const collector = trace ? windowsStopTraceCollector(trace, started) : undefined;
+  let result;
+  try {
+    const pending = execFileAsync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, shell: false, env: environment, timeout: options.timeout ?? 20000, maxBuffer: options.maxBuffer ?? 65536 });
+    pending.child?.stderr?.on('data', chunk => collector?.feed(chunk));
+    result = await pending;
+  } catch (error) {
+    if (!trace) throw error;
+    trace.outcome = error?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' ? 'helper-output-budget-exceeded' : error?.killed && error?.signal === 'SIGTERM' ? 'outer-time-budget-exceeded' : 'helper-process-failed';
+    // execFile errors include the encoded command and arbitrary stderr. Only a
+    // fixed classification escapes this stop-specific diagnostic boundary.
+    throw new Error(`The owned Windows stop helper failed (${trace.outcome}).`);
+  } finally {
+    collector?.finish();
+    if (trace) trace.elapsedMs = Math.max(0, Math.min(120000, Date.now() - started));
+  }
+  let parsed;
+  try { parsed = JSON.parse(result.stdout.trim().replace(/^\uFEFF/, '')); } catch (error) {
+    if (!trace) throw error;
+    trace.outcome = 'invalid-helper-receipt';
+    throw new Error('The owned Windows stop helper returned an invalid receipt.');
+  }
+  if (!trace) return parsed;
+  if (parsed?.verifiedOwnedTree !== true || parsed.ownedTarget !== 'trusted-electron-main' || !Number.isSafeInteger(parsed.observedDescendants) || parsed.observedDescendants < 0 || parsed.observedDescendants > 1000000 || parsed.remainingOwnedProcesses !== 0) {
+    trace.outcome = 'invalid-helper-receipt';
+    throw new Error('The owned Windows stop helper returned an invalid receipt.');
+  }
+  trace.outcome = 'owned-tree-stopped';
+  return { verifiedOwnedTree: true, ownedTarget: 'trusted-electron-main', observedDescendants: parsed.observedDescendants, remainingOwnedProcesses: 0 };
 }
 
 async function captureWindowsIdentity(child, executable) {
@@ -132,21 +195,38 @@ if(!$found) { throw 'The trusted Electron main process does not descend from its
   return { ...observed, executable, launcherExecutable };
 }
 
-async function stopWindowsTree(child) {
+async function stopWindowsTree(child, purpose) {
   assert.ok(windowsIdentity?.launcherPid === child.pid, 'A forced Windows stop requires the exact recorded QA launcher and Electron identities.');
   // SIGKILL on Windows terminates only the main PID. Chromium descendants can
   // retain profile handles and prevent a faithful single restart. Validate the
   // original executable and start identity before stopping only its PID tree;
   // then wait for every observed descendant identity to disappear.
+  // This owned-tree operation gets a 60s outer budget for PowerShell/CIM cold
+  // start and bounded enumeration. Other PowerShell calls keep their 20s default;
+  // the actual descendant-gone wait remains 10s and there are no retries.
+  const diagnostic = { purpose: purpose === 'crash-scenario' ? 'crash-scenario' : 'cleanup', invocation: evidence.windowsStopDiagnostics.length + 1, outerBudgetMs: 60000, cimOperationTimeoutSeconds: 15, descendantGoneBudgetMs: 10000, outcome: 'launching', phases: [{ phase: 'process-launch', elapsedMs: 0, observedAfterMs: 0 }] };
+  evidence.windowsStopDiagnostics.push(diagnostic);
   const stopped = await powershell(`
 $ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'
+$clock=[Diagnostics.Stopwatch]::StartNew()
+function Trace-StopPhase([string]$phase,[int]$count=-1) {
+  $countField=if($count -ge 0) { ',"count":'+$count } else { '' }
+  [Console]::Error.WriteLine('AMP_QA_STOP_PHASE {"phase":"'+$phase+'","elapsedMs":'+$clock.ElapsedMilliseconds+$countField+'}')
+}
+Trace-StopPhase 'script-start'
+Trace-StopPhase 'launcher-check'
 $launcher=Get-Process -Id ([int]$env:AMP_QA_LAUNCHER_PID) -ErrorAction Stop
 if(![StringComparer]::OrdinalIgnoreCase.Equals($launcher.Path,$env:AMP_QA_LAUNCHER_EXE) -or $launcher.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_LAUNCHER_STARTED_FILETIME) { throw 'Refusing to stop an application with a different QA launcher identity.' }
+Trace-StopPhase 'launcher-verified'
+Trace-StopPhase 'main-check'
 $owned=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop
 if(![StringComparer]::OrdinalIgnoreCase.Equals($owned.Path,$env:AMP_QA_EXE)) { throw 'Refusing to stop a different Electron executable.' }
 if($owned.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_STARTED_FILETIME) { throw 'Refusing to stop a reused Electron PID.' }
+Trace-StopPhase 'main-verified'
 $members=@{}; $members[$owned.Id]=$env:AMP_QA_STARTED_FILETIME
-$processes=@(Get-CimInstance Win32_Process)
+Trace-StopPhase 'tree-enumeration'
+$processes=@(Get-CimInstance Win32_Process -OperationTimeoutSec 15)
+Trace-StopPhase 'tree-enumerated' $processes.Count
 do {
   $added=$false
   foreach($candidate in $processes) {
@@ -156,19 +236,27 @@ do {
     }
   }
 } while($added)
+Trace-StopPhase 'descendants-bound' ($members.Count-1)
+Trace-StopPhase 'main-recheck'
 $currentRoot=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction Stop
 if(![StringComparer]::OrdinalIgnoreCase.Equals($currentRoot.Path,$env:AMP_QA_EXE) -or $currentRoot.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_STARTED_FILETIME) { throw 'The owned Electron identity changed before the forced stop.' }
+Trace-StopPhase 'main-verified-before-stop'
+Trace-StopPhase 'taskkill'
 & ([IO.Path]::Combine($env:SystemRoot,'System32','taskkill.exe')) /PID $env:AMP_QA_PID /T /F | Out-Null
 if($LASTEXITCODE -ne 0) { throw 'The owned QA Electron process tree could not be stopped.' }
+Trace-StopPhase 'taskkill-finished'
+Trace-StopPhase 'descendant-wait' $members.Count
 $deadline=[DateTime]::UtcNow.AddSeconds(10)
 do {
   $remaining=@($members.GetEnumerator() | Where-Object { $current=Get-Process -Id ([int]$_.Key) -ErrorAction SilentlyContinue; $current -and $current.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -eq $_.Value })
   if(!$remaining.Count) { break }
   Start-Sleep -Milliseconds 100
 } while([DateTime]::UtcNow -lt $deadline)
-if($remaining.Count) { throw 'An owned QA Electron process identity remained after the forced stop.' }
+if($remaining.Count) { Trace-StopPhase 'descendants-remain' $remaining.Count; throw 'An owned QA Electron process identity remained after the forced stop.' }
+Trace-StopPhase 'descendants-gone' 0
+Trace-StopPhase 'complete'
 @{verifiedOwnedTree=$true;ownedTarget='trusted-electron-main';observedDescendants=($members.Count-1);remainingOwnedProcesses=0} | ConvertTo-Json -Compress
-`, { AMP_QA_PID: String(windowsIdentity.pid), AMP_QA_EXE: windowsIdentity.executable, AMP_QA_STARTED_FILETIME: windowsIdentity.startedFileTime, AMP_QA_LAUNCHER_PID: String(child.pid), AMP_QA_LAUNCHER_EXE: windowsIdentity.launcherExecutable, AMP_QA_LAUNCHER_STARTED_FILETIME: windowsIdentity.launcherStartedFileTime });
+`, { AMP_QA_PID: String(windowsIdentity.pid), AMP_QA_EXE: windowsIdentity.executable, AMP_QA_STARTED_FILETIME: windowsIdentity.startedFileTime, AMP_QA_LAUNCHER_PID: String(child.pid), AMP_QA_LAUNCHER_EXE: windowsIdentity.launcherExecutable, AMP_QA_LAUNCHER_STARTED_FILETIME: windowsIdentity.launcherStartedFileTime }, { timeout: 60000, stopTrace: diagnostic });
   if (evidence.interruption && !evidence.interruption.processStop) evidence.interruption.processStop = stopped;
 }
 
@@ -253,13 +341,13 @@ async function launch(phase = 'initial') {
   }
 }
 
-async function stop(force = false) {
+async function stop(force = false, purpose = 'cleanup') {
   if (!application) return;
   const owned = application;
   if (!force) { await owned.close(); application = undefined; windowsIdentity = undefined; return; }
   const child = owned.process();
   if (child.exitCode === null && child.signalCode === null) {
-    if (process.platform === 'win32') await stopWindowsTree(child);
+    if (process.platform === 'win32') await stopWindowsTree(child, purpose);
     else assert.ok(child.kill('SIGKILL'), 'Only the Electron child created for this fresh QA profile may be terminated.');
     const deadline = Date.now() + 10000;
     while (child.exitCode === null && child.signalCode === null && Date.now() < deadline) await delay(100);
@@ -555,7 +643,7 @@ async function crashRecovery(project, worker, completedRun) {
   assert.ok(active.kind === 'active' && active.run.id === started.run.id, `The interruption scenario did not observe its actual active run: ${JSON.stringify(active)}`);
   check(active.workerStatus === 'working', 'The interrupted worker is genuinely working before the test app is terminated');
   const screenshot = page.screenshot({ path: join(output, 'workflow-active-before-interruption.png'), animations: 'disabled' }).then(() => true, () => false);
-  await stop(true);
+  await stop(true, 'crash-scenario');
   evidence.interruption.activeScreenshotCaptured = await screenshot;
   // A click action may still be finishing when this intentional process stop
   // closes its target; the actual POST response and server state above prove it.

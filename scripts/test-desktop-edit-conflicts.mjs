@@ -12,7 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-edit-conflicts-'));
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(output, 'profile-'));
-const evidence = { mode: 'actual-desktop-editor-conflicts-with-controlled-old-view', assertions: [], errors: [], nativeSignInTested: false, providerInferenceTested: false, controlledDelayedView: true };
+const evidence = { mode: 'actual-desktop-editor-conflicts-with-controlled-old-view', assertions: [], errors: [], nativeSignInTested: false, providerInferenceTested: false, controlledDelayedView: true, reducedMotionForQa: true };
 let application, page;
 const check = (value, description) => { assert.ok(value, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
 async function waitInputValue(locator, expected) {
@@ -49,8 +49,9 @@ async function staleSave(dialog, path, description) {
 try {
   application = await _electron.launch({ executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'), args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])], env: { ...process.env, AMP_DESKTOP_DATA_DIR: profile }, timeout: 30000 });
   page = await application.firstWindow({ timeout: 30000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   page.on('pageerror', error => evidence.errors.push(error.message));
-  await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 900); });
+  await application.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1280, 760); });
   await focusDesktopQaWindow(application, page);
   await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Create New Organization', exact: true }).click();

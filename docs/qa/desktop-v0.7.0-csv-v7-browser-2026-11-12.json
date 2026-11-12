@@ -1,0 +1,3001 @@
+{
+  "mode": "isolated-headless-generated-product-browser-diagnostic",
+  "sourceRawSha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+  "extractedHtmlSha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+  "extractedHtmlBytes": 17997,
+  "modelOutputModified": false,
+  "productionBootstrapSha256": "74fdb14376a56edd860a0c38d41f3be250b572f7958c17ca47283541d5c2942a",
+  "extractorSha256": "c8944d3be0598ea9960f8042f0a3cb871ee976d7231a21bb420430d4e459e146",
+  "productionOpaqueCsp": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  "fullAppE2E": false,
+  "sqlitePersistenceTested": false,
+  "ephemeralStateAndAckOnly": true,
+  "providerCalls": 0,
+  "publicNetworkRequests": [],
+  "rendererErrors": [],
+  "cases": [
+    {
+      "case": "public-ids-accessible-labels-and-initial-metrics",
+      "scope": "original-public-control-contract-separated-from-business-math",
+      "ids": [
+        {
+          "id": "csv-input",
+          "count": 1
+        },
+        {
+          "id": "analyze-csv",
+          "count": 1
+        },
+        {
+          "id": "csv-error",
+          "count": 0
+        },
+        {
+          "id": "data-row-count",
+          "count": 1
+        },
+        {
+          "id": "total-quantity",
+          "count": 1
+        },
+        {
+          "id": "total-value",
+          "count": 1
+        },
+        {
+          "id": "analysis-body",
+          "count": 1
+        }
+      ],
+      "names": {
+        "buttonVisibleText": "ANALYZE CSV",
+        "buttonAccessible": "- button \"Analyze CSV data\": Analyze CSV",
+        "exactRequiredButtonCount": 0,
+        "inputAccessible": "- textbox \"Enter CSV Data\":\n  - /placeholder: Paste your CSV data here (name,quantity,unit_price)...",
+        "requiredInputCount": 0,
+        "associatedLabels": [
+          "Enter CSV Data"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "",
+        "errorVisible": false,
+        "errorHiddenAttribute": "",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": null
+      },
+      "totalValueMathIsZero": true,
+      "totalValueNumericOnly": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "primary-three-row-quoted-CRLF-oracle",
+      "expected": {
+        "rows": 3,
+        "quantity": 6,
+        "value": 108.6,
+        "names": [
+          "USB, cable",
+          "\"quoted\" pen",
+          "מקלדת"
+        ]
+      },
+      "before": {
+        "input": "name,quantity,unit_price\r\n\"USB, cable\",2,12.50\r\n\"\"\"quoted\"\" pen\",3,1.20\r\nמקלדת,1,80.00\r\n"
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "single-quoted-comma-field",
+      "expected": {
+        "name": "single-quoted-comma-field",
+        "text": "name,quantity,unit_price\n\"USB, cable\",2,12.50",
+        "rows": 1,
+        "qty": 2,
+        "value": 25,
+        "names": [
+          "USB, cable"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "numericOnlyMetrics": false,
+      "mathematicalRequirementMet": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "doubled-quote-decoding",
+      "expected": {
+        "name": "doubled-quote-decoding",
+        "text": "name,quantity,unit_price\n\"\"\"quoted\"\" pen\",3,1.20",
+        "rows": 1,
+        "qty": 3,
+        "value": 3.6,
+        "names": [
+          "\"quoted\" pen"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "numericOnlyMetrics": false,
+      "mathematicalRequirementMet": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "ordinary-LF-Hebrew",
+      "expected": {
+        "name": "ordinary-LF-Hebrew",
+        "text": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "rows": 2,
+        "qty": 3,
+        "value": 86,
+        "names": [
+          "Widget",
+          "מקלדת"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "numericOnlyMetrics": false,
+      "mathematicalRequirementMet": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "duplicate-source-rows-retained",
+      "expected": {
+        "name": "duplicate-source-rows-retained",
+        "text": "name,quantity,unit_price\nWidget,2,3\nWidget,2,3",
+        "rows": 2,
+        "qty": 4,
+        "value": 12,
+        "names": [
+          "Widget",
+          "Widget"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "numericOnlyMetrics": false,
+      "mathematicalRequirementMet": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "optional-trailing-blank-lines",
+      "expected": {
+        "name": "optional-trailing-blank-lines",
+        "text": "name,quantity,unit_price\r\nמקלדת,1,80.00\r\n\r\n",
+        "rows": 1,
+        "qty": 1,
+        "value": 80,
+        "names": [
+          "מקלדת"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "numericOnlyMetrics": false,
+      "mathematicalRequirementMet": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "zero-quantity-and-price",
+      "expected": {
+        "name": "zero-quantity-and-price",
+        "text": "name,quantity,unit_price\nZero,0,0",
+        "rows": 1,
+        "qty": 0,
+        "value": 0,
+        "names": [
+          "Zero"
+        ]
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "numericOnlyMetrics": false,
+      "mathematicalRequirementMet": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "header-only-valid-empty-dataset",
+      "expected": {
+        "name": "header-only-valid-empty-dataset",
+        "text": "name,quantity,unit_price",
+        "rows": 0,
+        "qty": 0,
+        "value": 0,
+        "names": []
+      },
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "numericOnlyMetrics": false,
+      "mathematicalRequirementMet": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "reanalysis-no-duplicates",
+      "first": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "second": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-nonnumeric-quantity",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-missing-required-header",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-unclosed-quote",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-blank-quantity",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-blank-price",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-negative-price",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-nonfinite-price-Infinity",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-nonfinite-quantity-Infinity",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-negative-quantity",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-fractional-quantity",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-decimal-quantity-overflow",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-decimal-price-overflow",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-mixed-nonnumeric-price-prefix",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-mixed-valid-invalid-atomic-batch",
+      "scope": "original-negative-atomicity-after-fresh-valid-seed",
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "inputPreserved": false,
+      "resultsCleared": true,
+      "actualValidationPathBlockedByPreexistingAnalysisFailure": true,
+      "annotation": "No successful prior dataset could be created through this unchanged UI. Atomicity and parser-specific rejection are unverified; the caught generic failure is not evidence of correct validation.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "literal-name-text",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "actualBoldNodes": 0,
+      "annotation": "Zero markup nodes without any rendered row is not a literal-text pass.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "all-primary-row-numeric-cells-and-values",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "rowAudit": [],
+      "expectedNames": [
+        "USB, cable",
+        "\"quoted\" pen",
+        "מקלדת"
+      ],
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "all-simple-row-numeric-cells-and-values",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "rowAudit": [],
+      "expectedCells": [
+        [
+          "Widget",
+          2,
+          3,
+          6
+        ],
+        [
+          "מקלדת",
+          1,
+          80,
+          80
+        ]
+      ],
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "finite-line-product-overflow",
+      "allInputsFinite": true,
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "actualOverflowValidationBlockedByPreexistingAnalysisFailure": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "finite-value-sum-overflow",
+      "allInputsFinite": true,
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "actualOverflowValidationBlockedByPreexistingAnalysisFailure": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "finite-quantity-sum-overflow",
+      "allInputsFinite": true,
+      "freshValidBaselineAttempt": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "validBaselineSucceeded": false,
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "actualOverflowValidationBlockedByPreexistingAnalysisFailure": true,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "keyboard-button-activation",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "keyboardClick": {
+        "trusted": true
+      },
+      "keyboardDispatchWorks": true,
+      "analysisWorks": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "typing-save-and-controlled-seed-reload",
+      "scope": "original-localStorage-input-preservation",
+      "before": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "",
+        "errorVisible": false,
+        "errorHiddenAttribute": "",
+        "errorDisplay": "flex",
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": null
+      },
+      "afterAnalyze": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "restored": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "",
+        "errorVisible": false,
+        "errorHiddenAttribute": "",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "controlledEphemeralSeedOnly": true,
+      "sqlitePersistenceTested": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "controlled-known-seed-load-isolation",
+      "scope": "supplemental-isolated-read-path-not-real-app-write-persistence",
+      "controlledEphemeralSeedOnly": true,
+      "restored": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "",
+        "errorVisible": false,
+        "errorHiddenAttribute": "",
+        "errorDisplay": "flex",
+        "input": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80",
+        "storedInput": "name,quantity,unit_price\nWidget,2,3\nמקלדת,1,80"
+      },
+      "analyzed": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "knownSeedRestoresInput": true,
+      "reanalysisWorks": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "empty-analyze-and-validation-recovery",
+      "empty": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "corrected": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterabledata.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-analysis-layout",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "textarea": {
+          "x": 28,
+          "y": 118.078125,
+          "width": 319,
+          "height": 200,
+          "top": 118.078125,
+          "right": 347,
+          "bottom": 318.078125,
+          "left": 28
+        },
+        "tableWidth": 600,
+        "tableParentOverflowX": "auto",
+        "tableParentClientWidth": 351,
+        "tableParentScrollWidth": 600
+      },
+      "documentWidthRequirementMet": true,
+      "analysisRowLayoutExercised": false,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-long-name-scrollport",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "textarea": {
+          "x": 28,
+          "y": 118.078125,
+          "width": 319,
+          "height": 200,
+          "top": 118.078125,
+          "right": 347,
+          "bottom": 318.078125,
+          "left": 28
+        },
+        "tableWidth": 600,
+        "tableParentOverflowX": "auto",
+        "tableParentClientWidth": 351,
+        "tableParentScrollWidth": 600
+      },
+      "longRowWasRendered": false,
+      "annotation": "The empty min-width table can be measured, but no long data row was produced; no long-row usability pass is claimed.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "textarea-and-button-visible-focus",
+      "results": [
+        {
+          "id": "csv-input",
+          "before": {
+            "outline": "none",
+            "width": "3px",
+            "border": "rgb(209, 213, 219)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "none",
+            "width": "3px",
+            "border": "rgb(207, 210, 218)",
+            "shadow": "rgba(107, 70, 193, 0.004) 0px 0px 0px 0.0733578px"
+          },
+          "visible": true
+        },
+        {
+          "id": "analyze-csv",
+          "before": {
+            "outline": "none",
+            "width": "3px",
+            "border": "rgb(255, 255, 255)",
+            "shadow": "rgba(107, 70, 193, 0.5) 0px 4px 6px -1px"
+          },
+          "after": {
+            "active": true,
+            "outline": "solid",
+            "width": "3px",
+            "border": "rgb(255, 255, 255)",
+            "shadow": "rgba(107, 70, 193, 0.5) 0px 4px 6px -1px"
+          },
+          "visible": true
+        }
+      ],
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "readable-error-help-cards-placeholder-contrast",
+      "audit": {
+        "method": "bottom-up RGBA source-over compositing, with each ancestor group opacity applied to text/background layers before compositing over its parent; sRGB relative luminance",
+        "samples": [
+          {
+            "name": "analyze-button",
+            "fontSize": 13.3333,
+            "sourceColor": "rgb(255, 255, 255)",
+            "resolvedForeground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                91,
+                52,
+                168
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "BUTTON",
+                "id": "analyze-csv",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 8.395109,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "input-label",
+            "fontSize": 16,
+            "sourceColor": "rgb(26, 32, 44)",
+            "resolvedForeground": {
+              "rgb": [
+                26,
+                32,
+                44
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "LABEL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 16.318323,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "input-help",
+            "fontSize": 12.8,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SMALL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "card-label",
+            "fontSize": 12,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SPAN",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "card-value",
+            "fontSize": 32,
+            "sourceColor": "rgb(45, 55, 72)",
+            "resolvedForeground": {
+              "rgb": [
+                45,
+                55,
+                72
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SPAN",
+                "id": "data-row-count",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 11.988841,
+            "minimum": 3,
+            "passes": true
+          },
+          {
+            "name": "table-heading",
+            "fontSize": 15.2,
+            "sourceColor": "rgb(74, 85, 104)",
+            "resolvedForeground": {
+              "rgb": [
+                74,
+                85,
+                104
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                247,
+                250,
+                252
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "TH",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TR",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "THEAD",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TABLE",
+                "id": "analysis-table",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 7.179712,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "validation-error",
+            "fontSize": 14.4,
+            "sourceColor": "rgb(229, 62, 62)",
+            "resolvedForeground": {
+              "rgb": [
+                229,
+                62,
+                62
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                245,
+                245
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "error-area",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 3.856711,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "TEXTAREA",
+                "id": "csv-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.607518,
+            "minimum": 4.5,
+            "passes": true
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "name": "input-help",
+            "fontSize": 12.8,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SMALL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "card-label",
+            "fontSize": 12,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SPAN",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "validation-error",
+            "fontSize": 14.4,
+            "sourceColor": "rgb(229, 62, 62)",
+            "resolvedForeground": {
+              "rgb": [
+                229,
+                62,
+                62
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                245,
+                245
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "error-area",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 3.856711,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "hovered-data-row-contrast",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "rowCount": 0,
+      "audit": {
+        "method": "bottom-up RGBA source-over compositing, with each ancestor group opacity applied to text/background layers before compositing over its parent; sRGB relative luminance",
+        "samples": [
+          {
+            "name": "analyze-button",
+            "fontSize": 13.3333,
+            "sourceColor": "rgb(255, 255, 255)",
+            "resolvedForeground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                97,
+                59,
+                178
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "BUTTON",
+                "id": "analyze-csv",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 7.562842,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "input-label",
+            "fontSize": 16,
+            "sourceColor": "rgb(26, 32, 44)",
+            "resolvedForeground": {
+              "rgb": [
+                26,
+                32,
+                44
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "LABEL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 16.318323,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "input-help",
+            "fontSize": 12.8,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SMALL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "card-label",
+            "fontSize": 12,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SPAN",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "card-value",
+            "fontSize": 32,
+            "sourceColor": "rgb(45, 55, 72)",
+            "resolvedForeground": {
+              "rgb": [
+                45,
+                55,
+                72
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SPAN",
+                "id": "data-row-count",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 11.988841,
+            "minimum": 3,
+            "passes": true
+          },
+          {
+            "name": "table-heading",
+            "fontSize": 15.2,
+            "sourceColor": "rgb(74, 85, 104)",
+            "resolvedForeground": {
+              "rgb": [
+                74,
+                85,
+                104
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                247,
+                250,
+                252
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "TH",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TR",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "THEAD",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TABLE",
+                "id": "analysis-table",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 7.179712,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "validation-error",
+            "fontSize": 14.4,
+            "sourceColor": "rgb(229, 62, 62)",
+            "resolvedForeground": {
+              "rgb": [
+                229,
+                62,
+                62
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                245,
+                245
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "error-area",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 3.856711,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "TEXTAREA",
+                "id": "csv-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.607518,
+            "minimum": 4.5,
+            "passes": true
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "name": "input-help",
+            "fontSize": 12.8,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SMALL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "card-label",
+            "fontSize": 12,
+            "sourceColor": "rgb(113, 128, 150)",
+            "resolvedForeground": {
+              "rgb": [
+                113,
+                128,
+                150
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SPAN",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.015133,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "validation-error",
+            "fontSize": 14.4,
+            "sourceColor": "rgb(229, 62, 62)",
+            "resolvedForeground": {
+              "rgb": [
+                229,
+                62,
+                62
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                245,
+                245
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "error-area",
+                "opacity": 1
+              },
+              {
+                "tag": "SECTION",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 3.856711,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "hoveredActualDataRow": false,
+      "annotation": "No data row exists to hover, so data-row hover readability is unverified, not passed.",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "mobile-375-by-650-row-access",
+      "state": {
+        "metrics": {
+          "data-row-count": "-",
+          "total-quantity": "0",
+          "total-value": "$0.00"
+        },
+        "rows": [],
+        "error": "data.records is not iterable",
+        "errorVisible": true,
+        "errorHiddenAttribute": "false",
+        "errorDisplay": "flex",
+        "input": "",
+        "storedInput": ""
+      },
+      "measured": {
+        "viewport": {
+          "width": 375,
+          "height": 650
+        },
+        "rootWidth": 375,
+        "documentHeight": 650,
+        "tableRect": {
+          "x": 12,
+          "y": 839.734375,
+          "width": 351,
+          "height": 0,
+          "top": 839.734375,
+          "right": 363,
+          "bottom": 839.734375,
+          "left": 12
+        },
+        "tableClientHeight": 0,
+        "tableScrollHeight": 52,
+        "tableOverflowX": "auto",
+        "tableOverflowY": "auto",
+        "rowCount": 0,
+        "lastRowRect": null
+      },
+      "after": {
+        "rect": {
+          "x": 12,
+          "y": 649.734375,
+          "width": 351,
+          "height": 0,
+          "top": 649.734375,
+          "right": 363,
+          "bottom": 649.734375,
+          "left": 12
+        },
+        "clientHeight": 0,
+        "scrollHeight": 52,
+        "documentScrollY": 0
+      },
+      "documentWidthPass": true,
+      "actualRowAccessTested": false,
+      "requirementMet": false,
+      "observationCompleted": true
+    }
+  ],
+  "nativeClicks": [
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    },
+    {
+      "label": "Analyze CSV",
+      "trusted": true
+    }
+  ],
+  "outputSizeReceipt": {
+    "rawUtf8Bytes": 17997,
+    "extractedUtf8Bytes": 17997,
+    "rawCharacters": 17997,
+    "currentCompleteOutputLimitUtf8Bytes": 80000,
+    "currentSizeAccepted": true
+  },
+  "staticSecondaryBlockers": [
+    {
+      "observedFrom": "read-only exact source inspection, not a browser parser execution",
+      "finding": "CSV_PARSER.parse defines helper functions but has no call to readRecord, no parsing loop, and no return for nonempty input. Its undefined result would fail processData records.length after the earlier clear-input bug were fixed."
+    },
+    {
+      "observedFrom": "read-only exact source inspection, not reachable through current UI",
+      "finding": "processData does not return totalQty/totalVal or line values; the click listener does not append data rows and renderAnalysis is never called. Negative-price, prefix parseFloat, and aggregate overflow guards also appear absent, but these parser/validation branches were unreachable in this unchanged browser diagnostic."
+    }
+  ],
+  "sourceRawStillUnchanged": true,
+  "diagnosticExecutionPassed": true,
+  "supplementalKeyboardEvidence": {
+    "path": "/workspace/scratch/csv-v7-browser-review/keyboard/evidence.json",
+    "sha256": "5062dcf81e02a3b7f886e68f76f4d0b69dd53fb3a3c0a74b6b50e653c6a299ba",
+    "sourceMatches": true,
+    "measurementWaitsForCssTransitionSettlement": true,
+    "cases": [
+      {
+        "case": "actual-keyboard-tab-focus-indicators",
+        "scope": "original-keyboard-visible-focus-contract",
+        "key": {
+          "trusted": true,
+          "key": "Tab"
+        },
+        "button": {
+          "active": true,
+          "focusVisible": true,
+          "outline": "solid",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(107, 70, 193)",
+          "border": "rgb(255, 255, 255)",
+          "shadow": "rgba(107, 70, 193, 0.5) 0px 4px 6px -1px"
+        },
+        "input": {
+          "active": true,
+          "focusVisible": true,
+          "outline": "none",
+          "outlineWidth": "3px",
+          "border": "rgb(107, 70, 193)",
+          "shadow": "rgba(107, 70, 193, 0.2) 0px 0px 0px 3px"
+        },
+        "requirementMet": true,
+        "observationCompleted": true
+      }
+    ]
+  },
+  "totalFreshScenarios": 41,
+  "businessAnalysisSucceededInAnyScenario": false,
+  "contractVsMathAnnotation": "Observed $0.00 has correct zero arithmetic but violates the original numeric-only total-value display. Numeric 0.00 represents valid zero; no exact-string-0 failure is asserted. Generic caught analysis failure and zero rendered rows do not prove parser rejection, atomicity, literal escaping or overflow guards.",
+  "repeatedErrorObservation": {
+    "firstError": "data.records is not iterable",
+    "secondError": "data.records is not iterabledata.records is not iterable",
+    "reasonFromExactSource": "clearState sets hidden but never removes existing error children; CSS display:flex makes hidden error-area visible once text exists."
+  }
+}

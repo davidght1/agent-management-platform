@@ -1,0 +1,10 @@
+{
+  "mode": "explicit-qa-delivery-size-criterion-revision",
+  "changedAt": "2026-11-12T16:04:01.512118+00:00",
+  "originalAuthoringInstruction": "Standalone HTML below12000characters, with later6000UTF8byte compactness target.",
+  "revisedDeliveryCriterion": "Complete nontruncated standalone HTML within the actual80000UTF8byte output/storage bound.",
+  "reason": "The owner requested excellent working products and all necessary resources, not a source-size limit. Correctness and readable responsive UI take priority over the QA compactness budget.",
+  "retroactiveOriginalInstructionConformanceClaimed": false,
+  "functionalAccessibilitySecurityResponsiveAndPersistenceRequirementsRelaxed": false,
+  "originalResponsesAndFailuresRetained": true
+}

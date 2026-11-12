@@ -1,0 +1,366 @@
+```html
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מסלול משימות</title>
+    <style>
+        :root {
+            --primary-purple: #5e35b1;
+            --accent-purple: #7c4dff;
+            --text-dark: #212121;
+            --bg-white: #ffffff;
+            --border-color: #e0e0e0;
+            --focus-outline: 2px solid var(--primary-purple);
+            --shadow-intensity: 0.15;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-white);
+            color: var(--text-dark);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 16px; /* Reduced to fit 375px with margins */
+        }
+
+        #task-board {
+            max-width: 375px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px;
+            background-color: var(--bg-white);
+            box-shadow: 0 4px 16px rgba(94, 53, 171, var(--shadow-intensity));
+            border-radius: 8px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-top: 0;
+            color: var(--text-dark);
+            text-align: center;
+            margin-bottom: 24px;
+            font-weight: bold;
+        }
+
+        /* Correct Label for Input */
+        label[for="task-title"] {
+            display: block;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+
+        #task-form {
+            display: flex;
+            flex-direction: column; /* Stack vertically to ensure buttons fit */
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        #task-title-container {
+            position: relative;
+        }
+
+        #task-title {
+            width: 100%;
+            padding: 14px 16px; /* Vertical padding increased */
+            background-color: var(--bg-white);
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-dark);
+            font-size: 18px;
+            transition: all 0.2s ease;
+        }
+
+        #task-title::placeholder {
+            color: #9e9e9e; /* Default grey placeholder */
+            opacity: 1; 
+        }
+
+        /* Improved contrast on white background for placeholder text visibility */
+        #task-title:focus::placeholder {
+            color: #595959;
+            opacity: 1;
+        }
+
+        #task-title:focus {
+            outline: none;
+            border-color: var(--primary-purple);
+            box-shadow: 0 0 0 3px rgba(94, 53, 171, 0.2); /* Adjusted shadow */
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #task-add {
+            padding: 12px 18px;
+            background-color: var(--primary-purple);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            flex-shrink: 0; /* Prevent squishing */
+        }
+
+        #task-add:hover {
+            background-color: var(--accent-purple);
+        }
+
+        #task-filter-container {
+            margin-top: 8px;
+        }
+
+        label[for="task-filter"] {
+            display: block;
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+
+        #task-filter {
+            padding: 12px 16px;
+            background-color: var(--bg-white);
+            border: 2px solid var(--border-color);
+            color: var(--text-dark);
+            font-size: 15px;
+            border-radius: 6px;
+            width: 100%; /* Full width inside container */
+        }
+
+        #task-filter:focus {
+            outline: none;
+            border-color: var(--primary-purple);
+        }
+
+        button#clear-completed {
+            padding: 10px 16px;
+            background-color: transparent;
+            color: #b71c1c; /* Error/Light Red */
+            border: 1px solid #ef9a9a;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+        }
+
+        button#clear-completed:hover {
+            background-color: #ffebee;
+            color: #b71c1c;
+        }
+
+        #task-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 16px 0;
+        }
+
+        #task-list li {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            background-color: var(--bg-white); /* White backgrounds for rows */
+            border: 1px solid var(--border-color);
+            padding: 12px 16px;
+            border-radius: 6px;
+        }
+
+        #task-list li:hover {
+            background-color: #f5f5f7; /* Light grey on hover */
+        }
+
+        /* Checkbox Styling */
+        #task-list li input[type="checkbox"] {
+            margin-left: 12px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--primary-purple);
+        }
+
+        /* The Label is the ACTUAL element for task title, ensuring correct layout */
+        #task-list li span {
+            flex: 1;
+            padding-right: 8px;
+            font-size: 17px;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
+            max-width: calc(100% - 42px); /* Account for checkbox + spacing */
+        }
+
+        #task-error {
+            margin-top: 16px;
+            min-height: 24px;
+            color: #b71c1c;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        #empty-list {
+            text-align: center;
+            color: #757575; /* Slightly grey */
+            opacity: 1;
+            padding: 24px 0;
+            font-style: italic;
+            font-size: 16px;
+        }
+
+        /* Responsive adjustments for very wide screens to maintain compact feel */
+        @media (min-width: 600px) {
+            body {
+                max-width: 540px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="task-board">
+        <h1>משתימות</h1>
+        
+        <!-- Added a visible label via 'for' attribute as per fix requirement -->
+        <label for="task-title">משימה חדשה</label>
+        
+        <form id="task-form">
+            <input type="text" id="task-title" placeholder="הסר מתימות..." aria-label="טקסט המסלול"/>
+            
+            <!-- Buttons aligned vertically to ensure containment -->
+            <div class="btn-group">
+                <button type="submit" id="task-add">הוספה</button>
+                <button type="button" id="clear-completed">ניקוי הושלמות</button>
+            </div>
+        </form>
+
+        <label for="task-filter">סינון:</label>
+        <select id="task-filter" aria-label="סיוך משימות">
+            <option value="all">הכל</option>
+            <option value="open">פתוח</option>
+            <option value="done">הושלם</option>
+        </select>
+
+        <ul id="task-list"></ul>
+        <div id="task-error" role="alert" aria-live="polite"></div>
+        <div id="empty-list">אין משימות נוספות להוסיף</div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+            
+            const DOM = {
+                taskList: document.getElementById('task-list'),
+                taskForm: document.getElementById('task-form'),
+                taskTitle: document.getElementById('task-title'),
+                taskFilter: document.getElementById('task-filter'),
+                taskError: document.getElementById('task-error'),
+                emptyList: document.getElementById('empty-list')
+            };
+
+            let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+            function saveTasks() {
+                try {
+                    localStorage.setItem('tasks', JSON.stringify(tasks));
+                } catch (e) {
+                    console.error('LocalStorage error:', e);
+                }
+            }
+
+            function renderTasks(filter) {
+                DOM.taskList.innerHTML = '';
+                
+                const filtered = tasks.filter(task => {
+                    if (filter === 'all') return true;
+                    if (filter === 'open') return !task.completed;
+                    if (filter === 'done') return task.completed;
+                    return true;
+                });
+
+                DOM.emptyList.style.display = filtered.length === 0 ? 'block' : 'none';
+                DOM.taskError.textContent = '';
+
+                filtered.forEach(task => {
+                    const li = document.createElement('li');
+                    
+                    // Ensure Checkbox State matches Data
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = task.completed;
+                    checkbox.id = `task-${task.id}`;
+                    
+                    // Correct association: Label MUST link to Checkbox ID via 'for'
+                    checkbox.addEventListener('change', () => {
+                        task.completed = checkbox.checked;
+                        saveTasks();
+                        renderTasks(DOM.taskFilter.value);
+                    });
+
+                    const label = document.createElement('label');
+                    // Explicitly associate label with checkbox id
+                    label.htmlFor = `task-${task.id}`; 
+                    label.textContent = task.title; // Title goes into the label text content
+
+                    li.appendChild(checkbox);
+                    li.appendChild(label);
+                    DOM.taskList.appendChild(li);
+                });
+            }
+
+            function addTask(title) {
+                const trimmedTitle = title.trim();
+                
+                if (trimmedTitle.length === 0) {
+                    DOM.taskError.textContent = 'הזן משימה!';
+                    return; 
+                }
+                
+                DOM.taskError.textContent = '';
+
+                // Preserve literal text like <b>בדיקה</b> as plain text characters
+                const newTask = { 
+                    id: Date.now(), 
+                    title: trimmedTitle, 
+                    completed: false 
+                };
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks(DOM.taskFilter.value);
+            }
+
+            function clearCompleted() {
+                tasks = tasks.filter(task => !task.completed);
+                saveTasks();
+                renderTasks(DOM.taskFilter.value);
+            }
+
+            // Initial setup
+            DOM.taskForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                addTask(DOM.taskTitle.value);
+                DOM.taskTitle.value = '';
+            });
+
+            DOM.taskFilter.addEventListener('change', () => {
+                renderTasks(DOM.taskFilter.value);
+            });
+
+            document.getElementById('clear-completed').addEventListener('click', clearCompleted);
+
+            // Initial render
+            renderTasks('all');
+        })();
+    </script>
+</body>
+</html>
+```

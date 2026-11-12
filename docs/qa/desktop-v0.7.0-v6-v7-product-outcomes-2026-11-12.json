@@ -1,0 +1,496 @@
+{
+  "mode": "frozen-real-model-v6-v7-outcomes",
+  "capturedAt": "2026-11-12T17:21:08.916971+00:00",
+  "acceptedProductsFromTheseAttempts": 0,
+  "actualForegroundReferenceRepliesAreSeparate": true,
+  "attempts": [
+    {
+      "product": "taskboard",
+      "number": 6,
+      "rawFile": "desktop-v0.7.0-taskboard-v6-actual-model.txt",
+      "bytes": 10505,
+      "sha256": "e3cb226fbd2b1c572ee67869c1e8790cf62947b24c9e7c556a5faef51e4426ca",
+      "classification": "unaccepted generated result",
+      "actualAppAttempt": {
+        "number": 6,
+        "title": "Hebrew task board — actual AI version 6",
+        "runId": "6fe91818-fe13-4a60-9bf0-f5242e5537d9",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "8e42c146-45c2-4670-a06c-ac0f5580dbf1",
+        "revisionReferenceResultId": "8e42c146-45c2-4670-a06c-ac0f5580dbf1",
+        "requestedImprovement": "Correct the referenced v5 into the finished original product. Exact v5 browser evidence: successful Add leaves the prior empty-task error visible until an obsolete 2-second timer; a valid 200-character unbroken title makes a 375px document scroll to3067px. Error contrast1.953, placeholder2.114, empty hint1.509 because the old dark #333/#444 surfaces remained. Functional Clear completed, trimmed literal text, filters and native checkbox behavior now work; preserve them.\nGenuinely rebuild the visual CSS/UI as a polished readable white/purple card with visible Hebrew page heading, persistent visible labels for new-task input and filter, sensible spacing, normal-size fonts/controls and clear focus. REMOVE the old dark body/card/input/select surfaces and conflicting rules. Use white/light backgrounds, dark readable body/control text, full-opacity readable placeholders, strong purple/white buttons, readable validation and empty states. This is the original design requirement, not a dark-theme recoloring.\nSuccessful submission must clear stale validation synchronously and prevent an obsolete timer from restoring errors. Preserve title normalization at creation and literal text for any nonempty trimmed title. Every add/toggle/clear renders using the CURRENT selected filter. Retain button id clear-completed with text ניקוי משימות שהושלמו: remove only completed records across every filter, persist, keep all open records. Native checkbox label is exact task title. Preserve stable form and all original working behavior.\nAt375px wrap any valid long title without rejecting, clipping or truncating it: flex children/label min-width:0, normal wrapping/overflow-wrap:anywhere, border-box and bounded widths. Clear completed must still work under All/Open/Done and when no completed records exist. Return a complete replacement document, target under6000bytes, no explanation or test claims.\n\nORIGINAL ACCEPTANCE REQUIREMENTS (still binding):\nReturn ONLY one complete standalone HTML document, beginning <!doctype html> and ending </html>. No Markdown, explanation, imports, external resources or network requests.\nThe whole document must be below 12000 characters. Use compact inline CSS and JavaScript, readable spacing, a polished purple/white design, clear states and accessible labels/focus styles.\nIt must work inside a 375px wide preview without document horizontal overflow. A contained table scrollport is allowed.\nThe public IDs below are the interface contract. Implement the behaviors; do not merely render example data or hard-code test totals.\nUse ordinary localStorage.getItem/setItem with JSON for persistence where requested; the Office preview provides isolated per-result storage. The exported standalone HTML should also work in a normal browser.\nTreat all user text as text. Do not use user strings as HTML. Native buttons, labels and keyboard form submission are required.\nYou cannot run browser or machine tools in this local model adapter. Do not claim that you tested, executed or deployed anything.\n\nBuild a useful Hebrew task board. Set html lang=\"he\" dir=\"rtl\". Begin with no tasks.\nUse a form with input id=\"task-title\" labelled \"משימה חדשה\", button id=\"task-add\" text \"הוספה\", select id=\"task-filter\" labelled \"סינון\" with values all/open/done, ul id=\"task-list\", and visible validation area id=\"task-error\".\nAdd by button or Enter. Trim titles; reject whitespace-only input with a visible error and no added row. Every saved task is one li with its title as text and a native checkbox whose accessible label is that exact task title.\nChecking a task completes it. All shows every task, Open only unchecked, Done only checked. Preserve tasks and completion states with localStorage across reloads.\nA title containing <b>בדיקה</b> must render literally, not create markup. Empty state and completed state must be clear.",
+        "revisionRequestSha256": "cf587d24632c6292dc80d1629d896683ac5d72b5ddca72783d6885cb1f2443aa",
+        "revisionRequestBytes": 11105,
+        "referenceExcerptTruncated": false,
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "Hebrew language and RTL direction are declared",
+            "passed": true
+          },
+          {
+            "name": "The task filter has its required accessible label",
+            "passed": true
+          },
+          {
+            "name": "A first-use task board begins without manufactured example tasks; an empty-state message is allowed",
+            "passed": true
+          },
+          {
+            "name": "A real keyboard Enter adds the first Hebrew task exactly once",
+            "passed": true
+          },
+          {
+            "name": "The explicitly focused input has a visible focus indicator",
+            "passed": true
+          },
+          {
+            "name": "The Add button creates a second task without duplication",
+            "passed": true
+          },
+          {
+            "name": "Each task checkbox has its exact title as an accessible name",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen3.5:4b-q4_K_M",
+        "workerId": "7adc501f-aca3-46de-b4b4-f65953f9eedb",
+        "provider": "ollama",
+        "originalOutputSha256": "e3cb226fbd2b1c572ee67869c1e8790cf62947b24c9e7c556a5faef51e4426ca",
+        "originalOutputFile": "taskboard-v6-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "03cd3abb-a489-4375-932f-1bf578b275ca",
+        "savedStatus": "draft",
+        "savedContentSha256": "e3cb226fbd2b1c572ee67869c1e8790cf62947b24c9e7c556a5faef51e4426ca",
+        "lastAction": {
+          "kind": "trusted native click",
+          "publicControlId": "task-add"
+        },
+        "failure": "GeneratedProductFailure: Each task checkbox has its exact title as an accessible name\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:414:19)\n    at taskboardFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:539:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:881:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1121:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1290:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "03cd3abb-a489-4375-932f-1bf578b275ca",
+          "capturedAt": "2026-11-12T15:47:47.382Z",
+          "action": {
+            "kind": "trusted native click",
+            "publicControlId": "task-add"
+          },
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "task-title": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "task-filter": {
+              "value": "all",
+              "text": "הכל\n            פתוח\n            הושלם",
+              "displayed": true
+            },
+            "task-error": {
+              "text": "",
+              "displayed": true
+            }
+          },
+          "visibleTaskRows": 2,
+          "visibleTaskCheckboxes": 2
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "e3cb226fbd2b1c572ee67869c1e8790cf62947b24c9e7c556a5faef51e4426ca",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nEach task checkbox has its exact title as an accessible name\n\nActual observations from this saved result browser case:\n{\"resultId\":\"03cd3abb-a489-4375-932f-1bf578b275ca\",\"capturedAt\":\"2026-11-12T15:47:47.382Z\",\"action\":{\"kind\":\"trusted native click\",\"publicControlId\":\"task-add\"},\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"task-title\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"task-filter\":{\"value\":\"all\",\"text\":\"הכל\\n            פתוח\\n            הושלם\",\"displayed\":true},\"task-error\":{\"text\":\"\",\"displayed\":true}},\"visibleTaskRows\":2,\"visibleTaskCheckboxes\":2}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      }
+    },
+    {
+      "product": "taskboard",
+      "number": 7,
+      "rawFile": "desktop-v0.7.0-taskboard-v7-actual-model.txt",
+      "bytes": 11559,
+      "sha256": "d0ea30bc08e8c3270b9eb1eedb6f6a6543c825ba8929a17ecead735e52084add",
+      "classification": "unaccepted generated result",
+      "actualAppAttempt": {
+        "number": 7,
+        "title": "Hebrew task board — actual AI version 7",
+        "runId": "af0603bf-78f2-4c29-b690-4828ab4cc152",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "03cd3abb-a489-4375-932f-1bf578b275ca",
+        "revisionReferenceResultId": "03cd3abb-a489-4375-932f-1bf578b275ca",
+        "requestedImprovement": "Make one precise accessibility/CSS correction to the complete referenced v6. Preserve its working JavaScript behaviors and readable white/purple UI; do NOT rebuild or replace its business logic. Full exact-source isolated24-scenario browser review confirmed trim, literal text, whitespace rejection, stale-error clearing, all current-filter transitions, Clear completed under every filter, and controlled state restoration work. Native full-app review failed checkbox accessible names. This is NOT an accepted product yet.\n\nFix ALL measured remaining issues using the ACTUAL DOM elements/selectors:\n1. Each generated checkbox has an id and an adjacent LABEL with task title, but the label is NOT associated. Set its for/htmlFor to that checkbox id, or otherwise correctly associate native label and checkbox, so its accessible name equals EXACT trimmed task.title. Keep native checkbox behavior and literal label text.\n2. Give task-title a persistent VISIBLE label text משימה חדשה correctly associated by for/id. Remove the incorrect aria-label מסלול משימה that overrides that correct name. Keep persistent visible filter label סינון.\n3. The long200-character title still causes3096px document width at375px: old CSS targets li SPAN but real tasks render LABEL. Wrap the ACTUAL li LABEL: min-width:0, overflow-wrap:anywhere, white-space:normal and flex width bounds. Preserve every character; never reject/truncate valid text.\n4. Apply readable full-opacity colors to actual input::placeholder and empty-list hint selectors. Current placeholder #9e9e9e on white is2.679 and empty #757575 opacity.8 composite is3.168. Use #595959 at opacity1 on white/light surfaces; keep the fixed error contrast and purple buttons.\n5. Root actual375px visual review shows Add extends left beyond its white card (buttonx8/cardx20) despite page width fitting. Keep actual form/input/button row WITHIN card using border-box and flex min-width:0/bounded sizes, with visible input label paired above. No horizontal overflow or cropped button.\n\nRetain all publicIDs including clear-completed, native Enter/Add, trim, exact checkbox state, All/Open/Done, literal markup text, validation, Clear only completed, ordinary localStorage JSON, and per-filter rendering after every add/toggle/clear. Return ONLY complete replacement standalone HTML, beginning <!doctype html> ending </html>, no explanation or tests claimed. Delivery-size guidance was explicitly revised by the owner: return complete nontruncated singleHTML within80000UTF8bytes. The earlier6KB/12k compactness request is not a business correctness requirement; keep working readable code, never drop behavior just to shrink it.",
+        "revisionRequestSha256": "bf7a4ee7294603547e496132c76e7a89e9da631d98b048b0970cfd12290f9bed",
+        "revisionRequestBytes": 14690,
+        "referenceExcerptTruncated": false,
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "Hebrew language and RTL direction are declared",
+            "passed": true
+          },
+          {
+            "name": "The task filter has its required accessible label",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen3.5:4b-q4_K_M",
+        "workerId": "7adc501f-aca3-46de-b4b4-f65953f9eedb",
+        "provider": "ollama",
+        "originalOutputSha256": "d0ea30bc08e8c3270b9eb1eedb6f6a6543c825ba8929a17ecead735e52084add",
+        "originalOutputFile": "taskboard-v7-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "245cd6f7-23eb-42f7-8964-c6a5a9eff1c5",
+        "savedStatus": "draft",
+        "savedContentSha256": "d0ea30bc08e8c3270b9eb1eedb6f6a6543c825ba8929a17ecead735e52084add",
+        "failure": "GeneratedProductFailure: The task filter has its required accessible label\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:421:19)\n    at taskboardFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:521:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:888:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1158:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1340:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "245cd6f7-23eb-42f7-8964-c6a5a9eff1c5",
+          "capturedAt": "2026-11-12T16:31:58.878Z",
+          "action": null,
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "task-title": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "task-filter": {
+              "value": "all",
+              "text": "הכל\n            פתוח\n            הושלם",
+              "displayed": true
+            },
+            "task-error": {
+              "text": "",
+              "displayed": true
+            }
+          },
+          "visibleTaskRows": 0,
+          "visibleTaskCheckboxes": 0
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "d0ea30bc08e8c3270b9eb1eedb6f6a6543c825ba8929a17ecead735e52084add",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nThe task filter has its required accessible label\n\nActual observations from this saved result browser case:\n{\"resultId\":\"245cd6f7-23eb-42f7-8964-c6a5a9eff1c5\",\"capturedAt\":\"2026-11-12T16:31:58.878Z\",\"action\":null,\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"task-title\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"task-filter\":{\"value\":\"all\",\"text\":\"הכל\\n            פתוח\\n            הושלם\",\"displayed\":true},\"task-error\":{\"text\":\"\",\"displayed\":true}},\"visibleTaskRows\":0,\"visibleTaskCheckboxes\":0}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      }
+    },
+    {
+      "product": "inventory",
+      "number": 6,
+      "rawFile": "desktop-v0.7.0-inventory-v6-actual-model.txt",
+      "bytes": 14304,
+      "sha256": "00ccc8ba79e3718cdab012d1d7baffdfef9cc392e0468bfebc2b49e7ee3ee391",
+      "classification": "unaccepted generated result",
+      "actualAppAttempt": {
+        "number": 6,
+        "title": "Inventory manager — actual AI version 6",
+        "runId": "4cbb5c06-9520-41e4-8c5f-02614878f90c",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "2fe64776-1f28-4b40-8463-7c18c30cb4d4",
+        "revisionReferenceResultId": "2fe64776-1f28-4b40-8463-7c18c30cb4d4",
+        "requestedImprovement": "Rebuild referenced v5 transactional logic and polished UI. Actual native review: name search shows only matching row correctly but global metrics wrongly shrink from2items/7units to1/5. Independent exact-source browser evidence: typing B-20 saves4prefix records before Save; invalid new edits leave ghost records; editing existing SKU then name then quantity mutates saved A8 to0/newname before -1 is rejected; 2abc coerces to2; literal name/SKU creates b markup. At375px long SKU scroll1480 and200-character name3192. Red validation on white contrast3.998. The UI is still tiny default inline controls rather than the requested polished purple/white design.\nGenuinely REBUILD submit transaction; do not retain broken oninput/onchange autosave or parseFloat. Typing edits DRAFT controls only. Native Save/form submit reads all draft fields, trims SKU/name, validates ALL before changing any record or storage. Blank SKU/name, blank/negative/fractional/nonnumeric/nonfinite quantity must show useful error with ZERO data/statistics/storage mutation. Strict numeric conversion must reject mixed2abc; never sanitize invalid data. Zero is valid. Only valid submit upserts by unique trimmed SKU, updates name and quantity, preserves unrelated records and saves exactly once; resubmitting padded existing SKU updates one record, no duplicate. No separate Add/Edit restriction.\nOne consistent record schema (SKU/name/quantity) and safe text rendering for every user string including SKU. Search only filters rows by case-insensitive SKU/name; typing or Enter in search must NEVER save draft fields. Every render honors current search. Global count and units ALWAYS use ALL saved records regardless of search. Clear error synchronously on valid Save. Load stored items and render complete state.\nRebuild white/purple responsive UI with visible Hebrew heading, persistent labels ABOVE normal-size controls, sensible gaps/fonts, clear focus, distinct readable stats/zero-stock/error/empty states. All surfaces white/light with dark text; strong purple buttons and readable error contrast. Table is inside bounded scrollport; 375px document never overflows and valid long names/SKUs wrap or scroll only inside table. Preserve all original public IDs/requirements below. Return one complete replacement, target under6000bytes, no explanations or execution claims.\n\nORIGINAL ACCEPTANCE REQUIREMENTS (still binding):\nReturn ONLY one complete standalone HTML document, beginning <!doctype html> and ending </html>. No Markdown, explanation, imports, external resources or network requests.\nThe whole document must be below 12000 characters. Use compact inline CSS and JavaScript, readable spacing, a polished purple/white design, clear states and accessible labels/focus styles.\nIt must work inside a 375px wide preview without document horizontal overflow. A contained table scrollport is allowed.\nThe public IDs below are the interface contract. Implement the behaviors; do not merely render example data or hard-code test totals.\nUse ordinary localStorage.getItem/setItem with JSON for persistence where requested; the Office preview provides isolated per-result storage. The exported standalone HTML should also work in a normal browser.\nTreat all user text as text. Do not use user strings as HTML. Native buttons, labels and keyboard form submission are required.\nYou cannot run browser or machine tools in this local model adapter. Do not claim that you tested, executed or deployed anything.\n\nBuild a useful small Hebrew inventory manager, html lang=\"he\" dir=\"rtl\", starting with no items.\nUse labelled inputs id=\"sku\" (\"מק״ט\"), id=\"item-name\" (\"שם פריט\"), and id=\"quantity\" (\"כמות\"); button id=\"save-item\" text \"שמור פריט\"; search input id=\"inventory-search\" labelled \"חיפוש מלאי\"; error area id=\"inventory-error\".\nA table must have tbody id=\"inventory-body\"; each visible item is a tr with cells in order SKU, name, quantity. Numeric-only metric id=\"inventory-count\" is total distinct stored items; id=\"inventory-units\" is sum of quantities for all stored items regardless of search.\nSave adds or updates by unique trimmed SKU. Reject blank SKU or name and blank, negative, fractional or nonnumeric quantities without changing saved data. Zero quantity is valid and is visibly marked as zero stock.\nSearch is case-insensitive over SKU and name; clearing search restores rows. Updating an existing SKU never adds a duplicate. Preserve every item and quantity with localStorage across reloads.\nNames with markup characters must remain literal text. Provide keyboard form submission, no document horizontal overflow on narrow screens, and readable empty/validation states.",
+        "revisionRequestSha256": "3362f973531fc373fcd7afc3b691feac3f4c0bb7b65edc51271d428c9c6dd690",
+        "revisionRequestBytes": 11968,
+        "referenceExcerptTruncated": false,
+        "tests": [
+          {
+            "name": "All requested public controls are present",
+            "passed": true
+          },
+          {
+            "name": "First-use inventory has zero records and units; an empty-state table message is allowed",
+            "passed": true
+          },
+          {
+            "name": "Typing a full SKU preserves every character; canonical display case is allowed by the brief",
+            "passed": true
+          },
+          {
+            "name": "Public metric #inventory-count: expected \"1\", observed \"0\"\n\n'0' !== '1'\n",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen3.5:4b-q4_K_M",
+        "workerId": "8bd6e2b1-98a3-4c55-9f46-b4e93a6da8d1",
+        "provider": "ollama",
+        "originalOutputSha256": "00ccc8ba79e3718cdab012d1d7baffdfef9cc392e0468bfebc2b49e7ee3ee391",
+        "originalOutputFile": "inventory-v6-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "c2bc9a29-de50-4eaa-b90e-641de39e18d1",
+        "savedStatus": "draft",
+        "savedContentSha256": "00ccc8ba79e3718cdab012d1d7baffdfef9cc392e0468bfebc2b49e7ee3ee391",
+        "lastAction": {
+          "kind": "native keyboard Enter",
+          "publicControlId": "quantity",
+          "values": {
+            "sku": "A-10",
+            "name": "כבל USB",
+            "quantity": "5"
+          },
+          "expected": "one saved inventory record and five units"
+        },
+        "failure": "AssertionError [ERR_ASSERTION]: Public metric #inventory-count: expected \"1\", observed \"0\"\n\n'0' !== '1'\n\n    at waitText (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:494:10)\n    at async inventoryFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:601:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:881:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1121:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1290:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "c2bc9a29-de50-4eaa-b90e-641de39e18d1",
+          "capturedAt": "2026-11-12T15:59:37.237Z",
+          "action": {
+            "kind": "native keyboard Enter",
+            "publicControlId": "quantity",
+            "values": {
+              "sku": "A-10",
+              "name": "כבל USB",
+              "quantity": "5"
+            },
+            "expected": "one saved inventory record and five units"
+          },
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "sku": {
+              "value": "A-10",
+              "text": "",
+              "displayed": true
+            },
+            "item-name": {
+              "value": "כבל USB",
+              "text": "",
+              "displayed": true
+            },
+            "quantity": {
+              "value": "5",
+              "text": "",
+              "displayed": true
+            },
+            "inventory-count": {
+              "text": "0",
+              "displayed": true
+            },
+            "inventory-units": {
+              "text": "0",
+              "displayed": true
+            },
+            "inventory-error": {
+              "text": "",
+              "displayed": true
+            }
+          }
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "00ccc8ba79e3718cdab012d1d7baffdfef9cc392e0468bfebc2b49e7ee3ee391",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nPublic metric #inventory-count: expected \"1\", observed \"0\"\n\n'0' !== '1'\n\n\nActual observations from this saved result browser case:\n{\"resultId\":\"c2bc9a29-de50-4eaa-b90e-641de39e18d1\",\"capturedAt\":\"2026-11-12T15:59:37.237Z\",\"action\":{\"kind\":\"native keyboard Enter\",\"publicControlId\":\"quantity\",\"values\":{\"sku\":\"A-10\",\"name\":\"כבל USB\",\"quantity\":\"5\"},\"expected\":\"one saved inventory record and five units\"},\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"sku\":{\"value\":\"A-10\",\"text\":\"\",\"displayed\":true},\"item-name\":{\"value\":\"כבל USB\",\"text\":\"\",\"displayed\":true},\"quantity\":{\"value\":\"5\",\"text\":\"\",\"displayed\":true},\"inventory-count\":{\"text\":\"0\",\"displayed\":true},\"inventory-units\":{\"text\":\"0\",\"displayed\":true},\"inventory-error\":{\"text\":\"\",\"displayed\":true}}}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      }
+    },
+    {
+      "product": "inventory",
+      "number": 7,
+      "rawFile": "desktop-v0.7.0-inventory-v7-actual-model.txt",
+      "bytes": 18177,
+      "sha256": "d02ebe4c3f9d69bbdaf79a0cc5fe3318fcccc7e224d20be6103ca187fc9576bb",
+      "classification": "unaccepted generated result",
+      "actualAppAttempt": {
+        "number": 7,
+        "title": "Inventory manager — actual AI version 7",
+        "runId": "7aa0b1f2-085a-4049-bd94-2bfbbbc7aaad",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "c2bc9a29-de50-4eaa-b90e-641de39e18d1",
+        "revisionReferenceResultId": "c2bc9a29-de50-4eaa-b90e-641de39e18d1",
+        "requestedImprovement": "Make ONE targeted correction to the complete referenced v6 inventory app. Preserve its now-working Save transaction, no autosave while typing, all-or-nothing invalid rejection, trimmed-SKU UPSERT/name updates, literal name/SKU rendering, search and global statistics, and ordinary JSON localStorage restoration. Exact-source36-scenario isolated browser review confirmed those improvements via Save; native full-app Enter still failed. Do NOT replace the working data algorithm with old broken v5 handlers.\n\nFix ALL remaining measured causes:\n1. The three VISIBLE SKU/item-name/quantity inputs are outside the hidden inventory-form and have form=null; only Save button is associated. Use a REAL VISIBLE form containing those3 inputs and native submit button, OR explicitly form-associate all3 visible fields with the one form. Native Enter in ANY of those fields must invoke the SAME valid submit transaction once. Search must stay outside form submission and never save on Enter. Keep publicIDs and persistent labels.\n2. Validate complete draft quantity as a finite SAFE nonnegative whole numeric value BEFORE mutation (Number plus Number.isFinite/Number.isSafeInteger, no prefix parse). Zero valid, numeric2.0 means whole2; blank/-1/1.5/2abc/Infinity/out-of-range must reject with zero saved-state/statistics/storage mutation. Safely compute the prospective inventory's global units BEFORE committing, and reject a nonfinite or inexact unsafe sum visibly without changing existing records. Two individually finite1e308 stocks currently publish ∞; prevent this. Output metrics may use strict valid thousands grouping such as1,000—it correctly means1000.\n3. At375×650 the fixed650px card and overflow:hidden collapse the table scrollport to height0: all saved rows become inaccessible even though document width fits. Remove fixed-height/clipping constraints; use a responsive natural/min-height layout with a genuinely visible table area and contained horizontal scrolling. Vertical page scrolling is fine. Keep all controls/buttons and saved rows reachable at375×650 and long names/SKUs preserved, no clipping or rejection.\n4. Measured submitted-error contrast2.363, zero-stock2.593, placeholder4.414 are unreadable. Use actual selectors with readable dark text/error/placeholder on light surfaces, full opacity1 INCLUDING ancestors that dim text. Keep purple/white polished UI, visible normal-size labels/gaps/fonts/focus. Save button lacks the .primary-btn class that owns purple styling; apply matching actual markup/style so Save really receives the intended purple button design.\n\nRetain all original public controls, table cell order SKU/name/quantity, globalall-record count/units under search, valid SaveUPSERT, no duplicates, zero-stock state, validation and literaltext. Preserve useful existing working JS instead of rebuilding unrelated features. Return ONLY one complete replacement standalone HTML, no explanation or tests claimed. Owner delivery-size criterion is now complete nontruncated HTML within80000UTF8bytes; earlier6KB/12kcompactness is guidance, not businesscorrectness. Do not shrink by dropping functionality.",
+        "revisionRequestSha256": "7ebd3c5fcfa9531756d7f4668ba4196a9ec862e4c89939bd036d3f8437f226d9",
+        "revisionRequestBytes": 19127,
+        "referenceExcerptTruncated": false,
+        "tests": [
+          {
+            "name": "Required public control #sku exists",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen3.5:4b-q4_K_M",
+        "workerId": "8bd6e2b1-98a3-4c55-9f46-b4e93a6da8d1",
+        "provider": "ollama",
+        "originalOutputSha256": "d02ebe4c3f9d69bbdaf79a0cc5fe3318fcccc7e224d20be6103ca187fc9576bb",
+        "originalOutputFile": "inventory-v7-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "0501ec55-b079-41dd-b15e-d75fc6768bfd",
+        "savedStatus": "draft",
+        "savedContentSha256": "d02ebe4c3f9d69bbdaf79a0cc5fe3318fcccc7e224d20be6103ca187fc9576bb",
+        "failure": "GeneratedProductFailure: Required public control #sku exists\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:421:19)\n    at contract (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:437:13)\n    at async inventoryFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:600:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:888:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1158:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1340:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "0501ec55-b079-41dd-b15e-d75fc6768bfd",
+          "capturedAt": "2026-11-12T16:49:22.570Z",
+          "action": null,
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {}
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "d02ebe4c3f9d69bbdaf79a0cc5fe3318fcccc7e224d20be6103ca187fc9576bb",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nRequired public control #sku exists\n\nActual observations from this saved result browser case:\n{\"resultId\":\"0501ec55-b079-41dd-b15e-d75fc6768bfd\",\"capturedAt\":\"2026-11-12T16:49:22.570Z\",\"action\":null,\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{}}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      }
+    },
+    {
+      "product": "csv",
+      "number": 6,
+      "rawFile": "desktop-v0.7.0-csv-v6-actual-cancelled-partial.txt",
+      "bytes": 27533,
+      "sha256": "4d34e6290a754c0249242ba5c8668249e4b411d86b09e1c8b92d986b51f6bc58",
+      "classification": "actual20-minute provider cancellation; incomplete/unadopted, no completed-product acceptance",
+      "actualAppAttempt": {
+        "number": 6,
+        "title": "CSV analysis dashboard — actual AI version 6",
+        "runId": "0bdff1d6-6e74-4b25-b07f-585914f5864f",
+        "taskId": null,
+        "source": "owner_revision_chat",
+        "replacesResultId": "7c27ff73-4420-4944-aba5-3d5da6a926cc",
+        "revisionReferenceResultId": "7c27ff73-4420-4944-aba5-3d5da6a926cc",
+        "requestedImprovement": "Genuinely REBUILD referenced v5 CSV parser and atomic analysis; do not reuse split-on-comma or two-loop render-invalid-rows logic. Actual native quoted3row analysis produced partial2rows/4units/83.60 and Invalid data. Independent exact-source35-scenario diagnostic: table actually renders3raw rows including [\"\\\"USB\",\"cable\\\"\",\"2\",\"NaN\"], while totals skip that row; invalid input leaves invalid rows/NaN/Infinity; negatives, fractions and unclosed quotes accepted; finite product/value-sum/quantity-sum overflow all accepted; name markup creates b. At375 document377px, textarea lacks visible focus, error contrast3.998, hovered button text contrast1.259. Duplicate data-row rendering and CSV data label now pass; contained long-table scrollport works. Preserve those improvements.\nUse a real character-loop state machine for field, quoted-field and record boundaries, doubled quotes, comma separators and CRLF/LF. A quoted comma stays in one name, doubled quote becomes one literal quote; unclosed quotes or malformed rows reject the WHOLE analysis. Skip optional trailing blank lines only; retain genuine duplicate data rows as distinct rows. Required headers name,quantity,unit_price, with correct column mapping. Do not use Set to remove real rows.\nParse into temporary records; validate EVERY row and ALL numeric conversions BEFORE any table/totals commit. Blank, nonnumeric, nonfinite, negative quantity/price reject; quantity must be integer; zeros valid. Guard finite line multiplication and running quantity/value sums too: finite operands can overflow; reject out-of-range analysis visibly, never publish Infinity/NaN or partial success. On ANY error clear ALL table rows and successful metrics (zero or —), preserve user CSV text and show useful error. Then a new valid analysis clears the error and replaces results once. Table rows and aggregate metrics must refer to the SAME fully validated records; exact numeric row cells name/quantity/unit price/line value. Header-only is0rows/0units/0.00; total-value has exactly2decimals; other metrics numeric-only (6.00 is valid6).\nAll names rendered as literal text, never innerHTML. Persist actual textarea text with ordinary localStorage JSON; restore after reload and allow Analyze. Genuinely polished white/purple UI with visible heading, persistent CSV data label, normal-size textarea/button, visible focus including textarea, readable error/hover/default contrast. Bound textarea width with border-box; 375px document no overflow, long table inside contained scrollport. Keep all original IDs and requirements below. Return one complete replacement HTML, target under6000bytes, no explanation or test claims.\n\nORIGINAL ACCEPTANCE REQUIREMENTS (still binding):\nReturn ONLY one complete standalone HTML document, beginning <!doctype html> and ending </html>. No Markdown, explanation, imports, external resources or network requests.\nThe whole document must be below 12000 characters. Use compact inline CSS and JavaScript, readable spacing, a polished purple/white design, clear states and accessible labels/focus styles.\nIt must work inside a 375px wide preview without document horizontal overflow. A contained table scrollport is allowed.\nThe public IDs below are the interface contract. Implement the behaviors; do not merely render example data or hard-code test totals.\nUse ordinary localStorage.getItem/setItem with JSON for persistence where requested; the Office preview provides isolated per-result storage. The exported standalone HTML should also work in a normal browser.\nTreat all user text as text. Do not use user strings as HTML. Native buttons, labels and keyboard form submission are required.\nYou cannot run browser or machine tools in this local model adapter. Do not claim that you tested, executed or deployed anything.\n\nBuild a useful CSV analysis dashboard for columns name,quantity,unit_price. This app must parse user input rather than hard-code examples.\nUse textarea id=\"csv-input\" labelled \"CSV data\"; button id=\"analyze-csv\" text \"Analyze CSV\"; visible error area id=\"csv-error\"; numeric-only metrics id=\"data-row-count\", id=\"total-quantity\", and id=\"total-value\" (two decimal places); table tbody id=\"analysis-body\".\nParse CRLF/LF CSV, comma separators, quoted fields containing commas, doubled escaped quotes, Hebrew text and optional trailing blank lines. Display one tr per data row with name, quantity, unit price and line value. Compute total row count, total quantity and sum(quantity*unit_price).\nRequired headers are name,quantity,unit_price. Reject missing headers, unclosed quotes, blank/nonnumeric/nonfinite/negative quantities or prices; quantity must be an integer. Show a visible useful error, preserve the input, and clear old successful table/totals (or show —) after invalid analysis. Do not show stale or partial successful totals.\nReanalyzing must not duplicate rows. Header-only input is a valid empty dataset: zero rows, zero units, 0.00 value. Zero quantity and price are valid.\nPersist the input with localStorage; after reload restore input and allow Analyze again. Accessible labels and keyboard-friendly controls, escaped text cells and a narrow-screen table scrollport are required.",
+        "revisionRequestSha256": "a5b016c60f31978431375c6b783731b0c1e8770b93bf0c758ed1b955b93e0f42",
+        "revisionRequestBytes": 11785,
+        "referenceExcerptTruncated": false,
+        "tests": [],
+        "passed": false,
+        "runStatus": "cancelled",
+        "error": "The local run was stopped or reached its time limit.",
+        "runtime": "ollama",
+        "model": "qwen3.5:4b-q4_K_M",
+        "workerId": "671733f7-9073-47ba-8548-12b47aaa1632",
+        "provider": "ollama",
+        "originalOutputSha256": "4d34e6290a754c0249242ba5c8668249e4b411d86b09e1c8b92d986b51f6bc58",
+        "originalOutputFile": "csv-v6-terminal-cancelled-actual-partial.txt",
+        "failureCategory": "provider_operational_limit",
+        "usableProductClaim": false
+      }
+    },
+    {
+      "product": "csv",
+      "number": 7,
+      "rawFile": "desktop-v0.7.0-csv-v7-actual-model.txt",
+      "bytes": 17997,
+      "sha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+      "classification": "unaccepted generated result",
+      "actualAppAttempt": {
+        "number": 7,
+        "title": "CSV analysis dashboard — actual AI version 7",
+        "taskId": "ff4eb203-326e-4150-bc23-edd8b61ced2a",
+        "runId": "019863b7-b511-49a7-843f-697bf42af14f",
+        "workerId": "23b5e3ae-978d-47c3-8816-1816e8691d13",
+        "approvalId": "9489dbae-ad02-404f-bc75-b6ab9bc78d1b",
+        "instructionSha256": "35f0b318081b337257b5a6acd1a130a7b71becc487ba2a03afc546deb558e2ec",
+        "replacesResultId": "7c27ff73-4420-4944-aba5-3d5da6a926cc",
+        "tests": [
+          {
+            "name": "Required public control #csv-error exists",
+            "passed": false
+          }
+        ],
+        "passed": false,
+        "runStatus": "completed",
+        "error": null,
+        "runtime": "ollama",
+        "model": "qwen3.5:4b-q4_K_M",
+        "provider": "ollama",
+        "originalOutputSha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+        "originalOutputFile": "csv-v7-actual-model-response.txt",
+        "adoptedKind": "code",
+        "resultId": "40f8d102-c428-44a3-b7aa-25d627741066",
+        "savedStatus": "draft",
+        "savedContentSha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+        "failure": "GeneratedProductFailure: Required public control #csv-error exists\n    at quality (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:424:19)\n    at contract (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:440:13)\n    at async csvFlow (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:655:3)\n    at async reviewAttempt (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:891:5)\n    at async reviewProduct (file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1199:20)\n    at async file:///workspace/agent-management-platform/scripts/test-desktop-products.mjs:1384:31",
+        "failureCategory": "generated_artifact",
+        "actualFailureObservations": {
+          "resultId": "40f8d102-c428-44a3-b7aa-25d627741066",
+          "capturedAt": "2026-11-12T17:07:16.118Z",
+          "action": null,
+          "parentRuntimeDiagnostics": [],
+          "rendererMessagesDuringCase": [],
+          "publicControls": {
+            "csv-input": {
+              "value": "",
+              "text": "",
+              "displayed": true
+            },
+            "data-row-count": {
+              "text": "-",
+              "displayed": true
+            },
+            "total-quantity": {
+              "text": "0",
+              "displayed": true
+            },
+            "total-value": {
+              "text": "$0.00",
+              "displayed": true
+            }
+          }
+        },
+        "staticSourceReview": {
+          "method": "read-only actual-source review; not browser verification",
+          "sourceSha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+          "metadataFile": "static-source-findings-b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94.json",
+          "metadataFileSha256": "b000dd29095efb26a1450ae8c1c393e16bfd9cb3be30e1a50233b3c5190b1c94",
+          "findings": []
+        },
+        "feedback": {
+          "content": "Actual browser review found these failures:\nRequired public control #csv-error exists\n\nActual observations from this saved result browser case:\n{\"resultId\":\"40f8d102-c428-44a3-b7aa-25d627741066\",\"capturedAt\":\"2026-11-12T17:07:16.118Z\",\"action\":null,\"parentRuntimeDiagnostics\":[],\"rendererMessagesDuringCase\":[],\"publicControls\":{\"csv-input\":{\"value\":\"\",\"text\":\"\",\"displayed\":true},\"data-row-count\":{\"text\":\"-\",\"displayed\":true},\"total-quantity\":{\"text\":\"0\",\"displayed\":true},\"total-value\":{\"text\":\"$0.00\",\"displayed\":true}}}\n\nRepair the causes and return the complete corrected product. Do not claim checks passed before they run.",
+          "decision": "changes_requested"
+        }
+      }
+    }
+  ]
+}

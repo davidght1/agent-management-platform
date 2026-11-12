@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מלאי — ניהול פשוט ומסודר</title>
+<style>
+:root{color-scheme:light;--purple:#6539b7;--deep:#36204f;--ink:#292333;--muted:#655b70;--line:#e4ddec;--soft:#f6f2fc;--error:#9b2437;--green:#246342}*{box-sizing:border-box}body{margin:0;min-width:280px;background:#f8f7fb;color:var(--ink);font:16px/1.5 Arial,"Noto Sans Hebrew",sans-serif}button,input{font:inherit}button{cursor:pointer}button,input{min-width:0}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #4e2798;outline-offset:3px}button{transition:background .15s}header{background:#fff;border-bottom:1px solid var(--line)}.topbar{max-width:1120px;margin:auto;padding:19px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:21px;color:var(--deep)}.logo{width:39px;height:39px;border-radius:12px;background:var(--purple);display:grid;place-items:center;color:white}.logo svg{width:23px;height:23px}.local{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green)}main{max-width:1120px;margin:auto;padding:30px 28px 40px}.eyebrow{margin:0 0 5px;font-size:13px;font-weight:700;color:var(--purple)}h1{margin:0;font-size:30px;line-height:1.3;letter-spacing:-.7px}p{margin:0}.intro{margin-top:7px;color:var(--muted);font-size:15px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}.stat{display:flex;align-items:center;gap:16px;background:white;border:1px solid var(--line);border-radius:15px;padding:20px 23px}.stat-icon{display:grid;place-items:center;width:45px;height:45px;background:var(--soft);color:var(--purple);border-radius:13px;flex-shrink:0}.stat-icon svg{width:24px;height:24px}.stat-label{font-size:14px;color:var(--muted)}.metric{font-size:30px;line-height:1.25;font-weight:700;color:var(--deep);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.workspace{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 3px 12px #34214a04;overflow:hidden}.panel-head{padding:21px 22px 17px;border-bottom:1px solid #eee8f3}.section-title{font-size:18px;margin:0;color:var(--deep)}.section-sub{margin-top:5px;font-size:13px;color:var(--muted)}form{padding:20px 22px 22px}.field{margin-bottom:16px}label{display:block;font-size:14px;font-weight:700;color:#40334f;margin-bottom:7px}input{width:100%;height:44px;background:#fff;border:1px solid #a99bb9;border-radius:9px;padding:9px 12px;color:var(--ink);font-size:15px}input::placeholder{color:#75677e;opacity:1}input:hover{border-color:#79668e}input[aria-invalid="true"]{border:2px solid var(--error)}#sku{direction:ltr;text-align:right}#quantity{direction:ltr;text-align:right}input[type=number]{appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}.field-help{margin-top:6px;font-size:12px;color:var(--muted)}.field-error{font-size:12px;color:var(--error);margin-top:6px}.field-error:empty{display:none}.primary{width:100%;min-height:45px;border:0;border-radius:9px;background:var(--purple);color:#fff;font-size:15px;font-weight:700;padding:10px 15px}.primary:hover{background:#512b98}.primary:active{background:#42217d}.form-foot{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}.form-note{display:flex;gap:7px;align-items:flex-start;margin:17px 22px 20px;padding:12px;border-radius:9px;color:#554268;font-size:12px;background:var(--soft)}.form-note svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}.list-head{padding:20px 22px 17px;border-bottom:1px solid var(--line)}.list-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:17px}.badge{color:#5d4972;background:var(--soft);font-size:12px;border-radius:20px;padding:4px 10px;white-space:nowrap}.search{position:relative}.search input{padding-right:38px}.search svg{position:absolute;width:18px;height:18px;right:12px;top:13px;color:#6b5b7a;pointer-events:none}.search-label{font-size:13px}.table-wrap{width:100%;overflow:auto}table{border-collapse:collapse;table-layout:fixed;width:100%;text-align:right}th{background:#faf8fd;color:#675676;font-size:12px;padding:12px 20px;border-bottom:1px solid var(--line);font-weight:700}td{padding:16px 20px;border-bottom:1px solid #eee8f3;font-size:14px;overflow-wrap:anywhere;vertical-align:middle}tbody tr:last-child td{border-bottom:0}th:first-child{width:28%}th:last-child{width:26%}td:first-child{font-size:13px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#635371}td:nth-child(2){font-weight:700}.qty{font-weight:700;color:var(--deep);font-variant-numeric:tabular-nums}.zero{display:block;max-width:100%;width:max-content;font-size:11px;font-weight:700;color:#8a3b11;background:#fff2e7;border:1px solid #edd3bf;border-radius:5px;padding:2px 6px;margin-top:4px}.empty{padding:40px 22px;text-align:center}.empty-icon{width:51px;height:51px;border-radius:16px;background:var(--soft);color:var(--purple);display:grid;place-items:center;margin:0 auto 13px}.empty-icon svg{width:25px;height:25px}.empty h3{margin:0 0 5px;font-size:16px;color:var(--deep)}.empty p{font-size:13px;color:var(--muted);max-width:270px;margin:auto}.list-foot{padding:13px 22px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);background:#fdfcfe}.message{font-size:13px;line-height:1.5;border-radius:9px;margin-bottom:17px;padding:11px 13px}.message:empty{display:none}#inventory-error{background:#fff0f2;color:var(--error);border:1px solid #e7b9c1}#inventory-status{background:#eef8f0;color:#245d38;border:1px solid #bcd8c5}footer{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}[hidden]{display:none!important}@media(max-width:760px){.workspace{grid-template-columns:1fr}.topbar{padding:15px 20px}main{padding:23px 20px 30px}.stats{gap:12px;margin:20px 0}.stat{padding:16px;gap:11px}.stat-icon{width:37px;height:37px}.metric{font-size:27px}.local{font-size:12px}.workspace{gap:20px}h1{font-size:27px}}@media(max-width:400px){.topbar{padding:14px 16px}.brand{font-size:20px}.local{max-width:94px;line-height:1.35}main{padding:21px 16px 28px}.intro{font-size:14px}.stats{gap:10px;margin:18px 0}.stat{padding:13px 12px;gap:9px}.stat-icon{width:32px;height:36px;border-radius:9px}.stat-icon svg{width:20px;height:20px}.stat-label{font-size:12px}.metric{font-size:25px}.panel-head{padding:18px 18px 14px}form{padding:17px 18px 19px}.field{margin-bottom:14px}.form-note{margin:0 18px 18px}.list-head{padding:18px}.list-title{margin-bottom:14px}th{padding:11px 12px}td{padding:14px 12px}.list-foot{padding:12px 18px}.empty{padding:30px 18px}.form-foot{font-size:11px}.field-help{font-size:11px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="topbar"><div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 9 5-9 5-9-5 9-5Z M3 8v9l9 5 9-5V8 M12 13v9 M7.5 5.5l9 5"/></svg></span><span>מלאי<span style="color:#7950b6">.</span></span></div><div class="local"><span class="dot" aria-hidden="true"></span>נשמר בדפדפן שלך</div></div></header>
+<main>
+<p class="eyebrow">סדר קטן. שליטה גדולה.</p><h1>המלאי שלך, במקום אחד</h1><p class="intro">מוסיפים פריטים, מעדכנים כמויות ומוצאים בקלות.</p>
+<section class="stats" aria-label="סיכום מלאי">
+<div class="stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><div><p class="stat-label">פריטים במלאי</p><p class="metric" id="inventory-count">0</p></div></div>
+<div class="stat"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 5-9 5-9-5 9-5Z M3 8v9l9 5 9-5V8 M12 13v9"/></svg></span><div><p class="stat-label">סך היחידות</p><p class="metric" id="inventory-units">0</p></div></div>
+</section>
+<div id="inventory-error" class="message" role="alert" aria-live="assertive"></div><div id="inventory-status" class="message" role="status" aria-live="polite"></div>
+<div class="workspace">
+<section class="panel" aria-labelledby="form-title"><div class="panel-head"><h2 id="form-title" class="section-title">הוספה ועדכון פריט</h2><p class="section-sub">מק״ט קיים? הכמות והשם יתעדכנו.</p></div>
+<form id="inventory-form" novalidate>
+<div class="field"><label for="sku">מק״ט</label><input id="sku" name="sku" placeholder="למשל: A-102" autocomplete="off" required aria-describedby="sku-help sku-error"><p id="sku-help" class="field-help">מזהה ייחודי לפריט במלאי</p><p class="field-error" id="sku-error"></p></div>
+<div class="field"><label for="item-name">שם פריט</label><input id="item-name" name="item-name" placeholder="למשל: מחברת סגולה" autocomplete="off" required aria-describedby="name-error"><p class="field-error" id="name-error"></p></div>
+<div class="field"><label for="quantity">כמות</label><input id="quantity" name="quantity" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required aria-describedby="quantity-help quantity-error"><p class="field-help" id="quantity-help">מספר שלם, כולל 0 לפריט שאזל</p><p class="field-error" id="quantity-error"></p></div>
+<button id="save-item" class="primary" type="submit">שמור פריט</button><p class="form-foot">השינויים נשמרים רק בלחיצה על שמירה</p>
+</form><p class="form-note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg><span>המלאי נשמר במכשיר ובדפדפן הנוכחיים, גם לאחר רענון הדף.</span></p></section>
+<section class="panel" aria-labelledby="list-title"><div class="list-head"><div class="list-title"><h2 id="list-title" class="section-title">רשימת המלאי</h2><span id="result-count" class="badge">0 פריטים</span></div><label for="inventory-search" class="search-label">חיפוש מלאי</label><div class="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="inventory-search" placeholder="חיפוש לפי מק״ט או שם פריט" autocomplete="off" aria-controls="inventory-body"></div></div>
+<div class="table-wrap"><table><caption class="sr-only">פריטי המלאי התואמים לחיפוש</caption><thead><tr><th scope="col">מק״ט</th><th scope="col">שם פריט</th><th scope="col">כמות</th></tr></thead><tbody id="inventory-body"></tbody></table></div>
+<div class="empty" id="empty-state"><div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5-9 5-9-5 9-5Z M3 8v9l9 5 9-5V8 M12 13v9"/></svg></div><h3 id="empty-title">המלאי שלך מתחיל כאן</h3><p id="empty-description">מלאו את פרטי הפריט ושמרו אותו כדי להתחיל.</p></div>
+<p class="list-foot" id="list-foot">כל הפריטים במקום אחד. הנתונים בסיכום כוללים את כל המלאי.</p>
+</section>
+</div><footer>פשוט לנהל. קל למצוא.</footer>
+</main>
+<script>
+(function(){'use strict';
+const KEY='hebrew-inventory-manager-v1';
+const $=id=>document.getElementById(id);
+const form=$('inventory-form'),sku=$('sku'),name=$('item-name'),quantity=$('quantity'),search=$('inventory-search'),body=$('inventory-body'),error=$('inventory-error'),status=$('inventory-status');
+const fields=[{input:sku,error:$('sku-error')},{input:name,error:$('name-error')},{input:quantity,error:$('quantity-error')}];
+let items=[];
+function sum(list){return list.reduce((total,item)=>total+BigInt(item.quantity),0n);}
+function validQuantity(value){return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;}
+function parseQuantity(raw){
+if(raw==='')return null;
+const numeric=Number(raw);
+if(!validQuantity(numeric))return null;
+const match=raw.match(/^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i);
+if(!match||!(match[2]||match[3]))return null;
+const digits=(match[2]+(match[3]||'')).replace(/^0+/,'');
+if(!digits)return 0;
+if(match[1]==='-')return null;
+const exponent=Number(match[4]||0);
+if(!Number.isSafeInteger(exponent))return null;
+const places=(match[3]||'').length-exponent;
+if(places>0&&(places>digits.length||!/^0*$/.test(digits.slice(-places))))return null;
+return numeric;
+}
+function clearErrors(){error.textContent='';fields.forEach(field=>{field.input.removeAttribute('aria-invalid');field.error.textContent='';});}
+function render(){
+const term=search.value.trim().toLocaleLowerCase('he');
+const visible=items.filter(item=>item.sku.toLocaleLowerCase('he').includes(term)||item.name.toLocaleLowerCase('he').includes(term));
+body.replaceChildren();
+const fragment=document.createDocumentFragment();
+visible.forEach(item=>{const row=document.createElement('tr');const skuCell=document.createElement('td');skuCell.textContent=item.sku;const nameCell=document.createElement('td');nameCell.textContent=item.name;const qtyCell=document.createElement('td');const amount=document.createElement('span');amount.className='qty';amount.textContent=String(item.quantity);qtyCell.append(amount);if(item.quantity===0){const badge=document.createElement('span');badge.className='zero';badge.textContent='אזל מהמלאי';qtyCell.append(badge);}row.append(skuCell,nameCell,qtyCell);fragment.append(row);});
+body.append(fragment);
+$('inventory-count').textContent=String(items.length);
+$('inventory-units').textContent=sum(items).toString();
+$('result-count').textContent=term?visible.length+' מתוך '+items.length:items.length+' פריטים';
+$('empty-state').hidden=visible.length>0;
+$('empty-title').textContent=items.length?'לא נמצאו פריטים':'המלאי שלך מתחיל כאן';
+$('empty-description').textContent=items.length?'נסו מק״ט או שם אחר, או נקו את החיפוש.':'מלאו את פרטי הפריט ושמרו אותו כדי להתחיל.';
+}
+form.addEventListener('submit',function(event){
+event.preventDefault();clearErrors();status.textContent='';
+const nextSku=sku.value.trim(),nextName=name.value.trim(),raw=quantity.value.trim(),nextQuantity=parseQuantity(raw);
+const errors=[];
+if(!nextSku)errors.push([0,'יש להזין מק״ט.']);
+if(!nextName)errors.push([1,'יש להזין שם פריט.']);
+if(nextQuantity===null)errors.push([2,'יש להזין כמות שלמה בין 0 ל־9,007,199,254,740,991.']);
+if(errors.length){errors.forEach(([index,message])=>{fields[index].input.setAttribute('aria-invalid','true');fields[index].error.textContent=message;});error.textContent='הפריט לא נשמר. בדקו את השדות המסומנים.';fields[errors[0][0]].input.focus();return;}
+const index=items.findIndex(item=>item.sku===nextSku);
+const candidate=items.map(item=>({...item}));
+const item={sku:nextSku,name:nextName,quantity:nextQuantity};
+if(index===-1)candidate.push(item);else candidate[index]=item;
+if(!Number.isFinite(Number(sum(candidate)))){error.textContent='סך היחידות גדול מדי. הפריט לא נשמר.';return;}
+try{localStorage.setItem(KEY,JSON.stringify(candidate));}catch(e){error.textContent='לא ניתן לשמור בדפדפן. בדקו שאחסון מקומי מופעל ונסו שוב. הנתונים הקודמים לא השתנו.';return;}
+items=candidate;render();status.textContent=index===-1?'הפריט נוסף למלאי בהצלחה.':'הפריט עודכן בהצלחה.';form.reset();sku.focus();
+});
+search.addEventListener('input',render);
+try{const raw=localStorage.getItem(KEY);if(raw!==null){const saved=JSON.parse(raw);if(!Array.isArray(saved))throw new Error('format');const seen=new Set();const loaded=saved.map(item=>{if(!item||typeof item.sku!=='string'||typeof item.name!=='string'||!item.sku.trim()||!item.name.trim()||!validQuantity(item.quantity))throw new Error('item');const key=item.sku.trim();if(seen.has(key))throw new Error('duplicate');seen.add(key);return{sku:key,name:item.name.trim(),quantity:item.quantity};});if(!Number.isFinite(Number(sum(loaded))))throw new Error('total');items=loaded;}}catch(e){error.textContent='לא ניתן לטעון את המלאי השמור. בדקו שאחסון הדפדפן זמין. נתונים לא נכתבו מחדש.';}
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,373 @@
+{
+  "mode": "controlled-foreground-reference-manager-approval-actual-ui",
+  "scope": "Separate actual Office UI follow-up: one Manager report, three previously accepted code products, one pending Builder approval. This is not native/provider/Ollama/production E2E.",
+  "startedAt": "2026-11-12T17:05:19.470Z",
+  "projectId": "3037690e-378e-4bbe-a7fb-55d44f8cb21f",
+  "managerId": "e6bdf3dd-e224-4ccc-8f82-c7e116fe3d2b",
+  "builderId": "642d798d-6c39-4963-a554-f291558dcc40",
+  "pendingTaskId": "ebd378eb-cbfc-4fb9-8417-e0448b3818fa",
+  "approvalId": "a7be4182-f8ff-4005-bab8-0bcd86dafad1",
+  "reportTaskId": "04d3bb08-5e70-4bf5-95d0-caa50362654f",
+  "reportRunId": "9dcb47fa-c608-40b9-b772-bfd28201bb9c",
+  "reportResultId": "554a627d-d4f8-4257-bcd3-392529c0afc5",
+  "reportSha256": "fa3d0d78d2986409c902b3c18c0891e37307800ce1e2a9161b432cbcc59e00b7",
+  "originalProductReceiptSha256": "5871701ad8793df631db87ee46a7f1b19ab2b10a70c8910ac8006b181eac52ac",
+  "approvalDecisionSubmitted": false,
+  "generatedContentModified": false,
+  "providerCalls": 0,
+  "tests": [
+    {
+      "name": "Actual Manager reply is the exact124-word1309-byte foreground reply from the private proof ledger",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: exact Builder task and concrete approval remain pending and undecided",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: Builder is waiting for approval with no hidden run for this pending task",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: zero normal provider runs or connections",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: Manager completed external record preserves exact reply/source, null model and exact result/task linkage",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: distinct Manager report preserves raw reply/hash and is not a fourth code product",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: Manager report task is actually completed",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: original taskboard remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: original taskboard outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: original inventory remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: original inventory outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: original csv remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: original csv outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "Before UI review: actual current Office pending count is exactly one",
+      "passed": true
+    },
+    {
+      "name": "Actual Approvals UI shows exactly the pending task, Builder and awaiting-owner state",
+      "passed": true
+    },
+    {
+      "name": "Actual approval UI shows the exact concrete action and owner-wait requirement",
+      "passed": true
+    },
+    {
+      "name": "Actual approval context binds the action and assigned worker to assisted-test source",
+      "passed": true
+    },
+    {
+      "name": "Owner approval decision controls are visible; test does not activate either",
+      "passed": true
+    },
+    {
+      "name": "Actual Approvals UI pending badge shows exactly one awaiting owner",
+      "passed": true
+    },
+    {
+      "name": "Actual Reports UI pending-office-approvals metric is the complete finite value1",
+      "passed": true
+    },
+    {
+      "name": "Native/provider briefing button is disabled with the correct foreground assisted-test explanation",
+      "passed": true
+    },
+    {
+      "name": "Reports correctly separates assisted replies from empty provider-run history",
+      "passed": true
+    },
+    {
+      "name": "Actual Reports Builder row shows Needs approval",
+      "passed": true
+    },
+    {
+      "name": "Actual Builder profile shows the exact pending task and awaiting-approval status",
+      "passed": true
+    },
+    {
+      "name": "Builder profile exposes the owner-decision link and explicitly says no provider run started",
+      "passed": true
+    },
+    {
+      "name": "Builder profile Review approvals link opens the actual exact pending proposal",
+      "passed": true
+    },
+    {
+      "name": "Actual Manager profile identifies ChatGPT-assisted source and unverified exact model",
+      "passed": true
+    },
+    {
+      "name": "Manager profile has the one actual completed assisted-test record",
+      "passed": true
+    },
+    {
+      "name": "Manager profile saved response is the exact foreground reply and SHA256",
+      "passed": true
+    },
+    {
+      "name": "Actual Manager chat displays the exact saved report with its assisted-test badge",
+      "passed": true
+    },
+    {
+      "name": "Website Manager chat send controls remain disabled in foreground assisted mode",
+      "passed": true
+    },
+    {
+      "name": "Actual Results document renders every exact Manager report paragraph",
+      "passed": true
+    },
+    {
+      "name": "Manager report is a readable document rather than a fourth code application",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: exact Builder task and concrete approval remain pending and undecided",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: Builder is waiting for approval with no hidden run for this pending task",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: zero normal provider runs or connections",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: Manager completed external record preserves exact reply/source, null model and exact result/task linkage",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: distinct Manager report preserves raw reply/hash and is not a fourth code product",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: Manager report task is actually completed",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: original taskboard remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: original taskboard outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: original inventory remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: original inventory outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: original csv remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: original csv outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "After UI review before report acceptance: actual current Office pending count is exactly one",
+      "passed": true
+    },
+    {
+      "name": "Actual report statements match accepted current result, pending unexecuted Builder task, expired old attempt and unverified source",
+      "passed": true
+    },
+    {
+      "name": "Every separate Manager/approval check passes before any report acceptance",
+      "passed": true
+    },
+    {
+      "name": "Actual UI feedback accepts only the distinct Manager report after every check passes",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: exact Builder task and concrete approval remain pending and undecided",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: Builder is waiting for approval with no hidden run for this pending task",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: zero normal provider runs or connections",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: Manager completed external record preserves exact reply/source, null model and exact result/task linkage",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: distinct Manager report preserves raw reply/hash and is not a fourth code product",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: Manager report task is actually completed",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: original taskboard remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: original taskboard outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: original inventory remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: original inventory outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: original csv remains accepted with exact source and unchanged preview data/revision",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: original csv outage attempt remains expired without fabricated output/result",
+      "passed": true
+    },
+    {
+      "name": "After report acceptance: actual current Office pending count is exactly one",
+      "passed": true
+    },
+    {
+      "name": "Original1,143-pass product receipt remains byte-for-byte unchanged",
+      "passed": true
+    },
+    {
+      "name": "No approval/provider/product mutation requests or renderer errors occurred",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "manager-approval/approvals-pending.png",
+    "manager-approval/reports-pending-and-source.png",
+    "manager-approval/builder-awaiting-approval.png",
+    "manager-approval/manager-profile-saved-response.png",
+    "manager-approval/manager-chat-actual-reply.png",
+    "manager-approval/manager-report-accepted-office.png"
+  ],
+  "forbiddenRequests": [],
+  "rendererErrors": [],
+  "observations": [
+    {
+      "kind": "visible-approval-context",
+      "Action": "Run the task shown above",
+      "Assigned agent": "Builder",
+      "Provider": "ChatGPT-assisted test (no provider API)",
+      "Model": "ChatGPT-assisted test",
+      "Runtime": "Conversation · provider API",
+      "Requested": "11/12/2026, 4:58:27 PM",
+      "note": "The generic chat runtime caption reads Conversation · provider API; the adjacent exact Provider field explicitly says no provider API, and actual normal runs/connections remain zero. No native-integration claim is made."
+    }
+  ],
+  "previousHarnessAttempts": [
+    {
+      "receipt": "manager-approval/previous-manager-attempt-220e69518a1c2d50c369678a8e0c8743b5bfc148d5f70747e17fb47793a46dbf.json",
+      "sha256": "220e69518a1c2d50c369678a8e0c8743b5bfc148d5f70747e17fb47793a46dbf",
+      "priorPassed": false,
+      "reason": "Before UI review: distinct Manager document preserves raw reply/hash and is not a fourth code product",
+      "correction": "The actual result kind is report; the initial harness incorrectly expected document. The corrected check verifies exact report kind. No source or Office review state was changed."
+    }
+  ],
+  "executedSources": [
+    {
+      "path": "scripts/test-desktop-assisted-reference-manager.mjs",
+      "sha256": "d9eb5b5154e30d04cf6661a7d692a820e3429f90e4207d50761db69b2558220d",
+      "snapshot": "manager-approval/executed-d9eb5b5154e30d04cf6661a7d692a820e3429f90e4207d50761db69b2558220d-test-desktop-assisted-reference-manager.mjs"
+    },
+    {
+      "path": "scripts/desktop-qa-numeric.mjs",
+      "sha256": "9c0a00c64baa8a0c5aa6f0b4aba9f1ad0821f0f2aab28f3bf2c3c60cbe990460",
+      "snapshot": "manager-approval/executed-9c0a00c64baa8a0c5aa6f0b4aba9f1ad0821f0f2aab28f3bf2c3c60cbe990460-desktop-qa-numeric.mjs"
+    }
+  ],
+  "codeProducts": [
+    {
+      "id": "taskboard",
+      "resultId": "30d6869d-0d22-4451-bb48-1ea8b9728265",
+      "status": "accepted",
+      "sourceSha256": "cdc9205643b7293c0afc74ccd743d212e378d4b5f3179273d58652d5d49c5f64",
+      "dataSha256": "34b8fd9fbb9e16e1b8d18fd905d6889caab3bb6abbe4be3a310f0c1152bd8b3c",
+      "revision": 24
+    },
+    {
+      "id": "inventory",
+      "resultId": "26b9396d-88f3-49dd-9ce8-a2a8ffa4175b",
+      "status": "accepted",
+      "sourceSha256": "c799328be5684472e7dd3213abd385e9f7c290463d037d345e80aa602c7a5460",
+      "dataSha256": "4ed4909c3daf225fb1e9a71298da4b16c8709a5b3e692ddf7b41a40d8ede325c",
+      "revision": 14
+    },
+    {
+      "id": "csv",
+      "resultId": "c5902683-cade-48c6-8e05-b9288ad50439",
+      "status": "accepted",
+      "sourceSha256": "b978d81347fb038489be457c17dd6037e7c35642b4d176d68b4a3fcde49b0ca7",
+      "dataSha256": "29a3752246641b4aad99be15d2dd4322e8831fa23e5fdf5d901f968e6ff8d25f",
+      "revision": 143
+    }
+  ],
+  "report": {
+    "title": "Manager — accepted product and owner approval",
+    "kind": "report",
+    "status": "accepted",
+    "bytes": 1309,
+    "words": 124,
+    "sourceSha256": "fa3d0d78d2986409c902b3c18c0891e37307800ce1e2a9161b432cbcc59e00b7",
+    "executionSource": "chatgpt_assisted_test",
+    "modelId": null,
+    "providerRunId": null
+  },
+  "pending": {
+    "taskId": "ebd378eb-cbfc-4fb9-8417-e0448b3818fa",
+    "title": "בדיקת אישור — מסירת סיכום הבדיקה",
+    "taskStatus": "needs_approval",
+    "approvalId": "a7be4182-f8ff-4005-bab8-0bcd86dafad1",
+    "approvalStatus": "pending",
+    "decidedAt": null,
+    "builderStatus": "waiting_approval",
+    "builderTaskRunCount": 0
+  },
+  "reportFeedback": {
+    "decision": "accepted",
+    "content": "Accepted this Manager report after actual Office UI/API review. The exact current accepted taskboard result, pending Builder proposal and unexecuted task, old expired attempt and ChatGPT-assisted unverified-model source all match recorded facts. This is a separate report document, not a fourth code product or native/provider E2E. The Builder approval remains pending and undecided. Exact reply SHA256 fa3d0d78d2986409c902b3c18c0891e37307800ce1e2a9161b432cbcc59e00b7."
+  },
+  "passed": true,
+  "reportAccepted": true,
+  "finishedAt": "2026-11-12T17:05:25.630Z"
+}

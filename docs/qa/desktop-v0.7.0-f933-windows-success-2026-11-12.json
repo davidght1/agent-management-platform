@@ -1,0 +1,352 @@
+{
+  "mode": "exact-original-f933-installer-reuse-platform-acceptance",
+  "run": {
+    "id": 43260446900,
+    "head_sha": "b6f0edd21e0562f0da2e18570caaef33c2828250",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-11-12T16:36:05Z",
+    "updated_at": "2026-11-12T16:48:19Z",
+    "event": "workflow_dispatch",
+    "run_attempt": 1
+  },
+  "foundation": {
+    "id": 43260362496,
+    "head_sha": "b6f0edd21e0562f0da2e18570caaef33c2828250",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-11-12T16:35:37Z",
+    "updated_at": "2026-11-12T16:37:55Z",
+    "event": "push"
+  },
+  "installer": {
+    "installerBytes": 368098240,
+    "installerSha256": "29347c1698429eeeeb5dd8722675295dd4bc83ef4319d411fc42f205642b5ddb",
+    "installerSourceCommit": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+    "validationCommit": "b6f0edd21e0562f0da2e18570caaef33c2828250",
+    "sourceArtifactRunId": "43247399234",
+    "sourceArtifactId": "13959022209",
+    "installerExitCode": 0,
+    "elapsedSeconds": 47.5,
+    "outcome": "installed"
+  },
+  "artifacts": {
+    "installer": 13964670335,
+    "acceptance": 13964376624,
+    "localE2E": 13962959826,
+    "preview": 13962879666,
+    "managed": 13963094414,
+    "signatureHost": 13962723632
+  },
+  "sourceChecks": {
+    "windows": {
+      "testFilesPassed": 67,
+      "testFilesSkipped": 1,
+      "testsPassed": 720,
+      "testsSkipped": 8
+    },
+    "foundation": {
+      "testFilesPassed": 68,
+      "testsPassed": 728,
+      "postgresIntegrationTests": 7,
+      "buildPassed": true
+    }
+  },
+  "installedSuites": [
+    {
+      "name": "model-download",
+      "passed": true,
+      "assertionCount": 7,
+      "evidenceFile": "model-download/evidence.json"
+    },
+    {
+      "name": "desktop-ui",
+      "passed": true,
+      "assertionCount": 114,
+      "evidenceFile": "desktop-ui/evidence.json"
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "assertionCount": 18,
+      "evidenceFile": "knowledge/evidence.json"
+    },
+    {
+      "name": "edit-conflicts",
+      "passed": true,
+      "assertionCount": 12,
+      "evidenceFile": "edit-conflicts/evidence.json"
+    },
+    {
+      "name": "chat",
+      "passed": true,
+      "assertionCount": 14,
+      "evidenceFile": "chat/evidence.json"
+    },
+    {
+      "name": "workflows",
+      "passed": true,
+      "assertionCount": 58,
+      "evidenceFile": "workflows/workflow-evidence.json"
+    }
+  ],
+  "installedSuiteAssertionCount": 223,
+  "independentAuthoredPreviewAssertions": 31,
+  "installedAssertionTotal": 254,
+  "additionalSeparateAssertions": {
+    "managedRuntime": 18,
+    "orchestrationHelper": 10
+  },
+  "ownedStopDiagnostics": [
+    {
+      "purpose": "crash-scenario",
+      "invocation": 1,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "owned-tree-stopped",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "script-start",
+          "elapsedMs": 464,
+          "observedAfterMs": 1198
+        },
+        {
+          "phase": "launcher-check",
+          "elapsedMs": 517,
+          "observedAfterMs": 1206
+        },
+        {
+          "phase": "launcher-verified",
+          "elapsedMs": 675,
+          "observedAfterMs": 1364
+        },
+        {
+          "phase": "main-check",
+          "elapsedMs": 676,
+          "observedAfterMs": 1364
+        },
+        {
+          "phase": "main-verified",
+          "elapsedMs": 681,
+          "observedAfterMs": 1369
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 687,
+          "observedAfterMs": 1375
+        },
+        {
+          "phase": "tree-enumerated",
+          "elapsedMs": 1062,
+          "observedAfterMs": 1751,
+          "count": 148
+        },
+        {
+          "phase": "descendants-bound",
+          "elapsedMs": 1120,
+          "observedAfterMs": 1809,
+          "count": 5
+        },
+        {
+          "phase": "main-recheck",
+          "elapsedMs": 1121,
+          "observedAfterMs": 1810
+        },
+        {
+          "phase": "main-verified-before-stop",
+          "elapsedMs": 1126,
+          "observedAfterMs": 1815
+        },
+        {
+          "phase": "taskkill",
+          "elapsedMs": 1127,
+          "observedAfterMs": 1815
+        },
+        {
+          "phase": "taskkill-finished",
+          "elapsedMs": 1831,
+          "observedAfterMs": 2519
+        },
+        {
+          "phase": "descendant-wait",
+          "elapsedMs": 1831,
+          "observedAfterMs": 2520,
+          "count": 6
+        },
+        {
+          "phase": "descendants-gone",
+          "elapsedMs": 2587,
+          "observedAfterMs": 3276,
+          "count": 0
+        },
+        {
+          "phase": "complete",
+          "elapsedMs": 2588,
+          "observedAfterMs": 3277
+        }
+      ],
+      "elapsedMs": 3509
+    },
+    {
+      "purpose": "cleanup",
+      "invocation": 2,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "owned-tree-stopped",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "script-start",
+          "elapsedMs": 14,
+          "observedAfterMs": 238
+        },
+        {
+          "phase": "launcher-check",
+          "elapsedMs": 19,
+          "observedAfterMs": 239
+        },
+        {
+          "phase": "launcher-verified",
+          "elapsedMs": 102,
+          "observedAfterMs": 322
+        },
+        {
+          "phase": "main-check",
+          "elapsedMs": 103,
+          "observedAfterMs": 323
+        },
+        {
+          "phase": "main-verified",
+          "elapsedMs": 105,
+          "observedAfterMs": 325
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 108,
+          "observedAfterMs": 328
+        },
+        {
+          "phase": "tree-enumerated",
+          "elapsedMs": 282,
+          "observedAfterMs": 502,
+          "count": 147
+        },
+        {
+          "phase": "descendants-bound",
+          "elapsedMs": 311,
+          "observedAfterMs": 531,
+          "count": 5
+        },
+        {
+          "phase": "main-recheck",
+          "elapsedMs": 312,
+          "observedAfterMs": 532
+        },
+        {
+          "phase": "main-verified-before-stop",
+          "elapsedMs": 314,
+          "observedAfterMs": 534
+        },
+        {
+          "phase": "taskkill",
+          "elapsedMs": 315,
+          "observedAfterMs": 534
+        },
+        {
+          "phase": "taskkill-finished",
+          "elapsedMs": 423,
+          "observedAfterMs": 643
+        },
+        {
+          "phase": "descendant-wait",
+          "elapsedMs": 424,
+          "observedAfterMs": 643,
+          "count": 6
+        },
+        {
+          "phase": "descendants-gone",
+          "elapsedMs": 569,
+          "observedAfterMs": 788,
+          "count": 0
+        },
+        {
+          "phase": "complete",
+          "elapsedMs": 569,
+          "observedAfterMs": 789
+        }
+      ],
+      "elapsedMs": 832
+    }
+  ],
+  "crashRestart": {
+    "attempt": 1,
+    "automaticRetries": 0,
+    "preflightDurationMs": 394,
+    "readyAfterMs": 19893,
+    "exceededOriginal30SecondBudget": false,
+    "nativeStartupErrorDialogObserved": false,
+    "databaseOriginalsUnchanged": true,
+    "integrity": true,
+    "foreignKeys": true,
+    "packagedHostedSqlCount": 13,
+    "allPackagedSqlUnchanged": true,
+    "localExtensionV1Matches": true,
+    "nativeSchemaValid": true,
+    "selectedStoppedJob": {
+      "jobId": "desktop_9aab9d75-214d-4417-8b9f-615925d83fad",
+      "runId": "9aab9d75-214d-4417-8b9f-615925d83fad",
+      "projectId": "fbd80ec6-62cc-45ca-97dd-f6ec86a1c4d0",
+      "workerId": "22e3f805-68d7-4901-9f93-b4bb52934dbe",
+      "taskId": "60b4f6fe-0915-4ff3-8675-e677f263d297",
+      "provider": "ollama",
+      "runtime": "ollama",
+      "model": "qwen3:0.6b",
+      "status": "completed",
+      "output": {
+        "bytes": 21,
+        "sha256": "f1f90bc675326445e613d4f6613a846d65a0c0b078f27e85e4d9ad0916b1ea1f"
+      },
+      "hasError": false,
+      "taskBinding": "Trusted Office run.taskId; native requestId equals that exact run.id.",
+      "stateFileSha256": "087c32ad139ffdddb35428575ee338afb1ea01bf1e8c008188246238cfced52d"
+    },
+    "reconciliation": {
+      "kind": "completed-native-job-before-restart",
+      "taskStatus": "done",
+      "genuineInterruptionTested": false,
+      "restoredOutput": {
+        "bytes": 21,
+        "sha256": "f1f90bc675326445e613d4f6613a846d65a0c0b078f27e85e4d9ad0916b1ea1f"
+      }
+    },
+    "reconciliationTested": true,
+    "genuineInterruptionTested": false
+  },
+  "limits": {
+    "generatedProductAcceptanceProved": false,
+    "previewFixtureGeneratedByModel": false,
+    "nativePaidProviderSignInTested": false,
+    "genuineInterruptedBranchThisRun": false,
+    "genuineInterruptedBranchHistoricalEvidence": "docs/qa/desktop-v0.7.0-windows-workflows-final-2026-11-12.json from199 Windows run43234809258",
+    "priorStopTimeoutCause": "unknown; successful bounded traces on this run do not establish the earlier timeout cause",
+    "countdownTaskComplianceOrProductQualityVerified": false,
+    "priorFailuresPreserved": [
+      "/workspace/scratch/desktop-e2e/windows-070-f933-artifacts",
+      "/workspace/scratch/desktop-e2e/windows-070-f933-reuse-final-artifacts"
+    ],
+    "signedRedirectUrlsRetained": false,
+    "profilesOrCredentialsCopied": false
+  },
+  "passed": true
+}

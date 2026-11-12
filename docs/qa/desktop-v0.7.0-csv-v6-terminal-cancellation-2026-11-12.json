@@ -1,0 +1,21 @@
+{
+  "id": "0bdff1d6-6e74-4b25-b07f-585914f5864f",
+  "project_id": "26a1e880-2ed8-4712-a786-237c739b30e8",
+  "worker_id": "671733f7-9073-47ba-8548-12b47aaa1632",
+  "task_id": null,
+  "model": "qwen3.5:4b-q4_K_M",
+  "runtime": "ollama",
+  "status": "cancelled",
+  "error": "The local run was stopped or reached its time limit.",
+  "created_at": "2026-11-12T15:59:42.571Z",
+  "finished_at": "2026-11-12T16:19:43.549Z",
+  "mode": "actual-provider-operational-timeout",
+  "rawOutputFile": "csv-v6-terminal-cancelled-actual-partial.txt",
+  "rawOutputSha256": "4d34e6290a754c0249242ba5c8668249e4b411d86b09e1c8b92d986b51f6bc58",
+  "rawOutputChars": 27533,
+  "rawOutputBytes": 27533,
+  "sourceModified": false,
+  "adoptedAsResult": false,
+  "qualityPassClaim": false,
+  "terminalObservedVia": "read-only SQLite after actual API polling returned cancelled"
+}

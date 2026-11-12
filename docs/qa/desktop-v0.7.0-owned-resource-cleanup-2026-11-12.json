@@ -1,0 +1,45 @@
+{
+  "mode": "exact-owned-qa-resource-cleanup",
+  "at": "2026-11-12T17:40:00.243425+00:00",
+  "nativeAppAlreadyClosed": true,
+  "activeNativeJobs": 0,
+  "weightsAndProfilesDeleted": false,
+  "foregroundOffices": [
+    {
+      "id": "taskboard",
+      "status": "closed",
+      "historyPreserved": true
+    },
+    {
+      "id": "inventory",
+      "status": "closed",
+      "historyPreserved": true
+    },
+    {
+      "id": "csv",
+      "status": "closed",
+      "historyPreserved": true
+    }
+  ],
+  "foregroundHost": {
+    "pid": 104228,
+    "authenticatedShutdown": true,
+    "sessionMarkedStopped": true
+  },
+  "ollama": {
+    "ownedSupervisorPid": 42713,
+    "ownedServerPid": 42714,
+    "verifiedProcessGroup": 42713,
+    "signal": "SIGTERM",
+    "inferenceActive": false
+  },
+  "display": {
+    "pid": 42707,
+    "display": ":98",
+    "verifiedExactCommand": true,
+    "signal": "SIGTERM"
+  },
+  "allSelectedProcessesInactive": true,
+  "noBroadProcessNameKills": true,
+  "pendingOwnerApprovalDecided": false
+}

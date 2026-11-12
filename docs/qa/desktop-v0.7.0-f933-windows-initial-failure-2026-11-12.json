@@ -1,0 +1,112 @@
+{
+  "mode": "preserved-f933-windows-first-acceptance-failure",
+  "sourceCommit": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+  "windowsRun": 43247399234,
+  "windowsConclusion": "failure",
+  "failedStep": "Install and test the Windows application",
+  "failure": "AssertionError [ERR_ASSERTION]: After a real test-process interruption, the run becomes an explained terminal outcome rather than a fabricated success",
+  "foundationRun": 43247399221,
+  "foundationConclusion": "success",
+  "foundationTestsPassed": 728,
+  "foundationActualPostgreSqlCases": 7,
+  "windowsSourceTestsPassed": 720,
+  "windowsSourceTestsSkipped": 8,
+  "installerArtifactId": 13959022209,
+  "installerBytes": 368098240,
+  "installerSha256FromInstalledReceipt": "29347c1698429eeeeb5dd8722675295dd4bc83ef4319d411fc42f205642b5ddb",
+  "independentBinaryComparisonPerformedByThisCollector": false,
+  "installerElapsedSeconds": 46.6,
+  "fiveCompletedSuites": [
+    {
+      "name": "model-download",
+      "passed": true,
+      "assertionCount": 7,
+      "evidenceFile": "model-download/evidence.json"
+    },
+    {
+      "name": "desktop-ui",
+      "passed": true,
+      "assertionCount": 114,
+      "evidenceFile": "desktop-ui/evidence.json"
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "assertionCount": 18,
+      "evidenceFile": "knowledge/evidence.json"
+    },
+    {
+      "name": "edit-conflicts",
+      "passed": true,
+      "assertionCount": 12,
+      "evidenceFile": "edit-conflicts/evidence.json"
+    },
+    {
+      "name": "chat",
+      "passed": true,
+      "assertionCount": 14,
+      "evidenceFile": "chat/evidence.json"
+    }
+  ],
+  "fiveCompletedSuiteAssertions": 165,
+  "failedWorkflowPositiveAssertions": 45,
+  "independentPreviewPassed": true,
+  "independentPreviewAssertions": 31,
+  "managedRuntimePassed": true,
+  "managedAssertionsSeparate": 18,
+  "restart": {
+    "attempt": 1,
+    "readyAfterMs": 2709,
+    "preflightDurationMs": 129,
+    "exceededOriginal30SecondBudget": false,
+    "originalDatabaseFilesUnchanged": true,
+    "integrityOk": true,
+    "foreignKeysOk": true
+  },
+  "completionRaceEvidence": {
+    "stoppedSqliteRunStates": [
+      {
+        "index": 0,
+        "status": "completed",
+        "runtime": "ollama",
+        "output": {
+          "type": "string",
+          "bytes": 6,
+          "sha256": "e20846d20bcd60f0f57708fb7e0afdc584cfac4711ea4bb636dfce053ad50136"
+        }
+      },
+      {
+        "index": 1,
+        "status": "running",
+        "runtime": "ollama",
+        "output": {
+          "type": "string",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "stoppedNativeStatus": "completed",
+    "stoppedNativeOutput": {
+      "type": "string",
+      "bytes": 21,
+      "sha256": "f1f90bc675326445e613d4f6613a846d65a0c0b078f27e85e4d9ad0916b1ea1f"
+    },
+    "restoredRunId": "a4f84de1-05f4-452c-a3e4-165bc802f996",
+    "restoredStatus": "completed",
+    "restoredOutput": {
+      "bytes": 21,
+      "sha256": "f1f90bc675326445e613d4f6613a846d65a0c0b078f27e85e4d9ad0916b1ea1f"
+    },
+    "restoredHasError": false,
+    "interpretation": "Durable native completion already existed before restart while Office SQLite still had a running row. Genuine completed output was reconciled; the old unconditional interrupted-only QA assertion failed. This is not the earlier unknown startup timeout."
+  },
+  "downloadPathIssue": {
+    "cliDirectArtifactTransfer": "HTTP403; kept separate from CI failure",
+    "purposeArtifactToolAndFileReferenceTransfer": "succeeded",
+    "temporaryDownloadUrlsStoredInThisReceipt": false
+  },
+  "previousVerified199ArtifactsUnchanged": true,
+  "nativeProviderSignInOrPaidInferenceTested": false,
+  "generatedProductAcceptanceProven": false
+}

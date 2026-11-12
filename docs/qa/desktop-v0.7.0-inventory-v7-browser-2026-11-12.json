@@ -1,0 +1,5737 @@
+{
+  "mode": "isolated-headless-generated-product-browser-diagnostic",
+  "sourceRawSha256": "d02ebe4c3f9d69bbdaf79a0cc5fe3318fcccc7e224d20be6103ca187fc9576bb",
+  "extractedHtmlSha256": "514450dbe886ff29843c9ed347086424db187513ae506f88de158b66e002db79",
+  "extractedHtmlBytes": 18165,
+  "modelOutputModified": false,
+  "productionBootstrapSha256": "74fdb14376a56edd860a0c38d41f3be250b572f7958c17ca47283541d5c2942a",
+  "extractorSha256": "c8944d3be0598ea9960f8042f0a3cb871ee976d7231a21bb420430d4e459e146",
+  "productionOpaqueCsp": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  "fullAppE2E": false,
+  "sqlitePersistenceTested": false,
+  "ephemeralStateAndAckOnly": true,
+  "providerCalls": 0,
+  "publicNetworkRequests": [],
+  "rendererErrors": [
+    {
+      "case": "case-insensitive-search-and-global-totals",
+      "message": "filterInventory is not defined"
+    },
+    {
+      "case": "case-insensitive-search-and-global-totals",
+      "message": "filterInventory is not defined"
+    },
+    {
+      "case": "case-insensitive-search-and-global-totals",
+      "message": "filterInventory is not defined"
+    },
+    {
+      "case": "search-remains-applied-after-save",
+      "message": "filterInventory is not defined"
+    },
+    {
+      "case": "search-enter-keeps-data-and-filter",
+      "message": "filterInventory is not defined"
+    },
+    {
+      "case": "controlled-seed-reload-restores-real-rows-and-values",
+      "message": "filterInventory is not defined"
+    },
+    {
+      "case": "search-nomatch-then-clear-restores-global-data",
+      "message": "filterInventory is not defined"
+    },
+    {
+      "case": "search-nomatch-then-clear-restores-global-data",
+      "message": "filterInventory is not defined"
+    }
+  ],
+  "cases": [
+    {
+      "case": "public-ids-and-actual-semantic-controls",
+      "scope": "explicit-original-ID-contract-independent-from-semantic-behavior",
+      "originalIds": [
+        {
+          "id": "sku",
+          "count": 0
+        },
+        {
+          "id": "item-name",
+          "count": 0
+        },
+        {
+          "id": "quantity",
+          "count": 0
+        },
+        {
+          "id": "save-item",
+          "count": 0
+        },
+        {
+          "id": "inventory-search",
+          "count": 0
+        },
+        {
+          "id": "inventory-error",
+          "count": 0
+        },
+        {
+          "id": "inventory-body",
+          "count": 0
+        },
+        {
+          "id": "inventory-count",
+          "count": 0
+        },
+        {
+          "id": "inventory-units",
+          "count": 0
+        }
+      ],
+      "actualSemanticSave": {
+        "role": "button",
+        "accessibleName": "שמור פריט",
+        "count": 1
+      },
+      "actualInputAssociations": [
+        {
+          "id": "sku-hidden-input",
+          "labels": [
+            "מק״ט (SKU):"
+          ],
+          "aria": "- textbox \"מק״ט (SKU):\":\n  - /placeholder: דיוק ומספר..."
+        },
+        {
+          "id": "item-name-hidden-input",
+          "labels": [
+            "שם פריט:"
+          ],
+          "aria": "- textbox \"שם פריט:\":\n  - /placeholder: תיאור הפריט..."
+        },
+        {
+          "id": "quantity-hidden-input",
+          "labels": [
+            "כמות:"
+          ],
+          "aria": "- spinbutton \"כמות:\": \"1\""
+        },
+        {
+          "id": "inventory-search-input",
+          "labels": [
+            "חיפוש מלאי (מק״ט או שם):"
+          ],
+          "aria": "- textbox \"חיפוש מלאי (מק״ט או שם):\":\n  - /placeholder: הכנס מילה..."
+        }
+      ],
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "typing-focus-and-enter-save",
+      "typed": {
+        "rawStorage": null,
+        "data": [],
+        "rows": [],
+        "count": "0",
+        "units": "0",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "",
+          "quantity": "1",
+          "inventory-search": ""
+        },
+        "focusedId": "sku-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "1",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "beforeEnter": {
+        "rawStorage": null,
+        "data": [],
+        "rows": [],
+        "count": "0",
+        "units": "0",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "5",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "5",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "5",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "keyEvent": {
+        "trusted": true,
+        "key": "Enter"
+      },
+      "typingPreserved": true,
+      "keyboardSaveExactOne": true,
+      "committedBeforeSubmit": false,
+      "renderedNameCorrect": true,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "second-sku-typing-autocommits-prefixes",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "5",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "5",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "5",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "כבל USB",
+          "quantity": "5",
+          "inventory-search": ""
+        },
+        "focusedId": "sku-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "typingPreserved": true,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "trimmed-upsert-updates-existing-record",
+      "state": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"שם חדש\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "שם חדש",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "שם חדש",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": " A-10 ",
+          "item-name": "שם חדש",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "uniqueTrimmedSku": true,
+      "quantityUpdated": true,
+      "storedNameUpdated": true,
+      "renderedNameUpdated": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "stock-increase-decrease-and-zero-through-save",
+      "observations": [
+        {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 5
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "5"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "1",
+          "units": "5",
+          "error": "",
+          "errorVisible": false,
+          "fields": {
+            "sku": "A-10",
+            "item-name": "כבל USB",
+            "quantity": "5",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "5",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 8
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "8"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "1",
+          "units": "8",
+          "error": "",
+          "errorVisible": false,
+          "fields": {
+            "sku": "A-10",
+            "item-name": "כבל USB",
+            "quantity": "8",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "8",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":2}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 2
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "2"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "1",
+          "units": "2",
+          "error": "",
+          "errorVisible": false,
+          "fields": {
+            "sku": "A-10",
+            "item-name": "כבל USB",
+            "quantity": "2",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "2",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":0}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 0
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "0"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "1",
+          "units": "0",
+          "error": "",
+          "errorVisible": false,
+          "fields": {
+            "sku": "A-10",
+            "item-name": "כבל USB",
+            "quantity": "0",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "0",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        }
+      ],
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "case-insensitive-search-and-global-totals",
+      "all": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "2"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "7",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "2",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "2",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "skuSearch": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "7",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "2",
+          "inventory-search": "a-10"
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "2",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "nameSearch": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "7",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "2",
+          "inventory-search": "usb"
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "2",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "cleared": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "2"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "7",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "2",
+          "inventory-search": ""
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "2",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "globalTotalsCorrect": true,
+      "skuCasefoldCorrect": true,
+      "nameCasefoldCorrect": true,
+      "clearingRestoresRows": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "search-remains-applied-after-save",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": "a-10"
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":9},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 9
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "9"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "9",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "9",
+          "inventory-search": "a-10"
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "9",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-negative",
+      "attemptedQuantity": "-1",
+      "actualSubmittedQuantity": "-1",
+      "nativeMixedAlphabeticFiltering": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "-1",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "-1",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": true
+        }
+      },
+      "browserValidation": {
+        "valid": false,
+        "message": "Value must be greater than or equal to 0."
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-fractional",
+      "attemptedQuantity": "1.5",
+      "actualSubmittedQuantity": "1.5",
+      "nativeMixedAlphabeticFiltering": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "1.5",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "1.5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": true,
+          "rangeUnderflow": false
+        }
+      },
+      "browserValidation": {
+        "valid": false,
+        "message": "Please enter a valid value. The two nearest valid values are 1 and 2."
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-blank",
+      "attemptedQuantity": "",
+      "actualSubmittedQuantity": "",
+      "nativeMixedAlphabeticFiltering": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "browserValidation": {
+        "valid": true,
+        "message": ""
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-whitespace",
+      "attemptedQuantity": "   ",
+      "actualSubmittedQuantity": "",
+      "nativeMixedAlphabeticFiltering": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "browserValidation": {
+        "valid": true,
+        "message": ""
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-nonnumeric",
+      "attemptedQuantity": "invalid",
+      "actualSubmittedQuantity": "",
+      "nativeMixedAlphabeticFiltering": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "browserValidation": {
+        "valid": true,
+        "message": ""
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-mixed-nonnumeric",
+      "attemptedQuantity": "2abc",
+      "actualSubmittedQuantity": "2",
+      "nativeMixedAlphabeticFiltering": true,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "2"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "2",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "2",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "2",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "browserValidation": {
+        "valid": true,
+        "message": ""
+      },
+      "requirementMet": true,
+      "annotation": "Native number control discarded letters before submission; no raw mixed string reached product validation. This is not the old parseFloat text-input acceptance bug.",
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-nonfinite",
+      "attemptedQuantity": "Infinity",
+      "actualSubmittedQuantity": "",
+      "nativeMixedAlphabeticFiltering": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "browserValidation": {
+        "valid": true,
+        "message": ""
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "quantity-validation-decimal-overflow",
+      "attemptedQuantity": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "actualSubmittedQuantity": "",
+      "nativeMixedAlphabeticFiltering": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": true,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "browserValidation": {
+        "valid": false,
+        "message": "Please enter a number."
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "blank-sku-validation",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "16",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "whitespace-sku-validation",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "16",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "   ",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "blank-name-validation",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "whitespace-name-validation",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "   ",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "invalid-new-record-using-original-field-order",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "NEW-INVALID",
+          "item-name": "Invalid new stock",
+          "quantity": "-1",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "-1",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": true
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "literal-markup-name",
+      "state": {
+        "rawStorage": "[{\"sku\":\"B-20\",\"itemName\":\"<b>מקלדת</b>\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "B-20",
+            "itemName": "<b>מקלדת</b>",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "0",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "<b>מקלדת</b>",
+          "quantity": "0",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "actualMarkupElements": 1,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "literal-markup-sku",
+      "state": {
+        "rawStorage": "[{\"sku\":\"<b>A-10</b>\",\"itemName\":\"שם בטוח\",\"quantity\":1}]",
+        "data": [
+          {
+            "sku": "<b>A-10</b>",
+            "itemName": "שם בטוח",
+            "quantity": 1
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "<b>A-10</b>",
+              "שם בטוח",
+              "1"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "1",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "<b>A-10</b>",
+          "item-name": "שם בטוח",
+          "quantity": "1",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "1",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "actualMarkupElements": 0,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-normal-records",
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "tableWidth": 351,
+        "tableScrollParent": [
+          {
+            "left": 12,
+            "right": 363,
+            "width": 351,
+            "height": 300
+          }
+        ],
+        "tableScrollport": {
+          "clientWidth": 351,
+          "scrollWidth": 351,
+          "clientHeight": 300,
+          "scrollHeight": 300,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-long-sku",
+      "submittedSkuCharacters": 120,
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "tableWidth": 1249.640625,
+        "tableScrollParent": [
+          {
+            "left": 12,
+            "right": 363,
+            "width": 351,
+            "height": 300
+          }
+        ],
+        "tableScrollport": {
+          "clientWidth": 351,
+          "scrollWidth": 1250,
+          "clientHeight": 300,
+          "scrollHeight": 300,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "small-text-contrast",
+      "state": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":0},{\"sku\":\"\",\"itemName\":\"\",\"quantity\":null}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 0
+          },
+          {
+            "sku": "",
+            "itemName": "",
+            "quantity": null
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "0"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "",
+              "",
+              "NaN"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "NaN",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "",
+          "item-name": "",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "audit": {
+        "method": "bottom-up RGBA source-over compositing, with each ancestor group opacity applied to text/background layers before compositing over its parent; sRGB relative luminance",
+        "samples": [
+          {
+            "name": "save-button",
+            "fontSize": 16,
+            "sourceColor": "rgb(255, 255, 255)",
+            "resolvedForeground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                88,
+                9,
+                141
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "BUTTON",
+                "id": "save-item-btn",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "inventory-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 11.421524,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "sku-label",
+            "fontSize": 14,
+            "sourceColor": "rgb(44, 62, 80)",
+            "resolvedForeground": {
+              "rgb": [
+                44,
+                62,
+                80
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "LABEL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "inventory-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 10.983369,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "search-label",
+            "fontSize": 14,
+            "sourceColor": "rgb(44, 62, 80)",
+            "resolvedForeground": {
+              "rgb": [
+                44,
+                62,
+                80
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "LABEL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 10.983369,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "table-heading",
+            "fontSize": 13,
+            "sourceColor": "rgb(255, 255, 255)",
+            "resolvedForeground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                106,
+                13,
+                173
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "TH",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TR",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "THEAD",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TABLE",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 9.23552,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "table-name",
+            "fontSize": 15,
+            "sourceColor": "rgb(44, 62, 80)",
+            "resolvedForeground": {
+              "rgb": [
+                44,
+                62,
+                80
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                244,
+                247,
+                250
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "TD",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TR",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TBODY",
+                "id": "inventory-body-el",
+                "opacity": 1
+              },
+              {
+                "tag": "TABLE",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 10.215239,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "zero-stock",
+            "fontSize": 15,
+            "sourceColor": "rgb(192, 57, 43)",
+            "resolvedForeground": {
+              "rgb": [
+                192,
+                57,
+                43
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                244,
+                247,
+                250
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SPAN",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TD",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TR",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "TBODY",
+                "id": "inventory-body-el",
+                "opacity": 1
+              },
+              {
+                "tag": "TABLE",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 5.058064,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "sku-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                249,
+                251,
+                253
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "sku-hidden-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "inventory-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.441908,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "name-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                249,
+                251,
+                253
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "item-name-hidden-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "inventory-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.441908,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "search-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                249,
+                251,
+                253
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "inventory-search-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.441908,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "name": "sku-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                249,
+                251,
+                253
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "sku-hidden-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "inventory-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.441908,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "name-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                249,
+                251,
+                253
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "item-name-hidden-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "inventory-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.441908,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "search-placeholder",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                249,
+                251,
+                253
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "inventory-search-input",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.441908,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true,
+      "annotation": "This fresh scenario submitted all three fields blank, independently revealing the genuine blank-field validation bypass and NaN units. Visible submitted validation contrast is measured separately in the supplemental evidence with valid SKU/name and blank quantity."
+    },
+    {
+      "case": "invalid-existing-record-using-original-field-order",
+      "scope": "original-validation-no-mutation-contract",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "Invalid edit attempt",
+          "quantity": "-1",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "-1",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": true
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "search-enter-keeps-data-and-filter",
+      "scope": "original-search-and-keyboard-contract",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": "USB"
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": "USB"
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "key": {
+        "trusted": true,
+        "key": "Enter"
+      },
+      "filterAndDataPreserved": true,
+      "globalMetricsRemainGlobal": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "validation-error-recovers-after-valid-save",
+      "invalid": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":3}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 3
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "3"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "3",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "3",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "3",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-long-name",
+      "scope": "original-responsive-and-v4-correction",
+      "submittedNameCharacters": 200,
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "tableWidth": 2938.796875,
+        "tableScrollParent": [
+          {
+            "left": 12,
+            "right": 363,
+            "width": 351,
+            "height": 300
+          }
+        ],
+        "tableScrollport": {
+          "clientWidth": 351,
+          "scrollWidth": 2939,
+          "clientHeight": 300,
+          "scrollHeight": 300,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "controlled-seed-reload-restores-real-rows-and-values",
+      "scope": "original-input-JSON-restoration-contract",
+      "controlledEphemeralSeedOnly": true,
+      "sqliteOrOwnerApiPersistenceTested": false,
+      "searchPersistenceRequired": false,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "",
+          "item-name": "",
+          "quantity": "1",
+          "inventory-search": ""
+        },
+        "focusedId": "",
+        "quantityControl": {
+          "type": "number",
+          "value": "1",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "actual-save-click-versus-enter-form-binding",
+      "scope": "original-keyboard-and-click-save-contract",
+      "ownership": {
+        "visibleInputs": [
+          {
+            "id": "sku-hidden-input",
+            "formId": "inventory-form"
+          },
+          {
+            "id": "item-name-hidden-input",
+            "formId": "inventory-form"
+          },
+          {
+            "id": "quantity-hidden-input",
+            "formId": "inventory-form"
+          }
+        ],
+        "saveButtonFormId": "inventory-form",
+        "formDisplay": "block"
+      },
+      "afterEnter": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "5",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "5",
+          "inventory-search": ""
+        },
+        "focusedId": "quantity-hidden-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "submitsAfterEnter": 1,
+      "afterClick": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "5",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "5",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "submitsAfterClick": 2,
+      "enterRequirementMet": true,
+      "clickRequirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "global-metrics-remain-numeric-only-at-one-thousand",
+      "scope": "original-numeric-only-metrics-contract",
+      "state": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":1000}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 1000
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "1000"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "1000",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "1000",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "1000",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "completeFiniteNumericUnits": true,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "finite-stock-sum-overflow",
+      "scope": "supplemental-finite-global-total-within-original-numeric-only-contract",
+      "inputNumberFinite": true,
+      "before": {
+        "rawStorage": null,
+        "data": [],
+        "rows": [],
+        "count": "0",
+        "units": "0",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "ראשון",
+          "quantity": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": null,
+        "data": [],
+        "rows": [],
+        "count": "0",
+        "units": "0",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "שני",
+          "quantity": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "mobile-table-visible-area-after-save",
+      "scope": "responsive-visual-usability",
+      "measured": {
+        "viewport": {
+          "width": 375,
+          "height": 650
+        },
+        "documentHeight": 904,
+        "cardRect": {
+          "x": 12,
+          "y": 12,
+          "width": 351,
+          "height": 880.15625,
+          "top": 12,
+          "right": 363,
+          "bottom": 892.15625,
+          "left": 12
+        },
+        "cardOverflow": "hidden",
+        "tableRect": {
+          "x": 12,
+          "y": 592.15625,
+          "width": 351,
+          "height": 300,
+          "top": 592.15625,
+          "right": 363,
+          "bottom": 892.15625,
+          "left": 12
+        },
+        "tableClientHeight": 300,
+        "tableScrollHeight": 300,
+        "rows": [
+          {
+            "text": "A-10כבל USB8",
+            "rect": {
+              "x": 12,
+              "y": 644.953125,
+              "width": 351,
+              "height": 53,
+              "top": 644.953125,
+              "right": 363,
+              "bottom": 697.953125,
+              "left": 12
+            }
+          },
+          {
+            "text": "B-20מקלדת0",
+            "rect": {
+              "x": 12,
+              "y": 697.953125,
+              "width": 351,
+              "height": 52,
+              "top": 697.953125,
+              "right": 363,
+              "bottom": 749.953125,
+              "left": 12
+            }
+          }
+        ]
+      },
+      "rowsHaveNonzeroScrollport": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "native-number-input-valid-integer-spellings",
+      "scope": "supplemental-UX-input-syntax-not-core-primary-oracle",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "8",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "8",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "2"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "2",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "2.0",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "2.0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "observation": "Native number control regards 2.0 as integer-valued, but application may restrict spelling to digits only; not counted as an original required-case failure.",
+      "observationCompleted": true
+    },
+    {
+      "case": "casefold-upsert-preserves-single-record",
+      "scope": "unique-trimmed-SKU-and-casefold-consistency",
+      "state": {
+        "rawStorage": "[{\"sku\":\"a-10\",\"itemName\":\"שם מעודכן\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "a-10",
+            "itemName": "שם מעודכן",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "a-10",
+              "שם מעודכן",
+              "2"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "2",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": " a-10 ",
+          "item-name": "שם מעודכן",
+          "quantity": "2",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "2",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "trimmed-name-and-sku-save",
+      "scope": "original-trimmed-unique-SKU-contract-and-name-normalization",
+      "state": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":5}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 5
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "5"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "5",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": " A-10 ",
+          "item-name": "  כבל USB  ",
+          "quantity": "5",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "5",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "safe-integer-global-sum-exactness",
+      "scope": "supplemental-numeric-global-sum-integrity",
+      "allInputsIndividuallySafeIntegers": true,
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"ראשון\",\"quantity\":9007199254740991}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "ראשון",
+            "quantity": 9007199254740991
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "ראשון",
+              "9007199254740991"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "9007199254740991",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "ראשון",
+          "quantity": "9007199254740991",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "9007199254740991",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"ראשון\",\"quantity\":9007199254740991},{\"sku\":\"B-20\",\"itemName\":\"שני\",\"quantity\":2}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "ראשון",
+            "quantity": 9007199254740991
+          },
+          {
+            "sku": "B-20",
+            "itemName": "שני",
+            "quantity": 2
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "ראשון",
+              "9007199254740991"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "שני",
+              "2"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "9007199254740992",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "שני",
+          "quantity": "2",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "2",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "expectedExact": "9007199254740993",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "maximum-safe-single-quantity-exactness",
+      "scope": "supplemental-numeric-metrics-integrity",
+      "state": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"ראשון\",\"quantity\":9007199254740991}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "ראשון",
+            "quantity": 9007199254740991
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "ראשון",
+              "9007199254740991"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "9007199254740991",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "ראשון",
+          "quantity": "9007199254740991",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "9007199254740991",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "input-search-and-save-visible-focus",
+      "scope": "original-keyboard-friendly-visible-focus",
+      "results": [
+        {
+          "id": "sku-hidden-input",
+          "before": {
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+          },
+          "visible": true
+        },
+        {
+          "id": "item-name-hidden-input",
+          "before": {
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+          },
+          "visible": true
+        },
+        {
+          "id": "quantity-hidden-input",
+          "before": {
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+          },
+          "visible": true
+        },
+        {
+          "id": "inventory-search-input",
+          "before": {
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "none",
+            "outlineColor": "rgb(44, 62, 80)",
+            "outlineWidth": "3px",
+            "border": "rgb(225, 232, 237)",
+            "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+          },
+          "visible": true
+        },
+        {
+          "id": "save-item-btn",
+          "before": {
+            "outline": "none",
+            "outlineColor": "rgb(255, 255, 255)",
+            "outlineWidth": "3px",
+            "border": "rgb(255, 255, 255)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "auto",
+            "outlineColor": "rgb(16, 16, 16)",
+            "outlineWidth": "1px",
+            "border": "rgb(255, 255, 255)",
+            "shadow": "none"
+          },
+          "visible": true
+        }
+      ],
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "initial-empty-state-information",
+      "scope": "readable-empty-state-UX",
+      "state": {
+        "rawStorage": null,
+        "data": [],
+        "rows": [],
+        "count": "0",
+        "units": "0",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "",
+          "item-name": "",
+          "quantity": "1",
+          "inventory-search": ""
+        },
+        "focusedId": "",
+        "quantityControl": {
+          "type": "number",
+          "value": "1",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "visibleText": "הוסף פריט למלאי\nמק״ט (SKU):\nשם פריט:\nכמות:\nשמור פריט\nחיפוש מלאי (מק״ט או שם): \nפריטים בסך הכל:\n0\nחבילות סך הכל:\n0\nמק״ט\tשם פריט\tכמות",
+      "emptyStateMessageVisible": false,
+      "annotation": "No initial items and numeric zero metrics are correct. Explicit descriptive empty-state copy is UX clarity, separate from table/data business correctness.",
+      "observationCompleted": true
+    },
+    {
+      "case": "mobile-375-by-650-actual-row-access",
+      "scope": "original-responsive-row-usability",
+      "before": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "tableWidth": 351,
+        "tableScrollParent": [
+          {
+            "left": 12,
+            "right": 363,
+            "width": 351,
+            "height": 300
+          }
+        ],
+        "tableScrollport": {
+          "clientWidth": 351,
+          "scrollWidth": 351,
+          "clientHeight": 300,
+          "scrollHeight": 300,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        }
+      },
+      "after": {
+        "viewport": {
+          "width": 375,
+          "height": 650
+        },
+        "rootWidth": 375,
+        "documentHeight": 904,
+        "scrollY": 254,
+        "rowRect": {
+          "x": 12,
+          "y": 443.953125,
+          "width": 351,
+          "height": 52,
+          "top": 443.953125,
+          "right": 363,
+          "bottom": 495.953125,
+          "left": 12
+        },
+        "tableRect": {
+          "x": 12,
+          "y": 338.15625,
+          "width": 351,
+          "height": 300,
+          "top": 338.15625,
+          "right": 363,
+          "bottom": 638.15625,
+          "left": 12
+        },
+        "tableClientHeight": 300,
+        "tableScrollHeight": 300,
+        "rowReachable": true
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "search-nomatch-then-clear-restores-global-data",
+      "scope": "original-search-and-global-totals",
+      "before": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "filtered": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": "NO-MATCH-XYZ"
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 8
+          },
+          {
+            "sku": "B-20",
+            "itemName": "מקלדת",
+            "quantity": 0
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "8"
+            ],
+            "visible": true
+          },
+          {
+            "cells": [
+              "B-20",
+              "מקלדת",
+              "0"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "2",
+        "units": "8",
+        "error": "",
+        "errorVisible": false,
+        "fields": {
+          "sku": "B-20",
+          "item-name": "מקלדת",
+          "quantity": "0",
+          "inventory-search": ""
+        },
+        "focusedId": "inventory-search-input",
+        "quantityControl": {
+          "type": "number",
+          "value": "0",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "valid-save-after-invalid-field-clears-visible-error",
+      "scope": "visible-validation-recovery",
+      "invalid": {
+        "rawStorage": null,
+        "data": [],
+        "rows": [],
+        "count": "0",
+        "units": "0",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": true,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "after": {
+        "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":4}]",
+        "data": [
+          {
+            "sku": "A-10",
+            "itemName": "כבל USB",
+            "quantity": 4
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "A-10",
+              "כבל USB",
+              "4"
+            ],
+            "visible": true
+          }
+        ],
+        "count": "1",
+        "units": "4",
+        "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+        "errorVisible": false,
+        "fields": {
+          "sku": "A-10",
+          "item-name": "כבל USB",
+          "quantity": "4",
+          "inventory-search": ""
+        },
+        "focusedId": "save-item-btn",
+        "quantityControl": {
+          "type": "number",
+          "value": "4",
+          "formId": "inventory-form",
+          "badInput": false,
+          "stepMismatch": false,
+          "rangeUnderflow": false
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    }
+  ],
+  "nativeClicks": [
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid quantity semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid field semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid field semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid field semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "invalid field semantic Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "Actual blank quantity validation",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "Invalid blank quantity Save",
+      "trusted": true
+    },
+    {
+      "label": "Corrected quantity Save",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "Actual Save click after Enter did not submit",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "Save decimal spelling of integer",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "semantic button שמור פריט",
+      "trusted": true
+    },
+    {
+      "label": "Valid correction",
+      "trusted": true
+    }
+  ],
+  "outputSizeReceipt": {
+    "rawUtf8Bytes": 18177,
+    "extractedUtf8Bytes": 18165,
+    "rawCharacters": 18002,
+    "originalCompactTargetCharacters": 12000,
+    "originalCompactTargetMet": false,
+    "currentCompleteOutputLimitUtf8Bytes": 80000,
+    "currentSizeAccepted": true,
+    "note": "Historical compactness target only; not a business failure under root revised complete-output limit."
+  },
+  "sourceRawStillUnchanged": true,
+  "diagnosticExecutionPassed": true,
+  "supplementalEvidence": {
+    "path": "/workspace/scratch/inventory-v7-browser-review/supplemental/evidence.json",
+    "sha256": "3c188692ed6ec4b678a5152d916cff8ec8bf2a884186c4172cac2b40cd8eff80",
+    "scope": "three independent fresh source-browser cases, no App or SQLite persistence",
+    "sourceMatches": true,
+    "allObservationsCompleted": true,
+    "cases": [
+      {
+        "case": "submitted-error-and-unfocused-placeholder-contrast",
+        "scope": "original-readable-validation-and-placeholder-contract",
+        "invalid": {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":0}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 0
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "0"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "1",
+          "units": "0",
+          "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+          "errorVisible": true,
+          "fields": {
+            "sku": "A-10",
+            "item-name": "כבל USB",
+            "quantity": "",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        "state": {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":0}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 0
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "0"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "1",
+          "units": "0",
+          "error": "חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).",
+          "errorVisible": true,
+          "fields": {
+            "sku": "",
+            "item-name": "",
+            "quantity": "",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        "audit": {
+          "method": "bottom-up RGBA source-over compositing, with each ancestor group opacity applied to text/background layers before compositing over its parent; sRGB relative luminance",
+          "samples": [
+            {
+              "name": "save-button",
+              "fontSize": 16,
+              "sourceColor": "rgb(255, 255, 255)",
+              "resolvedForeground": {
+                "rgb": [
+                  255,
+                  255,
+                  255
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  88,
+                  9,
+                  141
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "BUTTON",
+                  "id": "save-item-btn",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "FORM",
+                  "id": "inventory-form",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 11.421524,
+              "minimum": 4.5,
+              "passes": true
+            },
+            {
+              "name": "sku-label",
+              "fontSize": 14,
+              "sourceColor": "rgb(44, 62, 80)",
+              "resolvedForeground": {
+                "rgb": [
+                  44,
+                  62,
+                  80
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  255,
+                  255,
+                  255
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "LABEL",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "FORM",
+                  "id": "inventory-form",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 10.983369,
+              "minimum": 4.5,
+              "passes": true
+            },
+            {
+              "name": "search-label",
+              "fontSize": 14,
+              "sourceColor": "rgb(44, 62, 80)",
+              "resolvedForeground": {
+                "rgb": [
+                  44,
+                  62,
+                  80
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  255,
+                  255,
+                  255
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "LABEL",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 10.983369,
+              "minimum": 4.5,
+              "passes": true
+            },
+            {
+              "name": "table-heading",
+              "fontSize": 13,
+              "sourceColor": "rgb(255, 255, 255)",
+              "resolvedForeground": {
+                "rgb": [
+                  255,
+                  255,
+                  255
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  106,
+                  13,
+                  173
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "TH",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TR",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "THEAD",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TABLE",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 9.23552,
+              "minimum": 4.5,
+              "passes": true
+            },
+            {
+              "name": "table-name",
+              "fontSize": 15,
+              "sourceColor": "rgb(44, 62, 80)",
+              "resolvedForeground": {
+                "rgb": [
+                  44,
+                  62,
+                  80
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  244,
+                  247,
+                  250
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "TD",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TR",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TBODY",
+                  "id": "inventory-body-el",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TABLE",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 10.215239,
+              "minimum": 4.5,
+              "passes": true
+            },
+            {
+              "name": "zero-stock",
+              "fontSize": 15,
+              "sourceColor": "rgb(192, 57, 43)",
+              "resolvedForeground": {
+                "rgb": [
+                  192,
+                  57,
+                  43
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  244,
+                  247,
+                  250
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "SPAN",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TD",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TR",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TBODY",
+                  "id": "inventory-body-el",
+                  "opacity": 1
+                },
+                {
+                  "tag": "TABLE",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 5.058064,
+              "minimum": 4.5,
+              "passes": true
+            },
+            {
+              "name": "validation-error",
+              "fontSize": 16,
+              "sourceColor": "rgb(44, 62, 80)",
+              "resolvedForeground": {
+                "rgb": [
+                  44,
+                  62,
+                  80
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  255,
+                  243.45,
+                  237.6
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "SPAN",
+                  "id": "inventory-error-el",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "inventory-error-container",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 10.123572,
+              "minimum": 4.5,
+              "passes": true
+            },
+            {
+              "name": "sku-placeholder",
+              "fontSize": 16,
+              "sourceColor": "rgb(117, 117, 117)",
+              "resolvedForeground": {
+                "rgb": [
+                  117,
+                  117,
+                  117
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  249,
+                  251,
+                  253
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "INPUT",
+                  "id": "sku-hidden-input",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "FORM",
+                  "id": "inventory-form",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 4.441908,
+              "minimum": 4.5,
+              "passes": false
+            },
+            {
+              "name": "name-placeholder",
+              "fontSize": 16,
+              "sourceColor": "rgb(117, 117, 117)",
+              "resolvedForeground": {
+                "rgb": [
+                  117,
+                  117,
+                  117
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  249,
+                  251,
+                  253
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "INPUT",
+                  "id": "item-name-hidden-input",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "FORM",
+                  "id": "inventory-form",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 4.441908,
+              "minimum": 4.5,
+              "passes": false
+            },
+            {
+              "name": "search-placeholder",
+              "fontSize": 16,
+              "sourceColor": "rgb(117, 117, 117)",
+              "resolvedForeground": {
+                "rgb": [
+                  117,
+                  117,
+                  117
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  249,
+                  251,
+                  253
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "INPUT",
+                  "id": "inventory-search-input",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 4.441908,
+              "minimum": 4.5,
+              "passes": false
+            }
+          ],
+          "unknown": [],
+          "failing": [
+            {
+              "name": "sku-placeholder",
+              "fontSize": 16,
+              "sourceColor": "rgb(117, 117, 117)",
+              "resolvedForeground": {
+                "rgb": [
+                  117,
+                  117,
+                  117
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  249,
+                  251,
+                  253
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "INPUT",
+                  "id": "sku-hidden-input",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "FORM",
+                  "id": "inventory-form",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 4.441908,
+              "minimum": 4.5,
+              "passes": false
+            },
+            {
+              "name": "name-placeholder",
+              "fontSize": 16,
+              "sourceColor": "rgb(117, 117, 117)",
+              "resolvedForeground": {
+                "rgb": [
+                  117,
+                  117,
+                  117
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  249,
+                  251,
+                  253
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "INPUT",
+                  "id": "item-name-hidden-input",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "FORM",
+                  "id": "inventory-form",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 4.441908,
+              "minimum": 4.5,
+              "passes": false
+            },
+            {
+              "name": "search-placeholder",
+              "fontSize": 16,
+              "sourceColor": "rgb(117, 117, 117)",
+              "resolvedForeground": {
+                "rgb": [
+                  117,
+                  117,
+                  117
+                ],
+                "alpha": 1
+              },
+              "resolvedBackground": {
+                "rgb": [
+                  249,
+                  251,
+                  253
+                ],
+                "alpha": 1
+              },
+              "groupOpacities": [
+                {
+                  "tag": "INPUT",
+                  "id": "inventory-search-input",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "DIV",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "BODY",
+                  "id": "",
+                  "opacity": 1
+                },
+                {
+                  "tag": "HTML",
+                  "id": "",
+                  "opacity": 1
+                }
+              ],
+              "ratio": 4.441908,
+              "minimum": 4.5,
+              "passes": false
+            }
+          ]
+        },
+        "actualVisibleValidationTested": true,
+        "requirementMet": false,
+        "observationCompleted": true
+      },
+      {
+        "case": "literal-markup-name-visible-proof",
+        "scope": "original-literal-name-contract",
+        "state": {
+          "rawStorage": "[{\"sku\":\"B-20\",\"itemName\":\"<b>מקלדת</b>\",\"quantity\":0}]",
+          "data": [
+            {
+              "sku": "B-20",
+              "itemName": "<b>מקלדת</b>",
+              "quantity": 0
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "B-20",
+                "מקלדת",
+                "0"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "1",
+          "units": "0",
+          "error": "",
+          "errorVisible": false,
+          "fields": {
+            "sku": "B-20",
+            "item-name": "<b>מקלדת</b>",
+            "quantity": "0",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "0",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        "actualMarkupElements": 1,
+        "requirementMet": false,
+        "observationCompleted": true
+      },
+      {
+        "case": "blank-all-transaction-bypasses-quantity-validation",
+        "scope": "original-blank-fields-and-nonnumeric-no-mutation-contract",
+        "before": {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 8
+            },
+            {
+              "sku": "B-20",
+              "itemName": "מקלדת",
+              "quantity": 0
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "8"
+              ],
+              "visible": true
+            },
+            {
+              "cells": [
+                "B-20",
+                "מקלדת",
+                "0"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "2",
+          "units": "8",
+          "error": "",
+          "errorVisible": false,
+          "fields": {
+            "sku": "B-20",
+            "item-name": "מקלדת",
+            "quantity": "0",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "0",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        "after": {
+          "rawStorage": "[{\"sku\":\"A-10\",\"itemName\":\"כבל USB\",\"quantity\":8},{\"sku\":\"B-20\",\"itemName\":\"מקלדת\",\"quantity\":0},{\"sku\":\"\",\"itemName\":\"\",\"quantity\":null}]",
+          "data": [
+            {
+              "sku": "A-10",
+              "itemName": "כבל USB",
+              "quantity": 8
+            },
+            {
+              "sku": "B-20",
+              "itemName": "מקלדת",
+              "quantity": 0
+            },
+            {
+              "sku": "",
+              "itemName": "",
+              "quantity": null
+            }
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A-10",
+                "כבל USB",
+                "8"
+              ],
+              "visible": true
+            },
+            {
+              "cells": [
+                "B-20",
+                "מקלדת",
+                "0"
+              ],
+              "visible": true
+            },
+            {
+              "cells": [
+                "",
+                "",
+                "NaN"
+              ],
+              "visible": true
+            }
+          ],
+          "count": "3",
+          "units": "NaN",
+          "error": "",
+          "errorVisible": false,
+          "fields": {
+            "sku": "",
+            "item-name": "",
+            "quantity": "",
+            "inventory-search": ""
+          },
+          "focusedId": "save-item-btn",
+          "quantityControl": {
+            "type": "number",
+            "value": "",
+            "formId": "inventory-form",
+            "badInput": false,
+            "stepMismatch": false,
+            "rangeUnderflow": false
+          }
+        },
+        "requirementMet": false,
+        "observationCompleted": true
+      }
+    ]
+  },
+  "totalFreshScenarios": 47,
+  "diagnosticActualIds": "Original public IDs were never rewritten or injected. Source-browser continuation used actual visible IDs, and original ID failure is separately recorded."
+}

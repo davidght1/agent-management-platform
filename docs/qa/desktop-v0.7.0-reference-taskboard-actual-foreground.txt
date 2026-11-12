@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>מרווח — לוח המשימות שלי</title>
+<style>
+:root{font-family:Arial,"Segoe UI",sans-serif;color:#251b38;background:#f6f3fc;font-synthesis:none;line-height:1.5;--purple:#6926c9;--ink:#251b38;--muted:#60536f;--border:#ddd4ea}
+*{box-sizing:border-box}body{margin:0;min-width:0}button,input,select{font:inherit}button,input,select,label{ -webkit-tap-highlight-color:transparent}button,select,input[type=checkbox]{cursor:pointer}button{transition:background .15s,box-shadow .15s}button:disabled{cursor:default;opacity:1}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3d147e;outline-offset:4px}a{color:var(--purple)}.shell{width:min(880px,100%);margin:auto;padding:38px 24px 28px}.brand{display:flex;align-items:center;gap:10px;color:#542098;font-weight:800;font-size:20px;letter-spacing:-.4px}.brand-mark{width:33px;height:33px;border-radius:11px;background:var(--purple);color:white;display:grid;place-items:center;font-size:22px}.hero{display:flex;justify-content:space-between;align-items:center;margin:31px 0 23px;gap:20px}.eyebrow{font-size:13px;color:#5d397f;font-weight:700;margin:0 0 5px}h1{font-size:36px;line-height:1.25;letter-spacing:-1px;margin:0 0 9px}.intro{color:var(--muted);margin:0;font-size:15px}.hero-art{width:95px;height:95px;border-radius:50%;background:#e9defb;display:grid;place-items:center;flex-shrink:0}.hero-art span{display:grid;place-items:center;width:52px;height:57px;transform:rotate(-8deg);border:2px solid #8653c6;border-radius:9px;background:#fff;color:#6926c9;font-size:31px;box-shadow:6px 7px 0 #d8c5f1}.board{background:#fff;border:1px solid #e3daee;border-radius:22px;box-shadow:0 10px 35px #48227b0b;overflow:hidden}.entry{padding:26px 28px 22px}label.field-label{display:block;font-size:14px;font-weight:700;margin-bottom:8px;color:#352445}.entry-row{display:flex;gap:10px;align-items:stretch}input[type=text]{width:100%;min-width:0;min-height:48px;border:1px solid #ae9ebf;border-radius:10px;background:#fff;padding:11px 14px;color:var(--ink)}input::placeholder{color:#70647e;opacity:1}input[type=text]:hover{border-color:#7a5c9e}input[aria-invalid=true]{border-color:#a41e3b;background:#fff9fa}.primary{border:1px solid var(--purple);border-radius:10px;background:var(--purple);color:#fff;min-height:48px;padding:10px 22px;font-weight:700;white-space:nowrap}.primary:hover{background:#53209b;border-color:#53209b}.error{color:#a11636;font-size:14px;line-height:1.4;margin:9px 0 0;min-height:20px}.error:empty{display:none}.hint{font-size:12px;color:var(--muted);margin:9px 0 0}.toolbar{padding:18px 28px;background:#faf8fe;border-top:1px solid #eee7f6;border-bottom:1px solid #eee7f6;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}.filter-wrap{min-width:130px}.filter-wrap label{font-size:12px;margin-bottom:5px}.filter-wrap select{width:100%;min-height:44px;padding:8px 10px;border:1px solid #ae9ebf;border-radius:9px;background:#fff;color:#352445}.clear{min-height:44px;max-width:100%;border:1px solid #bbabd0;border-radius:9px;background:white;color:#5d249d;padding:9px 13px;font-size:13px;font-weight:700}.clear:hover:not(:disabled){background:#ede3fc;border-color:#8a68af}.clear:disabled{color:#71647e;border-color:#ded5e8;background:#f5f1f9}.summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 28px 13px}.summary h2{font-size:15px;margin:0}.count{font-size:12px;color:#594965;background:#f0e9f9;border-radius:20px;padding:4px 10px;text-align:center}.progress-wrap{margin:0 28px 12px}.progress{height:5px;border-radius:10px;background:#eee7f6;overflow:hidden}.progress-fill{height:100%;width:0;background:#783acb;border-radius:10px}.progress-caption{color:var(--muted);font-size:12px;margin:7px 0 0}.tasks{list-style:none;padding:0;margin:0 28px 18px;min-width:0}.task{display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #eee8f5;min-width:0}.task:last-child{border-bottom:0}.task input{appearance:auto;accent-color:var(--purple);width:22px;height:22px;flex:0 0 22px;margin:2px 0 0}.task label{flex:1;min-width:0;cursor:pointer;font-size:15px;line-height:1.65;overflow-wrap:anywhere;word-break:break-word}.task.done label{color:#6b5d79;text-decoration:line-through;text-decoration-thickness:1px}.state-tag{font-size:11px;flex:0 0 auto;line-height:1.5;margin-top:3px;border-radius:5px;padding:3px 7px;color:#4e276f;background:#f0e8fa;white-space:nowrap}.task.done .state-tag{color:#345b43;background:#e8f3ec}.empty{text-align:center;padding:28px 24px 35px}.empty-icon{width:53px;height:53px;border-radius:17px;background:#f0e7fd;color:#7134ba;display:grid;place-items:center;margin:0 auto 13px;font-size:27px}.empty h3{margin:0 0 5px;font-size:17px}.empty p{font-size:14px;color:var(--muted);margin:0 auto;max-width:340px}.empty[hidden]{display:none}.footer{display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:#665774;padding:18px 15px 0;text-align:center}.footer-dot{width:6px;height:6px;flex-shrink:0;border-radius:100%;background:#7545af}.storage-warning{font-size:13px;color:#87321d;background:#fff3ec;border:1px solid #d7a88c;border-radius:9px;padding:10px 12px;margin:16px 0 0}.storage-warning[hidden]{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:540px){.shell{padding:20px 16px 20px}.brand{font-size:18px}.brand-mark{width:29px;height:29px;font-size:19px;border-radius:9px}.hero{margin:23px 0 20px;gap:10px}h1{font-size:29px;margin-bottom:7px}.intro{font-size:13px}.eyebrow{font-size:12px}.hero-art{width:61px;height:61px}.hero-art span{width:35px;height:40px;font-size:23px;box-shadow:4px 5px 0 #d8c5f1}.board{border-radius:17px}.entry{padding:20px 18px 18px}.entry-row{gap:8px}.primary{padding:10px 15px}input[type=text]{padding:10px 11px;font-size:16px}.toolbar{padding:15px 18px;gap:10px;align-items:flex-end}.filter-wrap{min-width:110px;flex:0 1 125px}.clear{padding:9px 10px;font-size:12px}.summary{margin:17px 18px 12px;gap:7px}.summary h2{font-size:14px}.count{font-size:11px;padding:4px 8px}.progress-wrap{margin:0 18px 8px}.tasks{margin:0 18px 12px}.task{gap:9px;padding:14px 0}.task label{font-size:14px}.state-tag{padding:3px 5px;font-size:10px}.empty{padding:24px 18px 29px}.empty h3{font-size:16px}.empty p{font-size:13px}.footer{font-size:11px;padding-top:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="brand"><span class="brand-mark" aria-hidden="true">✓</span><span>מרווח</span></header>
+<section class="hero" aria-labelledby="page-title"><div><p class="eyebrow">קצת סדר. יותר שקט.</p><h1 id="page-title">המשימות שלי</h1><p class="intro">מקום קטן לכל מה שחשוב לעשות.</p></div><div class="hero-art" aria-hidden="true"><span>✓</span></div></section>
+<section class="board" aria-label="לוח משימות">
+<form id="task-form" class="entry" novalidate>
+<label class="field-label" for="task-title">משימה חדשה</label>
+<div class="entry-row"><input type="text" id="task-title" name="title" placeholder="מה נעשה היום?" autocomplete="off" aria-describedby="task-error task-hint"><button class="primary" id="task-add" type="submit">הוספה</button></div>
+<p id="task-error" class="error" role="alert" aria-live="assertive"></p>
+<p class="hint" id="task-hint">אפשר גם ללחוץ Enter להוספה.</p>
+</form>
+<div class="toolbar"><div class="filter-wrap"><label class="field-label" for="task-filter">סינון</label><select id="task-filter"><option value="all">כל המשימות</option><option value="open">פתוחות</option><option value="done">הושלמו</option></select></div><button id="clear-completed" type="button" class="clear" disabled>ניקוי משימות שהושלמו</button></div>
+<div class="summary"><h2 id="list-heading">כל המשימות</h2><span class="count" id="task-count">0 משימות</span></div>
+<div class="progress-wrap"><div class="progress" role="progressbar" id="task-progress" aria-label="התקדמות המשימות" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div><p class="progress-caption" id="progress-caption">הצעד הראשון מתחיל במשימה אחת.</p></div>
+<ul class="tasks" id="task-list" aria-labelledby="list-heading"></ul>
+<div class="empty" id="empty-state"><div class="empty-icon" aria-hidden="true">＋</div><h3 id="empty-heading">מתחילים בדף נקי</h3><p id="empty-description">הוסיפו את המשימה הראשונה שלכם כאן למעלה.</p></div>
+</section>
+<p class="storage-warning" id="storage-warning" role="status" hidden></p>
+<p class="footer"><span class="footer-dot" aria-hidden="true"></span>המשימות נשמרות בדפדפן הזה, כדי שתוכלו להמשיך מאותה נקודה.</p>
+<div class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+</main>
+<script>
+(function(){
+'use strict';
+var STORAGE_KEY='mervach.taskboard.v1';
+var titleInput=document.getElementById('task-title');
+var form=document.getElementById('task-form');
+var filter=document.getElementById('task-filter');
+var list=document.getElementById('task-list');
+var error=document.getElementById('task-error');
+var clearButton=document.getElementById('clear-completed');
+var warning=document.getElementById('storage-warning');
+var tasks=[];
+var sequence=0;
+function storageProblem(){warning.textContent='לא ניתן לשמור כרגע בדפדפן. המשימות זמינות בחלון הזה, אך ייתכן שלא יישמרו לאחר רענון.';warning.hidden=false;}
+try{
+ var raw=localStorage.getItem(STORAGE_KEY);
+ if(raw!==null){
+  var saved=JSON.parse(raw);
+  if(!saved||!Array.isArray(saved.tasks))throw new Error('Invalid saved tasks');
+  var seen=new Set();
+  saved.tasks.forEach(function(task){
+   if(!task||typeof task.id!=='string'||typeof task.title!=='string'||!task.title.trim()||typeof task.done!=='boolean'||seen.has(task.id))throw new Error('Invalid task');
+   seen.add(task.id);tasks.push({id:task.id,title:task.title,done:task.done});
+  });
+  if(['all','open','done'].includes(saved.filter))filter.value=saved.filter;
+ }
+}catch(e){tasks=[];storageProblem();}
+function persist(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify({tasks:tasks,filter:filter.value}));warning.hidden=true;}
+ catch(e){storageProblem();}
+}
+function announce(message){document.getElementById('announcement').textContent=message;}
+function id(){sequence+=1;return 't-'+Date.now().toString(36)+'-'+sequence+'-'+Math.random().toString(36).slice(2,9);}
+function render(){
+ var done=tasks.filter(function(task){return task.done;}).length;
+ var open=tasks.length-done;
+ var shown=tasks.filter(function(task){return filter.value==='all'||(filter.value==='done'?task.done:!task.done);});
+ list.replaceChildren();
+ shown.forEach(function(task){
+  var li=document.createElement('li');li.className='task'+(task.done?' done':'');li.dataset.taskId=task.id;
+  var checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='check-'+task.id;checkbox.checked=task.done;checkbox.setAttribute('aria-label',task.title);
+  var label=document.createElement('label');label.htmlFor=checkbox.id;label.textContent=task.title;
+  var tag=document.createElement('span');tag.className='state-tag';tag.textContent=task.done?'הושלמה':'פתוחה';tag.setAttribute('aria-hidden','true');
+  checkbox.addEventListener('change',function(){
+   var focusedId=checkbox.id;task.done=checkbox.checked;persist();render();
+   var replacement=document.getElementById(focusedId);
+   if(replacement)replacement.focus();else filter.focus();
+   announce(task.done?'המשימה הושלמה.':'המשימה סומנה כפתוחה.');
+  });
+  li.append(checkbox,label,tag);list.append(li);
+ });
+ clearButton.disabled=done===0;
+ document.getElementById('list-heading').textContent=filter.value==='all'?'כל המשימות':filter.value==='open'?'משימות פתוחות':'משימות שהושלמו';
+ document.getElementById('task-count').textContent=shown.length+' משימות';
+ var percentage=tasks.length?Math.round(done/tasks.length*100):0;
+ document.getElementById('task-progress').setAttribute('aria-valuenow',String(percentage));
+ document.getElementById('task-progress').setAttribute('aria-valuetext',done+' מתוך '+tasks.length+' משימות הושלמו');
+ document.getElementById('progress-fill').style.width=percentage+'%';
+ document.getElementById('progress-caption').textContent=tasks.length?done+' מתוך '+tasks.length+' הושלמו · '+open+' פתוחות':'הצעד הראשון מתחיל במשימה אחת.';
+ var empty=document.getElementById('empty-state');empty.hidden=shown.length!==0;
+ if(!shown.length){
+  document.getElementById('empty-heading').textContent=!tasks.length?'מתחילים בדף נקי':filter.value==='done'?'עדיין אין משימות שהושלמו':'הכול הושלם. כל הכבוד!';
+  document.getElementById('empty-description').textContent=!tasks.length?'הוסיפו את המשימה הראשונה שלכם כאן למעלה.':filter.value==='done'?'סמנו משימה כבוצעה והיא תופיע כאן.':'אפשר להוסיף משימה חדשה או לצפות במשימות שהושלמו.';
+ }
+}
+form.addEventListener('submit',function(event){
+ event.preventDefault();
+ var title=titleInput.value.trim();
+ if(!title){error.textContent='יש להזין כותרת למשימה.';titleInput.setAttribute('aria-invalid','true');titleInput.focus();return;}
+ tasks.push({id:id(),title:title,done:false});
+ error.textContent='';titleInput.removeAttribute('aria-invalid');titleInput.value='';
+ persist();render();titleInput.focus();
+ announce(filter.value==='done'?'המשימה נוספה. היא זמינה בסינון פתוחות או כל המשימות.':'המשימה נוספה.');
+});
+filter.addEventListener('change',function(){persist();render();announce('הסינון עודכן. '+document.getElementById('task-count').textContent+' מוצגות.');});
+clearButton.addEventListener('click',function(){
+ var count=tasks.filter(function(task){return task.done;}).length;
+ if(!count)return;
+ tasks=tasks.filter(function(task){return !task.done;});persist();render();filter.focus();announce('נוקו '+count+' משימות שהושלמו. המשימות הפתוחות נשמרו.');
+});
+render();
+})();
+</script>
+</body>
+</html>

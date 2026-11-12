@@ -17,7 +17,16 @@ can open the standalone official Claude Code terminal instead. Claude in Office
 workers remains available through an optional separately billed Anthropic API key. See the
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
-Desktop 0.6.1 hardens concurrent office/Agent/task/memory edits, task retries,
+Desktop 0.7.0 adds persistent interactive HTML results, recovery exports, explicit
+revision history and clearer text-only model capabilities. Its Windows installer
+passed 254 installed-app assertions; source CI passed 728 tests. Three genuine
+foreground assisted reference products passed Office UI/data/restoration review.
+The separate 22-run local-model campaign accepted no product, so this delivery
+does not certify arbitrary autonomous coding or universal model quality. See the
+[0.7.0 verification report](docs/desktop-e2e-v0.7.0.md) for exact provenance,
+working references, failed responses and remaining limits.
+
+The earlier Desktop 0.6.1 hardens concurrent office/Agent/task/memory edits, task retries,
 chat refresh, Manager readiness, task navigation and native transport shutdown.
 The [end-to-end verification report](docs/desktop-e2e-v0.6.1.md) includes actual
 local-model products, preview/feedback, approval reporting, restart/upgrade

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
 import { focusDesktopQaPreview, focusDesktopQaWindow } from './desktop-qa-focus.mjs';
+import { qaNumericMetricEquals } from './desktop-qa-numeric.mjs';
 
 // Generation uses explicitly approved tasks in this harness's own QA profile;
 // revisions use explicit owner-requested chats with no fabricated task approval.
@@ -19,6 +20,10 @@ const refinerModel = process.env.AMP_DESKTOP_TEST_REFINER_MODEL ?? '';
 const refinerUpgradeModel = process.env.AMP_DESKTOP_TEST_REFINER_UPGRADE_MODEL ?? '';
 const freshModel = process.env.AMP_DESKTOP_TEST_FRESH_MODEL ?? '';
 const targetedTaskboard = process.env.AMP_DESKTOP_TEST_TASKBOARD_CORRECTION === '1';
+const finishProducts = new Set((process.env.AMP_DESKTOP_TEST_FINISH_PRODUCTS ?? '').split(',').filter(Boolean));
+assert.ok([...finishProducts].every(id => ['taskboard', 'inventory', 'csv'].includes(id)), 'Measured final corrections must name actual reviewed products.');
+const finishSourceVersion = Number(process.env.AMP_DESKTOP_TEST_FINISH_SOURCE_VERSION ?? 6);
+assert.ok([6, 7].includes(finishSourceVersion), 'Only the specifically reviewed source-version corrections are enabled.');
 const productCorrections = new Set((process.env.AMP_DESKTOP_TEST_PRODUCT_CORRECTIONS ?? '').split(',').filter(Boolean));
 const finalCorrections = new Set((process.env.AMP_DESKTOP_TEST_FINAL_CORRECTIONS ?? '').split(',').filter(Boolean));
 assert.ok([...finalCorrections].every(id => ['taskboard', 'inventory', 'csv'].includes(id)), 'Final correction selection must name an actual reviewed product.');
@@ -27,6 +32,8 @@ const requestedFresh = new Set((process.env.AMP_DESKTOP_TEST_PRODUCTS_FRESH ?? '
 const initialProductModel = product => product.id === 'csv' ? csvModel : model;
 const productModel = product => product.model ?? initialProductModel(product);
 const stage = process.env.AMP_DESKTOP_TEST_PRODUCTS_STAGE ?? 'review';
+const preserveTerminalOnly = process.env.AMP_DESKTOP_TEST_PRESERVE_TERMINAL_INTERRUPTED === '1';
+const recoverCsvTimeout = process.env.AMP_DESKTOP_TEST_CSV_TIMEOUT_RECOVERY === '1';
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-products-'));
 // Outlast the provider's normal 20-minute job limit so the harness cannot open
 // an exit confirmation and freeze an otherwise progressing generation first.
@@ -131,6 +138,7 @@ evidence.requestedFreshProducts = [...requestedFresh];
 let application, page, mainIdentity;
 const check = (value, description) => { assert.ok(value, description); evidence.assertions.push(description); console.info('PASS ' + description); };
 async function checkpoint() {
+  evidence.latestGeneratedResponsesComplete = evidence.products.length === specs.length && evidence.products.every(product => !!product.attempts.at(-1)?.resultId);
   await writeFile(manifestFile + '.tmp', JSON.stringify(evidence, null, 2));
   await rename(manifestFile + '.tmp', manifestFile);
 }
@@ -138,10 +146,13 @@ async function launch() {
   const harnessSource = await readFile(fileURLToPath(import.meta.url));
   const harnessFile = 'executed-products-harness-' + sha256(harnessSource) + '.mjs';
   await writeFile(join(output, harnessFile), harnessSource);
+  const numericSource = await readFile(join(root, 'scripts/desktop-qa-numeric.mjs'));
+  const numericFile = 'executed-numeric-helper-' + sha256(numericSource) + '.mjs';
+  await writeFile(join(output, numericFile), numericSource);
   const webRoot = join(root, 'apps/web/dist');
   const webFiles = ['index.html', ...(await readdir(join(webRoot, 'assets'), { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).map(entry => relative(webRoot, join(entry.parentPath, entry.name)))].sort();
   const webAssets = Object.fromEntries(await Promise.all(webFiles.map(async file => [file, sha256(await readFile(join(webRoot, file)))])));
-  evidence.launches.push({ sourceCommitProvidedByCoordinator: process.env.AMP_DESKTOP_TEST_SOURCE_COMMIT ?? null, compiledMainSha256: sha256(await readFile(join(root, 'apps/desktop/dist/main.cjs'))), webAssetsSha256: sha256(JSON.stringify(webAssets)), webAssets, harnessSourceSha256: sha256(harnessSource), harnessSnapshotFile: harnessFile, at: new Date().toISOString() });
+  evidence.launches.push({ sourceCommitProvidedByCoordinator: process.env.AMP_DESKTOP_TEST_SOURCE_COMMIT ?? null, compiledMainSha256: sha256(await readFile(join(root, 'apps/desktop/dist/main.cjs'))), webAssetsSha256: sha256(JSON.stringify(webAssets)), webAssets, harnessSourceSha256: sha256(harnessSource), harnessSnapshotFile: harnessFile, numericHelperSha256: sha256(numericSource), numericHelperSnapshotFile: numericFile, at: new Date().toISOString() });
   application = await _electron.launch({
     executablePath: process.env.AMP_DESKTOP_TEST_EXECUTABLE ?? resolve(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'),
     args: [...(process.platform === 'win32' ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion'] : []), ...(process.env.AMP_DESKTOP_TEST_SOFTWARE_GL === '1' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AMP_DESKTOP_TEST_EXECUTABLE ? [] : [resolve(root, 'apps/desktop')])],
@@ -324,7 +335,7 @@ async function prepareProduct(spec) {
 }
 async function generate(product, spec, number, repair, previousResultId = repair?.resultId) {
   const title = spec.name + ' — actual AI version ' + number;
-  const instructions = commonBrief + '\n\n' + spec.brief + (repair ? '\n\nOwner review of the previous result:\n' + repair.feedback + '\n\nReturn the full corrected HTML, not a patch. The original model response is explicitly shared below:\n' + repair.output : '');
+  const instructions = (spec.commonBrief ?? commonBrief) + '\n\n' + spec.brief + (repair ? '\n\nOwner review of the previous result:\n' + repair.feedback + '\n\nReturn the full corrected HTML, not a patch. The original model response is explicitly shared below:\n' + repair.output : '');
   assert.ok(Buffer.byteLength(instructions) <= 32000, 'The complete product request fits the actual task instruction limit.');
   await tab(product.projectId, 'Tasks');
   await page.getByRole('button', { name: 'New task', exact: true }).last().click();
@@ -494,7 +505,7 @@ async function waitText(frame, selector, expected) {
   assert.equal(actual, expected, 'Public metric ' + selector + ': expected ' + JSON.stringify(expected) + ', observed ' + JSON.stringify(actual));
 }
 function numericEqual(actual, expected) {
-  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(actual.trim()) && Number.isFinite(Number(actual)) && Number(actual) === expected;
+  return qaNumericMetricEquals(actual, expected);
 }
 async function numericMetric(frame, selector, expected) { return numericEqual(await frame.locator(selector).innerText(), expected); }
 async function visibleMessage(frame, id) {
@@ -906,7 +917,7 @@ async function waitCompletedRun(productId, runId) {
   }
   throw new Error('The actual local run exceeded its explicit deadline.');
 }
-async function addExplicitRefiner(product, spec, chosenModel, title = 'Coder Refiner') {
+async function addExplicitRefiner(product, spec, chosenModel, title = 'Coder Refiner', instructionOverride) {
   const local = (await api('/api/desktop/status')).providers.find(item => item.provider === 'ollama');
   check(local?.status === 'ready' && local.models.includes(chosenModel), spec.name + ': the explicitly chosen alternate Refiner model is already installed');
   const before = await api('/api/projects/' + product.projectId);
@@ -919,7 +930,7 @@ async function addExplicitRefiner(product, spec, chosenModel, title = 'Coder Ref
   const name = spec.name + ' ' + title;
   await dialog.getByLabel('Name', { exact: true }).fill(name);
   await dialog.getByRole('tab', { name: 'Instructions', exact: true }).click();
-  await dialog.getByRole('textbox', { name: /^Instructions/ }).fill(commonBrief + '\n\n' + spec.brief);
+  await dialog.getByRole('textbox', { name: /^Instructions/ }).fill(instructionOverride ?? commonBrief + '\n\n' + spec.brief);
   await dialog.getByRole('tab', { name: 'AI model', exact: true }).click();
   await dialog.getByRole('combobox', { name: /^Provider connection/ }).selectOption(product.connectionId);
   const choices = dialog.getByRole('listbox', { name: 'Available models for this agent', exact: true });
@@ -993,6 +1004,43 @@ async function requestResultRevision(product, previous, improvement, plannedTask
   await checkpoint(); return attempt;
 }
 async function reviewProduct(product, spec) {
+  if (product.id === 'csv' && recoverCsvTimeout && !product.csvTimeoutRecovery) {
+    const terminal = product.latestTerminalGeneration;
+    assert.ok(terminal && terminal.status === 'cancelled' && terminal.runId === product.attempts.at(-1).runId, 'Fresh CSV recovery requires its preserved actual cancelled generation.');
+    const owner = JSON.parse(await readFile(join(output, 'csv-v7-current-owner-brief.json'), 'utf8'));
+    assert.equal(owner.model, model); assert.equal(owner.oldSourceSupplied, false); assert.equal(owner.privateHistorySupplied, false);
+    const currentSpec = { ...spec, commonBrief: owner.commonBrief, brief: owner.brief };
+    const fullBrief = currentSpec.commonBrief + '\n\n' + currentSpec.brief;
+    assert.ok(Buffer.byteLength(fullBrief) <= 10000 && fullBrief.includes('name,quantity,unit_price'));
+    const predecessor = [...product.attempts].reverse().find(item => item.resultId); assert.ok(predecessor);
+    await verifyStoredAttempt(product, predecessor);
+    await addExplicitRefiner(product, currentSpec, model, 'Fresh CSV Builder', fullBrief);
+    check((await api('/api/projects/' + product.projectId + '/workers/' + product.workerId + '/messages')).messages.length === 0, 'The fresh CSV timeout recovery Builder starts with zero private history');
+    product.csvTimeoutRecovery = { phase: 'fresh_worker_selected', workerId: product.workerId, model, priorTerminalOutcome: { ...terminal }, predecessorResultId: predecessor.resultId, predecessorRawSha256: predecessor.originalOutputSha256, fullCurrentBriefSha256: sha256(fullBrief), oldSourceSupplied: false, privateHistorySupplied: false };
+    await checkpoint();
+  }
+  if (product.id === 'csv' && recoverCsvTimeout && product.csvTimeoutRecovery?.phase === 'fresh_worker_selected') {
+    const recovery = product.csvTimeoutRecovery;
+    let adopted = product.attempts.find(item => item.workerId === recovery.workerId && item.resultId);
+    if (!adopted) {
+      const actual = await api('/api/projects/' + product.projectId);
+      assert.ok(!actual.runs.some(item => item.workerId === recovery.workerId) && !actual.tasks.some(item => item.workerId === recovery.workerId), 'Recover any already-created CSV recovery task/run before duplicating owner intent.');
+      const owner = JSON.parse(await readFile(join(output, 'csv-v7-current-owner-brief.json'), 'utf8'));
+      assert.equal(sha256(owner.commonBrief + '\n\n' + owner.brief), recovery.fullCurrentBriefSha256);
+      adopted = await generate(product, { ...spec, commonBrief: owner.commonBrief, brief: owner.brief }, product.attempts.length + 1, undefined, recovery.predecessorResultId);
+    }
+    Object.assign(recovery, { phase: 'actual_response_adopted', runId: adopted.runId, resultId: adopted.resultId });
+    product.terminalGenerationHistory ??= [];
+    if (!product.terminalGenerationHistory.some(item => item.runId === recovery.priorTerminalOutcome.runId)) product.terminalGenerationHistory.push(recovery.priorTerminalOutcome);
+    delete product.latestTerminalGeneration; delete product.exhaustedRepairBudget;
+    await checkpoint();
+  }
+  if (product.latestTerminalGeneration) {
+    const last = product.attempts.at(-1), actual = (await api('/api/projects/' + product.projectId + '/runs/' + last.runId)).run;
+    assert.ok(['failed', 'cancelled'].includes(actual.status) && actual.id === product.latestTerminalGeneration.runId && sha256(actual.output) === last.originalOutputSha256);
+    check(last.resultId == null && last.passed === false && product.passed === false, spec.name + ': the actual terminal incomplete generation remains unadopted and unaccepted without a duplicate request');
+    return;
+  }
   if (product.passed) {
     const accepted = product.attempts.find(item => item.number === product.acceptedAttempt && item.resultId === product.acceptedResultId);
     assert.ok(accepted, 'An accepted checkpoint must retain its exact accepted artifact.');
@@ -1005,6 +1053,37 @@ async function reviewProduct(product, spec) {
   }
   let attempt = product.attempts.at(-1);
   let repairs = product.repairs ?? 0;
+  const measuredKey = 'measuredV' + finishSourceVersion + 'Correction';
+  const measuredOwnerFile = product.id + '-v' + finishSourceVersion + '-targeted-owner-request.json';
+  if (finishProducts.has(product.id) && !product[measuredKey]) {
+    const owner = JSON.parse(await readFile(join(output, measuredOwnerFile), 'utf8'));
+    const diagnosticText = await readFile(join(output, owner.diagnosticFile), 'utf8'), diagnostic = JSON.parse(diagnosticText);
+    assert.equal(owner.sourceRawSha256, attempt.originalOutputSha256); assert.equal(diagnostic.sourceRawSha256, attempt.originalOutputSha256);
+    assert.equal(diagnostic.modelOutputModified, false); assert.equal(diagnostic.fullAppE2E, false); assert.equal(diagnostic.sqlitePersistenceTested, false); assert.equal(diagnostic.providerCalls, 0);
+    assert.equal(attempt.feedback?.decision, 'changes_requested'); assert.equal(attempt.number, finishSourceVersion); assert.equal(product.model, model);
+    assert.ok(typeof owner.improvement === 'string' && owner.improvement.length <= 4000);
+    if (owner.refinerModel) {
+      assert.equal(owner.refinerModel, refinerUpgradeModel, 'Use only the explicitly authorized installed alternate model.');
+      await addExplicitRefiner(product, spec, owner.refinerModel, owner.workerTitle);
+      check((await api('/api/projects/' + product.projectId + '/workers/' + product.workerId + '/messages')).messages.length === 0, 'The measured alternate Refiner starts with zero private history');
+    }
+    product[measuredKey] = { phase: 'owner_revision_ready', referenceResultId: attempt.resultId, sourceRawSha256: attempt.originalOutputSha256, workerId: product.workerId, model: product.model, ownerImprovementSha256: sha256(owner.improvement), diagnosticSha256: sha256(diagnosticText), scope: 'precise measured v' + finishSourceVersion + ' findings; preserve working behavior and provenance' };
+    await checkpoint();
+  }
+  if (finishProducts.has(product.id) && product[measuredKey]?.phase === 'owner_revision_ready') {
+    const pending = product[measuredKey], actual = await api('/api/projects/' + product.projectId), known = new Set(product.attempts.map(item => item.runId));
+    assert.ok(!actual.runs.some(item => item.workerId === pending.workerId && !known.has(item.id)), 'Recover any unrecorded measured correction before duplicate inference.');
+    const adopted = product.attempts.find(item => item.source === 'owner_revision_chat' && item.replacesResultId === pending.referenceResultId && item.workerId === pending.workerId && item.resultId);
+    if (adopted) attempt = adopted;
+    else {
+      const owner = JSON.parse(await readFile(join(output, measuredOwnerFile), 'utf8'));
+      assert.equal(sha256(owner.improvement), pending.ownerImprovementSha256);
+      const reference = product.attempts.find(item => item.resultId === pending.referenceResultId); assert.ok(reference);
+      attempt = await requestResultRevision(product, reference, owner.improvement, product.id === 'taskboard');
+    }
+    Object.assign(pending, { phase: 'actual_response_adopted', runId: attempt.runId, resultId: attempt.resultId });
+    delete product.exhaustedRepairBudget; await checkpoint();
+  }
   if (finalCorrections.has(product.id) && !product.finalRefinerCorrection) {
     const owner = JSON.parse(await readFile(join(output, product.id + '-v5-final-owner-request.json'), 'utf8'));
     const diagnosticText = await readFile(join(output, owner.diagnosticFile), 'utf8'), diagnostic = JSON.parse(diagnosticText);
@@ -1274,12 +1353,28 @@ try {
       for (const attempt of product.attempts.filter(item => item.resultId)) await verifyStoredAttempt(product, attempt);
       const unfinished = product.attempts.at(-1);
       if (!unfinished.resultId) {
-        await preserveInterruptedGeneration(product, unfinished);
-        await generate(product, spec, product.attempts.length + 1);
+        if (preserveTerminalOnly) {
+          const run = (await api('/api/projects/' + product.projectId + '/runs/' + unfinished.runId)).run;
+          assert.ok(['failed', 'cancelled'].includes(run.status), 'Preserve-only recovery never interrupts an active run or discards a completed result.');
+          const file = product.id + '-v' + unfinished.number + '-terminal-' + run.status + '-actual-partial.txt';
+          await writeFile(join(output, file), run.output);
+          Object.assign(unfinished, { runStatus: run.status, error: run.error, runtime: run.runtime, model: run.model, workerId: run.workerId, provider: run.provider, originalOutputSha256: sha256(run.output), originalOutputFile: file, passed: false, failureCategory: unfinished.failureCategory ?? 'provider_terminal_interruption', usableProductClaim: false });
+          product.latestTerminalGeneration = { runId: run.id, status: run.status, error: run.error, number: unfinished.number, rawOutputSha256: sha256(run.output), rawOutputFile: file, adoptedAsResult: false, nextGenerationStarted: false };
+          product.passed = false; product.exhaustedRepairBudget = true;
+          if (product.finalRefinerCorrection?.phase === 'owner_revision_ready') Object.assign(product.finalRefinerCorrection, { phase: 'terminal_without_result', runId: run.id, terminalStatus: run.status });
+          if (product.measuredV6Correction?.phase === 'owner_revision_ready') Object.assign(product.measuredV6Correction, { phase: 'terminal_without_result', runId: run.id, terminalStatus: run.status });
+          if (product.measuredV7Correction?.phase === 'owner_revision_ready') Object.assign(product.measuredV7Correction, { phase: 'terminal_without_result', runId: run.id, terminalStatus: run.status });
+          if (product.csvTimeoutRecovery?.phase === 'fresh_worker_selected' && product.csvTimeoutRecovery.workerId === run.workerId) Object.assign(product.csvTimeoutRecovery, { phase: 'terminal_without_result', runId: run.id, terminalStatus: run.status });
+          await checkpoint();
+        } else {
+          await preserveInterruptedGeneration(product, unfinished);
+          await generate(product, spec, product.attempts.length + 1);
+        }
       }
     }
   }
   evidence.generationComplete = evidence.products.length === specs.length && evidence.products.every(product => product.attempts.some(attempt => attempt.resultId));
+  evidence.latestGeneratedResponsesComplete = evidence.products.every(product => !!product.attempts.at(-1).resultId);
   if (stage === 'generate') {
     evidence.stage = 'generated-drafts-awaiting-review';
     evidence.passed = null;

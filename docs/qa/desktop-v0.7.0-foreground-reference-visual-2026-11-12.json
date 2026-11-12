@@ -1,0 +1,12 @@
+{
+  "mode": "root-independent-visual-review",
+  "reviewedAt": "2026-11-12T17:09:32.928227+00:00",
+  "passed": true,
+  "sourceManifest": "desktop-v0.7.0-foreground-reference-manifest-2026-11-12.json",
+  "screenshots": [
+    "taskboard-375x650-long-title-3.png",
+    "inventory-375x650-5.png",
+    "csv-375x650-table-end-5.png"
+  ],
+  "observations": "Readable white/purple products; all long-task characters wrap, inventory rows/zero stock are reachable, and CSV last numeric columns are reachable through actual contained horizontal scrolling. No universal browser/product-quality guarantee."
+}

@@ -1,0 +1,200 @@
+{
+  "mode": "actual-desktop-preview-reliability",
+  "generatedModelOutput": false,
+  "fixtureSha256": "8321d4c6afc5ac40de17a7216d2b712b293a2dfb11a6e8e29df461e287d93ad3",
+  "sourceCommitProvidedByCoordinator": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "providerInferenceTested": false,
+  "reducedMotionForQa": true,
+  "assertions": [
+    "The ordinary synchronous localStorage API reads its write and the real owner API acknowledges persisted UTF-8 data",
+    "The generated preview has no Node require",
+    "The opaque fixture cannot read the Office parent document",
+    "Another office cannot fetch this result’s preview data",
+    "Another office cannot overwrite this result’s preview data",
+    "A newer result arriving on refresh does not replace the initially selected working preview",
+    "A saved feedback metadata update does not reload the same HTML document or discard its data",
+    "Normal app restart hydrates the same persisted result-scoped data before the fixture reads localStorage",
+    "A genuine concurrent saved-state update rejects the stale iframe write with 409",
+    "The conflicted preview retains its complete local draft",
+    "The rejected stale iframe cannot overwrite the newer server-side state",
+    "Selecting Code keeps the same opaque iframe mounted instead of discarding its conflicted data",
+    "Returning from Code preserves the document identity, nonce and unsaved localStorage state",
+    "The actual Export JSON download includes further edits made after a save conflict",
+    "A blocked preview neither retries nor overwrites the server while retaining newer local edits for export",
+    "Cancelling the Office’s explicit unsaved-preview navigation confirmation preserves the route and draft",
+    "The explicit owner discard/reload action creates a new preview and restores authoritative saved data",
+    "An actual preview JavaScript exception is visible without automatically accepting or verifying the product",
+    "The preview explicitly distinguishes storage persistence from verified product behavior",
+    "In-place HTML edits require explicit acknowledgement that the source storage boundary changes",
+    "Changed HTML receives a new source capability and an empty data view instead of silently applying incompatible prior data",
+    "The source-change warning preserves the old interacted document until an explicit saved-preview reload",
+    "The changed-source frame actually starts with its new empty localStorage view",
+    "An old source capability cannot write into the new source’s preview state",
+    "A remote HTML-to-document change preserves the old opaque document and its data instead of unmounting it",
+    "The blocked interacted document prompts before navigation even when its current storage equals its last acknowledged data",
+    "The retained unavailable-source preview remains editable and exportable without attempting a stale-source write",
+    "Retaining and editing the prior preview does not overwrite the newer document artifact",
+    "Explicitly dismissing the retained previous preview releases its bridge and exposes the current document",
+    "The fixture campaign performs no inference, native sign-in, engine/model installation or invented approval",
+    "The trusted Office renderer records no uncaught exception; the deliberate fixture error remains isolated and reported"
+  ],
+  "rendererErrors": [],
+  "expectedFixtureErrors": [
+    "QA deliberate runtime exception"
+  ],
+  "forbiddenMutations": [],
+  "stateWrites": [
+    {
+      "expectedRevision": 0,
+      "sourceHash": "2bf95f25e38eb1065eabf32c22b01ec032428eddf0d5c9697779cd894313ba11",
+      "value": "נשמר באמת · UTF-8"
+    },
+    {
+      "expectedRevision": 1,
+      "sourceHash": "2bf95f25e38eb1065eabf32c22b01ec032428eddf0d5c9697779cd894313ba11",
+      "value": null
+    },
+    {
+      "expectedRevision": 1,
+      "sourceHash": "2bf95f25e38eb1065eabf32c22b01ec032428eddf0d5c9697779cd894313ba11",
+      "value": "A newer server-side owner decision"
+    },
+    {
+      "expectedRevision": 1,
+      "sourceHash": "2bf95f25e38eb1065eabf32c22b01ec032428eddf0d5c9697779cd894313ba11",
+      "value": "My conflicting local draft"
+    },
+    {
+      "expectedRevision": 2,
+      "sourceHash": "2bf95f25e38eb1065eabf32c22b01ec032428eddf0d5c9697779cd894313ba11",
+      "value": "Saved interaction before editing the HTML source"
+    },
+    {
+      "expectedRevision": 3,
+      "sourceHash": "2bf95f25e38eb1065eabf32c22b01ec032428eddf0d5c9697779cd894313ba11",
+      "value": "stale source attempt"
+    },
+    {
+      "expectedRevision": 3,
+      "sourceHash": "a16838b8f44dd22e39b3f7d30a52803f859df154e2ed33d8939fef637a6e5012",
+      "value": "Saved data before a remote kind change"
+    }
+  ],
+  "exports": [
+    {
+      "file": "actual-preview-export.json",
+      "bytes": 82,
+      "sha256": "527142afdf9bc03a4fbbec5038b1158a404922ff0662e5947e31c815170640a9",
+      "capturedActualDownload": true,
+      "testDestinationOverride": true,
+      "nativeSaveDialogTested": false
+    },
+    {
+      "file": "actual-retained-preview-export.json",
+      "bytes": 94,
+      "sha256": "5cf40d367e283911ccc6029a03417e05132888573a922460261b962b7777b014",
+      "capturedActualDownload": true,
+      "testDestinationOverride": true,
+      "nativeSaveDialogTested": false
+    }
+  ],
+  "nativeClicks": [
+    {
+      "id": "save",
+      "attempts": [
+        {
+          "click": {
+            "id": "save",
+            "trusted": true
+          },
+          "focused": true,
+          "activeElementId": "save"
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "attempts": [
+        {
+          "click": {
+            "id": "save",
+            "trusted": true
+          },
+          "focused": true,
+          "activeElementId": "save"
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "attempts": [
+        {
+          "click": {
+            "id": "save",
+            "trusted": true
+          },
+          "focused": true,
+          "activeElementId": "save"
+        }
+      ]
+    },
+    {
+      "id": "boom",
+      "attempts": [
+        {
+          "click": {
+            "id": "boom",
+            "trusted": true
+          },
+          "focused": true,
+          "activeElementId": "boom"
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "attempts": [
+        {
+          "click": {
+            "id": "save",
+            "trusted": true
+          },
+          "focused": true,
+          "activeElementId": "save"
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "attempts": [
+        {
+          "click": {
+            "id": "save",
+            "trusted": true
+          },
+          "focused": true,
+          "activeElementId": "save"
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "attempts": [
+        {
+          "click": {
+            "id": "save",
+            "trusted": true
+          },
+          "focused": true,
+          "activeElementId": "save"
+        }
+      ]
+    }
+  ],
+  "applicationVersion": "0.7.0",
+  "projectId": "6ef2962f-1dcc-47d5-a73d-1fa29a55f38f",
+  "resultId": "e8c344d4-4588-484a-bde2-2ac9ed06a259",
+  "passed": true
+}

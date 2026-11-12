@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSV Studio — Analysis workspace</title>
+<style>
+:root{color-scheme:light;--ink:#252033;--muted:#625970;--purple:#6636b8;--light:#f3edfc;--border:#dcd3e9;--bg:#f8f6fc;--error:#9c233d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible,.table-scroll:focus-visible{outline:3px solid #8c59da;outline-offset:4px}header{background:#fff;border-bottom:1px solid var(--border)}.topbar{max-width:1200px;margin:auto;padding:21px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;gap:11px;align-items:center;font-weight:750;font-size:20px;letter-spacing:-.6px}.mark{display:grid;place-items:center;background:var(--purple);color:#fff;width:35px;height:35px;border-radius:10px;font-size:22px}.privacy{font-size:12px;color:#514365;border:1px solid var(--border);border-radius:20px;padding:5px 11px;white-space:nowrap}main{max-width:1200px;padding:37px 32px 44px;margin:auto}.eyebrow{font-size:11px;color:#64408f;font-weight:750;letter-spacing:1.7px;margin:0 0 9px}h1{font-size:clamp(27px,4vw,36px);letter-spacing:-1.2px;line-height:1.17;margin:0 0 12px}h2{font-size:18px;letter-spacing:-.4px;line-height:1.4;margin:0}.intro{color:var(--muted);margin:0 0 28px;max-width:650px}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:24px;align-items:start}.panel{background:#fff;border:1px solid var(--border);border-radius:17px;box-shadow:0 5px 24px #36215005;min-width:0}.panel-head{padding:22px 24px 18px;border-bottom:1px solid #ece6f3}.step{font-size:11px;font-weight:750;color:#624182;letter-spacing:1.2px;margin-bottom:5px}.panel-head p{font-size:13px;margin:5px 0 0;color:var(--muted)}form{padding:20px 24px 24px}label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}textarea{display:block;resize:vertical;width:100%;min-height:270px;border:1px solid #b5a6c8;border-radius:9px;padding:14px;background:#fcfaff;color:#30243d;font:13px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;overflow:auto}textarea::placeholder{color:#716078;opacity:1}.help{font-size:12px;color:var(--muted);margin:11px 0 20px;overflow-wrap:anywhere}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#58406f;background:var(--light);padding:2px 4px;border-radius:3px}.submit{width:100%;border:0;border-radius:9px;background:var(--purple);color:#fff;font-size:14px;font-weight:700;min-height:45px;padding:11px 15px;transition:background .15s}.submit:hover{background:#50248f}.shortcut{text-align:center;color:var(--muted);font-size:11px;margin:9px 0 0}.error{color:var(--error);background:#fff0f3;border:1px solid #e7b5c0;border-radius:8px;padding:11px 13px;font-size:13px;margin:16px 0 0;overflow-wrap:anywhere}.error:empty{display:none}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:21px 22px}.metric{background:#f7f3fc;border:1px solid #e8def6;border-radius:10px;padding:13px 11px;min-width:0}.metric-label{color:#5a486e;font-size:11px;display:block;margin-bottom:5px}.metric-value{display:block;color:#4d238b;font-size:clamp(18px,2.2vw,26px);line-height:1.3;font-weight:750;letter-spacing:-.7px;overflow-wrap:anywhere}.results-top{padding:0 24px 13px;display:flex;gap:12px;align-items:center;justify-content:space-between}.results-top h3{font-size:13px;margin:0}.status{font-size:11px;color:#58416e;text-align:right}.table-scroll{overflow-x:auto;margin:0 22px 22px;border:1px solid var(--border);border-radius:9px;max-width:calc(100% - 44px)}table{width:100%;border-collapse:collapse;min-width:430px;font-size:12px;text-align:left}th{background:#f9f6fd;color:#58456d;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;padding:12px}td{padding:13px 12px;border-top:1px solid #eee8f5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}th:first-child{width:40%}td:first-child{max-width:210px;white-space:pre-wrap;unicode-bidi:plaintext}td:not(:first-child),th:not(:first-child){text-align:right}tbody tr:nth-child(even){background:#fdfbff}.empty{margin:0 24px 23px;color:var(--muted);font-size:13px}.note{display:flex;gap:10px;color:var(--muted);font-size:12px;margin-top:19px;padding:0 4px}.note-icon{color:var(--purple);font-weight:bold}.footer{font-size:11px;color:var(--muted);margin-top:28px;text-align:center}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:880px){.workspace{grid-template-columns:1fr}.panel{max-width:100%}textarea{min-height:210px}.metrics{gap:10px}}@media(max-width:480px){.topbar{padding:16px 18px}.brand{font-size:18px}.privacy{font-size:10px;padding:4px 8px}main{padding:26px 16px 28px}.intro{font-size:13px;margin-bottom:23px}h1{font-size:28px}.panel-head{padding:18px}.workspace{gap:18px}form{padding:17px 18px 19px}textarea{min-height:205px;font-size:12px;padding:11px}.help{font-size:11px}.metrics{padding:17px 15px;gap:7px}.metric{padding:12px 8px}.metric-label{font-size:10px}.metric-value{font-size:21px}.table-scroll{margin:0 15px 17px;max-width:calc(100% - 30px)}.results-top{padding:0 17px 12px}.empty{margin:0 17px 18px}.footer{margin-top:23px}}
+</style>
+</head>
+<body>
+<header><div class="topbar"><div class="brand"><span class="mark" aria-hidden="true">▤</span>CSV Studio</div><span class="privacy">Local &amp; private</span></div></header>
+<main>
+<p class="eyebrow">ANALYSIS WORKSPACE</p>
+<h1>Small file. Clear insights.</h1>
+<p class="intro">Turn your CSV into a readable breakdown of quantities and value. Paste your data below to get started.</p>
+<div class="workspace">
+<section class="panel" aria-labelledby="input-heading">
+<div class="panel-head"><div class="step">01 / YOUR DATA</div><h2 id="input-heading">Start with your CSV</h2><p>Every row counts. Duplicate entries are kept.</p></div>
+<form id="csv-form" novalidate>
+<label for="csv-input">CSV data</label>
+<textarea id="csv-input" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="csv-help" placeholder="name,quantity,unit_price&#10;Notebook,4,6.50"></textarea>
+<p id="csv-help" class="help">Include the headers <code>name</code>, <code>quantity</code>, <code>unit_price</code>. Quantities must be whole numbers; quantities and prices must be zero or greater. Quoted names can include commas.</p>
+<button type="submit" class="submit" id="analyze-csv">Analyze CSV</button>
+<p class="shortcut">Tip: Ctrl + Enter (⌘ + Enter on Mac) to analyze</p>
+<div class="error" id="csv-error" role="alert" aria-live="polite"></div>
+</form>
+</section>
+<section class="panel" aria-labelledby="analysis-heading">
+<div class="panel-head"><div class="step">02 / THE BREAKDOWN</div><h2 id="analysis-heading">Your analysis</h2><p>Totals are calculated from the complete dataset.</p></div>
+<div class="metrics" aria-label="Analysis totals">
+<div class="metric"><span class="metric-label">Data rows</span><output class="metric-value" id="data-row-count">0</output></div>
+<div class="metric"><span class="metric-label">Total quantity</span><output class="metric-value" id="total-quantity">0</output></div>
+<div class="metric"><span class="metric-label">Total value</span><output class="metric-value" id="total-value">0.00</output></div>
+</div>
+<div class="results-top"><h3>Line items</h3><span id="analysis-status" class="status" role="status">Ready to analyze</span></div>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Line items table, scroll horizontally to see all columns">
+<table><caption class="visually-hidden">CSV line items and calculated values</caption><thead><tr><th scope="col">Name</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Line value</th></tr></thead><tbody id="analysis-body"></tbody></table>
+</div>
+<p class="empty" id="empty-state">Your line items will appear here after analysis.</p>
+</section>
+</div>
+<div class="note"><span class="note-icon" aria-hidden="true">✓</span><span>Your input is saved in this browser when storage is available. Analysis runs locally.</span></div>
+<p class="footer">Built for a little more clarity.</p>
+</main>
+<script>
+(function(){
+'use strict';
+const input=document.getElementById('csv-input');
+const form=document.getElementById('csv-form');
+const error=document.getElementById('csv-error');
+const body=document.getElementById('analysis-body');
+const count=document.getElementById('data-row-count');
+const quantity=document.getElementById('total-quantity');
+const value=document.getElementById('total-value');
+const status=document.getElementById('analysis-status');
+const empty=document.getElementById('empty-state');
+const storageKey='csv-studio-input-v1';
+const example='name,quantity,unit_price\nNotebook,4,6.50\n"Pen, blue",12,1.25\nמחברת,3,8.00';
+input.value=example;
+try{const saved=JSON.parse(localStorage.getItem(storageKey));if(typeof saved==='string')input.value=saved;}catch(ignore){}
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify(input.value));}catch(ignore){}}
+input.addEventListener('input',persist);
+input.addEventListener('keydown',function(event){if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();form.requestSubmit();}});
+function parseCSV(source){
+ if(source.charCodeAt(0)===0xfeff)source=source.slice(1);
+ const rows=[],blankRecords=[];let row=[],field='',state='start',recordBlank=true;
+ function endField(){row.push(field);field='';state='start';}
+ function endRow(){endField();rows.push(row);blankRecords.push(recordBlank);row=[];recordBlank=true;}
+ for(let i=0;i<source.length;i++){
+  const ch=source[i];
+  if(state==='quoted'){
+   if(ch==='"'){if(source[i+1]==='"'){field+='"';i++;}else state='closed';}
+   else field+=ch;
+   continue;
+  }
+  if(ch!==String.fromCharCode(13)&&ch!==String.fromCharCode(10)&&ch!==' '&&ch!=='\t')recordBlank=false;
+  if(state==='closed'){
+   if(ch===' '||ch==='\t')continue;
+   if(ch!==','&&ch!=='\r'&&ch!=='\n')throw new Error('Unexpected text after a closing quote. Use a comma or a new line.');
+  }
+  if(ch===','){endField();continue;}
+  if(ch==='\r'||ch==='\n'){endRow();if(ch==='\r'&&source[i+1]==='\n')i++;continue;}
+  if(ch==='"'){if(state!=='start')throw new Error('A quoted field must begin with a quote. Escape quotes inside a field as two double quotes.');state='quoted';continue;}
+  field+=ch;state='plain';
+ }
+ if(state==='quoted')throw new Error('An opening quote is not closed. Close the quoted field and try again.');
+ endRow();
+ while(rows.length&&blankRecords[rows.length-1])rows.pop();
+ return rows;
+}
+function numeric(raw,label,rowNumber,whole){
+ const text=raw.trim();
+ if(text==='')throw new Error('Row '+rowNumber+': '+label+' is blank. Enter a number, including zero if appropriate.');
+ if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text))throw new Error('Row '+rowNumber+': '+label+' must be a finite number.');
+ const number=Number(text);
+ if(!Number.isFinite(number)||number<0||(text[0]==='-'&&/[1-9]/.test(text.split(/[eE]/)[0])))throw new Error('Row '+rowNumber+': '+label+' must be a finite number that is zero or greater.');
+ const parts=text.replace(/^[+-]/,'').split(/[eE]/),mantissa=parts[0].split('.'),digits=mantissa.join(''),exponent=parts.length>1?Number(parts[1]):0;
+ const fractional= /[1-9]/.test(digits)&&(exponent-(mantissa[1]||'').length+(digits.match(/0*$/)[0].length)<0);
+ if(whole&&(!Number.isInteger(number)||fractional))throw new Error('Row '+rowNumber+': quantity must be a whole number.');
+ return number;
+}
+function validate(source){
+ const rows=parseCSV(source);
+ if(!rows.length)throw new Error('Add a CSV header with name, quantity and unit_price.');
+ const headers=rows[0].map(header=>header.trim());
+ const required=['name','quantity','unit_price'];
+ const missing=required.filter(header=>!headers.includes(header));
+ if(missing.length)throw new Error('Missing required header'+(missing.length>1?'s':'')+': '+missing.join(', ')+'.');
+ if(new Set(headers).size!==headers.length)throw new Error('Header names must be unique. Remove the duplicate header.');
+ const ni=headers.indexOf('name'),qi=headers.indexOf('quantity'),pi=headers.indexOf('unit_price');
+ const records=[];let units=0,total=0;
+ for(let i=1;i<rows.length;i++){
+  const cells=rows[i],rowNumber=i+1;
+  if(cells.length!==headers.length)throw new Error('Row '+rowNumber+': expected '+headers.length+' fields but found '+cells.length+'. Check commas and quoted fields.');
+  const qty=numeric(cells[qi],'quantity',rowNumber,true);
+  const price=numeric(cells[pi],'unit_price',rowNumber,false);
+  const line=qty*price;
+  if(!Number.isFinite(line))throw new Error('Row '+rowNumber+': quantity × unit_price is too large. Reduce the values.');
+  units+=qty;total+=line;
+  if(!Number.isFinite(units)||!Number.isFinite(total))throw new Error('The totals are too large to calculate. Reduce the numeric values.');
+  records.push({name:cells[ni],qty:qty,price:price,line:line});
+ }
+ return {records:records,units:units,total:total};
+}
+function decimal(number){return number.toLocaleString('en-US',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2});}
+function clearAnalysis(){body.replaceChildren();count.textContent='0';quantity.textContent='0';value.textContent='0.00';}
+function analyze(event){
+ if(event)event.preventDefault();
+ persist();
+ try{
+  const result=validate(input.value);
+  const fragment=document.createDocumentFragment();
+  result.records.forEach(function(record){
+   const tr=document.createElement('tr');
+   [record.name,String(record.qty),decimal(record.price),decimal(record.line)].forEach(function(text){const td=document.createElement('td');td.textContent=text;tr.appendChild(td);});
+   fragment.appendChild(tr);
+  });
+  body.replaceChildren(fragment);
+  count.textContent=String(result.records.length);quantity.textContent=String(result.units);value.textContent=decimal(result.total);
+  error.textContent='';input.removeAttribute('aria-invalid');status.textContent='Analysis complete';
+  empty.hidden=result.records.length>0;empty.textContent='Valid empty dataset. Add data rows to see line items.';
+ }catch(problem){
+  clearAnalysis();error.textContent=problem instanceof Error?problem.message:'Unable to analyze this CSV. Check the input and try again.';
+  input.setAttribute('aria-invalid','true');status.textContent='Check your CSV';empty.hidden=false;empty.textContent='No results to show. Correct the input and analyze again.';
+ }
+}
+form.addEventListener('submit',analyze);
+})();
+</script>
+</body>
+</html>

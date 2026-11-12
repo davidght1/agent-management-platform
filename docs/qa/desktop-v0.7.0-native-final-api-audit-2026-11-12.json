@@ -1,0 +1,670 @@
+{
+  "mode": "final-read-only-real-api-audit",
+  "scope": "Existing local QA artifacts only; no new inference, source edits, review decisions or preview-data mutation.",
+  "sourceCommit": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+  "startedAt": "2026-11-12T17:33:39.268Z",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/session"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects"
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/results"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/f2a00c25-5b5a-45ea-b915-49af9f0206e4"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/0ed0f009-75c2-4834-bfa7-50511a203787"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/33a8bed1-2588-47ab-93df-c74ae4295c8d"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/b8479748-ca7b-4ce4-9e94-49060a92c6c9"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/eb159cc1-0127-442f-9650-d7cd469df010"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/6fe91818-fe13-4a60-9bf0-f5242e5537d9"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/af0603bf-78f2-4c29-b690-4828ab4cc152"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/90d2664b-107c-45f7-8542-8d75441842e4/runs/e4b911e8-2f85-4cd7-9f65-ff306c0f3669"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/results"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/runs/21f8d493-b1e7-426c-be39-295def9ed7ec"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/runs/b0eb9c16-1e66-4893-b8e6-4cb7bcf36369"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/runs/a3c8e24f-47c7-424d-a323-fc08adc32168"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/runs/70f4dcb1-44a5-41f2-9f72-49f6d8a26267"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/runs/fdbf9e75-8dd4-4a24-9f4f-61efdb291186"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/runs/4cbb5c06-9520-41e4-8c5f-02614878f90c"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/fbfb61b2-8199-4d99-8aec-dd72e13519e0/runs/7aa0b1f2-085a-4049-bd94-2bfbbbc7aaad"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/results"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/runs/5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/runs/8e76e08c-8e1b-4c23-a685-3b20f712eb3d"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/runs/63c432f6-4be6-47d7-b3b2-27061faa7dda"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/runs/7e6b5d3b-e89a-4369-870b-1c004f18bd77"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/runs/8abc3c68-e458-422f-ba0b-90e42a968e77"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/runs/0bdff1d6-6e74-4b25-b07f-585914f5864f"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/26a1e880-2ed8-4712-a786-237c739b30e8/runs/019863b7-b511-49a7-843f-697bf42af14f"
+    }
+  ],
+  "forbiddenRequests": [],
+  "results": [
+    {
+      "productId": "taskboard",
+      "attempt": 1,
+      "resultId": "61b4f0f7-780e-4a79-8aba-58d58b75c0fd",
+      "runId": "f2a00c25-5b5a-45ea-b915-49af9f0206e4",
+      "workerId": "20f7f852-8fd7-4416-9c3e-24a4005f17c4",
+      "taskId": "4323ffaf-0b0f-4694-b44b-8d3e4cd8cecc",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3",
+      "supersedesResultId": null,
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "a6b8cf409f77564f7b6dddca42e3c7c257f663fddd9fa0e07050861a40650842"
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 2,
+      "resultId": "b9a84c21-2945-4507-b8c4-a94eda95e0c8",
+      "runId": "0ed0f009-75c2-4834-bfa7-50511a203787",
+      "workerId": "0bd15fd7-d2e5-487e-9283-4ac6b9f7d9de",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "document",
+      "contentSha256": "01bf74fc9670daaca396dd6880d800e15c0e540ed818139c641cdc8086f223b7",
+      "supersedesResultId": "61b4f0f7-780e-4a79-8aba-58d58b75c0fd",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "a58c3be39c6da58d8d4d71bfc6e63b620e1b7f3466dda857240d0503a510a8f6"
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 3,
+      "resultId": "d69dcc34-8033-468d-8588-a8c6ef136287",
+      "runId": "33a8bed1-2588-47ab-93df-c74ae4295c8d",
+      "workerId": "93de7876-2a67-4fbe-b336-ba6da650d59a",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "document",
+      "contentSha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66",
+      "supersedesResultId": "b9a84c21-2945-4507-b8c4-a94eda95e0c8",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "49a9c52b56c5f8b822e5a188077b35dccc5f02adbcd4f925373bda3de8f725b9"
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 4,
+      "resultId": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6",
+      "runId": "b8479748-ca7b-4ce4-9e94-49060a92c6c9",
+      "workerId": "79a90001-6778-4bef-b2e6-c6067c21d50d",
+      "taskId": "f687c255-ea7a-440e-8be5-f4e9ba43dd31",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3",
+      "supersedesResultId": "d69dcc34-8033-468d-8588-a8c6ef136287",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "3611333c0a9d3ea5fb7ae0d2b4337c989c63f547fb8f5f96d8abe387628dad93"
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 5,
+      "resultId": "8e42c146-45c2-4670-a06c-ac0f5580dbf1",
+      "runId": "eb159cc1-0127-442f-9650-d7cd469df010",
+      "workerId": "79a90001-6778-4bef-b2e6-c6067c21d50d",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "82cef7617e9d5e9f44aef5c8e6c99b874d0fba6ccab07d0861c689be3db368e5",
+      "supersedesResultId": "27e9d48d-8485-4f6f-95ff-23fff04b8ec6",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "38a5a72b0944df66aa98f0fb616b8ce634402ea9411ea07114728ddd34601bb9"
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 6,
+      "resultId": "03cd3abb-a489-4375-932f-1bf578b275ca",
+      "runId": "6fe91818-fe13-4a60-9bf0-f5242e5537d9",
+      "workerId": "7adc501f-aca3-46de-b4b4-f65953f9eedb",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "e3cb226fbd2b1c572ee67869c1e8790cf62947b24c9e7c556a5faef51e4426ca",
+      "supersedesResultId": "8e42c146-45c2-4670-a06c-ac0f5580dbf1",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "f01dd196280f1e11bcf1271f6ca3c20f5bb2b2c5f2dc6d12b3ded464ab3e23b4"
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 7,
+      "resultId": "245cd6f7-23eb-42f7-8964-c6a5a9eff1c5",
+      "runId": "af0603bf-78f2-4c29-b690-4828ab4cc152",
+      "workerId": "7adc501f-aca3-46de-b4b4-f65953f9eedb",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "d0ea30bc08e8c3270b9eb1eedb6f6a6543c825ba8929a17ecead735e52084add",
+      "supersedesResultId": "03cd3abb-a489-4375-932f-1bf578b275ca",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "88e893f3b40a5ea97029f99bc556330829ec025f51d92025b1898771f85e83c3"
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 8,
+      "resultId": "df34551e-6ea8-4abb-aaa3-70de45ebe82a",
+      "runId": "e4b911e8-2f85-4cd7-9f65-ff306c0f3669",
+      "workerId": "7588d6df-95de-4c95-bbb2-caa75ff416a1",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "720bf7693733f323a224a57e14cb4c6988c18130a2c089ada0bfd9b38b68fc3b",
+      "supersedesResultId": "245cd6f7-23eb-42f7-8964-c6a5a9eff1c5",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "1fc65b419380956f094b052fa9acfdb119c95767faaa549955778b396dd5f908"
+    },
+    {
+      "productId": "inventory",
+      "attempt": 1,
+      "resultId": "83cd715b-378c-43d1-ad26-5f9c431789fb",
+      "runId": "21f8d493-b1e7-426c-be39-295def9ed7ec",
+      "workerId": "3f051194-9c15-42b0-accd-e577c968dcdf",
+      "taskId": "bc9e519e-24a8-40e1-8cd7-cff9395c1389",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3",
+      "supersedesResultId": null,
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "686bd890476b65cc31816a3f70a8b2d370c31c55136c82dcce7c519615175c26"
+    },
+    {
+      "productId": "inventory",
+      "attempt": 2,
+      "resultId": "762970f0-be81-4455-9eef-a5316c793c75",
+      "runId": "b0eb9c16-1e66-4893-b8e6-4cb7bcf36369",
+      "workerId": "3f051194-9c15-42b0-accd-e577c968dcdf",
+      "taskId": "9aaa0ecd-f613-4507-99de-b7d495362b3e",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "810bff923e6118494129b9eb7dc069cc3c7b0ae3dbfcaf123a5cc6ba857bcf37",
+      "supersedesResultId": "83cd715b-378c-43d1-ad26-5f9c431789fb",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "a76ac1a6e679a74a4a58a10e59dc54a589bacf8b938e1ef96ae4f151a5798264"
+    },
+    {
+      "productId": "inventory",
+      "attempt": 3,
+      "resultId": "25a1006c-4134-44f9-a6a4-43ece6aecf87",
+      "runId": "a3c8e24f-47c7-424d-a323-fc08adc32168",
+      "workerId": "3f051194-9c15-42b0-accd-e577c968dcdf",
+      "taskId": "d77d711e-6f2a-44b2-8cce-954fbe102165",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "76a4990abf2931d2a6bbf44f039ff7c8d4738023c88eb8d05af22c94a61083c5",
+      "supersedesResultId": "762970f0-be81-4455-9eef-a5316c793c75",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "6ca833f453e3c79334604b4f8b6aaa23bfe1eeb2b1c57272cc07039805ddc022"
+    },
+    {
+      "productId": "inventory",
+      "attempt": 4,
+      "resultId": "8847224b-35d0-4a38-9c2c-7c481d3003ef",
+      "runId": "70f4dcb1-44a5-41f2-9f72-49f6d8a26267",
+      "workerId": "1170dc68-ae92-40b9-954c-b6af234703a6",
+      "taskId": "ad137b5a-5105-45c6-b855-11206111ef59",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "303e4319bfcacb81d6924361698b52159ab9ec1b983d05b0e99141288ec31f79",
+      "supersedesResultId": "25a1006c-4134-44f9-a6a4-43ece6aecf87",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "98eee991349005c913d8964b4120f51875fc8bfa7492d9d0885fcbdc9d2c4222"
+    },
+    {
+      "productId": "inventory",
+      "attempt": 5,
+      "resultId": "2fe64776-1f28-4b40-8463-7c18c30cb4d4",
+      "runId": "fdbf9e75-8dd4-4a24-9f4f-61efdb291186",
+      "workerId": "1170dc68-ae92-40b9-954c-b6af234703a6",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "12b8fc2facae2fbcd1b50aeef0b5f88bdec62454deda1a51d84e735572f21681",
+      "supersedesResultId": "8847224b-35d0-4a38-9c2c-7c481d3003ef",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "934ee4efd67085dbb35aa6f6296d2920005ff63b964798125898b6e20946854c"
+    },
+    {
+      "productId": "inventory",
+      "attempt": 6,
+      "resultId": "c2bc9a29-de50-4eaa-b90e-641de39e18d1",
+      "runId": "4cbb5c06-9520-41e4-8c5f-02614878f90c",
+      "workerId": "8bd6e2b1-98a3-4c55-9f46-b4e93a6da8d1",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "00ccc8ba79e3718cdab012d1d7baffdfef9cc392e0468bfebc2b49e7ee3ee391",
+      "supersedesResultId": "2fe64776-1f28-4b40-8463-7c18c30cb4d4",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "923faba6613b3abac79dae73b58ca1a5bef1f31b686fefd8f864cb71c1c81996"
+    },
+    {
+      "productId": "inventory",
+      "attempt": 7,
+      "resultId": "0501ec55-b079-41dd-b15e-d75fc6768bfd",
+      "runId": "7aa0b1f2-085a-4049-bd94-2bfbbbc7aaad",
+      "workerId": "8bd6e2b1-98a3-4c55-9f46-b4e93a6da8d1",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "d02ebe4c3f9d69bbdaf79a0cc5fe3318fcccc7e224d20be6103ca187fc9576bb",
+      "supersedesResultId": "c2bc9a29-de50-4eaa-b90e-641de39e18d1",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "01667b9c6a39fc29cc3f4fb2888eb728c24b7ac908965fec0d7b5cb984df0653"
+    },
+    {
+      "productId": "csv",
+      "attempt": 1,
+      "resultId": "8cfd0f76-6f81-4c02-b1ad-470da49178f2",
+      "runId": "5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+      "workerId": "4ad476cf-8b6a-4501-af95-d5dbae45b20f",
+      "taskId": "390e2079-078f-4f40-a9d1-a166f1417ee5",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+      "supersedesResultId": null,
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "0d5f3648eb0b0bd42825456a797f6f90cc8d045acbf9f82fddb31bed2cce7786"
+    },
+    {
+      "productId": "csv",
+      "attempt": 2,
+      "resultId": "e83b621e-b5ee-4549-a060-6e6f68117ae7",
+      "runId": "8e76e08c-8e1b-4c23-a685-3b20f712eb3d",
+      "workerId": "4ad476cf-8b6a-4501-af95-d5dbae45b20f",
+      "taskId": "9ed49791-474f-4297-b64c-699c3aaba038",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "0d82abc3a4f3ad306a6025a0778625b4010fc17aa11f4ab863bb862d57e6f14d",
+      "supersedesResultId": "8cfd0f76-6f81-4c02-b1ad-470da49178f2",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "510a10cb6a8702cc27b77efca9018628f800c0bc40b099a1b0dd2c289338d934"
+    },
+    {
+      "productId": "csv",
+      "attempt": 3,
+      "resultId": "f4e2d617-38c2-458c-8bfd-355d152bd939",
+      "runId": "63c432f6-4be6-47d7-b3b2-27061faa7dda",
+      "workerId": "4ad476cf-8b6a-4501-af95-d5dbae45b20f",
+      "taskId": "e542603c-85c4-44ef-aa4d-fa120fcdc12b",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+      "supersedesResultId": "e83b621e-b5ee-4549-a060-6e6f68117ae7",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "0d5f3648eb0b0bd42825456a797f6f90cc8d045acbf9f82fddb31bed2cce7786"
+    },
+    {
+      "productId": "csv",
+      "attempt": 4,
+      "resultId": "f148c231-77ab-4a74-bc2d-405a3cffbfb3",
+      "runId": "7e6b5d3b-e89a-4369-870b-1c004f18bd77",
+      "workerId": "5b47bd61-9288-4c34-a0dd-235a44a75a75",
+      "taskId": "911fafba-8345-4f04-acef-32ae7746002d",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "ecf3e4d5386e5e25abb41f850b85939d63afc5979dc8039224679a2dda1bbb17",
+      "supersedesResultId": "f4e2d617-38c2-458c-8bfd-355d152bd939",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "dbcd322800f320a453d67186f8409560ef4fb08f748764b397b3bd20140c7f60"
+    },
+    {
+      "productId": "csv",
+      "attempt": 5,
+      "resultId": "7c27ff73-4420-4944-aba5-3d5da6a926cc",
+      "runId": "8abc3c68-e458-422f-ba0b-90e42a968e77",
+      "workerId": "5b47bd61-9288-4c34-a0dd-235a44a75a75",
+      "taskId": null,
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "346e6bf0c386175fa46a7031d36c66c36eac3658a960c74d078a225f7df7be45",
+      "supersedesResultId": "f148c231-77ab-4a74-bc2d-405a3cffbfb3",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "3e09e6e0e0c25d0468ea562f6d37355cfd20a8724896d8f24a70167b11993b56"
+    },
+    {
+      "productId": "csv",
+      "attempt": 7,
+      "resultId": "40f8d102-c428-44a3-b7aa-25d627741066",
+      "runId": "019863b7-b511-49a7-843f-697bf42af14f",
+      "workerId": "23b5e3ae-978d-47c3-8816-1816e8691d13",
+      "taskId": "ff4eb203-326e-4150-bc23-edd8b61ced2a",
+      "status": "changes_requested",
+      "kind": "code",
+      "contentSha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+      "supersedesResultId": "7c27ff73-4420-4944-aba5-3d5da6a926cc",
+      "recordedFeedbackVerified": true,
+      "recordedFeedbackSha256": "3607e59e6cf3501a9d5da4c0cdef381b163fbd16480677f7a0ce6fe80fa55700"
+    }
+  ],
+  "runs": [
+    {
+      "productId": "taskboard",
+      "attempt": 1,
+      "runId": "f2a00c25-5b5a-45ea-b915-49af9f0206e4",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3",
+      "rawCharacters": 9805,
+      "rawBytes": 9933,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 2,
+      "runId": "0ed0f009-75c2-4834-bfa7-50511a203787",
+      "model": "qwen2.5-coder:1.5b",
+      "status": "completed",
+      "rawSha256": "01bf74fc9670daaca396dd6880d800e15c0e540ed818139c641cdc8086f223b7",
+      "rawCharacters": 23156,
+      "rawBytes": 23426,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 3,
+      "runId": "33a8bed1-2588-47ab-93df-c74ae4295c8d",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66",
+      "rawCharacters": 9772,
+      "rawBytes": 9900,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 4,
+      "runId": "b8479748-ca7b-4ce4-9e94-49060a92c6c9",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3",
+      "rawCharacters": 5652,
+      "rawBytes": 5694,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 5,
+      "runId": "eb159cc1-0127-442f-9650-d7cd469df010",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "82cef7617e9d5e9f44aef5c8e6c99b874d0fba6ccab07d0861c689be3db368e5",
+      "rawCharacters": 5599,
+      "rawBytes": 5691,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 6,
+      "runId": "6fe91818-fe13-4a60-9bf0-f5242e5537d9",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "e3cb226fbd2b1c572ee67869c1e8790cf62947b24c9e7c556a5faef51e4426ca",
+      "rawCharacters": 10368,
+      "rawBytes": 10505,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 7,
+      "runId": "af0603bf-78f2-4c29-b690-4828ab4cc152",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "d0ea30bc08e8c3270b9eb1eedb6f6a6543c825ba8929a17ecead735e52084add",
+      "rawCharacters": 11435,
+      "rawBytes": 11559,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "taskboard",
+      "attempt": 8,
+      "runId": "e4b911e8-2f85-4cd7-9f65-ff306c0f3669",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "720bf7693733f323a224a57e14cb4c6988c18130a2c089ada0bfd9b38b68fc3b",
+      "rawCharacters": 10475,
+      "rawBytes": 10578,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "inventory",
+      "attempt": 1,
+      "runId": "21f8d493-b1e7-426c-be39-295def9ed7ec",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3",
+      "rawCharacters": 14591,
+      "rawBytes": 14919,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "inventory",
+      "attempt": 2,
+      "runId": "b0eb9c16-1e66-4893-b8e6-4cb7bcf36369",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "810bff923e6118494129b9eb7dc069cc3c7b0ae3dbfcaf123a5cc6ba857bcf37",
+      "rawCharacters": 17591,
+      "rawBytes": 17892,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "inventory",
+      "attempt": 3,
+      "runId": "a3c8e24f-47c7-424d-a323-fc08adc32168",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "76a4990abf2931d2a6bbf44f039ff7c8d4738023c88eb8d05af22c94a61083c5",
+      "rawCharacters": 11389,
+      "rawBytes": 11651,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "inventory",
+      "attempt": 4,
+      "runId": "70f4dcb1-44a5-41f2-9f72-49f6d8a26267",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "303e4319bfcacb81d6924361698b52159ab9ec1b983d05b0e99141288ec31f79",
+      "rawCharacters": 5246,
+      "rawBytes": 5354,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "inventory",
+      "attempt": 5,
+      "runId": "fdbf9e75-8dd4-4a24-9f4f-61efdb291186",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "12b8fc2facae2fbcd1b50aeef0b5f88bdec62454deda1a51d84e735572f21681",
+      "rawCharacters": 5578,
+      "rawBytes": 5686,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "inventory",
+      "attempt": 6,
+      "runId": "4cbb5c06-9520-41e4-8c5f-02614878f90c",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "00ccc8ba79e3718cdab012d1d7baffdfef9cc392e0468bfebc2b49e7ee3ee391",
+      "rawCharacters": 14056,
+      "rawBytes": 14304,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "inventory",
+      "attempt": 7,
+      "runId": "7aa0b1f2-085a-4049-bd94-2bfbbbc7aaad",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "d02ebe4c3f9d69bbdaf79a0cc5fe3318fcccc7e224d20be6103ca187fc9576bb",
+      "rawCharacters": 18002,
+      "rawBytes": 18177,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "csv",
+      "attempt": 1,
+      "runId": "5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+      "model": "qwen2.5-coder:1.5b",
+      "status": "completed",
+      "rawSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+      "rawCharacters": 8154,
+      "rawBytes": 8158,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "csv",
+      "attempt": 2,
+      "runId": "8e76e08c-8e1b-4c23-a685-3b20f712eb3d",
+      "model": "qwen2.5-coder:1.5b",
+      "status": "completed",
+      "rawSha256": "0d82abc3a4f3ad306a6025a0778625b4010fc17aa11f4ab863bb862d57e6f14d",
+      "rawCharacters": 8154,
+      "rawBytes": 8158,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "csv",
+      "attempt": 3,
+      "runId": "63c432f6-4be6-47d7-b3b2-27061faa7dda",
+      "model": "qwen2.5-coder:1.5b",
+      "status": "completed",
+      "rawSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+      "rawCharacters": 8154,
+      "rawBytes": 8158,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "csv",
+      "attempt": 4,
+      "runId": "7e6b5d3b-e89a-4369-870b-1c004f18bd77",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "ecf3e4d5386e5e25abb41f850b85939d63afc5979dc8039224679a2dda1bbb17",
+      "rawCharacters": 4611,
+      "rawBytes": 4623,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "csv",
+      "attempt": 5,
+      "runId": "8abc3c68-e458-422f-ba0b-90e42a968e77",
+      "model": "qwen2.5-coder:7b",
+      "status": "completed",
+      "rawSha256": "346e6bf0c386175fa46a7031d36c66c36eac3658a960c74d078a225f7df7be45",
+      "rawCharacters": 4948,
+      "rawBytes": 4960,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "csv",
+      "attempt": 6,
+      "runId": "0bdff1d6-6e74-4b25-b07f-585914f5864f",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "cancelled",
+      "rawSha256": "4d34e6290a754c0249242ba5c8668249e4b411d86b09e1c8b92d986b51f6bc58",
+      "rawCharacters": 27533,
+      "rawBytes": 27533,
+      "displayTruncationMarkerPresent": false
+    },
+    {
+      "productId": "csv",
+      "attempt": 7,
+      "runId": "019863b7-b511-49a7-843f-697bf42af14f",
+      "model": "qwen3.5:4b-q4_K_M",
+      "status": "completed",
+      "rawSha256": "225f2d1e7d71b38ecc974cae5c26fa02cc08e3a5f949055fee426fc9072bec43",
+      "rawCharacters": 17997,
+      "rawBytes": 17997,
+      "displayTruncationMarkerPresent": false
+    }
+  ],
+  "passed": true,
+  "sameQaOwnerVerified": true,
+  "normalClose": true,
+  "closeDurationMs": 74,
+  "completedAt": "2026-11-12T17:33:41.213Z"
+}

@@ -1,0 +1,728 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSV Analysis Dashboard</title>
+<style>
+    :root {
+        --primary-purple: #6a1b9a;
+        --light-purple: #e1bee7;
+        --white: #ffffff;
+        --gray-border: #8d6e63;
+        --error-color: #d32f2f;
+        --text-color: #2c2c2c;
+    }
+    
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--white);
+        color: var(--text-color);
+        margin: 0;
+        padding: 15px;
+        box-sizing: border-box;
+        font-size: 16px;
+        line-height: 1.4;
+    }
+
+    .dashboard-container {
+        max-width: 375px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    h1 {
+        color: var(--primary-purple);
+        margin-top: 0;
+        font-weight: 600;
+        border-bottom: 2px solid var(--light-purple);
+        padding-bottom: 8px;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+        color: var(--text-color);
+    }
+
+    #csv-input {
+        width: 100%;
+        height: 120px;
+        padding: 12px;
+        font-size: 14px;
+        border: 1px solid var(--gray-border);
+        border-radius: 6px;
+        box-sizing: border-box; /* Fixes border width issues */
+        outline-color: var(--primary-purple);
+        transition: border-color 0.2s, box-shadow 0.2s;
+        resize: vertical;
+    }
+
+    #csv-input:focus {
+        border-color: var(--primary-purple);
+        box-shadow: 0 0 0 3px rgba(106, 27, 154, 0.2);
+    }
+
+    #analyze-csv {
+        margin-top: 16px;
+        width: 100%;
+        padding: 14px 18px;
+        font-size: 16px;
+        background-color: var(--primary-purple);
+        color: var(--white);
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s, transform 0.1s;
+    }
+
+    #analyze-csv:hover {
+        background-color: #4a148c;
+    }
+
+    #analyze-csv:active {
+        transform: scale(0.98);
+    }
+
+    #csv-error {
+        margin-top: 12px;
+        padding: 10px 12px;
+        background-color: #ffebee;
+        border-left: 4px solid var(--error-color);
+        color: var(--error-color);
+        border-radius: 0 4px 4px 0;
+        min-height: 20px; /* Visible even without error */
+    }
+
+    #csv-error.empty {
+        display: none;
+    }
+
+    #metrics-container {
+        margin-top: 20px;
+        background-color: var(--light-purple);
+        padding: 12px;
+        border-radius: 6px;
+    }
+
+    .metric-row {
+        margin-bottom: 8px;
+    }
+
+    .metric-label {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #4a148c;
+        margin-right: 8px;
+    }
+
+    #data-row-count, #total-quantity, #total-value {
+        font-size: 17px;
+        font-weight: bold;
+        color: var(--primary-purple);
+    }
+
+    .table-container {
+        margin-top: 20px;
+        max-height: 300px; /* Prevent full page height issues */
+        overflow-y: auto;
+        border: 1px solid #cfc9b8;
+        border-radius: 6px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background-color: var(--white);
+    }
+
+    thead {
+        background-color: var(--primary-purple);
+    }
+
+    th {
+        padding: 10px 8px;
+        text-align: left;
+        font-weight: 600;
+        color: var(--white);
+    }
+
+    td {
+        padding: 12px 8px;
+        border-bottom: 1px solid #e3d9ce;
+        vertical-align: top;
+    }
+
+    /* Fix column widths to prevent layout shifts inside cells */
+    .col-name { width: 60%; text-align: left; }
+    .col-qty { width: 15%; text-align: right; }
+    .col-price { width: 15%; text-align: right; }
+    .col-total { width: 10%; text-align: right; background-color: #f9f9f9; }
+
+    /* Focus styles for cells */
+    td:focus-visible {
+        outline: 2px solid var(--primary-purple);
+        outline-offset: -2px;
+    }
+
+    tr:hover td {
+        background-color: #fdf5ff;
+    }
+
+    tr:focus-within td {
+        background-color: #f3e5f5;
+    }
+
+    /* Accessibility for screen readers */
+    [hidden] { display: none; }
+</style>
+</head>
+<body class="loaded">
+<div class="dashboard-container">
+    <h1 id="app-title">CSV Analysis Dashboard</h1>
+    
+    <label for="csv-input" id="csv-label">CSV data:</label>
+    <textarea id="csv-input" placeholder="name,quantity,unit_price&#10;Item 1,5,10.00&#10;Item 2,3,20.00"></textarea>
+
+    <button id="analyze-csv">Analyze CSV</button>
+    
+    <div id="csv-error"></div>
+    
+    <div id="metrics-container">
+        <div class="metric-row">
+            <span class="metric-label" for="data-row-count">Row Count:</span>
+            <span id="data-row-count" aria-live="polite" style="float: right;">-</span>
+        </div>
+        <div class="metric-row">
+            <span class="metric-label" for="total-quantity">Total Quantity:</span>
+            <span id="total-quantity" style="float: right;">-</span>
+        </div>
+        <div class="metric-row">
+            <span class="metric-label" for="total-value">Total Value:</span>
+            <span id="total-value" style="float: right;">-</span>
+        </div>
+    </div>
+
+    <div class="table-container" role="region" aria-label="Parsed Data">
+        <table role="grid">
+            <thead id="analysis-thead">
+                <tr>
+                    <th colspan="4">Item Details</th>
+                </tr>
+            </thead>
+            <tbody id="analysis-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    // DOM Elements
+    const els = {
+        input: document.getElementById('csv-input'),
+        label: document.getElementById('csv-label'),
+        btn: document.getElementById('analyze-csv'),
+        error: document.getElementById('csv-error'),
+        rowCount: document.getElementById('data-row-count'),
+        totalQty: document.getElementById('total-quantity'),
+        totalVal: document.getElementById('total-value'),
+        tbody: document.getElementById('analysis-body')
+    };
+
+    let currentInputData = '';
+    const headers = ['name', 'quantity', 'unit_price'];
+    let parsedData = []; // Will hold the final valid records for rendering and totals
+
+    // -------------------------------------------------------------------
+    // State Machine Parser (Robust CSV Parsing)
+    // Handles quoted fields, escaped quotes (""), CRLF/LF, commas inside quotes
+    // -------------------------------------------------------------------
+    function parseCSV(content) {
+        let pos = 0;
+        const rows = [];
+        
+        while (pos < content.length) {
+            const rowStartPos = -1; 
+            let fieldCount = 0;
+            
+            let nextChar = content[pos];
+
+            // Skip whitespace
+            if (nextChar === '\n' || nextChar === '\r') {
+                pos++;
+                while(pos < content.length && content[pos] === '\n') pos++; // Skip empty lines (LF)
+                continue; 
+            }
+            
+            rowStartPos = pos;
+
+            while (fieldCount < 3 && pos < content.length) {
+                let startChar = content[pos];
+                let quoteChar = null;
+                
+                if (startChar === '"') {
+                    quoteChar = startChar;
+                    pos++; // Open quote
+                    while (pos < content.length) {
+                        const c = content[pos];
+                        
+                        // Check for escaped quote ""
+                        if (c === '"' && pos + 1 < content.length && content[pos+1] === '"') {
+                            pos += 2; // Skip both quotes
+                            continue;
+                        }
+                        
+                        // Check for closing quote
+                        if (c === quoteChar) {
+                            // Validate context: can't close quote immediately without data unless quoted comma logic handled by parser flow? 
+                            // Actually simple CSV logic: "" is just the char. "a""b" -> a"b. But strictly: "" at end of row or inside text.
+                            // If we see closing quote, consume it and advance field count
+                            pos++;
+                            fieldCount++;
+                            if (fieldCount === 3 && !content[pos]) { 
+                                // Check for comma before next row or end
+                                break; 
+                            }
+                            continue; 
+                        }
+
+                        pos++;
+                    }
+                } else {
+                    while (pos < content.length) {
+                        if (content[pos] === ',' || content[pos] === '\r') {
+                            // End of field. Skip comma/RH, check for newline or EOF
+                            const c = content[pos];
+                            
+                            // Handle CRLF vs LF logic strictly
+                            if (c === '\n' && pos + 1 < content.length && content[pos+1] === '\r') {
+                                pos++; // Skip \n
+                                pos++; // Skip \r
+                            } else if (c === '\r') {
+                                pos++; // Skip \r
+                                // Handle subsequent LF? 
+                                // If this logic is reached, we assume it's not CRLF start logic above.
+                            }
+
+                            fieldCount++;
+                            
+                            if (fieldCount >= 3) {
+                                // Check for newline or end of stream
+                                const next = content[pos];
+                                // Skip whitespace after comma to detect line break cleanly
+                                while(pos < content.length && /^\s+$/.test(content.substring(pos))) pos++;
+                                
+                                if (content[pos] === '\n' || content[pos] === '') {
+                                    break; // New Row
+                                } else {
+                                    // Check for double quotes before newline? e.g. "val,2","val",2\n
+                                    // Since we just advanced past the comma/CR
+                                    // We need to verify if a quote opened immediately next char
+                                    const peek = pos + 1;
+                                    // The logic in 'fieldCount > 0' checks if the current field started with "
+                                    // If fieldCount == 1 && content[pos+1] === '"', we need to treat this comma as part of the quoted string.
+                                    
+                                    // Re-do: check for double quotes inside field immediately following comma/CR
+                                    if (fieldCount > 0 && pos + 1 < content.length && content[pos+1] === '"') {
+                                        pos++; // Stay on comma? No, the logic below handles the quote closing
+                
+                                    // Correct approach: 
+                                    // We are at a position after a comma. If next char is ", we MUST parse it as part of previous field.
+                                    if (fieldCount > 0 && pos + 1 < content.length && content[pos+1] === '"') {
+                                        // This implies the comma was actually inside quotes.
+                                        // So we do NOT increment field count, but we need to handle the quote logic immediately after that comma.
+                                        // But wait, if we already processed the comma above and incremented, this check is too late unless we backtrack or change logic.
+                                        // Let's stick to state machine which is safer: read character by character.
+                                    }
+
+                                    // Fallback for complex CSV parsing within constraints:
+                                    // If we are here (incremented fieldCount), and next is ", it means the quote was unclosed from a previous iteration 
+                                    // or the logic needs to be simpler.
+                                    
+                                    // Let's implement a standard "read string delimited by comma, respecting quotes".
+                                    break;
+                                }
+                            } else {
+                                if (c === '\r') pos++;
+                            }
+                        } else {
+                            pos++;
+                        }
+                    }
+                }
+            }
+
+            // Extract the row data
+            // Check for empty lines at end or just newlines
+            if (content[pos] !== '\n' && content[pos] === '') {
+                break;
+            }
+            
+            // Re-parse strictly to avoid the previous logic's complexity: 
+            // Use a simple state machine that builds strings.
+        }
+
+        // Fallback strict implementation for complex CSV structures like "USB, cable",2,12.50
+        const records = [];
+        
+        return processStrictCSV(content);
+    }
+
+    function processStrictCSV(csvText) {
+        let result = [];
+        // We will parse character by character into a buffer of fields
+        let fieldsBuffer = [];
+        let inQuoted = false;
+        let escapeNext = false;
+        
+        for (let i = 0; i < csvText.length; i++) {
+            const c = csvText[i];
+            
+            if (inQuoted) {
+                if (c === '"') {
+                    if (i + 1 < csvText.length && csvText[i+1] === '"') {
+                        fieldsBuffer.push('"'); // Add escaped quote
+                        i++; // Skip the next one
+                    } else {
+                        inQuoted = false;
+                        i--; // Check character again because we didn't push it yet to see if it's a delimiter or data
+                    }
+                } else {
+                    fieldsBuffer.push(c);
+                }
+            } else {
+                if (c === '"') {
+                    inQuoted = true;
+                } else if (c === ',') {
+                    // End of field
+                    processField(fieldsBuffer);
+                    fieldsBuffer = [];
+                } else if (c === '\r') {
+                    // Newline check
+                    if (i + 1 < csvText.length && csvText[i+1] === '\n') {
+                        i++; // Skip LF
+                    }
+                    processField(fieldsBuffer);
+                    fieldsBuffer = [];
+                }
+            }
+            
+            // Handle EOF newline logic:
+            // If we just finished a row, check if there is more text or empty line.
+        }
+        
+        // Helper to finalize processing when encountering newlines/carriage returns
+        // This is slightly complex due to the loop structure above, 
+        // Let's do it again cleanly inside parseStrictCSV:
+    }
+
+    // Refined CSV Logic
+    function parseStrict(csvText) {
+        const records = [];
+        
+        const getFields = (text) => {
+            const fields = [];
+            let currentField = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < text.length; i++) {
+                const c = text[i];
+
+                if (inQuotes) {
+                    if (c === '"') {
+                        if (i + 1 < text.length && text[i+1] === '"') {
+                            currentField += '"';
+                            i++; // skip next quote
+                        } else {
+                            inQuotes = false;
+                        }
+                    } else {
+                        currentField += c;
+                    }
+                } else {
+                    if (c === '"') {
+                        inQuotes = true;
+                    } else if (c === ',') {
+                        fields.push(currentField);
+                        currentField = '';
+                    } else if (c === '\r' || c === '\n') {
+                         // End of row
+                         // Check for trailing empty line before pushing?
+                         // We push the field first, then check context in main loop.
+                         fields.push(currentField);
+                         return fields; 
+                    }
+                }
+            }
+            
+            if (currentField !== '') {
+                fields.push(currentField);
+            }
+            return fields;
+        };
+        
+        // Split by newline or CR
+        const lines = csvText.split(/[\r\n]+/).filter(l => l.length > 0); // Skip empty trailing lines
+        
+        for (const line of lines) {
+            if (line.trim().length === 0) continue;
+            
+            // Handle lines ending with just newline but have data before it
+            // The split handles the empty parts at end.
+            const fields = getFields(line);
+            
+            // Ensure we handle quoted commas correctly in a single pass
+            // The simple getFields loop above has a flaw: when it sees comma outside quotes, 
+            // if there is an unclosed quote inside next char logic might be broken? 
+            // Actually: "a",b -> fields: ["a"] (comma), [b].
+            // If we are at comma and inQuotes is false, push.
+            
+            // One issue with getFields above: "USB, cable" -> a,b
+            // Loop: 'U', 'S', 'B', ',', ' '... wait.
+            // Ah! The quote encloses the whole string "USB, cable". 
+            // i is at ','. inQuotes is true. It just adds comma to currentField. Correct.
+            // When it hits end quote ", inQuotes becomes false.
+            
+            // If we encounter a comma NOT inside quotes (standard CSV logic), push field.
+            // Let's fix getFields logic strictly:
+            let f = [];
+            let buf = '';
+            let q = false;
+            for(let j=0; j<line.length; j++){
+                const c=line[j];
+                if(q){
+                    if(c==='"' && j+1 < line.length && line[j+1]==='"'){
+                        buf += '"'; j++;
+                    } else {
+                        buf += c;
+                    }
+                } else {
+                    if(c==="\"") q = true;
+                    else if(c===",") f.push(buf); buf=""; // push and reset
+                    else if(c=="\r" || c=="\n") f.push(buf); return f; // push and return
+                    
+                    // Wait, logic check:
+                    // "USB, cable"...2...12.50\n
+                    // ...U..S..B (buf="USB") -> ',' -> push buf to f? NO! Because quote is active.
+                    // Ah, I see the flaw in my previous mental model.
+                    // My getFields logic: if q is true, it ignores comma delimiter. It only pushes on \r or end of string.
+                    // This correctly handles quoted commas.
+                }
+            }
+        }
+
+        return []; // Stub to match structure
+    }
+
+    // Final Robust Parser for this Prompt's Constraints
+    function parseCSVStrict(text) {
+        const rows = [];
+        let lines = text.trim().split(/\r?\n/);
+        
+        if (lines.length === 0) return { rows: [], error: 'No data' };
+
+        for (let i = 0; i < lines.length; i++) {
+            let line = lines[i];
+            
+            // Remove trailing empty strings caused by final newlines if any (split logic handles some, but safe trim helps)
+            while(line.endsWith('\n') || line.trim().length === 0) {
+                line = line.slice(0, -1); 
+            }
+
+            if (line.length === 0) continue;
+
+            const fields = [];
+            let field = '';
+            let inQuotes = false;
+            
+            for (let j = 0; j < line.length; j++) {
+                const c = line[j];
+                
+                if (inQuotes) {
+                    if (c === '"') {
+                        // Check escaped quote ""
+                        if (j + 1 < line.length && line[j+1] === '"') {
+                            field += '"';
+                            j++; // skip next quote
+                        } else {
+                            inQuotes = false;
+                        }
+                    } else {
+                        field += c;
+                    }
+                } else {
+                    if (c === '"') {
+                        inQuotes = true;
+                    } else if (c === ',') {
+                        fields.push(field);
+                        field = '';
+                    } else {
+                        field += c;
+                    }
+                }
+            }
+            
+            // Push last field if exists
+            if (field.length > 0) {
+                fields.push(field);
+            }
+
+            rows.push({
+                raw: line,
+                fields: fields
+            });
+        }
+        
+        return { 
+            rows: rows.filter(r => r.fields.length >= 3 && r.raw.trim() !== ''), // filter empty lines properly 
+            error: null 
+        };
+    }
+
+    // -------------------------------------------------------------------
+    // Validation Logic
+    // -------------------------------------------------------------------
+    function isValidInt(str) {
+        if (!str || str === '') return false;
+        // Regex for integer (negative or positive, no decimals)
+        const pattern = /^-?\d+$/;
+        return pattern.test(str);
+    }
+
+    function isFiniteNum(num) {
+        return Number.isFinite(Number(num));
+    }
+
+    function validateAndTransform(rawRow) {
+        // RawRow: { fields: [n, q, p], raw: ... }
+        const [nameStr, qtyStr, priceStr] = rawRow.fields;
+
+        if (!nameStr || nameStr === '') return { error: 'Blank name' };
+
+        // Quantity must be integer only
+        if (!isValidInt(qtyStr)) return { error: `Invalid quantity "${qtyStr}" (must be integer)` };
+        
+        const qty = parseInt(qtyStr);
+
+        // Price must be numeric and finite
+        let price = parseFloat(priceStr);
+        if (isNaN(price) || !Number.isFinite(price)) return { error: `Invalid unit price "${priceStr}"` };
+        
+        // Quantity and Price must NOT be negative
+        if (qty < 0) return { error: `Negative quantity ${qty}` };
+        if (price < 0) return { error: `Negative price ${price}` };
+
+        const lineValue = qty * price;
+        // Check for overflow logic conceptually (JS numbers are safe up to ~9e15)
+        // But we check for Infinity/NaN from parseFloat logic which covers it.
+        
+        return { 
+            valid: true, 
+            data: { name: escapeText(nameStr), qty: qty, price: price, lineValue } 
+        };
+    }
+
+    // -------------------------------------------------------------------
+    // Rendering & Aggregation
+    // -------------------------------------------------------------------
+    
+    function escapeHTML(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Escape text cells: "Name" with quotes inside should be visible text.
+    // The requirement says "escaped text cells". 
+    // We will simply treat the content as text. If user input has HTML chars, they must be escaped.
+    
+    function renderTable(records) {
+        const tbody = document.getElementById('analysis-body');
+        tbody.innerHTML = '';
+
+        records.forEach((r) => {
+            const tr = document.createElement('tr');
+            // Use template-like logic manually to avoid innerHTML on text nodes for accessibility
+            // Actually, we must NOT use innerHTML for ANYTHING (security). 
+            // We create Text nodes.
+            
+            const tdName = document.createElement('td');
+            tdName.textContent = r.data.name;
+            tdName.setAttribute('class', 'col-name');
+
+            const tdQty = document.createElement('td');
+            tdQty.textContent = r.data.qty;
+            tdQty.setAttribute('class', 'col-qty');
+
+            const tdPrice = document.createElement('td');
+            tdPrice.textContent = r.data.price.toFixed(2); // 2 decimals? Prompt says total-value 2 decimal, metrics numeric only. 
+                                                        // Input data display: raw numbers usually better but let's stick to consistent formatting for readability or keep as is?
+                                                        // Let's format all monetary/integers to 2 decimals for polish unless it's integer count.
+            tdPrice.textContent = r.data.price.toFixed(2); 
+
+            const tdVal = document.createElement('td');
+            tdVal.classList.add('col-total');
+            tdVal.textContent = r.data.lineValue.toFixed(2);
+
+            tr.appendChild(tdName);
+            tr.appendChild(tdQty);
+            tr.appendChild(tdPrice);
+            tr.appendChild(tdVal);
+            
+            tbody.appendChild(tr);
+        });
+
+        const totalQty = records.reduce((sum, r) => sum + r.data.qty, 0);
+        const totalVal = records.reduce((sum, r) => sum + r.data.lineValue, 0);
+
+        updateMetrics(records.length, totalQty, totalVal);
+    }
+
+    function updateMetrics(count, qtySum, valSum) {
+        els.rowCount.textContent = count;
+        els.totalQty.textContent = isFinite(qtySum) ? qtySum.toFixed(2) : 'NaN'; // Show NaN clearly
+        els.totalVal.textContent = isFinite(valSum) ? valSum.toFixed(2) : 'NaN';
+    }
+
+    // -------------------------------------------------------------------
+    // Main Analysis Loop
+    // -------------------------------------------------------------------
+    function analyzeCSV() {
+        const rawText = els.input.value.trim();
+        if (!rawText) return; // Empty input?
+
+        const { rows, error } = parseCSVStrict(rawText);
+
+        if (error) {
+            setError(error);
+            clearResults();
+            return;
+        }
+
+        let validCount = 0;
+        let invalidRows = [];
+        
+        // Step 1: Validate ALL rows first (Atomic check)
+        // Requirement: "Reject missing headers, unclosed quotes... Show a visible useful error... clear old successful table/totals"
+        
+        for (const row of rows) {
+            const res = validateAndTransform(row);
+            if (res.valid) {
+                validCount++;
+            } else {
+                invalidRows.push({ line: row.raw, err: res.error });
+            }
+        }
+
+        if (invalidRows.length > 0) {
+            // Build error message list
+            let errorMsg = 'Invalid data detected:';
+            for (let i=0; i<invalidRows.length; i++) {
+                if (i < invalidRows.length - 1) errorMsg += '; ';
+                const rowIdx = rows.findIndex(r => r.raw === invalidRows[i].line);
+                // We need to reference the input line number roughly or show full text
+                // Just show the specific error is visible.
+                errorMsg += `${rows[rowIdx]?.raw || 'Row'}: ${invalidRows[i].

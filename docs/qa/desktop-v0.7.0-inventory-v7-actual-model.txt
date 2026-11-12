@@ -1,0 +1,518 @@
+```html
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ניהול מלאי — תמל"ג QA</title>
+    <style>
+        :root {
+            --primary: #6a0dad;
+            --primary-hover: #58098d;
+            --bg: #f4f7fa;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border: #e1e8ed;
+            --error: #c0392b;
+            --success: #27ae60;
+            --focus-ring: 0 0 0 2px rgba(106, 13, 173, 0.4);
+            --contrast-safe: rgba(44, 62, 80, 1);
+        }
+
+        * { box-sizing: border-box; outline-offset: 2px; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .app-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        /* Form Styles - Native Interaction */
+        .form-header {
+            padding: 24px 24px 16px;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 18px;
+        }
+
+        .form-section {
+            padding: 0 24px;
+            margin-top: 20px;
+        }
+
+        .input-field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: #f9fbfd;
+            color: var(--text);
+            transition: all 0.2s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: var(--focus-ring);
+        }
+
+        .form-actions {
+            margin-top: 20px;
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.1s;
+        }
+
+        button.btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        button.btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        /* Stats Area - High Contrast */
+        .stats-area {
+            display: flex;
+            gap: 32px;
+            padding: 16px 24px;
+            background: #fdf5f7;
+            border-bottom: 1px solid var(--border);
+            font-size: 16px;
+            color: var(--text);
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-label {
+            font-weight: 700;
+            color: #6a0dad;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            font-variant-numeric: tabular-nums; /* Prevents layout shift */
+            letter-spacing: 0.3px;
+            color: #2c3e50;
+        }
+
+        /* Error Area - High Contrast */
+        .error-container {
+            padding: 16px 24px;
+            color: var(--text);
+            text-align: center;
+            background-color: rgba(255, 178, 139, 0.15); /* Slight bg for visibility */
+            border-bottom: 1px solid rgba(255, 118, 117, 0.3);
+        }
+
+        #inventory-error {
+            font-weight: 600;
+            color: #c0392b; /* High contrast red */
+        }
+
+        .error-icon::before {
+            content: "⚠";
+            display: inline-block;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        /* Table - Responsive and Accessible */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border-collapse: collapse;
+        }
+
+        table {
+            width: 100%;
+            background: var(--bg);
+            border-spacing: 0;
+            min-width: 350px; /* Ensure scroll works if screen is wider */
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: #fff;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        th {
+            text-align: right;
+            padding: 16px 14px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        th:first-child { text-align: left; }
+
+        td {
+            text-align: right;
+            padding: 14px 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 15px;
+            color: var(--text);
+        }
+
+        td:first-child { text-align: left; font-family: monospace; font-weight: 600; color: #2c3e50; }
+
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background-color: rgba(106, 13, 173, 0.04); cursor: default; }
+
+        .text-zero {
+            color: #c0392b;
+            font-weight: 700;
+        }
+
+        /* Mobile Optimization */
+        @media (max-width: 480px) {
+            body { padding: 12px; margin-left: 0; }
+            .app-container { border-radius: 0; min-height: 100vh; display: flex; flex-direction: column; box-shadow: none; }
+            h1, .form-header { text-align: center; width: 100%; }
+        }
+
+        /* Utility */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- Transaction Section (Native Form) -->
+    <div class="form-section">
+        <form id="inventory-form" action="#" method="POST">
+            <div class="form-header">הוסף פריט למלאי</div>
+            
+            <div class="input-field-group">
+                <label for="sku-hidden-input">מק״ט (SKU):</label>
+                <!-- Visible Input paired with hidden input for transaction safety -->
+                <input type="text" id="sku-hidden-input" placeholder="דיוק ומספר..." autocomplete="off">
+                <input type="hidden" id="sku-hidden" name="sku">
+            </div>
+
+            <div class="input-field-group">
+                <label for="item-name-hidden-input">שם פריט:</label>
+                <input type="text" id="item-name-hidden-input" placeholder="תיאור הפריט..." autocomplete="off">
+                <input type="hidden" id="item-name-hidden" name="itemName">
+            </div>
+
+            <div class="input-field-group">
+                <label for="quantity-hidden-input">כמות:</label>
+                <input type="number" id="quantity-hidden-input" placeholder="0" min="0" value="1" autocomplete="off">
+                <input type="hidden" id="quantity-hidden" name="quantity">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" id="save-item-btn" class="btn-primary">שמור פריט</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Search Section -->
+    <div class="search-section" style="padding: 16px 24px; border-top: 1px solid var(--border);">
+        <label for="inventory-search-input">חיפוש מלאי (מק״ט או שם):</label>
+        <input type="text" id="inventory-search-input" style="width: 100%;" placeholder="הכנס מילה..." oninput="filterInventory(this.value)">
+    </div>
+
+    <!-- Stats Area -->
+    <div class="stats-area">
+        <div class="stat-item">
+            <span class="stat-label">פריטים בסך הכל:</span>
+            <span id="inventory-count-el" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">חבילות סך הכל:</span>
+            <span id="inventory-units-el" class="stat-value">0</span>
+        </div>
+    </div>
+
+    <!-- Error Area -->
+    <div id="inventory-error-container" class="error-container hidden">
+        <span class="error-icon"></span>
+        <span id="inventory-error-el"></span>
+    </div>
+
+    <!-- Table Section (Full Height Responsive) -->
+    <div class="table-container" style="height: 100%; min-height: 300px; max-height: 400px;">
+        <table role="table">
+            <thead>
+                <tr>
+                    <th scope="col">מק״ט</th>
+                    <th scope="col" style="text-align: center;">שם פריט</th>
+                    <th scope="col" style="text-align: left;">כמות</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-body-el">
+                <!-- Rows injected by JS -->
+            </tbody>
+        </table>
+    </div>
+    
+    <script>
+        (function() {
+            // --- STATE ---
+            let inventory = [];
+            const STORAGE_KEY = 'qa-inventory-v2';
+            
+            // --- DOM ELEMENTS ---
+            // Inputs for transaction capture
+            const form = document.getElementById('inventory-form');
+            const skuInputVisible = document.getElementById('sku-hidden-input');
+            const itemNameInputVisible = document.getElementById('item-name-hidden-input');
+            const qtyInputVisible = document.getElementById('quantity-hidden-input');
+            
+            // Transaction inputs (hidden) for direct form submit access
+            const skuInputHidden = document.getElementById('sku-hidden');
+            const itemNameInputHidden = document.getElementById('item-name-hidden');
+            const qtyInputHidden = document.getElementById('quantity-hidden');
+            
+            const searchInput = document.getElementById('inventory-search-input');
+            const saveBtn = document.getElementById('save-item-btn');
+            
+            // Display areas
+            const errorContainer = document.getElementById('inventory-error-container');
+            const errorTextEl = document.getElementById('inventory-error-el');
+            const tbodyEl = document.getElementById('inventory-body-el');
+            const countEl = document.getElementById('inventory-count-el');
+            const unitsEl = document.getElementById('inventory-units-el');
+
+            // --- CORE FUNCTIONS ---
+
+            function showError(message) {
+                errorTextEl.textContent = message;
+                errorContainer.classList.remove('hidden');
+            }
+
+            function clearError() {
+                errorContainer.classList.add('hidden');
+            }
+
+            /**
+             * Validates input for the form transaction.
+             * - SKU: Must be non-empty string.
+             * Name: Must be non-empty string.
+             * Qty: Must be integer, non-negative. Zero is valid.
+             * Uses Number.isSafeInteger to prevent infinite sums (e.g. 1e308).
+             */
+            function validateAndPrepareData(skuVal, nameVal, qtyVal) {
+                const sku = skuVal.trim();
+                const name = nameVal.trim();
+                
+                // SKU & Name validation
+                if (!sku || !name) {
+                    return ['SKU', 'name'].filter(k => !k).join(', ');
+                }
+
+                // Quantity Validation
+                const qty = parseFloat(qtyVal);
+                if (isNaN(qty) || !Number.isSafeInteger(qty) || qty < 0) {
+                    return 'חובה להקליט מספר שלם לא-שלילי (כולל אפס, ללא עשרוניות).';
+                }
+
+                // If we reach here, all data is clean and safe.
+                return null;
+            }
+
+            function loadFromStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) inventory = JSON.parse(raw);
+                } catch(e) {
+                    console.error('Failed to load inventory', e);
+                    inventory = [];
+                }
+                clearError(); // Ensure clean state on load
+            }
+
+            function saveToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(inventory));
+                } catch(e) {
+                    console.error('Failed to save inventory', e);
+                }
+            }
+
+            function getUniqueKey(sku) {
+                return sku.trim().toLowerCase();
+            }
+
+            /**
+             * Performs the Save/Update Transaction Logic.
+             * 1. Validate inputs.
+             * 2. If SKU exists, update name/qty. Else push new.
+             * 3. Persist immediately.
+             * 4. Update UI counts and list.
+             */
+            function executeSaveTransaction(skuVal, nameVal, qtyVal) {
+                const errors = validateAndPrepareData(skuVal, nameVal, qtyVal);
+                
+                if (errors) {
+                    showError(errors);
+                    return; 
+                }
+
+                clearError(); // Explicit success state before action
+
+                const trimmedSku = skuVal.trim().toLowerCase();
+                let itemIndex = -1;
+
+                // Upsert Logic
+                itemIndex = inventory.findIndex(i => getUniqueKey(i.sku) === trimmedSku);
+
+                if (itemIndex > -1) {
+                    // Update existing record: preserve old name/qty? 
+                    // Spec says "Updating an existing SKU never adds a duplicate". 
+                    // Usually this means updating fields. We assume Name & Qty updates are allowed for same SKU.
+                    inventory[itemIndex].sku = skuVal.trim(); // Normalize capitalization if needed (keeping original value is safer for text match)
+                    inventory[itemIndex].itemName = nameVal.trim();
+                    inventory[itemIndex].quantity = parseFloat(qtyVal);
+                } else {
+                    // New record
+                    inventory.push({
+                        sku: skuVal.trim(),
+                        itemName: nameVal.trim(),
+                        quantity: parseFloat(qtyVal)
+                    });
+                }
+
+                // Persist immediately
+                saveToStorage();
+
+                // Re-render UI (includes stats and filtered list)
+                updateStatsAndList();
+            }
+
+            function getUniqueKey(sku) {
+                return sku.trim().toLowerCase();
+            }
+
+            /**
+             * Updates the global statistics and the visible table.
+             */
+            function updateStatsAndList() {
+                // 1. Update Stats
+                const totalItems = inventory.length;
+                const totalUnits = inventory.reduce((sum, item) => sum + item.quantity, 0);
+
+                countEl.textContent = String(totalItems);
+                unitsEl.textContent = String(Math.round(totalUnits));
+
+                // 2. Filter and Render Table
+                const searchTerm = searchInput.value.toLowerCase();
+                tbodyEl.innerHTML = '';
+
+                let visibleCount = 0;
+
+                inventory.forEach(item => {
+                    if (!searchTerm || 
+                        item.sku.trim().toLowerCase().includes(searchTerm) || 
+                        item.itemName.toLowerCase().includes(searchTerm)) {
+                        
+                        const tr = document.createElement('tr');
+                        
+                        // Ensure text content prevents HTML injection
+                        const tdSku = document.createElement('td');
+                        tdSku.textContent = item.sku;
+                        
+                        const tdName = document.createElement('td');
+                        tdName.innerHTML = `<span dir="ltr">${item.itemName}</span>`; // Safe handling for unicode/markup
+
+                        const tdQty = document.createElement('td');
+                        tdQty.innerHTML = `<span class="${item.quantity === 0 ? 'text-zero' : ''}">${Math.round(item.quantity)}</span>`;
+
+                        tr.appendChild(tdSku);
+                        tr.appendChild(tdName);
+                        tr.appendChild(tdQty);
+                        
+                        tbodyEl.appendChild(tr);
+                        visibleCount++;
+                    }
+                });
+
+                // Optional: Update count el to show filtered or total? 
+                // Spec says "inventory-count" is total distinct stored items. 
+                // We stick to the absolute total for stats, but visual rows are filtered.
+            }
+
+            function filterInventory(val) {
+                updateStatsAndList();
+            }
+
+            // --- EVENT LISTENERS ---
+
+            // Native Submit on Form
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // Capture values from visible inputs or hidden inputs if not synced
+                const skuVal = document.getElementById('sku-hidden-input').value.trim();
+                const nameVal = document.getElementById('item-name-hidden-input').value.trim();
+                const qtyVal = document.getElementById('quantity-hidden-input').value;
+
+                executeSaveTransaction(skuVal, nameVal, qtyVal);
+            });
+
+            // Search
+            searchInput.addEventListener('input', filterInventory);
+
+            // Initialize
+            loadFromStorage();
+            updateStatsAndList();
+
+        })();
+    </script>
+</body>
+</html>
+```

@@ -3,44 +3,86 @@
 Initial verification was on 2026-11-11; desktop v0.6 was verified on 2026-11-12. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
-## Desktop v0.7.0 verified platform; generated products still under review
+## Desktop v0.7.0 verified platform; separate reference and native outcomes
 
-[Final Windows acceptance](https://github.com/davidght1/agent-management-platform/actions/runs/43234809258)
-passed after new packaging and installation from
-`199ed79b673c5160d53d2c46ed680b8953d86dfd`, including production features through
-`a08adca9e9397a9214597abd14817794b3b2989c`; no older binary was reused.
-The [private installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43234809258/artifacts/13952242689)
-contains `Agent-Office-Setup-0.7.0.exe`, **368,098,213 bytes**, SHA-256
-`d52737f12931f4e1cbe6983432feb345b82a5d70e01d16dbf90e572fa2bfa0c4`.
-[Independent comparison](qa/desktop-v0.7.0-final-installer-verification-2026-11-12.json)
-matches the adjacent checksum and actual installation receipt. Installation,
-shortcut and bundled native version commands passed; artifact retention is 30 days.
+[Latest Windows acceptance](https://github.com/davidght1/agent-management-platform/actions/runs/43260446900)
+passed using the exact original f933 installer from run `43247399234`, with QA
+validator `b6f0edd21e0562f0da2e18570caaef33c2828250`. The
+[private installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43260446900/artifacts/13964670335)
+contains `Agent-Office-Setup-0.7.0.exe`, **368,098,240 bytes**, SHA-256
+`29347c1698429eeeeb5dd8722675295dd4bc83ef4319d411fc42f205642b5ddb`.
+Production source is `f9338ad7eda844159e41674c125f88f9d11e7eec`: behavior through
+`a08adca9e9397a9214597abd14817794b3b2989c` plus two capability-copy changes.
+Acceptance reused the original bytes rather than packaging a new installer.
+[Independent comparison](qa/desktop-v0.7.0-f933-verification-2026-11-12.json)
+matches the original adjacent checksum and actual installation receipt.
+Installation finished in 47.5 seconds with exit zero and the expected shortcut;
+artifact retention is 30 days. Native version commands do not prove paid login.
 
-Installed Windows suites passed **252 assertions**: six local suites contributed
-221, and the independent authored-HTML preview fixture contributed 31. Managed
-runtime 18 and ownership/orchestration helper ten are separate counts.
-[Local suites](qa/desktop-v0.7.0-windows-local-final-2026-11-12.json),
-[preview](qa/desktop-v0.7.0-windows-preview-final-2026-11-12.json) and
-[workflow recovery](qa/desktop-v0.7.0-windows-workflows-final-2026-11-12.json)
-retain the outcomes. [Final Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43234809278)
+Installed Windows suites passed **254 assertions**: six local suites contributed
+223 (download 7, baseline 114, Knowledge 18, edits 12, chat 14, workflows 58), and
+the independent authored-HTML preview fixture contributed 31. Managed runtime 18
+and ownership/orchestration helper ten remain separate counts.
+[Local suites](qa/desktop-v0.7.0-f933-windows-local-2026-11-12.json),
+[preview](qa/desktop-v0.7.0-f933-windows-preview-2026-11-12.json) and
+[workflow reconciliation](qa/desktop-v0.7.0-f933-windows-workflows-2026-11-12.json)
+retain the outcomes. [Latest Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43260362496)
 passed **728/728 tests**, including seven actual PostgreSQL cases, and the build.
-Local production checking passed 721 with seven skips plus workspace/desktop
-builds; Windows source checking passed 720 with eight skips.
+Windows source checking passed 720 with eight skips. Latest f933 local checking
+passed 19 focused UI tests, type checking, lint and desktop build; the earlier
+full a08 local run passed 721 with seven skips plus workspace/desktop builds.
 
-The final crash restart used one attempt, **150 ms** of read-only preflight and
-**2,567 ms** to readiness. Copied-database integrity/FK checks, all 13 SQL
-migrations, native v1 extension and native-job schema passed; original DB/WAL/SHM
-hashes were unchanged. No ErrorBox, automatic retry, reseed or excess over the
-original 30-second startup budget was observed. Earlier installer, route-cleanup,
-database-test and startup failures remain in the [detailed report](desktop-e2e-v0.7.0.md);
-historical startup/installer timeout causes remain unknown.
+The verified owned stop took **3,509 ms**, with five captured descendants and none
+remaining. One post-crash startup used **394 ms** of read-only preflight and
+**19,893 ms** to readiness. Original DB/WAL/SHM hashes were unchanged; copied-
+database integrity/FK checks, all 13 packaged SQL migrations, native v1 extension
+and native-job schema passed. No native startup error dialog, automatic retry,
+reseed or excess over the original 30-second startup budget was observed.
+This run reconciled an exact durable job that had already completed with 21
+bytes while the database still reported running; restored bytes/SHA and no-error
+completion matched. It does not establish an in-flight interruption in this run
+or correctness of that counting task. The [earlier 199-source receipt](qa/desktop-v0.7.0-windows-workflows-final-2026-11-12.json)
+retains the genuinely interrupted-running-job recovery branch.
 
-**Generated-product acceptance remains pending.** All nine original v1-v3
-attempts failed, task-board v4 is unaccepted, and fresh Inventory/CSV work is
-active. Platform tests and model response completion do not prove those products
-work. Native account sign-in, paid inference and arbitrary machine/repository/
-deployment work are unverified by this delivery. The detailed report separates
-these boundaries; hosted v6/D1 and local-only data behavior remain unchanged.
+Original f933 failure `43247399234` used an invalid unconditional interruption
+oracle for that completion race. First reuse `43253277317` failed before stop
+capture when PowerShell exceeded 20 seconds; its phase/cause remains unknown.
+The latest QA helper adds bounded sanitized phase diagnostics and stop-only
+60-second outer/15-second CIM limits, retaining exact ownership/kill scope and
+the 10-second descendant deadline without retries. Its current 3,509 ms pass does
+not establish the earlier timeout cause. These and older installer, route,
+database-test and startup failures remain in the [detailed report](desktop-e2e-v0.7.0.md).
+
+**Three actual foreground assisted reference products were accepted separately**:
+a Hebrew task board, Inventory manager and CSV dashboard. Real Office UI/API/
+SQLite review, Saved acknowledgements, new-browser-context restoration and a
+graceful QA-host restart passed against unchanged original HTML; final mobile
+screenshots were visually reviewed. The protected QA-only host recorded
+`chatgpt_assisted_test`, exact model ID null and zero normal provider runs. Three
+older claims actually expired after a host outage; fresh claims received actual
+foreground replies. Five invalid harness assertions remain preserved/excluded,
+with corrected checks and earlier feedback retained. The [UI receipt](qa/desktop-v0.7.0-foreground-reference-ui-2026-11-12.json),
+[host provenance](qa/desktop-v0.7.0-foreground-reference-host-2026-11-12.json) and
+[report](qa/desktop-v0.7.0-foreground-reference-report-2026-11-12.md) retain the
+details; this cohort does not prove production native-provider/Ollama execution.
+
+The separate [Manager report/approval-boundary proof](qa/desktop-v0.7.0-foreground-reference-manager-2026-11-12.json)
+passed 64 actual UI checks. An actual foreground Manager reply was accepted as a
+report and identified the exact pending Builder task/Approvals link. An unapproved
+claim returned 409; the proposal stayed PENDING with no Builder run and zero
+normal provider runs. The three code products/source/data stayed unchanged: this
+report is not a fourth code product or native Manager inference. A nonblocking
+test-mode caption mismatch remains: Runtime says `Conversation · provider API`,
+while Provider correctly says `ChatGPT-assisted test (no provider API)`.
+
+**Native Ollama campaign finished with no accepted product.** Its 22 actual
+runs comprise 21 completed responses and one 20-minute cancellation. Task-board
+v8 still fails label/ARIA requirements; Inventory v7 has blank-field data mutations
+and runtime/text-safety defects; CSV v7 erases input before processing. Its v6
+partial output remains unadopted. Native Manager and supplemental acceptance
+were not run because the gates never opened. The three assisted reference passes
+are separate; arbitrary autonomous quality is not certified. See the detailed
+report for exact sources and bounded outcomes.
 
 ## Desktop v0.6.1 end-to-end regression campaign
 

@@ -1,0 +1,136 @@
+{
+  "mode": "controlled-foreground-reference",
+  "ready": true,
+  "running": true,
+  "pid": 104228,
+  "origin": "http://127.0.0.1:38059",
+  "profile": "/workspace/scratch/desktop-e2e/foreground-reference-profile",
+  "startedAt": "2026-11-12T16:11:12.606Z",
+  "resumedAt": "2026-11-12T16:50:34.111Z",
+  "priorHostSourceSha256": "efbf75222082d49e36b9287230cb952a103788c091c345a151376cb21f8586bb",
+  "resumeLiveness": {
+    "kind": "linux-non-live-after-graceful-close",
+    "pid": 99521,
+    "state": "Z",
+    "parentPid": 1,
+    "startTime": "3329163",
+    "priorOrigin": "http://127.0.0.1:44133",
+    "priorStoppedAt": "2026-11-12T16:44:51.446Z",
+    "oldPortHasNoListener": true,
+    "checkedAt": "2026-11-12T16:50:34.105Z"
+  },
+  "scope": "Controlled foreground assisted-service and unchanged compiled UI reference only; not production MCP, native subscription E2E, an autonomous executor or evidence about Ollama outputs.",
+  "executionSource": "chatgpt_assisted_test",
+  "modelId": null,
+  "uiSourceCommit": "f9338ad7eda844159e41674c125f88f9d11e7eec",
+  "uiWebTreeSha256": "1f12e4faa4883ce76330c3101ec06e6bae5b8e010c8b505a1d14d13ea297cda5",
+  "uiAssets": [
+    {
+      "path": "assets/OfficeScene-CgEb8pYj.js",
+      "bytes": 548590,
+      "sha256": "0ed023234b06149f83498eb85f4c2960aaac071135e8710b518c03faf853ee75"
+    },
+    {
+      "path": "assets/index-CMadcFx-.css",
+      "bytes": 155041,
+      "sha256": "30f9d86482452a7f82dc479c4500cb99139f2116345726b2c01c21ef6b918e7f"
+    },
+    {
+      "path": "assets/index-CyMFbeza.js",
+      "bytes": 551072,
+      "sha256": "d5428f2c7a604344c177242a64a61f58fefe5b7832a6f6526eba2dfe5d944823"
+    },
+    {
+      "path": "index.html",
+      "bytes": 649,
+      "sha256": "f5067fd6101ed0a1d5ea7de92dd32a55f7db1a5d971b87e7bae2ad996f17d5bc"
+    }
+  ],
+  "hostSourceSha256": "687d286795f9362cd4876083b0c4d7018e2a89905af187cb7064c44b0019d1e2",
+  "checks": [
+    {
+      "label": "Missing capability is rejected",
+      "passed": true
+    },
+    {
+      "label": "An identity header cannot replace the capability",
+      "passed": true
+    },
+    {
+      "label": "Foreign Origin is rejected",
+      "passed": true
+    },
+    {
+      "label": "Opaque Origin is rejected",
+      "passed": true
+    },
+    {
+      "label": "Mutation without Origin is rejected",
+      "passed": true
+    },
+    {
+      "label": "Authenticated client identity spoof is stripped by the unchanged host",
+      "passed": true
+    },
+    {
+      "label": "Public desktop MCP remains unavailable",
+      "passed": true
+    },
+    {
+      "label": "Incorrect reference mode is rejected",
+      "passed": true
+    },
+    {
+      "label": "Client owner fields are rejected",
+      "passed": true
+    },
+    {
+      "label": "Unknown tools and model-created approval decisions are rejected",
+      "passed": true
+    },
+    {
+      "label": "Cross-office worker context is rejected",
+      "passed": true
+    },
+    {
+      "label": "Cross-office task claim is rejected",
+      "passed": true
+    },
+    {
+      "label": "Unknown office scope is rejected",
+      "passed": true
+    },
+    {
+      "label": "Fabricated exact-model identity fields are rejected before submission",
+      "passed": true
+    },
+    {
+      "label": "Normal-office creation is unavailable in this host",
+      "passed": true
+    },
+    {
+      "label": "Native provider setup is unavailable in this host",
+      "passed": true
+    },
+    {
+      "label": "Boundary validation created no provider records, claims or completed fixture replies",
+      "passed": true
+    },
+    {
+      "label": "Capability file and owned profile have private permissions",
+      "passed": true
+    }
+  ],
+  "integrity": {
+    "providerConnections": 0,
+    "normalProviderRuns": 0,
+    "ordinaryOffices": 0,
+    "invalidExternalSources": 0,
+    "identifiedExternalModels": 0,
+    "boundTestWorkers": 0,
+    "testOffices": 5,
+    "externalRuns": 7,
+    "activeClaims": 0,
+    "completedExternalReplies": 4
+  }
+}

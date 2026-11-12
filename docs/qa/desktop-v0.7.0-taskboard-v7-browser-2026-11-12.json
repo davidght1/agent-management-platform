@@ -1,0 +1,2157 @@
+{
+  "mode": "isolated-headless-generated-product-browser-diagnostic",
+  "sourceRawSha256": "d0ea30bc08e8c3270b9eb1eedb6f6a6543c825ba8929a17ecead735e52084add",
+  "extractedHtmlSha256": "db124cd076ca3db10381e6c8ef8ef61261bdd54edf6cc24f43ef59f5f96af3df",
+  "extractedHtmlBytes": 11547,
+  "modelOutputModified": false,
+  "productionBootstrapSha256": "74fdb14376a56edd860a0c38d41f3be250b572f7958c17ca47283541d5c2942a",
+  "extractorSha256": "c8944d3be0598ea9960f8042f0a3cb871ee976d7231a21bb420430d4e459e146",
+  "productionOpaqueCsp": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  "fullAppE2E": false,
+  "sqlitePersistenceTested": false,
+  "ephemeralStateAndAckOnly": true,
+  "providerCalls": 0,
+  "publicNetworkRequests": [],
+  "rendererErrors": [],
+  "cases": [
+    {
+      "case": "padded-keyboard-and-labels",
+      "scope": "original-and-v5-correction",
+      "state": {
+        "rawStorage": "[{\"id\":1794501364212,\"title\":\"בדיקת לקוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501364212,
+            "title": "בדיקת לקוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "key": {
+        "trusted": true,
+        "key": "Enter"
+      },
+      "trimmedStorageAndDomCorrect": true,
+      "exactCheckboxNameCount": 1,
+      "filterNamedCount": 0,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "whitespace-rejected-without-mutation",
+      "scope": "original-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794501365604,\"title\":\"משימה קיימת\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501365604,
+            "title": "משימה קיימת",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "משימה קיימת"
+        ],
+        "checkboxes": [
+          {
+            "title": "משימה קיימת",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501365604,\"title\":\"משימה קיימת\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501365604,
+            "title": "משימה קיימת",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "משימה קיימת"
+        ],
+        "checkboxes": [
+          {
+            "title": "משימה קיימת",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "הזן משימה!",
+        "errorVisible": true,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "stale-validation-after-success",
+      "scope": "explicit-v5-correction",
+      "invalid": {
+        "rawStorage": null,
+        "tasks": [],
+        "visibleTitles": [],
+        "checkboxes": [],
+        "filter": "all",
+        "input": "",
+        "error": "הזן משימה!",
+        "errorVisible": true,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": true
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501367098,\"title\":\"הצלחתי\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501367098,
+            "title": "הצלחתי",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הצלחתי"
+        ],
+        "checkboxes": [
+          {
+            "title": "הצלחתי",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "afterMs": 256,
+      "settled": {
+        "rawStorage": "[{\"id\":1794501367098,\"title\":\"הצלחתי\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501367098,
+            "title": "הצלחתי",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הצלחתי"
+        ],
+        "checkboxes": [
+          {
+            "title": "הצלחתי",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "literal-markup-title",
+      "scope": "original-contract",
+      "state": {
+        "rawStorage": "[{\"id\":1794501370699,\"title\":\"<b>בדיקה</b>\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501370699,
+            "title": "<b>בדיקה</b>",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "<b>בדיקה</b>"
+        ],
+        "checkboxes": [
+          {
+            "title": "<b>בדיקה</b>",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "markupNodes": 0,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "clear-completed-under-all",
+      "scope": "planned-clear-completed-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794501371802,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501372103,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501371802,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501372103,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          },
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501372103,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501372103,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "allAfter": {
+        "rawStorage": "[{\"id\":1794501372103,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501372103,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "clear-completed-under-open",
+      "scope": "planned-clear-completed-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794501373898,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501374103,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501373898,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501374103,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "open",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501374103,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501374103,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "open",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "allAfter": {
+        "rawStorage": "[{\"id\":1794501374103,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501374103,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "clear-completed-under-done",
+      "scope": "planned-clear-completed-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794501375704,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501375923,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501375704,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501375923,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          }
+        ],
+        "filter": "done",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501375923,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501375923,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [],
+        "checkboxes": [],
+        "filter": "done",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": true
+      },
+      "allAfter": {
+        "rawStorage": "[{\"id\":1794501375923,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501375923,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "clear-completed-no-completed-records",
+      "scope": "planned-clear-completed-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794501377652,\"title\":\"בדיקת לקוח\",\"completed\":false},{\"id\":1794501377819,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501377652,
+            "title": "בדיקת לקוח",
+            "completed": false
+          },
+          {
+            "id": 1794501377819,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": false
+          },
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501377652,\"title\":\"בדיקת לקוח\",\"completed\":false},{\"id\":1794501377819,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501377652,
+            "title": "בדיקת לקוח",
+            "completed": false
+          },
+          {
+            "id": 1794501377819,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": false
+          },
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "clear-all-completed-records",
+      "scope": "planned-clear-completed-contract",
+      "state": {
+        "rawStorage": "[]",
+        "tasks": [],
+        "visibleTitles": [],
+        "checkboxes": [],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": true
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "add-open-task-under-done-filter",
+      "scope": "explicit-v5-correction",
+      "state": {
+        "rawStorage": "[{\"id\":1794501381063,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501381301,\"title\":\"הכנת דוח\",\"completed\":false},{\"id\":1794501381724,\"title\":\"משימה שלישית\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501381063,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501381301,
+            "title": "הכנת דוח",
+            "completed": false
+          },
+          {
+            "id": 1794501381724,
+            "title": "משימה שלישית",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          }
+        ],
+        "filter": "done",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "complete-task-under-open-filter",
+      "scope": "original-filter-contract",
+      "state": {
+        "rawStorage": "[{\"id\":1794501383013,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501383249,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501383013,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501383249,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "open",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "uncheck-only-done-task-under-done-filter",
+      "scope": "explicit-v5-correction",
+      "state": {
+        "rawStorage": "[{\"id\":1794501384650,\"title\":\"בדיקת לקוח\",\"completed\":false},{\"id\":1794501384858,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501384650,
+            "title": "בדיקת לקוח",
+            "completed": false
+          },
+          {
+            "id": 1794501384858,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [],
+        "checkboxes": [],
+        "filter": "done",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": true
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "toggle-under-all-filter",
+      "scope": "original-filter-contract",
+      "state": {
+        "rawStorage": "[{\"id\":1794501386403,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501386602,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501386403,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501386602,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          },
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "200-character-title-at-375",
+      "scope": "explicit-v5-correction",
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 3105,
+        "bodyScroll": 3105,
+        "labelWidth": 3020.3125
+      },
+      "titleLength": 200,
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "initial-empty-and-placeholder-contrast",
+      "scope": "original-readability-contract",
+      "state": {
+        "rawStorage": null,
+        "tasks": [],
+        "visibleTitles": [],
+        "checkboxes": [],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": true
+      },
+      "audit": {
+        "method": "bottom-up RGBA source-over compositing, with each ancestor group opacity applied to text/background layers before compositing over its parent; sRGB relative luminance",
+        "samples": [
+          {
+            "name": "add-button",
+            "fontSize": 15,
+            "sourceColor": "rgb(255, 255, 255)",
+            "resolvedForeground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                94,
+                53,
+                177
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "BUTTON",
+                "id": "task-add",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 8.015136,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "clear-completed",
+            "fontSize": 14,
+            "sourceColor": "rgb(183, 28, 28)",
+            "resolvedForeground": {
+              "rgb": [
+                183,
+                28,
+                28
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "BUTTON",
+                "id": "clear-completed",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 6.570044,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "filter-selected-text",
+            "fontSize": 15,
+            "sourceColor": "rgb(33, 33, 33)",
+            "resolvedForeground": {
+              "rgb": [
+                33,
+                33,
+                33
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SELECT",
+                "id": "task-filter",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 16.102192,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "empty-list-message",
+            "fontSize": 16,
+            "sourceColor": "rgb(117, 117, 117)",
+            "resolvedForeground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "DIV",
+                "id": "empty-list",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.607518,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 18,
+            "sourceColor": "rgb(158, 158, 158)",
+            "resolvedForeground": {
+              "rgb": [
+                158,
+                158,
+                158
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "task-title",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 2.679156,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 18,
+            "sourceColor": "rgb(158, 158, 158)",
+            "resolvedForeground": {
+              "rgb": [
+                158,
+                158,
+                158
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "task-title",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 2.679156,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "validation-and-controls-contrast",
+      "scope": "explicit-v5-readability-correction",
+      "audit": {
+        "method": "bottom-up RGBA source-over compositing, with each ancestor group opacity applied to text/background layers before compositing over its parent; sRGB relative luminance",
+        "samples": [
+          {
+            "name": "add-button",
+            "fontSize": 15,
+            "sourceColor": "rgb(255, 255, 255)",
+            "resolvedForeground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                124,
+                77,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "BUTTON",
+                "id": "task-add",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 4.813678,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "clear-completed",
+            "fontSize": 14,
+            "sourceColor": "rgb(183, 28, 28)",
+            "resolvedForeground": {
+              "rgb": [
+                183,
+                28,
+                28
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "BUTTON",
+                "id": "clear-completed",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 6.570044,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "filter-selected-text",
+            "fontSize": 15,
+            "sourceColor": "rgb(33, 33, 33)",
+            "resolvedForeground": {
+              "rgb": [
+                33,
+                33,
+                33
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "SELECT",
+                "id": "task-filter",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 16.102192,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "task-label",
+            "fontSize": 16,
+            "sourceColor": "rgb(33, 33, 33)",
+            "resolvedForeground": {
+              "rgb": [
+                33,
+                33,
+                33
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "LABEL",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "LI",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "UL",
+                "id": "task-list",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 16.102192,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "validation-error",
+            "fontSize": 15,
+            "sourceColor": "rgb(183, 28, 28)",
+            "resolvedForeground": {
+              "rgb": [
+                183,
+                28,
+                28
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "DIV",
+                "id": "task-error",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 6.570044,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 18,
+            "sourceColor": "rgb(158, 158, 158)",
+            "resolvedForeground": {
+              "rgb": [
+                158,
+                158,
+                158
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "task-title",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 2.679156,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 18,
+            "sourceColor": "rgb(158, 158, 158)",
+            "resolvedForeground": {
+              "rgb": [
+                158,
+                158,
+                158
+              ],
+              "alpha": 1
+            },
+            "resolvedBackground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "groupOpacities": [
+              {
+                "tag": "INPUT",
+                "id": "task-title",
+                "opacity": 1
+              },
+              {
+                "tag": "FORM",
+                "id": "task-form",
+                "opacity": 1
+              },
+              {
+                "tag": "DIV",
+                "id": "task-board",
+                "opacity": 1
+              },
+              {
+                "tag": "BODY",
+                "id": "",
+                "opacity": 1
+              },
+              {
+                "tag": "HTML",
+                "id": "",
+                "opacity": 1
+              }
+            ],
+            "ratio": 2.679156,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "controlled-seed-reload-preserves-task-completion-and-clear",
+      "scope": "original-and-clear-persistence-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794501391706,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501391706,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [],
+        "checkboxes": [],
+        "filter": "done",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": true
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501391706,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501391706,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "controlledEphemeralSeedOnly": true,
+      "sqliteOrOwnerApiPersistenceTested": false,
+      "filterPersistenceRequired": false,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "empty-filter-hint",
+      "scope": "extra-UX-beyond-row-membership-oracle",
+      "state": {
+        "rawStorage": "[{\"id\":1794501393406,\"title\":\"בדיקת לקוח\",\"completed\":false},{\"id\":1794501393653,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501393406,
+            "title": "בדיקת לקוח",
+            "completed": false
+          },
+          {
+            "id": 1794501393653,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [],
+        "checkboxes": [],
+        "filter": "done",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": true
+      },
+      "filterMembershipCorrect": true,
+      "observation": "Zero matching rows correctly show an empty hint without deleting saved tasks.",
+      "extraUxSatisfied": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "persistent-input-label",
+      "scope": "extra-UX-label-clarity-beyond-placeholder-accessible-name",
+      "placeholderAccessibleNameCount": 0,
+      "associatedInputLabels": 1,
+      "observation": "See required-input-accessible-name: an explicit ARIA name may override the visible associated new-task label.",
+      "observationCompleted": true
+    },
+    {
+      "case": "checkbox-accessibility-association",
+      "scope": "original-exact-task-title-label-contract",
+      "association": {
+        "id": "task-1794501395826",
+        "ariaLabel": null,
+        "ariaLabelledBy": null,
+        "associatedLabels": 1,
+        "nextLabelText": "בדיקת לקוח",
+        "nextLabelFor": "task-1794501395826"
+      },
+      "exactTaskTitleRoleMatches": 1,
+      "ariaSnapshot": "- checkbox \"בדיקת לקוח\"",
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "required-input-accessible-name",
+      "scope": "original-new-task-input-label-contract",
+      "actualAriaLabel": "טקסט המסלול",
+      "placeholder": "הסר מתימות...",
+      "newTaskAccessibleNameCount": 0,
+      "actualInputAriaSnapshot": "- textbox \"טקסט המסלול\":\n  - /placeholder: הסר מתימות...",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "normal-title-at-375",
+      "scope": "original-responsive-contract",
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "form": {
+          "x": 40,
+          "y": 118,
+          "width": 295,
+          "height": 106,
+          "top": 118,
+          "right": 335,
+          "bottom": 224,
+          "left": 40
+        },
+        "input": {
+          "x": 40,
+          "y": 118,
+          "width": 295,
+          "height": 53,
+          "top": 118,
+          "right": 335,
+          "bottom": 171,
+          "left": 40
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "actual-label-wrapping-style",
+      "scope": "explicit-long-title-correction",
+      "renderedTag": "LABEL",
+      "actualTextStyle": {
+        "overflowWrap": "normal",
+        "wordBreak": "normal",
+        "wordWrap": "normal",
+        "minWidth": "auto",
+        "flex": "0 1 auto",
+        "maxWidth": "none"
+      },
+      "styledSpanCount": 0,
+      "observation": "Styles target li span, but actual task text is rendered into label elements.",
+      "observationCompleted": true
+    },
+    {
+      "case": "controlled-seed-reload-restores-completed-flags",
+      "scope": "original-completion-state-restoration-contract",
+      "before": {
+        "rawStorage": "[{\"id\":1794501400698,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501400907,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501400698,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501400907,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          },
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "after": {
+        "rawStorage": "[{\"id\":1794501400698,\"title\":\"בדיקת לקוח\",\"completed\":true},{\"id\":1794501400907,\"title\":\"הכנת דוח\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794501400698,
+            "title": "בדיקת לקוח",
+            "completed": true
+          },
+          {
+            "id": 1794501400907,
+            "title": "הכנת דוח",
+            "completed": false
+          }
+        ],
+        "visibleTitles": [
+          "בדיקת לקוח",
+          "הכנת דוח"
+        ],
+        "checkboxes": [
+          {
+            "title": "בדיקת לקוח",
+            "checked": true
+          },
+          {
+            "title": "הכנת דוח",
+            "checked": false
+          }
+        ],
+        "filter": "all",
+        "input": "",
+        "error": "",
+        "errorVisible": false,
+        "emptyText": "אין משימות נוספות להוסיף",
+        "emptyVisible": false
+      },
+      "controlledEphemeralSeedOnly": true,
+      "sqliteOrOwnerApiPersistenceTested": false,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "required-filter-accessible-name",
+      "scope": "original-filter-label-contract",
+      "actualAriaLabel": "סיוך משימות",
+      "associatedVisibleLabels": [
+        "סינון:"
+      ],
+      "namedSinunCount": 0,
+      "ariaSnapshot": "- combobox \"סיוך משימות\":\n  - option \"הכל\" [selected]\n  - option \"פתוח\"\n  - option \"הושלם\"",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "placeholder-focused-versus-unfocused",
+      "scope": "original-readable-placeholder-contract",
+      "unfocused": {
+        "name": "empty-input-placeholder",
+        "fontSize": 18,
+        "sourceColor": "rgb(158, 158, 158)",
+        "resolvedForeground": {
+          "rgb": [
+            158,
+            158,
+            158
+          ],
+          "alpha": 1
+        },
+        "resolvedBackground": {
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "alpha": 1
+        },
+        "groupOpacities": [
+          {
+            "tag": "INPUT",
+            "id": "task-title",
+            "opacity": 1
+          },
+          {
+            "tag": "FORM",
+            "id": "task-form",
+            "opacity": 1
+          },
+          {
+            "tag": "DIV",
+            "id": "task-board",
+            "opacity": 1
+          },
+          {
+            "tag": "BODY",
+            "id": "",
+            "opacity": 1
+          },
+          {
+            "tag": "HTML",
+            "id": "",
+            "opacity": 1
+          }
+        ],
+        "ratio": 2.679156,
+        "minimum": 4.5,
+        "passes": false
+      },
+      "focused": {
+        "name": "empty-input-placeholder",
+        "fontSize": 18,
+        "sourceColor": "rgb(89, 89, 89)",
+        "resolvedForeground": {
+          "rgb": [
+            89,
+            89,
+            89
+          ],
+          "alpha": 1
+        },
+        "resolvedBackground": {
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "alpha": 1
+        },
+        "groupOpacities": [
+          {
+            "tag": "INPUT",
+            "id": "task-title",
+            "opacity": 1
+          },
+          {
+            "tag": "FORM",
+            "id": "task-form",
+            "opacity": 1
+          },
+          {
+            "tag": "DIV",
+            "id": "task-board",
+            "opacity": 1
+          },
+          {
+            "tag": "BODY",
+            "id": "",
+            "opacity": 1
+          },
+          {
+            "tag": "HTML",
+            "id": "",
+            "opacity": 1
+          }
+        ],
+        "ratio": 7.004729,
+        "minimum": 4.5,
+        "passes": true
+      },
+      "blurredAgain": {
+        "name": "empty-input-placeholder",
+        "fontSize": 18,
+        "sourceColor": "rgb(158, 158, 158)",
+        "resolvedForeground": {
+          "rgb": [
+            158,
+            158,
+            158
+          ],
+          "alpha": 1
+        },
+        "resolvedBackground": {
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "alpha": 1
+        },
+        "groupOpacities": [
+          {
+            "tag": "INPUT",
+            "id": "task-title",
+            "opacity": 1
+          },
+          {
+            "tag": "FORM",
+            "id": "task-form",
+            "opacity": 1
+          },
+          {
+            "tag": "DIV",
+            "id": "task-board",
+            "opacity": 1
+          },
+          {
+            "tag": "BODY",
+            "id": "",
+            "opacity": 1
+          },
+          {
+            "tag": "HTML",
+            "id": "",
+            "opacity": 1
+          }
+        ],
+        "ratio": 2.679156,
+        "minimum": 4.5,
+        "passes": false
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "input-and-filter-visible-focus-style",
+      "scope": "original-visible-focus-contract",
+      "results": [
+        {
+          "id": "task-title",
+          "before": {
+            "outline": "none",
+            "width": "3px",
+            "border": "rgb(224, 224, 224)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "none",
+            "width": "3px",
+            "border": "rgb(94, 53, 177)",
+            "shadow": "rgba(94, 53, 171, 0.2) 0px 0px 0px 3px"
+          },
+          "visible": true
+        },
+        {
+          "id": "task-filter",
+          "before": {
+            "outline": "none",
+            "width": "3px",
+            "border": "rgb(224, 224, 224)",
+            "shadow": "none"
+          },
+          "after": {
+            "active": true,
+            "outline": "none",
+            "width": "3px",
+            "border": "rgb(94, 53, 177)",
+            "shadow": "none"
+          },
+          "visible": true
+        }
+      ],
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "normal-375-by-650-row-access",
+      "scope": "responsive-visual-usability",
+      "measured": {
+        "viewport": {
+          "width": 375,
+          "height": 650
+        },
+        "rootWidth": 375,
+        "documentHeight": 650,
+        "boardRect": {
+          "x": 16,
+          "y": 16,
+          "width": 343,
+          "height": 492,
+          "top": 16,
+          "right": 359,
+          "bottom": 508,
+          "left": 16
+        },
+        "boardOverflow": "visible",
+        "lastRowRect": {
+          "x": 40,
+          "y": 392,
+          "width": 295,
+          "height": 52,
+          "top": 392,
+          "right": 335,
+          "bottom": 444,
+          "left": 40
+        }
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    }
+  ],
+  "nativeClicks": [
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Clear completed under all",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Clear completed under open",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Clear completed under done",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Clear no completed tasks",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle הכנת דוח",
+      "trusted": true
+    },
+    {
+      "label": "Clear all completed tasks",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Clear before controlled seed reload",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Diagnostic real row checkbox toggle בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    },
+    {
+      "label": "Add task",
+      "trusted": true
+    }
+  ],
+  "outputSizeReceipt": {
+    "rawUtf8Bytes": 11559,
+    "extractedUtf8Bytes": 11547,
+    "rawCharacters": 11435,
+    "currentCompleteOutputLimitUtf8Bytes": 80000,
+    "currentSizeAccepted": true
+  },
+  "sourceRawStillUnchanged": true,
+  "diagnosticCheckboxLocator": "Actual checkbox inside its exact visible-title row, with accessible title association independently asserted. No IDs, labels or generated code were changed.",
+  "diagnosticExecutionPassed": true
+}

@@ -1,4 +1,4 @@
-import type { DesktopJobInfo, DesktopProvider, DesktopStatus } from './desktop.js';
+import type { DesktopJobInfo, DesktopProvider, DesktopStatus, DesktopModelCatalogState, DesktopModelDescriptor } from './desktop.js';
 export * from './desktop.js';
 
 export type Provider = 'openai' | 'anthropic' | 'gemini' | 'ollama';
@@ -17,7 +17,7 @@ export interface Approval { id: string; projectId: string; taskId: string; worke
 export interface ProjectFile { id: string; projectId: string; name: string; mimeType: string; size: number; createdAt: string; }
 export interface ProjectMemory { content: string; updatedAt: string | null; }
 export interface Run { id: string; projectId: string; workerId: string; taskId: string | null; status: RunStatus; provider: Provider; runtime: Runtime; model: string; providerSessionId: string | null; output: string; error: string | null; createdAt: string; finishedAt: string | null; executionSource?: 'provider-api' | 'desktop-codex' | 'desktop-claude' | 'ollama'; desktopJob?: DesktopJobInfo; }
-export interface Connection { id: string; name: string; provider: Provider; status: 'connected' | 'error'; models: string[]; createdAt: string; authMode?: 'api-key' | 'subscription' | 'local'; desktopProvider?: DesktopProvider; }
+export interface Connection { id: string; name: string; provider: Provider; status: 'connected' | 'error'; models: string[]; createdAt: string; authMode?: 'api-key' | 'subscription' | 'local'; desktopProvider?: DesktopProvider; modelCatalog?: DesktopModelCatalogState; modelDescriptors?: DesktopModelDescriptor[]; }
 export interface ProjectDetail { project: Project; workers: Worker[]; tasks: Task[]; activity: Activity[]; memory: ProjectMemory; files: ProjectFile[]; approvals: Approval[]; runs: Run[]; externalTest?: { office: TestOfficeInfo; runs: ExternalTestRunView[] }; }
 export interface ConnectionsResponse { connections: Connection[]; secretStorageReady: boolean; desktop?: DesktopStatus; }
 export interface SendResponse { run: Run; messages: Message[]; }

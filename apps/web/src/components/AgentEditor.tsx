@@ -7,6 +7,7 @@ import { AgentAvatar } from './AgentAvatar';
 import { agentDepartments, agentRoleCategories, agentRolePresets, type AgentRolePreset } from './role-catalog';
 import { Field } from './ui';
 import { assistedTestModelLabel, assistedTestModelNotice, assistedTestNotice } from '../external-test';
+import { AgentModelPicker, AgentModelSources, agentConnectionGroups, connectionNeedsAttention, defaultAgentModel } from './AgentModelPicker';
 
 export type AgentEditorTab = 'profile' | 'avatar' | 'instructions' | 'model';
 export interface AgentEditorProps {
@@ -19,6 +20,7 @@ export interface AgentEditorProps {
   busy: boolean;
   onClose: () => void;
   onConnect: () => void;
+  onRefreshModels?: () => Promise<void>;
   initialTab?: AgentEditorTab;
   externalTestMode?: boolean;
   externalTestRuns?: ExternalTestRunView[];
@@ -27,7 +29,7 @@ export interface AgentEditorProps {
 const colors = ['#7c5cdb', '#2d9c95', '#e5b842', '#dc6b82', '#3c8fd1', '#ad6ecb', '#e28b49', '#617085'];
 const roleByName = (name: string) => agentRolePresets.find(role => role.name.toLowerCase() === name.toLowerCase());
 
-export function AgentEditor({ projectId, workers: allWorkers, worker, connections, runs, mutate, busy, onClose, onConnect, initialTab = 'profile', externalTestMode = false, externalTestRuns = [] }: AgentEditorProps) {
+export function AgentEditor({ projectId, workers: allWorkers, worker, connections, runs, mutate, busy, onClose, onConnect, onRefreshModels, initialTab = 'profile', externalTestMode = false, externalTestRuns = [] }: AgentEditorProps) {
   const workers = allWorkers.filter(candidate => candidate.projectId === projectId);
   const id = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -101,7 +103,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
   }
   function changeConnection(next: string) {
     const connection = connections.find(candidate => candidate.id === next);
-    setConnectionId(next); setModel(connection?.desktopProvider ? connection.models[0] ?? '' : '');
+    setConnectionId(next); setModel(defaultAgentModel(connection));
     setRuntime(connection ? connectionRuntimes(connection)[0]! : 'chat');
   }
   async function submit(event: FormEvent) {
@@ -132,7 +134,7 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
         ['profile', 'Profile', UserRound], ['avatar', 'Avatar', CircleUserRound], ['instructions', 'Instructions', FileText], ['model', 'AI model', Cpu],
       ] as const).map(([value, label, Icon]) => <button type="button" key={value} id={`${id}-${value}-tab`} role="tab" aria-selected={tab === value} aria-controls={`${id}-${value}`} className={tab === value ? 'active' : ''} onClick={() => setTab(value)}><Icon size={14} />{label}</button>)}</div>
       <form className="agent-editor-form" onSubmit={event => { void submit(event); }}>
-        <fieldset className="agent-editor-body" disabled={activeTestClaim}>{activeTestClaim && <div className="field-note external-test-notice">This agent has an active assisted-test claim. Profile edits are available after that claim finishes or expires.</div>}
+        <div className="agent-editor-scroll"><fieldset className="agent-editor-body" disabled={activeTestClaim}>{activeTestClaim && <div className="field-note external-test-notice">This agent has an active assisted-test claim. Profile edits are available after that claim finishes or expires.</div>}
           <section id={`${id}-profile`} role="tabpanel" aria-labelledby={`${id}-profile-tab`} hidden={tab !== 'profile'}>
             <Field label="Name"><input required value={name} maxLength={120} onChange={event => setName(event.target.value)} placeholder="Agent name" /></Field>
             <div className="agent-role-label">Role</div>
@@ -157,13 +159,14 @@ export function AgentEditor({ projectId, workers: allWorkers, worker, connection
           </section>
           <section id={`${id}-model`} role="tabpanel" aria-labelledby={`${id}-model-tab`} hidden={tab !== 'model'}>
             {externalTestMode ? <><div className="agent-instructions-heading"><div><h3>ChatGPT-assisted test</h3><p>Execution comes from the connected ChatGPT conversation.</p></div></div><Field label="Execution source"><input readOnly value={assistedTestModelLabel} /></Field><Field label="Exact model ID"><input readOnly value="Not verified" /></Field><div className="agent-model-note external-test-notice"><Cpu size={16} /><p>{assistedTestNotice} {assistedTestModelNotice}</p></div></> : <>
-            <div className="agent-instructions-heading"><div><h3>AI integration</h3><p>Choose the provider and model that power this agent.</p></div><button type="button" className="button button-ghost" onClick={onConnect}><PlusConnectionIcon /> Connect provider</button></div>
-            <Field label="Provider connection"><select value={connectionId} onChange={event => changeConnection(event.target.value)}><option value="">Set up later</option>{connections.map(connection => <option key={connection.id} value={connection.id} disabled={connection.status !== 'connected'}>{connection.name} · {connection.desktopProvider ? connectionDescription(connection) : providerLabels[connection.provider]}{connection.status !== 'connected' ? ' — needs attention' : ''}</option>)}</select></Field>
-            {selectedConnection ? <><div className="agent-form-grid"><Field label="Runtime"><select value={runtime} onChange={event => setRuntime(event.target.value as Runtime)}>{runtimeMismatch && <option value={runtime} disabled>Choose a compatible runtime</option>}{allowedRuntimes.map(value => <option key={value} value={value}>{runtimeLabels[value]}</option>)}</select></Field><Field label="Model">{isDesktopRuntime(runtime) ? <select required={!!connectionId} value={model} onChange={event => setModel(event.target.value)}><option value="">Choose an available model</option>{model && !selectedConnection.models.includes(model) && <option value={model} disabled>{model} — unavailable</option>}{selectedConnection.models.map(value => <option value={value} key={value}>{value}</option>)}</select> : <><input required={!!connectionId} list={`${id}-models`} value={model} maxLength={160} onChange={event => setModel(event.target.value)} placeholder="Choose or enter a model ID" /><datalist id={`${id}-models`}>{selectedConnection.models.map(value => <option value={value} key={value} />)}</datalist></>}</Field></div><div className="agent-model-note"><Sparkles size={16} /><p>{desktopRuntimeDescription(runtime) ?? <>{runtime === 'chat' ? 'Conversation requests use this agent’s own chat and your shared office context.' : `Managed coding runs in ${selectedConnection.provider === 'openai' ? 'OpenAI’s' : 'Anthropic’s'} hosted sandbox. Provider permissions and supported models apply. Sandbox networking is disabled.`}{runtime === 'claude-managed' && ' Managed Claude runs have a $1.25 per-run budget.'} Model usage is billed by the provider.</>}</p></div></> : <div className="agent-model-note"><Cpu size={18} /><p>You can save this agent without a model and connect one later. Choose a native desktop connection or a provider API connection in AI Integration.</p></div>}
+            <div className="agent-instructions-heading"><div><h3>AI integration</h3><p>Choose this agent’s connection and model. Other agents can use a different choice.</p></div><button type="button" className="button button-ghost" onClick={onConnect}><PlusConnectionIcon /> Set up connections</button></div>
+            <AgentModelSources />
+            <Field label="Provider connection"><select aria-label="Provider connection" value={connectionId} onChange={event => changeConnection(event.target.value)}><option value="">Set up later</option>{connectionId && !selectedConnection && <option value={connectionId} disabled>Saved connection — unavailable</option>}{agentConnectionGroups(connections).map(group => <optgroup key={group.label} label={group.label}>{group.connections.map(connection => <option key={connection.id} value={connection.id} disabled={connectionNeedsAttention(connection)}>{connection.name} · {connection.desktopProvider ? connectionDescription(connection) : providerLabels[connection.provider]}{connection.desktopProvider === 'claude-code' ? ' — provider approval required' : connectionNeedsAttention(connection) ? ' — needs attention' : ''}</option>)}</optgroup>)}</select></Field>
+            {selectedConnection ? <><div className="agent-form-grid"><Field label="Runtime"><select value={runtime} onChange={event => setRuntime(event.target.value as Runtime)}>{runtimeMismatch && <option value={runtime} disabled>Choose a compatible runtime</option>}{allowedRuntimes.map(value => <option key={value} value={value}>{runtimeLabels[value]}</option>)}</select></Field>{!isDesktopRuntime(runtime) && <Field label="Model"><input required={!!connectionId} list={`${id}-models`} value={model} maxLength={200} onChange={event => setModel(event.target.value)} placeholder="Choose or enter a model ID" /><datalist id={`${id}-models`}>{selectedConnection.models.map(value => <option value={value} key={value} />)}</datalist></Field>}</div>{isDesktopRuntime(runtime) && <AgentModelPicker key={selectedConnection.id} connection={selectedConnection} value={model} onChange={setModel} disabled={busy || activeTestClaim} {...(onRefreshModels ? { onRefresh: onRefreshModels } : {})} />}<div className="agent-model-note"><Sparkles size={16} /><p>{desktopRuntimeDescription(runtime) ?? <>{runtime === 'chat' ? 'Conversation requests use this agent’s own chat and your shared office context.' : `Managed coding runs in ${selectedConnection.provider === 'openai' ? 'OpenAI’s' : 'Anthropic’s'} hosted sandbox. Provider permissions and supported models apply. Sandbox networking is disabled.`}{runtime === 'claude-managed' && ' Managed Claude runs have a $1.25 per-run budget.'} API usage is billed separately by the provider.</>}</p></div></> : <><div className="agent-model-note"><Cpu size={18} /><p>You can save this agent without a model and connect one later. Choose a native desktop connection or a provider API connection in AI Integration.</p></div>{connectionId && model && <div className="agent-model-preserved"><strong>Saved model selection</strong><code>{model}</code><p>The saved connection is unavailable. Choose a connection explicitly to replace it.</p></div>}</>}
             {activeRun && <div className="inline-warning">This agent has an active run. Changes to its model or instructions may need to wait until it finishes.</div>}
             </>}
           </section>
-        </fieldset>
+        </fieldset></div>
         <footer className="agent-editor-footer"><div>{worker && <button type="button" className={`button ${worker.status === 'paused' ? 'button-ghost' : 'button-danger'}`} disabled={busy || activeTestClaim || (worker.status === 'paused' && activeRun)} onClick={() => { void toggleExisting(); }}>{worker.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}{worker.status === 'paused' ? 'Reactivate' : 'Deactivate'}</button>}</div><div><button type="button" className="button button-ghost" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary" disabled={busy || activeTestClaim || !name.trim() || !role.trim() || instructionBytes > 32000 || (!externalTestMode && (runtimeMismatch || (!!connectionId && !model.trim())))}>{worker ? 'Save changes' : 'Add agent'}</button></div></footer>
       </form>
     </div>

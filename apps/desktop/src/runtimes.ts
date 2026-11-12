@@ -7,6 +7,7 @@ import { CodexRpc, record, type RpcRecord, type RpcRequest } from './runtimes/rp
 import { commandOutput, findDesktopCommand, isOfficialAuthUrl, startProcess, subscriptionEnvironment, type DesktopCommand } from './runtimes/process.js';
 import { codexScopedConfiguration } from './runtimes/codex-policy.js';
 import { concurrencyLimit, ollamaMetadata, ollamaPullProgress, ollamaRemote, ollamaThinking, type OllamaModelMetadata } from './runtimes/ollama.js';
+import { collectNativeModels, isLocalModelIdentifier, isNativeModelIdentifier, listCodexModels, type NativeModelCatalog } from './runtimes/model-catalog.js';
 
 interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; }
 interface StoredJob extends DesktopJobInfo {
@@ -62,6 +63,8 @@ export interface DesktopRuntimeOptions {
 }
 export interface DesktopRuntimes {
   status(): Promise<DesktopProviderStatus[]>;
+  /** Refreshes Office discovery only; native caches, sign-in and jobs are preserved. */
+  refreshModels(): Promise<DesktopProviderStatus[]>;
   login(provider: DesktopProvider): Promise<DesktopLogin>;
   openOfficialTool(provider: 'claude-code'): Promise<void>;
   logout(provider: DesktopProvider): Promise<void>;
@@ -79,14 +82,21 @@ export interface DesktopRuntimes {
 }
 
 const OUTPUT_LIMIT = 80_000;
-const MODEL_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const text = (value: unknown) => typeof value === 'string' ? value : '';
 const records = (value: unknown) => Array.isArray(value) ? value.map(record) : [];
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const localModel = (model: string) => MODEL_PATTERN.test(model) && !model.includes('/') && !/(?:^|[.:_-])cloud(?:$|[.:_-])/i.test(model);
+const localModel = isLocalModelIdentifier;
 const remoteModel = ollamaRemote;
-const accountIdentity = (account: RpcRecord) => text(account.email) || text(account.accountId) || text(account.id);
+const accountIdentity = (account: RpcRecord) => {
+  const id = text(account.accountId) || text(account.id), email = text(account.email), workspace = text(account.workspaceName);
+  const identity = id || (email && workspace ? `${email} (${workspace})` : email);
+  return identity.length <= 320 ? identity : `native-account:${createHash('sha256').update(JSON.stringify({ id, email, workspace })).digest('hex')}`;
+};
+function codexAccount(response: RpcRecord): RpcRecord {
+  const account = record(response.account), routingId = text(record(response.workspaceRouting).chatgptAccountId);
+  return account.type === 'chatgpt' && !text(account.accountId) && !text(account.id) && routingId ? { ...account, accountId: routingId } : account;
+}
 function requireAccount(scope: JobScope, account: RpcRecord) {
   if (!accountIdentity(account)) throw new RuntimeError('The native provider did not identify its signed-in account. Refresh or reconnect this provider.');
   if (scope.expectedAccount && scope.expectedAccount !== accountIdentity(account)) throw new RuntimeError('The native provider account changed. Reconnect this provider before starting more work.');
@@ -147,6 +157,10 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const fetcher = options.fetcher ?? fetch;
   const claudeSubscriptionAllowed = options.testOnlyClaudeSubscription === true && typeof options.claudeQuery === 'function';
   let disposed = false, control: Promise<CodexRpc> | null = null, statusCache: { at: number; value: DesktopProviderStatus[] } | null = null;
+  let statusReading: Promise<DesktopProviderStatus[]> | null = null;
+  let codexAuthGeneration = 0;
+  let codexCatalog: { key: string; value: NativeModelCatalog; checkedAt: string } | null = null;
+  const invalidateCodexCatalog = () => { codexAuthGeneration++; codexCatalog = null; };
   let lastOllamaBaseUrl = '';
   function ollamaBaseUrl() {
     const url = new URL(options.getOllamaBaseUrl?.() ?? 'http://127.0.0.1:11434');
@@ -197,15 +211,16 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       const rpc = new CodexRpc(tool, env);
       nativeProcesses.add(rpc);
       void rpc.stopped.then(() => nativeProcesses.delete(rpc));
-      rpc.exits.add(() => { control = null; statusCache = null; });
+      rpc.exits.add(() => { control = null; statusCache = null; invalidateCodexCatalog(); });
       rpc.notifications.add((method, params) => {
         if (method === 'account/login/completed') {
+          invalidateCodexCatalog();
           const login = logins.get('codex'); if (!login || text(params.loginId) !== login.id) return;
           login.status = params.success === true ? 'completed' : 'failed';
           login.message = params.success === true ? 'Sign-in completed. Refresh the connection to verify its subscription account.' : 'Codex sign-in was not completed. Start sign-in again.';
           statusCache = null;
         }
-        if (method === 'account/updated') statusCache = null;
+        if (method === 'account/updated') { statusCache = null; invalidateCodexCatalog(); }
       });
       try { await rpc.initialize(); return rpc; } catch (error) { rpc.close(); control = null; throw error; }
     })();
@@ -213,14 +228,28 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   }
   async function codexStatus(): Promise<DesktopProviderStatus> {
     if (!command('codex')) return subscriptionStatus('codex', 'The official Codex runtime is not installed.', false);
+    let rpc: CodexRpc, account: RpcRecord, response: RpcRecord;
     try {
-      const rpc = await codexControl(), account = record((await rpc.request('account/read', { refreshToken: false })).account);
-      if (account.type !== 'chatgpt') return subscriptionStatus('codex', account.type === 'apiKey' ? 'Codex is using an API credential. Sign in with ChatGPT to use the subscription lane.' : 'Sign in to the official Codex runtime with ChatGPT.');
+      rpc = await codexControl(); response = await rpc.request('account/read', { refreshToken: false }); account = codexAccount(response);
+      if (account.type !== 'chatgpt') { invalidateCodexCatalog(); return subscriptionStatus('codex', account.type === 'apiKey' ? 'Codex is using an API credential. Sign in with ChatGPT to use the subscription lane.' : 'Sign in to the official Codex runtime with ChatGPT.'); }
       if (!accountIdentity(account)) throw new RuntimeError('Codex did not identify its signed-in account.');
-      const response = await rpc.request('model/list', { limit: 100, includeHidden: false });
-      const models = [...new Set(records(response.data).map(model => text(model.model) || text(model.id)).filter(model => MODEL_PATTERN.test(model)))];
-      return { provider: 'codex', installed: true, authenticated: true, authMode: 'subscription', status: 'ready', models, ...(accountIdentity(account) ? { account: accountIdentity(account) } : {}), message: 'Signed in to the official local Codex runtime with ChatGPT. Plan and model limits still apply.' };
-    } catch { return { ...subscriptionStatus('codex', 'Codex could not verify its native sign-in. Retry sign-in or refresh.'), status: 'error' }; }
+    } catch { invalidateCodexCatalog(); return { ...subscriptionStatus('codex', 'Codex could not verify its native sign-in. Refresh the native account or sign in again.'), status: 'error' }; }
+    // Stable account/read has no stable ID in some Codex versions. Never cache by
+    // email alone or across an auth/process generation, and never read token files.
+    const generation = codexAuthGeneration;
+    const key = createHash('sha256').update(JSON.stringify({ generation, id: text(account.accountId) || text(account.id) || text(record(response.workspaceRouting).chatgptAccountId), email: text(account.email), plan: text(account.planType), workspace: text(account.workspaceName) })).digest('hex');
+    if (codexCatalog && codexCatalog.key !== key) codexCatalog = null;
+    const signedIn = { provider: 'codex' as const, installed: true, authenticated: true, authMode: 'subscription' as const, status: 'ready' as const, account: accountIdentity(account), message: 'Signed in to the official local Codex runtime with ChatGPT. Plan and model limits still apply.' };
+    try {
+      const catalog = await listCodexModels(params => rpc.request('model/list', { ...params }));
+      if (generation !== codexAuthGeneration) return { ...subscriptionStatus('codex', 'The native account changed during model discovery. Refresh its identity.'), status: 'error' };
+      const checkedAt = new Date().toISOString(); codexCatalog = { key, value: catalog, checkedAt };
+      return { ...signedIn, models: catalog.models, modelDescriptors: catalog.modelDescriptors, modelCatalog: { status: 'fresh', checkedAt, ...(catalog.incomplete ? { incomplete: true } : {}), message: `Models reported by the official native runtime; refreshing Office does not bypass its upstream cache.${catalog.incomplete ? ' The returned inventory is incomplete or exceeded its safe display limits.' : ''}` } };
+    } catch {
+      if (generation !== codexAuthGeneration) return { ...subscriptionStatus('codex', 'The native account changed during model discovery. Refresh its identity.'), status: 'error' };
+      const cached = codexCatalog?.key === key ? codexCatalog : null;
+      return { ...signedIn, models: cached?.value.models ?? [], modelDescriptors: cached?.value.modelDescriptors ?? [], modelCatalog: { status: cached ? 'stale' : 'unavailable', ...(cached ? { checkedAt: cached.checkedAt } : {}), ...(cached?.value.incomplete ? { incomplete: true } : {}), message: cached ? 'Native model discovery failed temporarily. Showing the last verified inventory from this account and auth session; refresh to retry.' : 'The subscription account is verified, but its native model inventory is unavailable. Refresh models to retry.' } };
+    }
   }
   async function claudeAuth(): Promise<{ ready: boolean; message: string }> {
     const tool = command('claude-code'); if (!tool) return { ready: false, message: 'The official Claude Code runtime is not installed.' };
@@ -257,7 +286,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       const account = record(await bounded(query.accountInfo(), 'Claude Code account discovery timed out.'));
       if (!claudeSubscription(account)) return subscriptionStatus('claude-code', 'Claude Code selected an API or external provider. Sign in with your Claude subscription.');
       if (!accountIdentity(account)) throw new RuntimeError('Claude Code did not identify its signed-in account.');
-      const models = [...new Set(records(await bounded(query.supportedModels(), 'Claude Code model discovery timed out.')).map(model => text(model.value)).filter(model => MODEL_PATTERN.test(model)))];
+      const models = [...new Set(records(await bounded(query.supportedModels(), 'Claude Code model discovery timed out.')).map(model => text(model.value)).filter(isNativeModelIdentifier))];
       return { provider: 'claude-code', installed: true, authenticated: true, authMode: 'subscription', status: 'ready', models, ...(accountIdentity(account) ? { account: accountIdentity(account) } : {}), message: auth.message };
     } catch { return { ...subscriptionStatus('claude-code', 'Native Claude sign-in was recognized, but account or model discovery failed. Refresh before connecting.'), status: 'error' }; }
     finally { controller.abort(); if (query) { query.close(); claudeProcesses.delete(query); } gate.cancel(); }
@@ -272,10 +301,15 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       const response = await ollamaJson('/api/tags');
       const payload = record(await response.json());
       if (!Array.isArray(payload.models)) throw new Error('invalid local model catalog');
-      const entries = [...new Map(records(payload.models).filter(model => !remoteModel(model) && localModel(text(model.name))).map(model => [text(model.name), model])).values()].slice(0, 200);
+      const localEntries = records(payload.models).filter(model => !remoteModel(model) && !(isNativeModelIdentifier(model.name) && !localModel(model.name)));
+      const inventory = collectNativeModels(localEntries.map(model => model.name));
+      const allowed = new Set(inventory.models.filter(localModel));
+      const entries = [...new Map(localEntries.filter(model => allowed.has(text(model.name))).map(model => [text(model.name), model])).values()];
       const deadline = AbortSignal.timeout(15_000);
       const inspected = await Promise.all(entries.map(async entry => {
         const name = text(entry.name), key = text(entry.digest) || `${text(entry.modified_at)}:${String(entry.size ?? '')}`;
+        const listed = ollamaMetadata(entry);
+        if (listed.capabilities) return { name, metadata: listed };
         const cached = modelMetadata.get(name);
         if (cached?.key === key && Date.now() - cached.at < 60_000) return { name, metadata: cached.value };
         const identity = `${name}\0${key}`;
@@ -298,14 +332,17 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       for (const name of modelMetadata.keys()) if (!present.has(name)) modelMetadata.delete(name);
       const models = inspected.filter(entry => entry.metadata && !entry.metadata.remote && entry.metadata.capabilities?.includes('completion')).map(entry => entry.name);
       const installedModels = inspected.filter(entry => !entry.metadata?.remote).map(entry => entry.name);
+      const incomplete = inventory.incomplete || inspected.some(entry => !entry.metadata || !entry.metadata.capabilities);
       const unavailable = entries.length - models.length;
       const message = models.length ? `Local text chat models are available on this computer. No provider inference key is used.${unavailable ? ' Models without verified local text completion are excluded.' : ''}` : entries.length ? 'No installed model has verified local text completion support. Embedding-only, image-only and unknown models cannot be used in worker chat. Update Ollama or download a supported chat model.' : 'Ollama is running. Download a local text chat model to start working.';
-      return { provider: 'ollama', installed: true, authenticated: true, authMode: 'local', status: 'ready', models, installedModels, message };
-    } catch { return subscriptionStatus('ollama', 'Start or install Ollama on this computer to use free local models.', false); }
+      return { provider: 'ollama', installed: true, authenticated: true, authMode: 'local', status: 'ready', models, installedModels, modelDescriptors: models.map(id => ({ id })), modelCatalog: { status: 'fresh', checkedAt: new Date().toISOString(), ...(incomplete ? { incomplete: true } : {}), message: `Installed models with locally verified text completion.${incomplete ? ' Some installed models could not be inspected or exceeded inventory limits.' : ''}` }, message };
+    } catch { return { ...subscriptionStatus('ollama', 'Start or install Ollama on this computer to use free local models.', false), modelCatalog: { status: 'unavailable', message: 'The local installed-model inventory could not be read.' } }; }
   }
   async function status(): Promise<DesktopProviderStatus[]> {
     try { ollamaBaseUrl(); } catch { statusCache = null; }
     if (statusCache && Date.now() - statusCache.at < 4_000) return clone(statusCache.value);
+    if (statusReading) return clone(await statusReading);
+    statusReading = (async () => {
     const value = await Promise.all([codexStatus(), claudeStatus(), ollamaStatus()]);
     for (const provider of value) {
       const login = logins.get(provider.provider);
@@ -314,11 +351,15 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
         provider.login = clone(login);
       }
     }
-    statusCache = { at: Date.now(), value }; return clone(value);
+    statusCache = { at: Date.now(), value }; return value;
+    })();
+    try { return clone(await statusReading); } finally { statusReading = null; }
   }
+  async function refreshModels() { statusCache = null; return status(); }
   async function login(provider: DesktopProvider): Promise<DesktopLogin> {
     if (provider === 'claude-code' && !claudeSubscriptionAllowed) throw new RuntimeError('Anthropic provider approval is required for Claude subscription login inside this app. Open the official Claude Code tool separately.');
     statusCache = null;
+    if (provider === 'codex') invalidateCodexCatalog();
     if (provider === 'ollama') throw new RuntimeError('Local Ollama models do not use a subscription login.');
     if (provider === 'codex') {
       const rpc = await codexControl();
@@ -354,6 +395,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     return clone(view);
   }
   async function logout(provider: DesktopProvider) {
+    if (provider === 'codex') invalidateCodexCatalog();
     if (provider === 'claude-code' && !claudeSubscriptionAllowed) throw new RuntimeError('Manage Claude sign-in directly in the separate official Claude Code tool. This app does not offer Claude subscription sessions.');
     if ([...jobs.values()].some(job => job.provider === provider && job.status === 'running')) throw new RuntimeError('Finish or stop this provider’s active work before signing out.');
     if (provider === 'codex') await (await codexControl()).request('account/logout', {});
@@ -420,7 +462,9 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
     await options.beforeOllamaDownload?.();
     if (!Array.isArray(models) || !models.length || models.length > 8 || new Set(models).size !== models.length) throw new RuntimeError('Choose between one and eight distinct local models per batch.');
-    if (models.some(model => typeof model !== 'string' || !localModel(model))) throw new RuntimeError('Choose a local Ollama model name, not a remote or cloud route.');
+    // Installed namespaces may be selected for chat, but download expansion to
+    // arbitrary registries is separate from this inventory/selector feature.
+    if (models.some(model => typeof model !== 'string' || !localModel(model) || model.includes('/'))) throw new RuntimeError('Choose a local Ollama model tag, not a remote registry or cloud route.');
     const active = [...downloads.values()].filter(download => download.status === 'downloading' || download.status === 'queued');
     const newModels = models.filter(model => !active.some(download => download.model === model));
     if (active.length + newModels.length > 8) throw new RuntimeError('Eight model downloads are already queued or active. Wait or cancel queued downloads first.');
@@ -500,7 +544,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       });
       void (async () => {
         await rpc.initialize();
-        const account = record((await rpc.request('account/read', { refreshToken: false })).account);
+        const account = codexAccount(await rpc.request('account/read', { refreshToken: false }));
         if (account.type !== 'chatgpt') throw new RuntimeError('Codex requires a native ChatGPT subscription sign-in. API-key fallback is disabled.');
         requireAccount(scope, account);
         const key = sessionKey('codex', scope, account);
@@ -610,7 +654,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     const provider = nativeProvider(input);
     if (provider === 'ollama') await options.beforeOllamaStart?.();
     if (provider === 'claude-code' && !claudeSubscriptionAllowed) throw new RuntimeError('Anthropic provider approval is required to run Claude subscription workers inside this app. No task was started.');
-    if (!uuid.test(input.requestId) || !uuid.test(scope.projectId) || !uuid.test(scope.workerId) || !isAbsolute(scope.workDirectory) || !MODEL_PATTERN.test(input.model)) throw new RuntimeError('The desktop run scope or model is invalid.');
+    if (!uuid.test(input.requestId) || !uuid.test(scope.projectId) || !uuid.test(scope.workerId) || !isAbsolute(scope.workDirectory) || !isNativeModelIdentifier(input.model)) throw new RuntimeError('The desktop run scope or model is invalid.');
     const id = `desktop_${input.requestId}`;
     const previous = jobs.get(id);
     if (previous) {
@@ -637,7 +681,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     return result(job);
   }
   return {
-    status, login, logout, pullModel, pullModels, cancelDownload,
+    status, refreshModels, login, logout, pullModel, pullModels, cancelDownload,
     async openOfficialTool(provider) {
       if (disposed) throw new RuntimeError('The desktop runtime is shutting down.');
       if (provider !== 'claude-code') throw new RuntimeError('Only the separate official Claude Code tool is supported.');

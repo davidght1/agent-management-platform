@@ -67,6 +67,19 @@ product behavior as implemented or verified.
   never collect provider passwords, scrape browser sessions or proxy native tokens
   through the renderer. Retain explicit subscription-vs-API auth checks, account
   binding, inherited API override removal and no automatic paid API fallback.
+- Keep model selection in each Agent's existing editor. Native Codex discovery must
+  paginate the official model list and preserve provider labels without inventing
+  a universal quality ranking. Report checked/stale/incomplete catalog state. Cache
+  a last-good list only within its verified native auth session; invalidate it on
+  account/auth-session changes. Refreshing our cache does not force the provider's
+  own upstream cache or change an Agent's saved model. Local discovery accepts
+  compatible installed namespaced tags after local capability/routing checks.
+  Bound native inventories to 1,000 IDs and 60 KiB of serialized IDs and explicitly
+  report truncation. Never add downloads or switch models as a side effect of refresh.
+- Trusted desktop native/subscription and local runs have no application hourly
+  usage quota. Keep provider plan limits, operational concurrency/time/context limits
+  and the separate provider-API hourly guard; local runs must not consume that guard.
+  A client-supplied runtime or flag cannot enable this exemption on the hosted API.
 - Local Ollama discovery uses its actual loopback installed-model catalog. The owner
   explicitly authorized v0.5 automatic maintenance of selected installed model tags
   and the app-managed Ollama runtime. Initial managed-engine setup and new model/pack

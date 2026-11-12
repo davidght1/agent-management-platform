@@ -58,7 +58,8 @@ describe('managed portable engine (controlled Windows process/archive fixtures)'
     const pointer = JSON.parse(readFileSync(join(root, 'active.json'), 'utf8'));
     expect(pointer.current.version).toBe('1.0.0'); expect(pointer.current.archiveSha256).toHaveLength(64); expect(existsSync(join(root, 'versions', pointer.current.id, 'ollama.exe'))).toBe(true);
     expect(options.onSpawn).toHaveBeenCalledWith(expect.objectContaining({ environment: expect.objectContaining({ OLLAMA_MODELS: join(root, 'models'), OLLAMA_NO_CLOUD: '1' }) }));
-    expect(readdirSync(root).some(name => name.endsWith('.zip'))).toBe(false);
+    // Ready health is published before the install task finishes its async cleanup.
+    await vi.waitFor(() => expect(readdirSync(root).some(name => name.endsWith('.zip'))).toBe(false));
   });
   it('starts saved verified versions offline, deduplicates concurrent starts and preserves all weights', async () => {
     const { engine, root, options, processes } = setup(); await installed(engine); writeFileSync(join(root, 'models/custom-model-marker'), 'preserve'); await engine.dispose();

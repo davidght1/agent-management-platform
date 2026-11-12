@@ -11,6 +11,7 @@ import { providerDependencies } from '../../office-api/src/runs.js';
 import { isDesktopRuntime, ProviderError, type ProviderPollInput, type ProviderRunInput } from '../../office-api/src/providers/index.js';
 import { ApiFault, type OfficeEnv } from '../../office-api/src/types.js';
 import type { DesktopRuntimes } from './runtimes.js';
+import { boundedNativeCatalog } from './runtimes/model-catalog.js';
 import { createDesktopHardwareReader } from './hardware.js';
 import { MaintenanceError, type DesktopMaintenance } from './maintenance.js';
 
@@ -57,6 +58,10 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
   const hardware = createDesktopHardwareReader(options.dataDirectory);
   const store = new OfficeStore(database.db, options.userId);
   const env: OfficeEnv = { DB: database.db, OFFICE_ENCRYPTION_KEY: options.encryptionKey, DESKTOP_MODE: true };
+  const providerStates = async (refresh = false) => (await (refresh ? runtimes.refreshModels() : runtimes.status())).map(state => {
+    const catalog = boundedNativeCatalog(state.models, state.modelDescriptors, state.modelCatalog);
+    return { ...state, models: catalog.models, modelDescriptors: catalog.modelDescriptors, ...(catalog.modelCatalog ? { modelCatalog: catalog.modelCatalog } : {}) };
+  });
   database.sqlite.exec(`CREATE TABLE IF NOT EXISTS desktop_connections (
     id TEXT PRIMARY KEY REFERENCES provider_connections(id) ON DELETE CASCADE,
     backend TEXT NOT NULL CHECK(backend IN ('codex','claude-code','ollama')),
@@ -80,7 +85,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
     const row = await store.first(`SELECT d.id,d.backend,d.account,d.generation,c.status FROM desktop_connections d JOIN provider_connections c ON c.id=d.id WHERE d.id=? AND c.owner_id=?`, [match[2], options.userId]);
     if (!row || row.backend !== backend || expectedProvider !== providerFor[backend] || expectedRuntime !== runtimeFor[backend]) throw new ProviderError('desktop_connection_mismatch', 'This local connection does not match the worker runtime. Reconnect the tool and select its native runtime.', 400);
     if (requireConnected) {
-      const current = (await runtimes.status()).find(state => state.provider === backend);
+      const current = (await providerStates()).find(state => state.provider === backend);
       if (current?.requiresProviderApproval) {
         await invalidateNativeApprovals(backend);
         throw new ProviderError('provider_approval_required', providerApprovalMessage, 409);
@@ -134,7 +139,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
         return providerDependencies.start(input);
       }
       const binding = await boundHandle(input.apiKey, input.provider, input.runtime);
-      const available = (await runtimes.status()).find(state => state.provider === binding.backend)?.models ?? [];
+      const available = (await providerStates()).find(state => state.provider === binding.backend)?.models ?? [];
       if (!available.includes(input.model)) throw new ProviderError('desktop_model_unavailable', 'Refresh this tool’s models and choose an available model before starting work.', 400);
       const run = await store.first('SELECT r.project_id,r.worker_id,r.task_id,t.requires_approval FROM runs r JOIN projects p ON p.id=r.project_id LEFT JOIN tasks t ON t.id=r.task_id AND t.project_id=r.project_id WHERE r.id=? AND r.connection_id=? AND r.provider=? AND r.runtime=? AND p.owner_id=?', [input.requestId, binding.connectionId, input.provider, input.runtime, options.userId]);
       if (!run) throw new ProviderError('desktop_run_not_found', 'The local worker request is no longer available.', 400);
@@ -162,7 +167,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
   });
 
   async function desktopStatus(providers?: Awaited<ReturnType<DesktopRuntimes['status']>>): Promise<DesktopStatus> {
-    const providerStates = providers ?? await runtimes.status();
+    const states = providers ?? await providerStates();
     const permissions = [];
     for (const permission of runtimes.permissions()) {
       const job = runtimes.jobInfo(permission.jobId);
@@ -170,7 +175,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       const scope = await store.first(`SELECT p.name AS project_name,w.name AS worker_name FROM projects p JOIN workers w ON w.project_id=p.id WHERE p.id=? AND w.id=? AND p.owner_id=? AND EXISTS(SELECT 1 FROM runs r WHERE r.project_id=p.id AND r.worker_id=w.id AND r.provider_session_id=? AND r.status IN ('starting','running'))`, [job.projectId, job.workerId, options.userId, permission.jobId]);
       if (scope) permissions.push({ ...permission, projectId: job.projectId, workerId: job.workerId, projectName: String(scope.project_name), workerName: String(scope.worker_name) });
     }
-    return { mode: 'desktop', platform: options.platform, version: options.version, dataDirectory: options.dataDirectory, providers: providerStates, permissions, downloads: runtimes.downloads(), hardware: await hardware() };
+    return { mode: 'desktop', platform: options.platform, version: options.version, dataDirectory: options.dataDirectory, providers: states, permissions, downloads: runtimes.downloads(), hardware: await hardware() };
   }
 
   async function assertIdleBackend(backend: DesktopProvider) {
@@ -190,11 +195,11 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
 
   async function connect(backend: DesktopProvider) {
     await assertIdleBackend(backend);
-    const state = (await runtimes.status()).find(item => item.provider === backend);
+    const state = (await providerStates()).find(item => item.provider === backend);
     if (state?.requiresProviderApproval) throw new ApiFault(409, 'provider_approval_required', providerApprovalMessage);
     const requiredAuth = backend === 'ollama' ? 'local' : 'subscription';
     if (!state?.installed || !state.authenticated || state.status !== 'ready' || state.authMode !== requiredAuth) throw new ApiFault(409, 'desktop_sign_in_required', 'Finish signing in with the official tool, or start Ollama, then refresh its status.');
-    const models = state.models.filter(model => /^[a-zA-Z0-9][a-zA-Z0-9._:/+-]{0,159}$/.test(model)).slice(0, 200);
+    const models = state.models;
     if (!models.length) throw new ApiFault(409, 'desktop_models_required', backend === 'ollama' ? 'Download a local model first, then connect Ollama.' : 'No models were returned by this tool. Refresh its status before connecting.');
     const previous = await store.first('SELECT c.id FROM provider_connections c JOIN desktop_connections d ON d.id=c.id WHERE c.owner_id=? AND d.backend=?', [options.userId, backend]);
     const id = previous ? String(previous.id) : identifier();
@@ -205,7 +210,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       store.statement(`INSERT INTO provider_connections(id,owner_id,name,provider,encrypted_key,status,models_json,created_at) VALUES (?,?,?,?,?,'connected',?,?) ON CONFLICT(id) DO UPDATE SET encrypted_key=excluded.encrypted_key,status='connected',models_json=excluded.models_json`, [id, options.userId, nameFor[backend], providerFor[backend], encrypted, JSON.stringify(models), now]),
       store.statement('INSERT INTO desktop_connections(id,backend,created_at,account,generation) VALUES (?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET account=excluded.account,generation=desktop_connections.generation+1', [id, backend, now, state.account?.slice(0, 320) ?? null]),
     ]);
-    return enrichConnection(connectionFromRow(await store.connection(id)));
+    return enrichConnection(connectionFromRow(await store.connection(id)), [state]);
   }
 
   async function refreshNativeConnections(states: Awaited<ReturnType<DesktopRuntimes['status']>>) {
@@ -214,15 +219,19 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       if (!existing || existing.status !== 'connected') continue;
       if (!state.installed || !state.authenticated || state.status !== 'ready' || state.authMode !== (state.provider === 'ollama' ? 'local' : 'subscription') || (existing.account || state.account) && existing.account !== state.account) await invalidateNativeApprovals(state.provider);
       else {
-        const models = JSON.stringify(state.models.filter(model => /^[a-zA-Z0-9][a-zA-Z0-9._:/+-]{0,159}$/.test(model)).slice(0, 200));
+        const models = JSON.stringify(state.models);
         await store.exec('UPDATE provider_connections SET models_json=? WHERE id=? AND owner_id=? AND models_json<>?', [models, existing.id, options.userId, models]);
       }
     }
   }
 
-  function enrichConnection(connection: Connection): Connection {
-    const row = database.sqlite.prepare('SELECT backend FROM desktop_connections WHERE id=?').get(connection.id);
-    return row ? { ...connection, desktopProvider: row.backend as DesktopProvider, authMode: row.backend === 'ollama' ? 'local' : 'subscription' } : { ...connection, authMode: 'api-key' };
+  function enrichConnection(connection: Connection, states: Awaited<ReturnType<DesktopRuntimes['status']>> = []): Connection {
+    const row = database.sqlite.prepare('SELECT d.backend,d.account FROM desktop_connections d JOIN provider_connections c ON c.id=d.id WHERE d.id=? AND c.owner_id=?').get(connection.id, options.userId);
+    if (!row) return { ...connection, authMode: 'api-key' };
+    const backend = row.backend as DesktopProvider;
+    const state = states.find(item => item.provider === backend && connection.provider === providerFor[backend] && (!row.account && !item.account || row.account === item.account));
+    const usable = connection.status === 'connected' && state?.installed && state.authenticated && state.status === 'ready' && state.authMode === (backend === 'ollama' ? 'local' : 'subscription');
+    return { ...connection, desktopProvider: backend, authMode: backend === 'ollama' ? 'local' : 'subscription', ...(usable ? { ...(state.modelCatalog ? { modelCatalog: state.modelCatalog } : {}), modelDescriptors: state.modelDescriptors?.filter(model => connection.models.includes(model.id)) ?? [] } : { modelCatalog: { status: 'unavailable', message: 'This saved connection has no currently verified model catalog. Reconnect its native account before selecting models.' }, modelDescriptors: [] }) };
   }
 
   function enrichRun(run: Run): Run {
@@ -269,8 +278,13 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
       throw new ApiFault(404, 'not_found', 'This maintenance operation was not found.');
     }
     if (path === '/api/desktop/status' && request.method === 'GET') {
-      const states = await runtimes.status(); await refreshNativeConnections(states);
+      const states = await providerStates(); await refreshNativeConnections(states);
       return response(await desktopStatus(states));
+    }
+    if (path === '/api/desktop/models/refresh' && request.method === 'POST') {
+      await jsonBody(request, z.object({}).strict());
+      const states = await providerStates(true); await refreshNativeConnections(states);
+      return response({ desktop: await desktopStatus(states), connections: (await store.connections()).map(connection => enrichConnection(connection, states)) });
     }
     if (path === '/api/desktop/login' && request.method === 'POST') {
       const { provider } = await jsonBody(request, backendRequest);
@@ -343,7 +357,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
           const native = await store.first('SELECT d.backend FROM desktop_connections d JOIN provider_connections c ON c.id=d.id WHERE d.id=? AND c.owner_id=?', [removed[1], options.userId]);
           if (native) { await assertIdleBackend(native.backend as DesktopProvider); await invalidateNativeApprovals(native.backend as DesktopProvider); }
         }
-        const states = url.pathname === '/api/connections' && request.method === 'GET' ? await runtimes.status() : undefined;
+        const states = url.pathname === '/api/connections' && request.method === 'GET' ? await providerStates() : undefined;
         if (states) await refreshNativeConnections(states);
         const result = await app.fetch(request, env);
         if (result.ok) await store.exec(`INSERT OR IGNORE INTO desktop_approval_bindings(approval_id,connection_id,generation,account) SELECT a.id,d.id,d.generation,d.account FROM approvals a JOIN projects p ON p.id=a.project_id JOIN workers w ON w.id=a.worker_id AND w.project_id=a.project_id JOIN desktop_connections d ON d.id=w.connection_id WHERE a.status='pending' AND p.owner_id=?`, [options.userId]);
@@ -352,7 +366,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
         if (result.ok && body && typeof body === 'object') {
           const object = body as Record<string, unknown>;
           if (url.pathname === '/api/session') body = { ...object, desktop: true };
-          else if (url.pathname === '/api/connections' && request.method === 'GET') body = { ...object, connections: Array.isArray(object.connections) ? object.connections.map(item => enrichConnection(item as Connection)) : [], desktop: await desktopStatus(states) };
+          else if (url.pathname === '/api/connections' && request.method === 'GET') body = { ...object, connections: Array.isArray(object.connections) ? object.connections.map(item => enrichConnection(item as Connection, states)) : [], desktop: await desktopStatus(states) };
           else body = enrichJson(body);
         }
         return new Response(JSON.stringify(body), { status: result.status, headers: result.headers });

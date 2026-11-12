@@ -197,8 +197,9 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .agent-editor-tabs button { position: relative; display: flex; align-items: center; gap: 6px; color: #6b7280; padding: 12px 0; font-size: 13px; }
 .agent-editor-tabs button.active { color: #6031dc; }
 .agent-editor-tabs button.active:after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: #6031dc; }
-.agent-editor-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.agent-editor-body { padding: 22px 24px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+.agent-editor-form { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.agent-editor-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.agent-editor-body { padding: 22px 24px; min-height: 0; overflow: visible; display: flex; flex-direction: column; gap: 20px; }
 .agent-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
 .agent-form-grid>.field.full-width, .agent-form-grid>.full-width { grid-column: 1/-1; }
 .agent-role-search { position: relative; }

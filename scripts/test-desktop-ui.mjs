@@ -10,7 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-gui-'));
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(output, 'profile-'));
-const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [], engineMutationRequests: [] };
+const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, paidProviderInferenceTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [], engineMutationRequests: [], agentModelPicker: { sourceGroups: [], localModelTested: false, subscriptionModelCatalogTested: false } };
 let application, page;
 const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
 async function launch() {
@@ -46,6 +46,131 @@ async function waitForRun(projectId, id) {
     await new Promise(done => setTimeout(done, 1000));
   }
   throw new Error('Local inference did not finish within three minutes.');
+}
+async function openAgentModelEditor(projectId, worker) {
+  await officeTab(projectId, 'agents');
+  await page.locator('.agent-card').filter({ has: page.getByRole('button', { name: worker.name, exact: true }) }).getByRole('button', { name: 'Edit', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('tab', { name: 'AI model', exact: true }).click();
+  return dialog;
+}
+async function checkAgentEditorGeometry(dialog, target, stage) {
+  const scrollport = dialog.locator('.agent-editor-scroll');
+  await scrollport.waitFor();
+  const measure = () => dialog.evaluate(element => {
+    const scroll = element.querySelector('.agent-editor-scroll');
+    const form = element.querySelector('.agent-editor-form');
+    const body = element.querySelector('.agent-editor-body');
+    const backdrop = element.closest('.agent-editor-backdrop');
+    const rect = node => { const box = node.getBoundingClientRect(); return { top: box.top, right: box.right, bottom: box.bottom, left: box.left, width: box.width, height: box.height }; };
+    const outer = { windowX: window.scrollX, windowY: window.scrollY, dialog: element.scrollTop, form: form.scrollTop, body: body.scrollTop, backdrop: backdrop.scrollTop };
+    const outerScrollers = [element, form, body, backdrop].filter(node => /^(auto|scroll)$/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight + 2).map(node => node.className);
+    return { viewport: { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight }, dialog: rect(element), heading: rect(element.querySelector('.agent-editor-heading')), title: rect(element.querySelector('.agent-editor-heading h2')), tabs: rect(element.querySelector('.agent-editor-tabs')), footer: rect(element.querySelector('.agent-editor-footer')), scrollport: rect(scroll), scrollTop: scroll.scrollTop, scrollHeight: scroll.scrollHeight, clientHeight: scroll.clientHeight, scrollOverflow: getComputedStyle(scroll).overflowY, outer, outerScrollers };
+  });
+  const before = await measure();
+  await scrollport.evaluate(async element => { element.scrollTop = element.scrollHeight; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
+  const bottom = await measure();
+  await target.scrollIntoViewIfNeeded();
+  const after = await measure();
+  const control = await target.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { top: box.top, right: box.right, bottom: box.bottom, left: box.left, width: box.width, height: box.height, receivesPointer: !!hit && (element === hit || element.contains(hit)) };
+  });
+  const inside = (inner, outer) => inner.width > 0 && inner.height > 0 && inner.top >= outer.top - 2 && inner.bottom <= outer.bottom + 2 && inner.left >= outer.left - 2 && inner.right <= outer.right + 2;
+  check([after.heading, after.title, after.tabs, after.footer].every(box => inside(box, after.dialog) && inside(box, after.viewport)), `${stage}: Agent title, tabs and footer remain visible inside the dialog and window`);
+  check(after.tabs.bottom <= after.scrollport.top + 2 && after.scrollport.bottom <= after.footer.top + 2, `${stage}: the scrolling form body stays between tabs and footer without overlapping either`);
+  check(inside(control, after.scrollport) && control.bottom <= after.footer.top + 2 && control.receivesPointer, `${stage}: the visible model control receives pointer input and is not covered by the footer`);
+  check([bottom, after].every(state => ['heading', 'tabs', 'footer'].every(key => Math.abs(state[key].top - before[key].top) <= 2 && Math.abs(state[key].bottom - before[key].bottom) <= 2)), `${stage}: scrolling to the form bottom and back to a model control does not move the dialog chrome`);
+  check(['auto', 'scroll'].includes(after.scrollOverflow) && after.outerScrollers.length === 0 && [bottom, after].every(state => JSON.stringify(state.outer) === JSON.stringify(before.outer)), `${stage}: only the designated Agent form scrollport scrolls`);
+  if (before.scrollHeight > before.clientHeight + 2) check(bottom.scrollTop > 0, `${stage}: overflowing Agent content can be reached through its own scrollport`);
+  evidence.agentModelPicker.geometryChecks = [...(evidence.agentModelPicker.geometryChecks ?? []), { stage, dialog: after.dialog, heading: after.heading, title: after.title, tabs: after.tabs, footer: after.footer, scrollport: after.scrollport, target: control, outerScrollers: after.outerScrollers }];
+}
+async function checkAgentModelSources(projectId, worker) {
+  const dialog = await openAgentModelEditor(projectId, worker);
+  const sources = ['Subscription accounts', 'Free on this computer', 'API connections'];
+  for (const source of sources) await dialog.getByText(source, { exact: true }).first().waitFor();
+  check(true, 'The existing Agent editor distinguishes subscription accounts, free local models and separately billed API connections');
+  const connections = (await api('/api/connections')).connections;
+  const connectionSelect = dialog.getByRole('combobox', { name: /^Provider connection/ });
+  const groups = await connectionSelect.locator('optgroup').evaluateAll(elements => elements.map(element => ({ label: element.label, connections: [...element.querySelectorAll('option')].map(option => option.value) })));
+  const sourceFor = connection => connection.authMode === 'local' || connection.desktopProvider === 'ollama' || connection.provider === 'ollama' ? sources[1] : connection.authMode === 'subscription' || connection.desktopProvider ? sources[0] : sources[2];
+  check(groups.every(group => sources.includes(group.label) && group.connections.length > 0), 'Provider choices use nonempty source groups instead of inventing unavailable connections');
+  for (const connection of connections) {
+    check(groups.some(group => group.label === sourceFor(connection) && group.connections.includes(connection.id)), `${connection.name} appears under its actual connection source`);
+    if (connection.desktopProvider === 'claude-code') check(await connectionSelect.locator('option').filter({ hasText: connection.name }).isDisabled(), 'A legacy Claude subscription connection remains disabled without provider approval');
+  }
+  const selectableIds = await connectionSelect.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
+  check(JSON.stringify([...selectableIds].sort()) === JSON.stringify(connections.map(connection => connection.id).sort()), 'The Agent editor lists only actual saved provider connections');
+  evidence.agentModelPicker.sourceGroups = sources;
+  evidence.agentModelPicker.connectionGroups = groups;
+  await checkAgentEditorGeometry(dialog, connectionSelect, 'Model connection sources');
+  await dialog.screenshot({ path: join(output, 'agent-model-sources.png'), animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+}
+async function checkInstalledAgentModel(projectId, worker, connection) {
+  const dialog = await openAgentModelEditor(projectId, worker);
+  const selected = { connectionId: worker.connectionId, runtime: worker.runtime, model: worker.model };
+  const connectionSelect = dialog.getByRole('combobox', { name: /^Provider connection/ });
+  const runtimeSelect = dialog.getByRole('combobox', { name: /^Runtime/ });
+  const modelSelect = dialog.getByRole('listbox', { name: 'Available models for this agent', exact: true });
+  const picker = dialog.locator('.agent-model-picker');
+  const search = picker.getByRole('searchbox', { name: 'Search available models', exact: true });
+  const refresh = picker.getByRole('button', { name: 'Refresh available models', exact: true });
+  const availability = picker.getByRole('status', { name: 'Model availability', exact: true });
+  const modelChoices = await modelSelect.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
+  check(JSON.stringify([...modelChoices].sort()) === JSON.stringify([...connection.models].sort()), 'The Agent picker exposes every model in the actual installed local chat inventory');
+  check(await connectionSelect.inputValue() === selected.connectionId && await runtimeSelect.inputValue() === selected.runtime && await modelSelect.inputValue() === selected.model, 'Reopening the existing Agent preserves its saved connection, runtime and exact model');
+  await search.fill(selected.model);
+  const query = selected.model.toLowerCase();
+  const matches = connection.models.filter(model => {
+    const descriptor = connection.modelDescriptors?.find(candidate => candidate.id === model);
+    return [model, descriptor?.displayName ?? '', descriptor?.description ?? ''].join(' ').toLowerCase().includes(query);
+  });
+  await page.waitForFunction(models => {
+    const options = [...document.querySelectorAll('.agent-model-picker select[aria-label="Available models for this agent"] option')].map(option => option.value).filter(Boolean);
+    return options.length === models.length && options.every(model => models.includes(model));
+  }, matches, { timeout: 5000 });
+  check(matches.includes(selected.model), 'Searching the Agent picker filters actual model IDs and descriptors and finds the exact installed model tag');
+  const absentQuery = 'agent-office-qa-no-such-model';
+  await search.fill(absentQuery);
+  await page.waitForFunction(model => [...document.querySelectorAll('.agent-model-picker select[aria-label="Available models for this agent"] option')].every(option => !option.value || option.value === model), selected.model, { timeout: 5000 });
+  check(await modelSelect.locator('option').evaluateAll((options, query) => options.every(option => !option.value.toLowerCase().includes(query)), absentQuery), 'A missing Agent model search hides unrelated choices and never invents an unavailable model');
+  await search.fill('');
+  check(await modelSelect.inputValue() === selected.model, 'Clearing the model search preserves the Agent model selection');
+  const downloadsBefore = (await api('/api/desktop/status')).downloads;
+  const refreshStartedAt = Date.now();
+  const refreshedResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/desktop/models/refresh' && response.request().method() === 'POST', { timeout: 60000 });
+  const connectionsResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/connections' && response.request().method() === 'GET', { timeout: 60000 });
+  await refresh.click();
+  const [refreshed, reloaded] = await Promise.all([refreshedResponse, connectionsResponse]);
+  check(refreshed.ok() && reloaded.ok(), 'Refreshing model availability performs the explicit native inventory refresh and reloads the saved connections');
+  const [refreshPayload, connectionPayload] = await Promise.all([refreshed.json(), reloaded.json()]);
+  const reports = [refreshPayload, connectionPayload].flatMap(payload => payload.connections ?? []).filter(candidate => candidate.id === selected.connectionId);
+  const freshReports = reports.filter(report => report.modelCatalog?.status === 'fresh' && Number.isFinite(Date.parse(report.modelCatalog.checkedAt)));
+  check(freshReports.length > 0, 'A fresh local-model state includes a timestamp reported by actual runtime discovery');
+  const reportedTimes = [...new Set(freshReports.map(report => report.modelCatalog.checkedAt))];
+  await page.waitForFunction(timestamps => {
+    const displayed = document.querySelector('.agent-model-picker [role="status"][aria-label="Model availability"] time')?.getAttribute('datetime');
+    return timestamps.includes(displayed);
+  }, reportedTimes, { timeout: 15000 });
+  await refresh.waitFor({ state: 'visible' });
+  const displayedCheckedAt = await availability.locator('time').getAttribute('datetime');
+  check(reportedTimes.includes(displayedCheckedAt) && Date.parse(displayedCheckedAt) >= refreshStartedAt - 5000 && Date.parse(displayedCheckedAt) <= Date.now() + 5000, 'The Agent picker freshness time matches a real refresh response rather than the UI clock');
+  check(await connectionSelect.inputValue() === selected.connectionId && await runtimeSelect.inputValue() === selected.runtime && await modelSelect.inputValue() === selected.model, 'Refreshing model availability does not automatically replace the saved Agent model');
+  const persisted = (await api(`/api/projects/${projectId}`)).workers.find(candidate => candidate.id === worker.id);
+  check(persisted.connectionId === selected.connectionId && persisted.runtime === selected.runtime && persisted.model === selected.model, 'Model discovery does not rewrite the persisted Agent assignment');
+  const after = await api('/api/desktop/status');
+  check(evidence.modelPullRequests.length === 0 && JSON.stringify(after.downloads) === JSON.stringify(downloadsBefore), 'Agent model search and refresh never download model weights');
+  evidence.agentModelPicker = { ...evidence.agentModelPicker, localModelTested: true, modelCount: connection.models.length, savedSelection: selected, refreshedAt: displayedCheckedAt, freshnessSource: 'actual-native-inventory-response' };
+  await picker.scrollIntoViewIfNeeded();
+  await checkAgentEditorGeometry(dialog, refresh, 'Model picker refresh');
+  await page.screenshot({ path: join(output, 'agent-model-picker-top.png'), animations: 'disabled' });
+  await checkAgentEditorGeometry(dialog, modelSelect, 'Installed model selection');
+  await page.screenshot({ path: join(output, 'agent-model-picker.png'), animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
 }
 async function checkLocalMaintenance() {
   const panel = page.getByRole('region', { name: 'Local engine and update maintenance', exact: true });
@@ -223,6 +348,7 @@ try {
   detail = await api(`/api/projects/${project.id}`);
   let worker = detail.workers.find(worker => worker.name === 'Local QA Worker');
   check(worker?.reportingManagerId === manager.id, 'UI-created worker reports to the office Manager');
+  await checkAgentModelSources(project.id, worker);
   const other = (await api('/api/projects', 'POST', { name: 'ISOLATED QA OFFICE', template: 'blank' })).project;
   const wrong = await page.evaluate(async ({ projectId, workerId }) => (await fetch(`/api/projects/${projectId}/workers/${workerId}/messages`)).status, { projectId: other.id, workerId: worker.id });
   check(wrong === 404, 'A worker conversation cannot be read through another office');
@@ -244,15 +370,16 @@ try {
     await card.getByText('Added to your connections', { exact: true }).waitFor();
     const connection = (await api('/api/connections')).connections.find(connection => connection.desktopProvider === 'ollama');
     check(connection?.models.includes(evidence.model), 'Ollama connection discovers the actual installed model');
-    await officeTab(project.id, 'agents');
-    await page.locator('.agent-card').filter({ has: page.getByRole('button', { name: worker.name, exact: true }) }).getByRole('button', { name: 'Edit', exact: true }).click();
-    await page.getByRole('tab', { name: 'AI model', exact: true }).click();
-    await page.getByRole('combobox', { name: /^Provider connection/ }).selectOption(connection.id);
-    await page.getByRole('combobox', { name: /^Model/ }).selectOption(evidence.model);
-    check(await page.getByRole('combobox', { name: /^Runtime/ }).inputValue() === 'ollama', 'Native connection selects its matching local runtime');
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await checkAgentModelSources(project.id, worker);
+    const modelDialog = await openAgentModelEditor(project.id, worker);
+    await modelDialog.getByRole('combobox', { name: /^Provider connection/ }).selectOption(connection.id);
+    await modelDialog.getByRole('listbox', { name: 'Available models for this agent', exact: true }).selectOption(evidence.model);
+    check(await modelDialog.getByRole('combobox', { name: /^Runtime/ }).inputValue() === 'ollama', 'Native connection selects its matching local runtime');
+    await modelDialog.getByRole('button', { name: 'Save changes', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     worker = (await api(`/api/projects/${project.id}`)).workers.find(candidate => candidate.id === worker.id);
+    check(worker.connectionId === connection.id && worker.model === evidence.model && worker.runtime === 'ollama', 'The chosen actual local model is persisted on the existing Agent');
+    await checkInstalledAgentModel(project.id, worker, connection);
     await officeTab(project.id, 'tasks');
     await page.getByRole('button', { name: 'New task', exact: true }).last().click();
     await page.getByLabel('Task title', { exact: true }).fill('LOCAL QA: reply READY');
@@ -317,6 +444,11 @@ try {
   const restored = await api(`/api/projects/${project.id}`);
   const restoredResults = await api(`/api/projects/${project.id}/results`);
   check(restored.workers.length === 2 && restoredResults.results.some(item => item.id === saved.id && item.status === 'accepted') && restoredResults.feedback.length === 1, 'Office, workers, deliverable and feedback survive a full native app restart');
+  if (evidence.agentModelPicker.localModelTested) {
+    const restoredWorker = restored.workers.find(candidate => candidate.id === worker.id);
+    const selected = evidence.agentModelPicker.savedSelection;
+    check(restoredWorker.connectionId === selected.connectionId && restoredWorker.runtime === selected.runtime && restoredWorker.model === selected.model, 'The saved local Agent model assignment survives a full native application restart');
+  }
   const restoredMaintenance = await api('/api/desktop/maintenance');
   check(JSON.stringify(restoredMaintenance.settings) === JSON.stringify(evidence.maintenance.savedSettings), 'User-selected maintenance preferences survive a full native application restart');
   check(restoredMaintenance.engine.mode === 'external' && evidence.engineMutationRequests.length === 0, 'Restarting a fresh QA office does not silently install an app-managed runtime');

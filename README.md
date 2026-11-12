@@ -121,6 +121,18 @@ The desktop model list comes from the actual runtime; Ollama lists installed loc
 models. Discovery must succeed before a local model is shown as available; a local
 installation alone does not establish that its weights match the latest remote tag.
 
+In desktop v0.6, each Agent's existing editor groups subscription, free installed
+local and optional API connections and lets you search their actual model lists.
+Codex discovery follows pagination and labels the provider's default; compatible
+installed Ollama namespaced models are included independently of the bundled download
+catalog. Refresh reports checked/stale/incomplete state and preserves the saved
+selection. Lists are bounded to 1,000 IDs/60 KiB, with partial inventories identified.
+Native Codex uses the signed-in account's plan. Local models need no paid account;
+the app imposes no hourly-run or generation-token quota on trusted desktop native/local
+routes. Provider plan limits, hardware/context/concurrency limits and the separate
+API-route hourly guard remain. Different Agents can select different models in one
+Office. See [desktop instructions](docs/desktop-install.he.md#בחירת-מודל-לכל-עובד-בגרסה-06).
+
 The desktop includes a searchable, bundled catalog of 30 local weight downloads,
 reviewed on 2026-11-11, plus Small, Balanced and Powerful starter packs. It shows
 verified registry sizes, licenses, required Ollama versions and advisory RAM guidance.

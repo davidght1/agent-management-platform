@@ -231,6 +231,17 @@ export default function App() {
     const data = await api<ConnectionsResponse>('/api/connections');
     if (epoch === sessionEpoch.current && authRef.current === 'signed-in') { setConnections(data); setDesktopRefreshError(''); }
   }, [desktopMode]);
+  const refreshAgentModels = useCallback(async () => {
+    const epoch = sessionEpoch.current, owner = userIdRef.current;
+    if (!desktopMode || authRef.current !== 'signed-in' || !owner) return;
+    try {
+      await api('/api/desktop/models/refresh', json('POST', {}));
+      if (epoch === sessionEpoch.current && authRef.current === 'signed-in' && owner === userIdRef.current) await refreshDesktop();
+    } catch (error) {
+      if (epoch === sessionEpoch.current && error instanceof RequestError && error.status === 401) expireSession();
+      throw error;
+    }
+  }, [desktopMode, expireSession, refreshDesktop]);
   useEffect(() => {
     if (!desktopMode || auth !== 'signed-in') return;
     let stopped = false, inFlight = false;
@@ -242,7 +253,7 @@ export default function App() {
       try {
         const status = await api<DesktopStatus>('/api/desktop/status', { signal: controller.signal });
         if (!stopped) {
-          const snapshot = JSON.stringify(status.providers.map(provider => [provider.provider, provider.status, provider.authMode, provider.account, provider.models]));
+          const snapshot = JSON.stringify(status.providers.map(provider => [provider.provider, provider.status, provider.authMode, provider.account, provider.models, provider.modelCatalog, provider.modelDescriptors]));
           if (providerSnapshot !== snapshot) {
             const data = await api<ConnectionsResponse>('/api/connections', { signal: controller.signal });
             if (!stopped) { setConnections(data); providerSnapshot = snapshot; }
@@ -427,7 +438,7 @@ export default function App() {
     </div>
     {selectedWorker && detail && <><button className="drawer-scrim" aria-label="Close agent details" onClick={closeDrawer} /><WorkerDrawer key={`${detail.project.id}-${selectedWorker.id}`} projectId={detail.project.id} worker={selectedWorker} initialTab={drawerInitialTab} externalTestMode={externalTestMode} externalTestRuns={externalTestRuns} approvals={detail.approvals} onApprovals={() => goTab('approvals')} onOpenTask={openTask} workers={detail.workers} connections={connections.connections} tasks={detail.tasks} runs={detail.runs} mutate={mutate} busy={busy} onClose={closeDrawer} onConnect={openConnections} onOpenTasks={openWorkerTasks} onAssign={assignWorker} onEdit={initialTab => editWorker(selectedWorker, initialTab === 'model' ? 'model' : 'profile')} onFocus={() => locateWorker(selectedWorker.id)} onOpenWorker={openWorker} /></>}
     {projectDialog && (projectDialog !== 'edit' || !!detail) && <ProjectDialog key={projectDialog === 'edit' ? `edit-${detail?.project.id}` : `new-${projectDialog}`} {...(projectDialog === 'edit' && detail ? { project: detail.project } : { initialTemplate: projectDialog === 'edit' ? 'blank' : projectDialog })} onClose={closeProject} onCreated={id => id ? navigate('office', id) : navigate('offices')} mutate={mutate} busy={busy} />}
-    {(workerDialog || editingWorker) && detail && <AgentEditor key={editingWorker?.id ?? 'new-agent'} projectId={detail.project.id} workers={detail.workers} {...(editingWorker ? { worker: editingWorker } : {})} connections={connections.connections} runs={detail.runs} mutate={mutate} busy={busy} onClose={closeWorkerDialog} onConnect={openConnections} initialTab={editorTab} externalTestMode={externalTestMode} externalTestRuns={externalTestRuns} />}
+    {(workerDialog || editingWorker) && detail && <AgentEditor key={editingWorker?.id ?? 'new-agent'} projectId={detail.project.id} workers={detail.workers} {...(editingWorker ? { worker: editingWorker } : {})} connections={connections.connections} runs={detail.runs} mutate={mutate} busy={busy} onClose={closeWorkerDialog} onConnect={openConnections} {...(desktopMode ? { onRefreshModels: refreshAgentModels } : {})} initialTab={editorTab} externalTestMode={externalTestMode} externalTestRuns={externalTestRuns} />}
     {avatarsOpen && detail && <Modal title="Agent avatars" subtitle="Choose an agent to customize their avatar." onClose={() => setAvatarsOpen(false)} wide><div className="avatar-gallery">{detail.workers.map(worker => <button key={worker.id} onClick={() => { setAvatarsOpen(false); editWorker(worker, 'avatar'); }}><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={64} /><strong>{worker.name}</strong><span>{worker.jobTitle || worker.role}</span></button>)}</div></Modal>}
     {attentionOpen && detail && <Modal title="Approvals & attention" subtitle={detail.project.name} onClose={() => setAttentionOpen(false)}><AttentionPanel detail={detail} onOpenWorker={id => { setAttentionOpen(false); openWorker(id); }} onApprovals={() => { setAttentionOpen(false); goTab('approvals'); }} /></Modal>}
     {layoutOpen && detail && <Modal title="Office layout" subtitle="Customize your office accent and assigned workspaces." onClose={() => setLayoutOpen(false)}><div className="dialog-form"><label className="field"><span>Office accent</span><select value={detail.project.theme} disabled={busy} onChange={event => { const theme = event.target.value; void mutate(async () => { await api(`/api/projects/${detail.project.id}`, json('PATCH', { theme })); }, 'Office appearance updated'); }}><option value="sage">Green</option><option value="ocean">Blue</option><option value="lavender">Violet</option><option value="warm">Warm</option><option value="rose">Rose</option></select></label><div className="layout-workspaces"><h3>Agent workspaces</h3>{detail.workers.map(worker => <button key={worker.id} onClick={() => { setLayoutOpen(false); editWorker(worker); }}><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={32} /><strong>{worker.name}</strong><span>{worker.workspace || 'Unassigned'}</span><Settings2 size={14} /></button>)}</div><div className="dialog-actions"><button className="button button-primary" onClick={() => setLayoutOpen(false)}>Done</button></div></div></Modal>}

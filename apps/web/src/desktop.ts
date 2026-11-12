@@ -12,6 +12,9 @@ export function connectionRuntimes(connection: Connection): Runtime[] {
 }
 
 export function connectionDescription(connection: Connection): string {
+  if (connection.desktopProvider === 'codex') return 'Codex · ChatGPT plan';
+  if (connection.desktopProvider === 'claude-code') return 'Claude Code · Requires provider approval';
+  if (connection.desktopProvider === 'ollama' || connection.provider === 'ollama') return 'Ollama · Free on this computer';
   if (connection.desktopProvider) return `${desktopProviderLabels[connection.desktopProvider]} · ${connection.authMode === 'local' ? 'Local model' : 'Native sign-in'}`;
   return 'Provider API';
 }
@@ -21,9 +24,9 @@ export function isDesktopRuntime(runtime: Runtime): boolean {
 }
 
 export function desktopRuntimeDescription(runtime: Runtime): string | null {
-  if (runtime === 'desktop-codex') return 'Runs on this computer through the official Codex runtime and your native sign-in. Your plan limits apply. Review local tool permissions when requested.';
-  if (runtime === 'desktop-claude') return 'Runs on this computer through official Claude Code and your native sign-in. Your plan limits apply. Review local tool permissions when requested.';
-  if (runtime === 'ollama') return 'Uses an installed model through local Ollama. No paid inference API key is used. Model availability depends on this computer and its resources.';
+  if (runtime === 'desktop-codex') return 'Runs through official Codex and your ChatGPT plan on this computer. Provider plan and rate limits apply; Agent Office adds no per-agent request quota. Review local tool permissions when requested.';
+  if (runtime === 'desktop-claude') return 'Claude subscription integration requires prior Anthropic approval and is unavailable in this app. The official standalone Claude Code tool is separate; an Anthropic API connection uses separate API billing.';
+  if (runtime === 'ollama') return 'Uses an actually installed local Ollama model without an account or inference API fee. Agent Office adds no request quota; model availability and performance depend on this computer’s memory and resources.';
   return null;
 }
 

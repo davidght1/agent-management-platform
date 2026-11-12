@@ -84,6 +84,36 @@ fallback. Existing plan quotas apply to the Manager and every worker; multiple
 workers can consume those quotas faster. The UI distinguishes local native coding,
 Ollama chat and paid provider API/hosted managed coding runtimes.
 
+### v0.6 per-Agent model selection and usage
+
+Each Agent keeps its own connection/runtime/model selection in the existing editor.
+Subscription, installed local and optional provider-API sources are grouped there;
+different Agents can use different sources without a separate comparison workflow.
+Codex discovery paginates the official `model/list` response and retains the
+provider's display labels and default marker. This marker is not a cross-provider
+quality ranking. Ollama discovery includes compatible installed namespaced tags,
+not only the bundled download catalog. Remote/cloud and non-completion models remain
+excluded, with local metadata rechecked before execution.
+
+Native inventories are bounded to 1,000 IDs and 60 KiB of serialized model IDs to
+respect persistence limits. Partial verification, truncation and stale catalogs are
+visible. A refresh clears only our status/catalog cache and neither downloads weights
+nor changes a saved Agent selection. Codex's own native cache/background refresh
+still applies; there is no public upstream force-refresh parameter in the shipped
+app-server. A last-good Codex catalog can survive a temporary model-list failure
+only within the same verified native process/auth session and account tuple. Auth
+events, process exit, failed account verification or account changes clear it.
+Native tokens and authentication files are never inspected or removed for discovery.
+
+The application hourly-run guard applies only to provider-API routes. Trusted
+desktop native/subscription and local runs are exempt in both the precheck and
+atomic insert guard, and do not consume the provider-API counter. Desktop mode is
+server-owned; choosing a runtime in the hosted client cannot enable this exemption.
+This does not remove native subscription entitlements/quotas, worker locks,
+concurrency limits, request timeouts or local hardware/context limits. Local Ollama
+chat has no application token-generation or hourly usage quota. No paid fallback
+is introduced.
+
 Anthropic's [Agent SDK quickstart](https://platform.claude.com/docs/en/agent-sdk/quickstart),
 [SDK overview](https://platform.claude.com/docs/en/agent-sdk/overview) and
 [Claude Code legal guidance](https://code.claude.com/docs/en/legal-and-compliance)

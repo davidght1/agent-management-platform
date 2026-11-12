@@ -1,5 +1,18 @@
 /** Local desktop capabilities; never returned by the hosted Site as if installed. */
 export type DesktopProvider = 'codex' | 'claude-code' | 'ollama';
+export interface DesktopModelCatalogState {
+  status: 'fresh' | 'stale' | 'unavailable';
+  checkedAt?: string;
+  incomplete?: boolean;
+  message: string;
+}
+/** Labels reported by the connected runtime; not independent quality rankings. */
+export interface DesktopModelDescriptor {
+  id: string;
+  displayName?: string;
+  description?: string;
+  isDefault?: boolean;
+}
 export interface DesktopLogin {
   id: string;
   provider: DesktopProvider;
@@ -15,6 +28,8 @@ export interface DesktopProviderStatus {
   authMode: 'subscription' | 'api-key' | 'local' | 'none';
   status: 'missing' | 'signed-out' | 'ready' | 'error';
   models: string[];
+  modelCatalog?: DesktopModelCatalogState;
+  modelDescriptors?: DesktopModelDescriptor[];
   /** Physically installed local tags; may include weights without verified text chat. */
   installedModels?: string[];
   message: string;

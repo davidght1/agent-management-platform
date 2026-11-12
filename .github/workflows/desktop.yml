@@ -336,6 +336,9 @@ jobs:
             ${{ runner.temp }}/agent-office-acceptance/installation-evidence.json
             ${{ runner.temp }}/agent-office-acceptance/evidence.json
             ${{ runner.temp }}/agent-office-acceptance/interactive-result.png
+            ${{ runner.temp }}/agent-office-acceptance/agent-model-sources.png
+            ${{ runner.temp }}/agent-office-acceptance/agent-model-picker.png
+            ${{ runner.temp }}/agent-office-acceptance/agent-model-picker-top.png
             ${{ runner.temp }}/agent-office-acceptance/local-model-maintenance.png
             ${{ runner.temp }}/agent-office-acceptance/local-model-packs.png
             ${{ runner.temp }}/agent-office-acceptance/local-model-search.png

@@ -40,6 +40,7 @@ describe('local desktop office integration', () => {
     jobs = new Map(); pending = []; downloads = [];
     service = {
       status: vi.fn(async () => structuredClone(states)),
+      refreshModels: vi.fn(async () => structuredClone(states)),
       login: vi.fn(async provider => ({ id: crypto.randomUUID(), provider, status: 'waiting', message: 'Continue in the official browser' })),
       logout: vi.fn(async () => undefined),
       openOfficialTool: vi.fn(async () => undefined),
@@ -97,6 +98,10 @@ describe('local desktop office integration', () => {
     expect(result.response.status).toBe(200);
     return result.data.run;
   }
+  function seedRuns(project: Project, worker: Worker, count: number) {
+    const insert = database.sqlite.prepare("INSERT INTO runs(id,project_id,worker_id,connection_id,request_id,provider,runtime,model,status,finished_at) VALUES (?,?,?,?,?,?,?,?,'completed',strftime('%Y-%m-%dT%H:%M:%fZ','now'))");
+    for (let index = 0; index < count; index++) insert.run(crypto.randomUUID(), project.id, worker.id, worker.connectionId, crypto.randomUUID(), worker.provider, worker.runtime, worker.model);
+  }
 
   it('requires the trusted local identity and rejects cross-origin native actions', async () => {
     expect((await call('/api/desktop/status', 'GET', undefined, null)).response.status).toBe(401);
@@ -120,6 +125,101 @@ describe('local desktop office integration', () => {
     const rejected = await call<{ error: { code: string } }>('/api/desktop/connections', 'POST', { provider: 'claude-code' });
     expect(rejected.response.status).toBe(409); expect(rejected.data.error.code).toBe('desktop_sign_in_required');
     expect(service.start).not.toHaveBeenCalled();
+  });
+
+  it('force-refreshes native choices for the existing connection with labels, bounds and owner/origin checks', async () => {
+    const { connection } = await setup();
+    const models = Array.from({ length: 237 }, (_value, index) => `native-choice-${index}`);
+    states[0]!.models = models;
+    states[0]!.modelDescriptors = models.map((id, index) => ({ id, displayName: `Choice ${index}`, description: 'Native provider fixture metadata', isDefault: index === 0 }));
+    states[0]!.modelCatalog = { status: 'fresh', checkedAt: new Date().toISOString(), message: 'Verified native fixture catalog' };
+    expect((await call('/api/desktop/models/refresh', 'POST', {}, null)).response.status).toBe(401);
+    expect((await call('/api/desktop/models/refresh', 'POST', {}, owner, 'https://foreign.example')).response.status).toBe(403);
+    expect((await call('/api/desktop/models/refresh', 'POST', { endpoint: 'https://untrusted.example' })).response.status).toBe(400);
+    expect(service.refreshModels).not.toHaveBeenCalled();
+    const refreshed = await call<{ connections: Connection[]; desktop: { providers: DesktopProviderStatus[] } }>('/api/desktop/models/refresh', 'POST', {});
+    expect(refreshed.response.status).toBe(200); expect(service.refreshModels).toHaveBeenCalledOnce();
+    const native = refreshed.data.connections.find(item => item.id === connection.id)!;
+    expect(native.models).toEqual(models); expect(native.modelCatalog?.status).toBe('fresh');
+    expect(native.modelDescriptors?.[236]).toMatchObject({ id: models[236], displayName: 'Choice 236' });
+    states[0]!.models = Array.from({ length: 1001 }, (_value, index) => `model-${index}`);
+    const bounded = await call<{ connections: Connection[] }>('/api/desktop/models/refresh', 'POST', {});
+    expect(bounded.data.connections[0]!.models).toHaveLength(1000);
+    expect(bounded.data.connections[0]!.modelCatalog?.incomplete).toBe(true);
+    states[0]!.models = Array.from({ length: 1000 }, (_value, index) => `long-${String(index).padStart(4, '0')}-${'a'.repeat(189)}`);
+    const byteBounded = await call<{ connections: Connection[] }>('/api/desktop/models/refresh', 'POST', {});
+    expect(byteBounded.data.connections[0]!.models.length).toBeGreaterThan(200);
+    expect(Buffer.byteLength(JSON.stringify(byteBounded.data.connections[0]!.models))).toBeLessThanOrEqual(60 * 1024);
+    expect(byteBounded.data.connections[0]!.modelCatalog?.incomplete).toBe(true);
+    const stored = String(database.sqlite.prepare('SELECT models_json FROM provider_connections WHERE id=?').get(connection.id)!.models_json);
+    expect(Buffer.byteLength(stored)).toBeLessThanOrEqual(60 * 1024);
+  });
+
+  it('keeps same-account stale catalog data usable without invalidating task approvals, but hides a changed account catalog', async () => {
+    const { project, worker, connection } = await setup();
+    const task = (await call<{ task: Task }>(`/api/projects/${project.id}/tasks`, 'POST', { title: 'Pending native fixture', workerId: worker.id })).data.task;
+    const approval = (await call<{ approval: Approval }>(`/api/projects/${project.id}/tasks/${task.id}/run`, 'POST', { requestId: 'before-catalog-failure' })).data.approval;
+    states[0]!.modelDescriptors = [{ id: 'model-test', displayName: 'Same-account native choice' }];
+    states[0]!.modelCatalog = { status: 'stale', checkedAt: new Date().toISOString(), message: 'Model discovery failed; retained verified same-account catalog.' };
+    const stale = (await call<{ connections: Connection[] }>('/api/desktop/models/refresh', 'POST', {})).data.connections.find(item => item.id === connection.id)!;
+    expect(stale).toMatchObject({ status: 'connected', models: ['model-test'], modelCatalog: { status: 'stale' } });
+    expect(stale.modelDescriptors?.[0]?.displayName).toBe('Same-account native choice');
+    let detail = (await call<ProjectDetail>(`/api/projects/${project.id}`)).data;
+    expect(detail.approvals.find(item => item.id === approval.id)!.status).toBe('pending');
+    states[0]!.account = 'other-account@example.test';
+    states[0]!.models = ['other-account-model']; states[0]!.modelDescriptors = [{ id: 'other-account-model', displayName: 'Different account label' }];
+    const changed = (await call<{ connections: Connection[] }>('/api/desktop/models/refresh', 'POST', {})).data.connections.find(item => item.id === connection.id)!;
+    expect(changed).toMatchObject({ status: 'error', models: [], modelDescriptors: [], modelCatalog: { status: 'unavailable' } });
+    expect(JSON.stringify(changed)).not.toContain('Different account label');
+    detail = (await call<ProjectDetail>(`/api/projects/${project.id}`)).data;
+    expect(detail.approvals.find(item => item.id === approval.id)!.status).toBe('rejected');
+  });
+
+  it('saves a 200-character installed model identifier through both worker creation and editing', async () => {
+    const prefix = 'hf.co/organization/model-';
+    const model = prefix + 'a'.repeat(200 - prefix.length);
+    states[2]!.models = [model];
+    const { project, worker, connection } = await setup('ollama');
+    expect(worker.model).toBe(model);
+    const edited = await call<{ worker: Worker }>(`/api/projects/${project.id}/workers/${worker.id}`, 'PATCH', { model });
+    expect(edited.response.status).toBe(200); expect(edited.data.worker.model).toBe(model);
+    expect((await startChat(project, edited.data.worker, 'long-installed-model')).status).toBe('running');
+    expect(service.start).toHaveBeenCalledWith(expect.objectContaining({ model }), expect.anything());
+    const rejected = await call(`/api/projects/${project.id}/workers`, 'POST', { name: 'Too long', role: 'Fixture', connectionId: connection.id, runtime: 'ollama', model: model + 'a' });
+    expect(rejected.response.status).toBe(400);
+  });
+
+  it.each(['codex', 'ollama'] as const)('allows a 61st %s run while preserving request, worker and approval guards', async provider => {
+    const { project, worker } = await setup(provider); seedRuns(project, worker, 60);
+    const run = await startChat(project, worker, 'native-sixty-one');
+    expect(run.status).toBe('running'); expect(service.start).toHaveBeenCalledOnce();
+    expect((await startChat(project, worker, 'native-sixty-one')).id).toBe(run.id);
+    expect(service.start).toHaveBeenCalledOnce();
+    const busy = await call<{ error: { code: string } }>(`/api/projects/${project.id}/workers/${worker.id}/messages`, 'POST', { content: 'A different request', requestId: 'native-busy' });
+    expect(busy.response.status).toBe(409); expect(busy.data.error.code).toBe('worker_busy');
+    jobs.get(run.providerSessionId!)!.result = { status: 'completed', providerSessionId: run.providerSessionId, output: 'Native quota protocol fixture completed', error: null };
+    await call(`/api/projects/${project.id}`);
+    await call(`/api/projects/${project.id}/workers/${worker.id}`, 'PATCH', { status: 'paused' });
+    const paused = await call<{ error: { code: string } }>(`/api/projects/${project.id}/workers/${worker.id}/messages`, 'POST', { content: 'Paused request', requestId: 'native-paused' });
+    expect(paused.response.status).toBe(409); expect(paused.data.error.code).toBe('worker_paused');
+    await call(`/api/projects/${project.id}/workers/${worker.id}`, 'PATCH', { status: 'idle' });
+    const task = (await call<{ task: Task }>(`/api/projects/${project.id}/tasks`, 'POST', { title: 'Still needs owner review', workerId: worker.id })).data.task;
+    const proposed = await call<{ approval: Approval }>(`/api/projects/${project.id}/tasks/${task.id}/run`, 'POST', { requestId: 'native-gated' });
+    expect(proposed.data.approval.status).toBe('pending'); expect(service.start).toHaveBeenCalledOnce();
+  });
+
+  it('does not count local native runs against an explicitly configured API connection', async () => {
+    const { project, worker } = await setup('ollama'); seedRuns(project, worker, 61);
+    const verify = vi.spyOn(providerDependencies, 'verify').mockResolvedValue({ models: ['fixture-api-model'] });
+    const start = vi.spyOn(providerDependencies, 'start').mockResolvedValue({ status: 'completed', providerSessionId: null, output: 'Explicit quota API fixture; no provider request.', error: null });
+    try {
+      const connection = (await call<{ connection: Connection }>('/api/connections', 'POST', { name: 'Separate API fixture', provider: 'openai', apiKey: 'fixture-only-no-credential' })).data.connection;
+      const apiWorker = (await call<{ worker: Worker }>(`/api/projects/${project.id}/workers`, 'POST', { name: 'API worker', role: 'Quota fixture', connectionId: connection.id, runtime: 'chat', model: 'fixture-api-model' })).data.worker;
+      expect((await startChat(project, apiWorker, 'first-api-after-native')).status).toBe('completed');
+      seedRuns(project, apiWorker, 59);
+      const blocked = await call<{ error: { code: string } }>(`/api/projects/${project.id}/workers/${apiWorker.id}/messages`, 'POST', { content: 'API quota remains', requestId: 'api-sixty-one' });
+      expect(blocked.response.status).toBe(429); expect(blocked.data.error.code).toBe('run_limit'); expect(start).toHaveBeenCalledOnce();
+    } finally { verify.mockRestore(); start.mockRestore(); }
   });
 
   it('opens only the unmodified standalone Claude tool without accepting an office task or model', async () => {

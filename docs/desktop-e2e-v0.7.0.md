@@ -1,53 +1,83 @@
-# Desktop 0.7.0 product-quality and end-to-end campaign
+# Desktop 0.7.0 platform verification and product campaign
 
-Draft validation report, 2026-11-12. The 0.7.0 working tree is still being tested;
-the architecture checkpoint is `0d8aec0e128e9834219b9b3224ef9ad9bc38c546`.
-[Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43217609035)
-passed 690/690 tests including seven actual PostgreSQL cases and the complete build.
-Windows acceptance and final generated-product outcomes remain pending. A successful older 0.6.1 installer run is historical
-evidence, not acceptance of the new behavior described below. The hosted Site v6
-and its D1 database remain separate and were not deployed by this campaign.
+Platform verification completed on 2026-11-12. The Windows **0.7.0** installer was
+built and installed from `199ed79b673c5160d53d2c46ed680b8953d86dfd`; the last
+production feature commit is `a08adca9e9397a9214597abd14817794b3b2989c`.
+[Final Windows acceptance](https://github.com/davidght1/agent-management-platform/actions/runs/43234809258)
+passed. This run performed new packaging and tested its own installer; it did not
+reuse an older artifact. The hosted Site v6 and its D1 database remain separate
+and were not deployed by this campaign.
+
+**Generated-product acceptance is still in progress.** All nine original v1-v3
+responses failed their product review. The fresh task-board v4 is also unaccepted,
+with observed filter, trimming and contrast issues; fresh Inventory and CSV work
+remains active. Platform acceptance does not establish that these products work,
+that every model is reliable, or that arbitrary work can complete autonomously.
+The product table below remains pending until its actual acceptance evidence is
+recorded.
 
 The goal is to exercise products created through the Office, rather than count a
 completed model response as a working deliverable. A product must pass checks of
-its actual UI, data handling, saved state and requested revision. The original
-response, linked run/task/worker records and failures must remain distinguishable
+its actual UI, data handling, saved state and requested revision. Original
+responses, linked run/task/worker records and failures remain distinguishable
 from authored QA fixtures and controlled transport tests.
 
-## Validation checkpoint
+## Verified platform checkpoint
 
-These are point-in-time results, not a final release acceptance claim. Later
-selection/recovery hardening and its additional checks are still being integrated.
-
-| Surface | Recorded checkpoint | What it establishes |
+| Surface | Recorded result | What it establishes |
 | --- | --- | --- |
-| Local checking | Coordinator reported 683 passed, seven PostgreSQL tests skipped locally | Lint, workspace types and automated regression coverage at that checkpoint. Skipped PostgreSQL tests are not local passes. |
-| Workspace and desktop builds | Coordinator reported passed; desktop rebuilt after the later UI selection change | Compilation/bundling of the working source. This is not a Windows installer or an account sign-in test. |
-| Isolated native Electron policy proof | 24 baseline assertions passed | Controlled navigation/exit policy exercise using production helpers in a separate Electron harness; its application distribution was not rebuilt. No real external network or provider calls. The later unsaved-native-close interaction has a separate ten-assertion native proof. |
-| Production preview component in Chromium | 35 assertions passed | Real DOM/storage/message behavior with controlled state transport, including parent selection and retained-frame recovery. This supersedes the initial 25-assertion component checkpoint. |
-| Actual desktop preview-reliability scenario | 31 assertions passed | Real local Office API/SQLite, session, saved preview state, restart, conflicts and changed-source recovery. The HTML is an explicit authored QA fixture; there was no provider inference or invented approval. |
-| Real-model multi-product campaign | In progress | Actual generated products and revisions. Final functional results and model/run identities are still pending. |
-| Windows 0.7.0 installation and acceptance | Pending | No new installer or successful Windows acceptance is claimed yet. |
+| Final Foundation CI | [728/728 tests passed](https://github.com/davidght1/agent-management-platform/actions/runs/43234809278), including seven actual disposable PostgreSQL cases; complete build passed | Source `199ed79b673c5160d53d2c46ed680b8953d86dfd`, with lint and workspace types. PostgreSQL is separate from local Office SQLite/D1. |
+| Local checking and builds | 721 tests passed; seven PostgreSQL cases skipped locally; full workspace and desktop builds passed on production source `a08adca9e9397a9214597abd14817794b3b2989c` | Local skips are not passes. Compilation is distinct from installation and provider sign-in. |
+| Final Windows source checking | 720 tests passed, eight skipped; checks/build/package/install steps passed | Windows-specific execution and skip counts differ from Foundation; Foundation supplies the actual PostgreSQL coverage. |
+| Actual installed Windows local suites | **221 assertions passed**: model download 7, baseline GUI 114, Knowledge 18, editor conflicts 12, chat 14, workflows 56 | Six real installed-app suites, including bounded local-model responses, persistence and crash recovery. See the [suite receipt](qa/desktop-v0.7.0-windows-local-final-2026-11-12.json). |
+| Independent installed Windows preview scenario | **31 assertions passed**, for **252 separate installed-suite assertions** in total | Actual Office API/SQLite, session, persistence, restart, conflicts, changed-source recovery and real parent Blob exports. The HTML is an authored QA fixture, not AI-generated output. Its deliberate runtime exception was surfaced; unexpected renderer errors were absent. [Receipt](qa/desktop-v0.7.0-windows-preview-final-2026-11-12.json). |
+| Windows managed runtime and ownership helper | Managed runtime **18 assertions**; orchestration/ownership helper **10 assertions**, counted separately | Official portable Ollama verification, private owned service and cleanup. These are not added to the 252 installed-suite total. [Managed runtime](qa/desktop-v0.7.0-windows-managed-final-2026-11-12.json) and [signature-host receipt](qa/desktop-v0.7.0-windows-signature-final-2026-11-12.json). |
+| Isolated native Electron policy proofs | 24 navigation/exit baseline assertions and ten unsaved-native-close assertions passed | Production helpers and UI guard in isolated native harnesses, with real owned dialog interactions. Controlled network destinations/OS-open mocks and no provider calls. [Navigation](qa/desktop-v0.7.0-preview-navigation-native-2026-11-12.json); [native close](qa/desktop-v0.7.0-preview-exit-native-2026-11-12.json). |
+| Production preview component in Chromium | 35 assertions passed | Real DOM/storage/message behavior with controlled state transport, including selection and retained-frame recovery. [Receipt](qa/desktop-v0.7.0-preview-component-2026-11-12.json). |
+| Actual Linux desktop preview scenario | 31 assertions passed | Real local API/SQLite and rebuilt application with authored QA HTML, without provider inference. [Final receipt](qa/desktop-v0.7.0-preview-reliability-final-linux-2026-11-12.json). |
+| Real-model multi-product campaign | **Pending** | The original failures and fresh attempts remain separate from the verified platform and installer. No product-quality pass is inferred from these platform results. |
 
-The native baseline proof receipt was inspected at
-`/workspace/scratch/preview-navigation-native-proof/evidence.json`; the initial
-portable bridge receipt was inspected at
-`/tmp/office-preview-bridge-Uz1R0Y/evidence.json`. Those workspace paths
-are not permanent delivery links. The selected
-[35-assertion component receipt](qa/desktop-v0.7.0-preview-component-2026-11-12.json)
-and [31-assertion actual desktop receipt](qa/desktop-v0.7.0-preview-reliability-linux-2026-11-12.json)
-are available with this draft. Final source/installer provenance remains pending.
+## Verified Windows delivery and crash recovery
 
-## Implementation under verification
+The [private installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43234809258/artifacts/13952242689)
+contains `Agent-Office-Setup-0.7.0.exe`, **368,098,213 bytes**, SHA-256
+`d52737f12931f4e1cbe6983432feb345b82a5d70e01d16dbf90e572fa2bfa0c4`.
+Independently downloaded bytes match both the adjacent checksum and the actual
+installed-app receipt. [Independent comparison](qa/desktop-v0.7.0-final-installer-verification-2026-11-12.json),
+[installation](qa/desktop-v0.7.0-windows-installation-final-2026-11-12.json) and
+[installer process observations](qa/desktop-v0.7.0-windows-installer-final-2026-11-12.json)
+retain the exact source/binary provenance. Installation finished in **42.3 seconds**
+with exit zero, the expected shortcut and both bundled native-tool versions.
+Those version commands do not establish provider sign-in or paid inference.
+Actions artifacts have 30-day retention; Git source and the repository launcher
+remain the durable installation route.
+
+The final [workflow recovery receipt](qa/desktop-v0.7.0-windows-workflows-final-2026-11-12.json)
+records one post-crash startup attempt: the read-only preflight took **150 ms**
+and the application became ready after **2,567 ms**. It did not exceed the original
+30-second budget, show an ErrorBox, reseed data or use automatic startup retries.
+A private copied-database probe passed SQLite integrity and foreign-key checks;
+all 13 packaged SQL migrations and the native v1 extension matched. The original
+database, WAL and SHM hashes were unchanged by that probe, and the native-job file
+parsed against its production schema. Crash recovery retained the interrupted
+outcome and required a new approval plus a separate retry.
+
+The optional Windows real-service outage case was skipped. Per-run cancellation
+has no product control; owned-process interruption/recovery is a separate tested
+operation. Neither this successful startup nor its longer diagnostic deadline
+establishes the cause of the earlier Windows startup timeout. The preserved
+failures and bounded QA changes are described below.
+
+## Implemented behavior and verification boundaries
 
 | Finding or product gap | Implemented behavior | Verification boundary |
 | --- | --- | --- |
-| An opaque saved-HTML preview could not use ordinary browser localStorage reliably. | A trusted bootstrap hydrates a result-scoped Storage-compatible map before artifact scripts run. The trusted Office parent performs authenticated revisioned persistence; the frame receives no Office credentials. | API/SQLite and component regressions plus the ongoing actual desktop scenario. This is not full browser filesystem/database support. |
-| Preview writes, feedback refreshes, document reloads and source edits could discard or mislabel data. | Saving is acknowledged only for the corresponding document/sequence/source. Metadata-only edits retain the preview; changed HTML requires explicit replacement when local state needs recovery. Conflicts preserve the local copy and current server value for a deliberate choice. | Controlled stale/delayed/lost-ack cases are distinct from real persistence checks. Final root-selection and source-generation checks are still being added. |
+| An opaque saved-HTML preview could not use ordinary browser localStorage reliably. | A trusted bootstrap hydrates a result-scoped Storage-compatible map before artifact scripts run. The trusted Office parent performs authenticated revisioned persistence; the frame receives no Office credentials. | API/SQLite and component regressions plus actual Linux and installed Windows scenarios. This is not full browser filesystem/database support. |
+| Preview writes, feedback refreshes, document reloads and source edits could discard or mislabel data. | Saving is acknowledged only for the corresponding document/sequence/source. Metadata-only edits retain the preview; changed HTML requires explicit replacement when local state needs recovery. Conflicts preserve the local copy and current server value for a deliberate choice. | Controlled stale/delayed/lost-ack cases remain distinct from real persistence checks. Selection pinning, bounded-list retention, late historical-fetch races and source-generation recovery have separate regressions. |
 | An old frame could try to save against changed code, including an A→B→A source change. | Storage is bound to an exact source hash and monotonic source generation. Source changes reset the new artifact's visible saved data and reject stale capabilities, without silently replaying data from an old generation. | Backend source/revision guards and controlled browser cases. The old copy can be exported for recovery; automatic data migration between different HTML versions is not provided. |
 | Preview runtime errors could be hidden inside the iframe. | Runtime exceptions, unhandled rejections, blocked resources and storage failures are surfaced in the trusted Results review surface. | Deliberate authored-fixture failures are not AI-generation failures. Absence of an exception is not proof that business logic is correct. |
 | Artifact navigation could attempt to reach the control panel, another origin or a privileged OS browser launch. | Native host controls track saved-preview frame identity and descendants across navigation/process changes. Untrusted frame navigation/redirects/popups are denied; trusted Office website links and result downloads have separate paths. | The isolated Electron proof uses intercepted local destinations and an OS-open mock. It is not a public-site deployment/browser-compatibility test. |
-| Closing the desktop during generation could block the main process in a synchronous native dialog. | Close/quit events share one asynchronous decision and one shutdown. Main timers, authenticated HTTP handling and renderer evaluation remain responsive while an exit decision is pending. | The native proof used an owned test cancellation of the real dialog as Keep working. Full current-app/window-close acceptance is separate. |
+| Closing the desktop during generation could block the main process in a synchronous native dialog. | Close/quit events share one asynchronous decision and one shutdown. Main timers, authenticated HTTP handling and renderer evaluation remain responsive while an exit decision is pending. | The native proof used an owned test cancellation of the real dialog as Keep working. Actual installed Windows workflow recovery passed separately; this does not prove provider-side per-run cancellation. |
 | Native close could interact incorrectly with an unsaved preview's beforeunload decision. | Backend shutdown waits for actual window closure. One-use discard permission binds to the exact changing trusted UI snapshot; a newer or unknown unload veto keeps the backend alive. | Ten separate actual native Electron assertions passed, using production helpers/UI guard and a real native dialog. The final full-app 31-assertion scenario also passed ordinary restart/close on the rebuilt source. |
 | Saved output could silently lose its beginning, end at a token limit or contain no visible response. | Saved output retains a UTF-8-safe prefix within 80,000 bytes and marks size truncation. Token-limit and empty-response outcomes carry explicit incomplete-output warnings. A completed transport response remains distinct from a verified product. | Controlled runtime/provider regressions; no new paid-provider inference is implied. |
 | A follow-up worker could lack its prior artifact or owner feedback, while optional context crowded out the request. | Bounded own-artifact/feedback context and explicit revision references precede optional history. Owner instructions are not silently truncated to fit a local model; oversized requests fail clearly and optional excerpts are labelled. | Input/context regressions and the pending real revision campaign. Workers' private chats remain isolated; Manager receives metadata and owner feedback rather than artifact bodies. |
@@ -157,9 +187,10 @@ Saving is asynchronous. Product text saying Saved is not a server acknowledgemen
 the trusted Office save indicator is authoritative. Failed/conflicting saves and
 lost acknowledgements must remain visibly unconfirmed. Recovery export preserves
 useful local data; it is not proof those edits reached the server. In-app
-navigation and browser-unload guards help prevent accidental loss, but the full
-current desktop native-close interaction remains an acceptance item until its
-own actual-app checks finish.
+navigation and browser-unload guards help prevent accidental loss. The changing-
+snapshot native-close protocol has separate actual native Electron proof.
+The installed authored-fixture scenario also passed normal
+close/restart; none of these checks can prevent an OS-forced termination.
 
 ## Remaining limits
 
@@ -208,36 +239,61 @@ Virtual-runner software-GL, reduced-motion and owned-window focus settings belon
 to the QA launcher. They do not disable production renderer sandbox/web security
 or prove graphics performance on the owner's hardware. Selected evidence should
 exclude runtime/model binaries, profiles, databases, authentication files,
-credentials and temporary signed download URLs. Final delivery/source hashes and
-verified installer links remain pending in this draft.
+credentials and temporary signed download URLs. The installer/source links above
+identify the verified platform delivery; generated-product acceptance remains a
+separate pending result.
 
-## Follow-up candidate: format, revision and Windows startup
+## Shared HTML recognition and revision requests
 
-The next candidate uses a shared HTML selector in Results, the preview API and
-revision prompts. One unambiguous complete HTML fence may have ordinary prose
-before or after it; competing fences/documents remain source rather than being
-chosen arbitrarily. Stored output, run provenance and the source-bound storage
-hash remain exact. This improves preview recognition, not the generated business
-logic. A 7b response with retained logic defects is still rejected.
+Results, the preview API and revision prompts use a shared HTML selector. One
+unambiguous complete HTML fence may have ordinary prose before or after it;
+competing fences/documents remain source rather than being chosen arbitrarily.
+Stored output, run provenance and source-bound storage hashes remain exact.
+This improves preview recognition, not the generated business logic: valid HTML
+with incorrect behavior is still rejected by product review.
 
-Revision prompts now place bounded source/feedback references first and the exact
+Revision prompts place bounded source/feedback references first and the exact
 current owner request last. HTML requests ask for one complete document without
-echoed references. Script/report formatting stays flexible. Source and feedback
-limits remain unchanged and fixed prompt overhead is smaller. The helper/API/web/
-revision target passed 78 tests, with types and lint, before the full next check.
+echoed references; script/report formatting stays flexible. Source/feedback
+limits remain unchanged and fixed prompt overhead is smaller. Tests cover
+ordering, verbatim source, Unicode, scoping and budget preservation. These changes
+are guidance for the selected model, not a guarantee of correct output.
 
-The exact first installer succeeded on the second Windows runner in 45.6 seconds
-with exit zero, the expected shortcut/native versions and matching SHA-256. Five
-installed suites passed (7 + 114 + 18 + 12 + 14 assertions). The workflow recovery
-scenario then timed out during a single 30-second post-crash Electron launch.
-It observed a genuinely starting task and verified stopping the owned tree, but
-that attempt does not establish successful recovery. The original installer
-timeout cause remains unknown; the second install did not exceed 180 seconds.
+## Preserved Windows failures and QA changes
 
-The next Windows acceptance attempt adds one 90-second post-crash startup budget,
-a private copied-database integrity/migration/job-state probe with original file
-hashes unchanged, and an owned native-window observer. Initial/normal startup
-limits remain 30 seconds. No automatic startup retry or data reseeding is added.
-The fresh-profile preview fixture can run independently after successful install
-even if another suite fails; the overall workflow and release gate still fail
-when any required suite fails. These diagnostics are not yet recovery acceptance.
+The final pass does not erase earlier failures:
+
+- The [first installer attempt](qa/desktop-v0.7.0-windows-first-attempt-2026-11-12.json)
+  exceeded its 180-second limit before GUI acceptance. No process/phase evidence
+  established its cause. A separately selected rerun used those exact original
+  bytes with bounded 480-second observation and installed in 45.6 seconds; its
+  [process receipt](qa/desktop-v0.7.0-installer-first-retry-diagnostics-2026-11-12.json)
+  records that it also stayed below 180 seconds. The final green run packaged the
+  newer `199ed79` source, rather than reusing that first installer. Increasing the
+  QA deadline is not evidence of a product fix or a known installer root cause.
+- The [first crash-recovery attempt](qa/desktop-v0.7.0-windows-recovery-first-failure-2026-11-12.json)
+  observed a genuinely active task and stopped its verified owned process tree,
+  then timed out during one 30-second post-crash launch. It did not establish
+  recovery. Subsequent QA added one bounded 90-second post-crash allowance,
+  read-only copied-database/job-state diagnostics and an owned native-window
+  observer. Normal/initial startup limits remain 30 seconds. The final restart
+  needed only 2,567 ms; the historical timeout cause remains **unknown**.
+- The [first a08 Windows suite attempt](qa/desktop-v0.7.0-windows-a08-first-attempt-2026-11-12.json)
+  failed during chat-route cleanup. The QA harness now drains its actual pending
+  interception callbacks before removing routes or closing the browser.
+  A [nine-assertion controlled lifecycle proof](qa/desktop-v0.7.0-chat-route-drain-2026-11-12.json)
+  records delayed real loopback fulfillment, failure cleanup and preservation of
+  the original failure. The production chat implementation was not patched to
+  disguise this harness error; the final actual Windows chat suite passed.
+- The [Windows source-check timeout](qa/desktop-v0.7.0-windows-db-timeout-2026-11-12.json)
+  occurred in the synchronous populated SQLite backup/migrations/rebuild test:
+  29.383 seconds against a 15-second deadline. No semantic assertion failure was
+  observed. Only that test received a 60-second Windows allowance; assertions,
+  production behavior and the no-retry/no-skip rule remained intact. The final
+  source check passed. Host I/O variation was not independently established as
+  the cause.
+
+The draft-migration refusal and interrupted initial product generation described
+above also remain failures in their original evidence. Platform installation,
+source checking and bounded recovery now have successful current receipts;
+model-generated product acceptance remains pending.

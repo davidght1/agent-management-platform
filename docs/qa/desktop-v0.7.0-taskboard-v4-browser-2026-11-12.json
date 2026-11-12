@@ -1,0 +1,562 @@
+{
+  "mode": "isolated-headless-generated-product-browser-diagnostic",
+  "sourceRawSha256": "3298f470864f59709ab520718c49a52b8e38e34e42d6e6d3bdac220d4e2510f3",
+  "extractedHtmlSha256": "f54d2c2aee95d2cacf468dd5a650e6857890b7b60cd7b39980e14978151003fd",
+  "extractedHtmlBytes": 5682,
+  "modelOutputModified": false,
+  "productionBootstrapSha256": "74fdb14376a56edd860a0c38d41f3be250b572f7958c17ca47283541d5c2942a",
+  "extractorSha256": "c8944d3be0598ea9960f8042f0a3cb871ee976d7231a21bb420430d4e459e146",
+  "productionOpaqueCsp": "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  "fullAppE2E": false,
+  "sqlitePersistenceTested": false,
+  "ephemeralStateAndAckOnly": true,
+  "providerCalls": 0,
+  "publicNetworkRequests": [],
+  "rendererErrors": [],
+  "cases": [
+    {
+      "case": "padded-title-normalization",
+      "submittedTitle": "   הכנת דוח   ",
+      "expectedTrimmedTitle": "הכנת דוח",
+      "state": {
+        "rows": 1,
+        "visibleListItems": [
+          "הכנת דוח"
+        ],
+        "titleTexts": [
+          "   הכנת דוח   "
+        ],
+        "checkboxes": 1,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794493827202,
+            "title": "   הכנת דוח   ",
+            "completed": false
+          }
+        ]
+      },
+      "labelTextContent": "   הכנת דוח   ",
+      "ariaLabel": "   הכנת דוח   ",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "whitespace-rejection",
+      "before": {
+        "raw": "[{\"id\":1794493828567,\"title\":\"משימה קיימת\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794493828567,
+            "title": "משימה קיימת",
+            "completed": false
+          }
+        ]
+      },
+      "after": {
+        "raw": "[{\"id\":1794493828567,\"title\":\"משימה קיימת\",\"completed\":false}]",
+        "tasks": [
+          {
+            "id": 1794493828567,
+            "title": "משימה קיימת",
+            "completed": false
+          }
+        ]
+      },
+      "visibleValidation": "משימה ריקה!",
+      "validationVisible": true,
+      "state": {
+        "rows": 1,
+        "visibleListItems": [
+          "משימה קיימת"
+        ],
+        "titleTexts": [
+          "משימה קיימת"
+        ],
+        "checkboxes": 1,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794493828567,
+            "title": "משימה קיימת",
+            "completed": false
+          }
+        ]
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "literal-markup",
+      "state": {
+        "rows": 1,
+        "visibleListItems": [
+          "<b>בדיקה</b>"
+        ],
+        "titleTexts": [
+          "<b>בדיקה</b>"
+        ],
+        "checkboxes": 1,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794493830301,
+            "title": "<b>בדיקה</b>",
+            "completed": false
+          }
+        ]
+      },
+      "actualMarkupElementCount": 0,
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "keyboard-enter",
+      "state": {
+        "rows": 1,
+        "visibleListItems": [
+          "משימת Enter"
+        ],
+        "titleTexts": [
+          "משימת Enter"
+        ],
+        "checkboxes": 1,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794493831266,
+            "title": "משימת Enter",
+            "completed": false
+          }
+        ]
+      },
+      "keyEvent": {
+        "key": "Enter",
+        "trusted": true
+      },
+      "remainingInput": "",
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "error-recovery",
+      "invalidMessage": "משימה ריקה!",
+      "validationAfterValidAdd": "משימה ריקה!",
+      "observedAfterValidAddMs": 224,
+      "validationAfterTimer": "",
+      "state": {
+        "rows": 1,
+        "visibleListItems": [
+          "תיקון אחרי שגיאה"
+        ],
+        "titleTexts": [
+          "תיקון אחרי שגיאה"
+        ],
+        "checkboxes": 1,
+        "filter": "all",
+        "data": [
+          {
+            "id": 1794493832724,
+            "title": "תיקון אחרי שגיאה",
+            "completed": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-normal-title",
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 375,
+        "bodyScroll": 375,
+        "controls": [
+          {
+            "tag": "DIV",
+            "id": "task-board",
+            "left": 0,
+            "right": 375,
+            "width": 375
+          },
+          {
+            "tag": "FORM",
+            "id": "task-form",
+            "left": 20,
+            "right": 355,
+            "width": 335
+          },
+          {
+            "tag": "INPUT",
+            "id": "task-title",
+            "left": 157.109375,
+            "right": 355,
+            "width": 197.890625
+          },
+          {
+            "tag": "BUTTON",
+            "id": "task-add",
+            "left": 100,
+            "right": 157.109375,
+            "width": 57.109375
+          },
+          {
+            "tag": "SELECT",
+            "id": "task-filter",
+            "left": 30,
+            "right": 100,
+            "width": 70
+          },
+          {
+            "tag": "LABEL",
+            "id": "",
+            "left": 248.015625,
+            "right": 328,
+            "width": 79.984375
+          }
+        ]
+      },
+      "requirementMet": true,
+      "observationCompleted": true
+    },
+    {
+      "case": "narrow-375-long-title",
+      "submittedTitleCharacters": 200,
+      "dimensions": {
+        "viewport": 375,
+        "rootScroll": 1734,
+        "bodyScroll": 1734,
+        "controls": [
+          {
+            "tag": "DIV",
+            "id": "task-board",
+            "left": 0,
+            "right": 375,
+            "width": 375
+          },
+          {
+            "tag": "FORM",
+            "id": "task-form",
+            "left": 20,
+            "right": 355,
+            "width": 335
+          },
+          {
+            "tag": "INPUT",
+            "id": "task-title",
+            "left": 157.109375,
+            "right": 355,
+            "width": 197.890625
+          },
+          {
+            "tag": "BUTTON",
+            "id": "task-add",
+            "left": 100,
+            "right": 157.109375,
+            "width": 57.109375
+          },
+          {
+            "tag": "SELECT",
+            "id": "task-filter",
+            "left": 30,
+            "right": 100,
+            "width": 70
+          },
+          {
+            "tag": "LABEL",
+            "id": "",
+            "left": -1358.875,
+            "right": 328,
+            "width": 1686.875
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "small-text-contrast",
+      "audit": {
+        "method": "sRGB relative luminance after source-over compositing each ancestor background and foreground alpha; group opacity/gradients marked unknown",
+        "samples": [
+          {
+            "name": "add-button",
+            "fontSize": 13.3333,
+            "fontWeight": "400",
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                55,
+                0,
+                179
+              ],
+              "alpha": 1
+            },
+            "renderedForeground": [
+              255,
+              255,
+              255
+            ],
+            "ratio": 11.580587,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "filter-selected-text",
+            "fontSize": 13.3333,
+            "fontWeight": "400",
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "renderedForeground": [
+              255,
+              255,
+              255
+            ],
+            "ratio": 12.634654,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "task-label",
+            "fontSize": 16,
+            "fontWeight": "400",
+            "foreground": {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                33,
+                33,
+                33
+              ],
+              "alpha": 1
+            },
+            "renderedForeground": [
+              255,
+              255,
+              255
+            ],
+            "ratio": 16.102192,
+            "minimum": 4.5,
+            "passes": true
+          },
+          {
+            "name": "validation-error",
+            "fontSize": 16,
+            "fontWeight": "400",
+            "foreground": {
+              "rgb": [
+                255,
+                0,
+                0
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                33,
+                33,
+                33
+              ],
+              "alpha": 1
+            },
+            "renderedForeground": [
+              255,
+              0,
+              0
+            ],
+            "ratio": 4.027081,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 13.3333,
+            "fontWeight": "400",
+            "foreground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "renderedForeground": [
+              117,
+              117,
+              117
+            ],
+            "ratio": 2.742182,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ],
+        "unknown": [],
+        "failing": [
+          {
+            "name": "validation-error",
+            "fontSize": 16,
+            "fontWeight": "400",
+            "foreground": {
+              "rgb": [
+                255,
+                0,
+                0
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                33,
+                33,
+                33
+              ],
+              "alpha": 1
+            },
+            "renderedForeground": [
+              255,
+              0,
+              0
+            ],
+            "ratio": 4.027081,
+            "minimum": 4.5,
+            "passes": false
+          },
+          {
+            "name": "empty-input-placeholder",
+            "fontSize": 13.3333,
+            "fontWeight": "400",
+            "foreground": {
+              "rgb": [
+                117,
+                117,
+                117
+              ],
+              "alpha": 1
+            },
+            "background": {
+              "rgb": [
+                51,
+                51,
+                51
+              ],
+              "alpha": 1
+            },
+            "renderedForeground": [
+              117,
+              117,
+              117
+            ],
+            "ratio": 2.742182,
+            "minimum": 4.5,
+            "passes": false
+          }
+        ]
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "required-control-labels",
+      "titleInputNamedCount": 1,
+      "filterNamedCount": 0,
+      "inputAssociatedLabelCount": 0,
+      "filterAriaSnapshot": "- combobox:\n  - option \"הכל\" [selected]\n  - option \"פתוח\"\n  - option \"הושלם\"",
+      "requirementMet": false,
+      "observationCompleted": true
+    },
+    {
+      "case": "first-use-empty-state",
+      "visibleListText": "",
+      "state": {
+        "rows": 0,
+        "visibleListItems": [],
+        "titleTexts": [],
+        "checkboxes": 0,
+        "filter": "all",
+        "data": []
+      },
+      "requirementMet": false,
+      "observationCompleted": true
+    }
+  ],
+  "nativeClicks": [
+    {
+      "label": "Add    הכנת דוח   ",
+      "trusted": true
+    },
+    {
+      "label": "Add משימה קיימת",
+      "trusted": true
+    },
+    {
+      "label": "Add    \t   ",
+      "trusted": true
+    },
+    {
+      "label": "Add <b>בדיקה</b>",
+      "trusted": true
+    },
+    {
+      "label": "Add    ",
+      "trusted": true
+    },
+    {
+      "label": "Add תיקון אחרי שגיאה",
+      "trusted": true
+    },
+    {
+      "label": "Add בדיקת לקוח",
+      "trusted": true
+    },
+    {
+      "label": "Add בדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקהבדיקה",
+      "trusted": true
+    },
+    {
+      "label": "Add תוכן משימה",
+      "trusted": true
+    },
+    {
+      "label": "Add    ",
+      "trusted": true
+    }
+  ],
+  "sourceRawStillUnchanged": true,
+  "diagnosticExecutionPassed": true,
+  "testedRequirementsPassed": false
+}

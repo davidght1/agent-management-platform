@@ -3,6 +3,45 @@
 Initial verification was on 2026-11-11; desktop v0.6 was verified on 2026-11-12. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
+## Desktop v0.7.0 verified platform; generated products still under review
+
+[Final Windows acceptance](https://github.com/davidght1/agent-management-platform/actions/runs/43234809258)
+passed after new packaging and installation from
+`199ed79b673c5160d53d2c46ed680b8953d86dfd`, including production features through
+`a08adca9e9397a9214597abd14817794b3b2989c`; no older binary was reused.
+The [private installer artifact](https://github.com/davidght1/agent-management-platform/actions/runs/43234809258/artifacts/13952242689)
+contains `Agent-Office-Setup-0.7.0.exe`, **368,098,213 bytes**, SHA-256
+`d52737f12931f4e1cbe6983432feb345b82a5d70e01d16dbf90e572fa2bfa0c4`.
+[Independent comparison](qa/desktop-v0.7.0-final-installer-verification-2026-11-12.json)
+matches the adjacent checksum and actual installation receipt. Installation,
+shortcut and bundled native version commands passed; artifact retention is 30 days.
+
+Installed Windows suites passed **252 assertions**: six local suites contributed
+221, and the independent authored-HTML preview fixture contributed 31. Managed
+runtime 18 and ownership/orchestration helper ten are separate counts.
+[Local suites](qa/desktop-v0.7.0-windows-local-final-2026-11-12.json),
+[preview](qa/desktop-v0.7.0-windows-preview-final-2026-11-12.json) and
+[workflow recovery](qa/desktop-v0.7.0-windows-workflows-final-2026-11-12.json)
+retain the outcomes. [Final Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43234809278)
+passed **728/728 tests**, including seven actual PostgreSQL cases, and the build.
+Local production checking passed 721 with seven skips plus workspace/desktop
+builds; Windows source checking passed 720 with eight skips.
+
+The final crash restart used one attempt, **150 ms** of read-only preflight and
+**2,567 ms** to readiness. Copied-database integrity/FK checks, all 13 SQL
+migrations, native v1 extension and native-job schema passed; original DB/WAL/SHM
+hashes were unchanged. No ErrorBox, automatic retry, reseed or excess over the
+original 30-second startup budget was observed. Earlier installer, route-cleanup,
+database-test and startup failures remain in the [detailed report](desktop-e2e-v0.7.0.md);
+historical startup/installer timeout causes remain unknown.
+
+**Generated-product acceptance remains pending.** All nine original v1-v3
+attempts failed, task-board v4 is unaccepted, and fresh Inventory/CSV work is
+active. Platform tests and model response completion do not prove those products
+work. Native account sign-in, paid inference and arbitrary machine/repository/
+deployment work are unverified by this delivery. The detailed report separates
+these boundaries; hosted v6/D1 and local-only data behavior remain unchanged.
+
 ## Desktop v0.6.1 end-to-end regression campaign
 
 Application source: `ebd093e17727506e73502edfd562dab42c4c9026`.

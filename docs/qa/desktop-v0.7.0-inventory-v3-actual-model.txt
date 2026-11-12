@@ -1,0 +1,414 @@
+```html
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>אישור אינטגרציה — מנהל מלאי</title>
+<style>
+    :root {
+        --bg: #f0f2f5;
+        --surface: #ffffff;
+        --primary: #6c5ce7;
+        --danger: #d946ef; /* Updated to more standard red */
+        --text: #2d3436;
+        --subtext: #636e72;
+        --border: #dfe6e9;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        font-size: 16px;
+        line-height: 1.5;
+        padding-bottom: 40px;
+    }
+
+    .app {
+        width: 100%;
+        max-width: 375px; /* Enforce 375px constraint */
+        margin: 20px auto;
+        background-color: var(--surface);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+        padding: 20px;
+    }
+
+    h1 { font-size: 1.2rem; margin-bottom: 15px; color: var(--primary); text-align: center; }
+
+    .field-group { margin-bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; }
+    
+    label {
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+        color: var(--subtext);
+    }
+
+    input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+
+    input:focus {
+        outline: none;
+        border-color: var(--primary);
+        background-color: #f8f9fe;
+    }
+
+    .btn-add {
+        width: 100%;
+        background-color: var(--primary);
+        color: white;
+        border: none;
+        padding: 12px;
+        font-size: 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+        margin-top: 8px;
+    }
+
+    .btn-add:hover { background-color: #5a4ad1; }
+
+    .search-bar {
+        display: flex;
+        gap: 8px;
+        margin: 20px 0 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    input#inventory-search {
+        flex: 1;
+        border-radius: 4px;
+    }
+
+    #inventory-error {
+        color: var(--danger);
+        background-color: rgba(217, 70, 239, 0.1);
+        padding: 8px;
+        margin-bottom: 16px;
+        text-align: center;
+        font-size: 0.9rem;
+        border-radius: 4px;
+        display: none; /* Hidden by default */
+    }
+    
+    #inventory-error.visible { display: block; animation: fadeIn 0.3s ease-in; }
+
+    .stats-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        padding: 12px;
+        background-color: #f8f9fe;
+        border-radius: 4px;
+        font-size: 0.9rem;
+    }
+
+    .stat-box { text-align: center; }
+    .stat-val { display: block; font-weight: bold; color: var(--primary); margin-top: 4px; }
+
+    .table-container {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    
+    thead { background-color: #e2e6ec; position: sticky; top: 0; z-index: 10; }
+    th, td { padding: 12px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+    
+    /* Order adjustment for Hebrew RTL */
+    /* Column order visual priority usually SKU -> Name -> Qty */
+    .th-sku { font-weight: bold; color: var(--primary); }
+    th { padding-bottom: 10px !important; }
+
+    td:first-child, th:first-child { text-align: left; background-color: #fff; }
+    
+    tbody tr:hover { background-color: #fafafa; }
+
+    .qty-zero { color: var(--danger); font-weight: bold; text-decoration: line-through; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="app">
+    <h1>ניהול מלאי (אינטגרציה)</h1>
+
+    <!-- Error Display -->
+    <div id="inventory-error"></div>
+
+    <!-- Stats Panel -->
+    <div class="stats-row">
+        <div class="stat-box">
+            <span>סה״כ פריטים</span>
+            <span id="inventory-count" class="stat-val">0</span>
+        </div>
+        <div class="stat-box">
+            <span>סה״כ יחידות</span>
+            <span id="inventory-units" class="stat-val">0</span>
+        </div>
+    </div>
+
+    <!-- Input Form -->
+    <div class="field-group">
+        <label for="sku">מק״ט (SKU)</label>
+        <input type="text" id="sku" placeholder="תווים לזהות הפריט..." autocomplete="off">
+    </div>
+
+    <div class="field-group">
+        <label for="item-name">שם פריט</label>
+        <input type="text" id="item-name" placeholder="תיאור המוצר..." autocomplete="off">
+    </div>
+
+    <div class="field-group">
+        <label for="quantity">כמות</label>
+        <input type="number" id="quantity" value="0" min="0" step="1">
+    </div>
+
+    <button id="save-item" class="btn-add">שמור פריט</button>
+
+    <!-- Search -->
+    <div class="search-bar">
+        <input type="text" id="inventory-search" placeholder="חיפוש...">
+    </div>
+
+    <!-- Results -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th class="th-sku">מק״ט</th>
+                    <th>שם פריט</th>
+                    <th>כמות</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+// --- State & Logic --- //
+
+let items = [];
+let activeFilter = '';
+
+const SKU_INPUT = document.getElementById('sku');
+const NAME_INPUT = document.getElementById('item-name');
+const QTY_INPUT = document.getElementById('quantity');
+const SAVE_BTN = document.getElementById('save-item');
+const SEARCH_INPUT = document.getElementById('inventory-search');
+const ERROR_DIV = document.getElementById('inventory-error');
+const TABLE_BODY = document.getElementById('inventory-body');
+
+// --- Core Functions --- //
+
+function showError(msg) {
+    ERROR_DIV.textContent = msg;
+    ERROR_DIV.classList.add('visible');
+}
+
+function hideError() {
+    ERROR_DIV.classList.remove('visible');
+    ERROR_DIV.textContent = '';
+}
+
+// Helper: Trim string safely
+const trim = (str) => str ? str.trim().toLowerCase() : '';
+
+// Load from Storage
+function loadInventory() {
+    try {
+        const data = localStorage.getItem('product_qa_inventory_data_v3');
+        if (data) items = JSON.parse(data);
+    } catch(e) {
+        console.warn('Storage read failed:', e);
+        items = [];
+    }
+    
+    // Ensure inputs are visible/clear of old values when loaded first time
+    SKU_INPUT.value = '';
+    NAME_INPUT.value = '';
+    QTY_INPUT.value = '0';
+    hideError();
+    renderTable(items);
+    updateStats(items.length, items.reduce((a,b) => a + b.quantity, 0));
+}
+
+// Save to Storage
+function saveInventory() {
+    localStorage.setItem('product_qa_inventory_data_v3', JSON.stringify(items));
+}
+
+// Render Table
+function renderTable(data) {
+    TABLE_BODY.innerHTML = '';
+    
+    if (data.length === 0) {
+        // Empty State Visual
+        const emptyRow = document.createElement('tr');
+        const spanMsg = document.createElement('span');
+        spanMsg.style.color = '#888';
+        spanMsg.textContent = 'אין פריטים מוצגים.';
+        emptyRow.appendChild(spanMsg);
+        TABLE_BODY.appendChild(emptyRow);
+    } else {
+        data.forEach(item => {
+            const tr = document.createElement('tr');
+            
+            // Cell 1: SKU (Text)
+            const tdSku = document.createElement('td');
+            tdSku.textContent = item.sku;
+
+            // Cell 2: Name (Text)
+            const tdName = document.createElement('td');
+            tdName.textContent = item.name || 'בלי שם';
+
+            // Cell 3: Qty (Zero Stock Visual)
+            const tdQty = document.createElement('td');
+            tdQty.textContent = item.quantity;
+            if (item.quantity === 0) {
+                tdQty.classList.add('qty-zero');
+            }
+            
+            tr.appendChild(tdSku);
+            tr.appendChild(tdName);
+            tr.appendChild(tdQty);
+            
+            TABLE_BODY.appendChild(tr);
+        });
+    }
+}
+
+function updateStats(count, sum) {
+    document.getElementById('inventory-count').textContent = count;
+    document.getElementById('inventory-units').textContent = sum;
+}
+
+// --- Actions --- //
+
+SAVE_BTN.addEventListener('click', () => {
+    const skuVal = trim(SKU_INPUT.value);
+    const nameVal = NAME_INPUT.value.trim();
+    let qtyRaw = QTY_INPUT.value;
+
+    // 1. Check SKU (Blank or Duplicate)
+    if (!skuVal) {
+        showError('מק״ט חובה להיכנס.');
+        return;
+    }
+
+    const existingIdx = items.findIndex(i => i.sku === skuVal);
+
+    if (existingIdx !== -1) {
+        // --- UPSERT: Update Existing ---
+        showInputValidationErrors(SKU_INPUT.value, NAME_INPUT.value, QTY_INPUT.value, false, "החזרה פריט קיים. יש לעדכן שם או כמות...");
+        
+        const qtyVal = parseFloat(qtyRaw);
+        
+        // Strict Checks: Negative check allowed (zero is OK)
+        if (isNaN(qtyVal)) {
+            showError('כמות חייבת להיות מספר.');
+            return;
+        }
+        
+        // Update existing item in array
+        items[existingIdx].name = nameVal;
+        items[existingIdx].quantity = qtyVal;
+        
+        // Clear inputs for upsert UX
+        SKU_INPUT.value = '';
+        NAME_INPUT.value = '';
+        QTY_INPUT.value = '0';
+        hideError();
+        saveInventory();
+        updateStats(items.length, items.reduce((a,b)=>a+b.quantity,0));
+    } else {
+        // --- ADD NEW ---
+        
+        if (!nameVal) {
+            showError('שם הפריט חובה להיכנס.');
+            return;
+        }
+
+        // Strict Quantity Validation: No Fractional / Negative
+        let qtyVal = parseFloat(qtyRaw);
+        
+        // Reject fractional or negative values
+        if (!Number.isInteger(qtyVal)) {
+            showError('לא קבל מספר מרובד (משמעותי).');
+            return;
+        }
+
+        if (qtyVal < 0) {
+            showError('לא תקין כמות שלילית.');
+            return;
+        }
+
+        // Valid Add
+        items.push({
+            sku: skuVal,
+            name: nameVal,
+            quantity: qtyVal
+        });
+        
+        SKU_INPUT.value = '';
+        NAME_INPUT.value = '';
+        QTY_INPUT.value = '0';
+        hideError();
+        
+        saveInventory();
+        updateStats(items.length, items.reduce((a,b)=>a+b.quantity,0));
+    }
+});
+
+// --- Search Logic --- //
+
+SEARCH_INPUT.addEventListener('input', (e) => {
+    activeFilter = e.target.value.toLowerCase();
+    
+    if (!activeFilter.trim()) {
+        renderTable(items);
+    } else {
+        const results = items.filter(i => 
+            i.sku.includes(activeFilter) || 
+            i.name.toLowerCase().includes(activeFilter)
+        );
+        renderTable(results);
+    }
+});
+
+// --- Focus Management (Heuristic) --- //
+
+SKU_INPUT.addEventListener('blur', () => {
+    if(SKU_INPUT.value.length > 0 && SKU_INPUT.value.trim()) {
+        NAME_INPUT.focus();
+    }
+});
+
+NAME_INPUT.addEventListener('blur', () => {
+    if(NAME_INPUT.value.length > 0 && QTY_INPUT.value === '0' || QTY_INPUT.value < '1') {
+        QTY_INPUT.focus();
+    } else if (NAME_INPUT.value.length > 0) {
+        // Allow typing numbers manually
+    }
+});
+
+// Initialize
+loadInventory();
+
+</script>
+</body>
+</html>
+```

@@ -1,0 +1,8 @@
+{
+  "sourceSha256": "810bff923e6118494129b9eb7dc069cc3c7b0ae3dbfcaf123a5cc6ba857bcf37",
+  "actualRuntimeDiagnostic": "Uncaught ReferenceError: trim is not defined",
+  "screenshot": "inventory-v2-failure.png",
+  "observedAfterV3Request": true,
+  "includedInOriginalV2Feedback": false,
+  "generatedSourceEdited": false
+}

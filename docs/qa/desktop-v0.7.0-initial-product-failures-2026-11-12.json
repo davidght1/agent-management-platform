@@ -1,0 +1,421 @@
+{
+  "mode": "preserved-initial-real-model-product-failures",
+  "format": 1,
+  "date": "2026-11-12",
+  "scope": "Exactly the first three completed actual local-model attempts for each of Taskboard, Inventory and CSV in products-070. Fresh attempts version4 or later and mutable active product fields are excluded.",
+  "sources": {
+    "checkpoint": "/workspace/scratch/desktop-e2e/products-070/products-checkpoint.json",
+    "initialGenerationReceipt": "desktop-v0.7.0-products-generation-2026-11-12.json"
+  },
+  "manufacturedModelOutput": false,
+  "rawResponsesEdited": false,
+  "attemptCount": 9,
+  "allInitialAttemptReviewsFailed": true,
+  "qualityScope": "Completed model responses and saved drafts do not establish a working product. Reviews stopped at recorded failures; no product acceptance, persistence, mobile layout or Manager-reporting pass is claimed here.",
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "products": [
+    {
+      "id": "taskboard",
+      "name": "Hebrew task board",
+      "projectId": "90d2664b-107c-45f7-8542-8d75441842e4",
+      "attempts": [
+        {
+          "version": 1,
+          "runId": "f2a00c25-5b5a-45ea-b915-49af9f0206e4",
+          "taskId": "4323ffaf-0b0f-4694-b44b-8d3e4cd8cecc",
+          "approvalId": "5d649cd7-e41b-432a-bce0-25dc4659baca",
+          "workerId": "20f7f852-8fd7-4416-9c3e-24a4005f17c4",
+          "workerIdEvidence": "frozen initial generation receipt",
+          "resultId": "61b4f0f7-780e-4a79-8aba-58d58b75c0fd",
+          "source": "approved_task",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen3.5:4b-q4_K_M",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "code",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-taskboard-v1-actual-model.txt",
+            "bytes": 9933,
+            "sha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3"
+          },
+          "recordedSavedContentSha256": "9b7d9f9dbd2ea70cfad6b57cef5a7999255bea3b26a185aa910ae853db68f6d3",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "Each task checkbox has its exact title as an accessible name"
+            ],
+            "failureMessage": "GeneratedProductFailure: Each task checkbox has its exact title as an accessible name"
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "instructionSha256": "5159611b8bb701a9d9254b98aa253b79ff1d7430920256a5e7c554ac813db279",
+          "separateReadOnlySourceReview": {
+            "method": "read-only actual-source review; not browser verification",
+            "findings": [
+              "Read-only source observation at raw response lines119–120: isValid explicitly rejects titles containing the exact string <b>בדיקה</b>. The requirement is to accept that title and display it literally as text.",
+              "Read-only source observation at raw response lines185–189: applyFilter replaces the whole list with a celebration whenever filteredTasks contains any completed item. This hides real task rows in All and Done; retain correct visible completed/open task rows.",
+              "Read-only source observation at raw response lines201–222: checkbox.id and the adjacent span.textContent are set, but no label-for, aria-label or aria-labelledby associates the task title with its native checkbox. The exact saved task title must be its accessible name."
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "runId": "0ed0f009-75c2-4834-bfa7-50511a203787",
+          "taskId": null,
+          "approvalId": null,
+          "workerId": "0bd15fd7-d2e5-487e-9283-4ac6b9f7d9de",
+          "workerIdEvidence": "attempt record",
+          "resultId": "b9a84c21-2945-4507-b8c4-a94eda95e0c8",
+          "source": "owner_revision_chat",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen2.5-coder:1.5b",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "document",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-taskboard-v2-actual-model.txt",
+            "bytes": 23426,
+            "sha256": "01bf74fc9670daaca396dd6880d800e15c0e540ed818139c641cdc8086f223b7"
+          },
+          "recordedSavedContentSha256": "01bf74fc9670daaca396dd6880d800e15c0e540ed818139c641cdc8086f223b7",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "A complete previewable HTML product was returned"
+            ]
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "replacesResultId": "61b4f0f7-780e-4a79-8aba-58d58b75c0fd",
+          "separateReadOnlySourceReview": {
+            "method": "read-only actual-source review; not browser verification",
+            "findings": [
+              "Read-only exact source observation: response starts by echoing the revision request, includes original source/reference material, and contains multiple HTML documents. Platform truthfully adopted it as Document, so there is no usable single interactive HTML preview. Return only one complete corrected standalone HTML product; do not echo the owner request or reference data."
+            ]
+          }
+        },
+        {
+          "version": 3,
+          "runId": "33a8bed1-2588-47ab-93df-c74ae4295c8d",
+          "taskId": null,
+          "approvalId": null,
+          "workerId": "93de7876-2a67-4fbe-b336-ba6da650d59a",
+          "workerIdEvidence": "attempt record",
+          "resultId": "d69dcc34-8033-468d-8588-a8c6ef136287",
+          "source": "owner_revision_chat",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen2.5-coder:7b",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "document",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-taskboard-v3-actual-model.txt",
+            "bytes": 9900,
+            "sha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66"
+          },
+          "recordedSavedContentSha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "A complete previewable HTML product was returned"
+            ]
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "replacesResultId": "b9a84c21-2945-4507-b8c4-a94eda95e0c8",
+          "revisionReferenceResultId": "61b4f0f7-780e-4a79-8aba-58d58b75c0fd",
+          "revisionRequestSha256": "7aa068bd4ed7ee526f64cc4e271beea43dabbbf35c790ebfbc2f4e1e5b3ab79f",
+          "revisionRequestBytes": 13140,
+          "referenceExcerptTruncated": false
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "name": "Inventory manager",
+      "projectId": "fbfb61b2-8199-4d99-8aec-dd72e13519e0",
+      "attempts": [
+        {
+          "version": 1,
+          "runId": "21f8d493-b1e7-426c-be39-295def9ed7ec",
+          "taskId": "bc9e519e-24a8-40e1-8cd7-cff9395c1389",
+          "approvalId": "ef4ef44e-480c-4b3c-8ceb-444fc2dd2109",
+          "workerId": "3f051194-9c15-42b0-accd-e577c968dcdf",
+          "workerIdEvidence": "frozen initial generation receipt",
+          "resultId": "83cd715b-378c-43d1-ad26-5f9c431789fb",
+          "source": "approved_task",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen3.5:4b-q4_K_M",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "code",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-inventory-v1-actual-model.txt",
+            "bytes": 14919,
+            "sha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3"
+          },
+          "recordedSavedContentSha256": "f308f91b4b3af9eeb5e78858a9541aa731562e81a3b88fa7791fc6e6d38a65e3",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "Typing a full SKU keeps keyboard focus and preserves every character"
+            ],
+            "failureMessage": "GeneratedProductFailure: Typing a full SKU keeps keyboard focus and preserves every character"
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "instructionSha256": "de008c2bd26312c146d952d30662f0e502b086ec1275818b34bf2237e94ed1f8",
+          "separateReadOnlySourceReview": {
+            "method": "read-only actual-source review; not browser verification",
+            "findings": [
+              "Read-only actual-source observation lines160–164: existing SKU always shows duplicate error and returns. Requirement is upsert by trimmed unique SKU: update existing name/quantity without duplication.",
+              "Read-only actual-source observation lines133–134: loadInventory restores data, then renderTable([]) hides it. Restore and show saved records and metrics after reload.",
+              "Read-only actual-source observation lines179–188: parseFloat plus Math.floor accepts fractional or numeric-prefix quantities and lacks a finite check. Reject blank, negative, nonfinite, fractional or nonnumeric values before any write, including when adding a fresh SKU.",
+              "Read-only actual-source observation lines202–205: typing SKU moves focus to item name after the first character. Keep normal text entry usable.",
+              "Read-only actual-source observation lines217–221: submit listener is attached to a div and there is no form. Supply native keyboard Enter submission without double-adding. Ensure validation errors are visibly shown, not opacity0 text.",
+              "Read-only size observation: original response14591characters exceeds requested12000; prefer compact complete implementation."
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "runId": "b0eb9c16-1e66-4893-b8e6-4cb7bcf36369",
+          "taskId": "9aaa0ecd-f613-4507-99de-b7d495362b3e",
+          "approvalId": "7346a4ce-54bd-432f-ba87-00c49d96d97f",
+          "workerId": "3f051194-9c15-42b0-accd-e577c968dcdf",
+          "workerIdEvidence": "frozen initial generation receipt",
+          "resultId": "762970f0-be81-4455-9eef-a5316c793c75",
+          "source": "approved_task",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen3.5:4b-q4_K_M",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "code",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-inventory-v2-actual-model.txt",
+            "bytes": 17892,
+            "sha256": "810bff923e6118494129b9eb7dc069cc3c7b0ae3dbfcaf123a5cc6ba857bcf37"
+          },
+          "recordedSavedContentSha256": "810bff923e6118494129b9eb7dc069cc3c7b0ae3dbfcaf123a5cc6ba857bcf37",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "Expected values to be strictly equal:\n\n'0' !== '1'\n"
+            ],
+            "failureMessage": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'0' !== '1'"
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "instructionSha256": "084e0cff44351faa870a7d783929356dd199e3e5b391286adf620d62d58ce293"
+        },
+        {
+          "version": 3,
+          "runId": "a3c8e24f-47c7-424d-a323-fc08adc32168",
+          "taskId": "d77d711e-6f2a-44b2-8cce-954fbe102165",
+          "approvalId": "ff4e4bcb-3d19-497c-8157-8f0fc167e5fd",
+          "workerId": "3f051194-9c15-42b0-accd-e577c968dcdf",
+          "workerIdEvidence": "frozen initial generation receipt",
+          "resultId": "25a1006c-4134-44f9-a6a4-43ece6aecf87",
+          "source": "approved_task",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen3.5:4b-q4_K_M",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "code",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-inventory-v3-actual-model.txt",
+            "bytes": 11651,
+            "sha256": "76a4990abf2931d2a6bbf44f039ff7c8d4738023c88eb8d05af22c94a61083c5"
+          },
+          "recordedSavedContentSha256": "76a4990abf2931d2a6bbf44f039ff7c8d4738023c88eb8d05af22c94a61083c5",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "Expected values to be strictly equal:\n\n'0' !== '1'\n"
+            ],
+            "failureMessage": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'0' !== '1'"
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "instructionSha256": "959c389fabe6438ff6d75588958c0911f15a0a9018f8e62d7f333ac78c52b2e9"
+        }
+      ]
+    },
+    {
+      "id": "csv",
+      "name": "CSV analysis dashboard",
+      "projectId": "26a1e880-2ed8-4712-a786-237c739b30e8",
+      "attempts": [
+        {
+          "version": 1,
+          "runId": "5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+          "taskId": "390e2079-078f-4f40-a9d1-a166f1417ee5",
+          "approvalId": "10582d3c-531e-4d28-80e4-76cfecfbecc6",
+          "workerId": "4ad476cf-8b6a-4501-af95-d5dbae45b20f",
+          "workerIdEvidence": "frozen initial generation receipt",
+          "resultId": "8cfd0f76-6f81-4c02-b1ad-470da49178f2",
+          "source": "approved_task",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen2.5-coder:1.5b",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "code",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-csv-v1-actual-model.txt",
+            "bytes": 8158,
+            "sha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8"
+          },
+          "recordedSavedContentSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "Expected values to be strictly equal:\n\n'0' !== '3'\n"
+            ],
+            "failureMessage": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'0' !== '3'"
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "instructionSha256": "79b448d8370fdf1807174db09fc20e5263d8edb245b941d7dbfa2782276c237d",
+          "separateReadOnlySourceReview": {
+            "method": "read-only actual-source review; not browser verification",
+            "findings": [
+              "Read-only actual-source parse check lines194–211: continue inside a forEach callback is an Illegal continue statement SyntaxError; the whole script cannot initialize. Use valid control flow.",
+              "Read-only actual-source observation lines120,146,150: totalQuantity DOM element is shadowed by a number then number.textContent is assigned price. Keep element references and computed numeric totals distinct and compute row count/quantity/value from parsed rows.",
+              "Read-only actual-source observation lines182–211: naive comma splitting does not handle quoted commas or doubled quotes. Invalid rows are silently skipped; instead reject the entire analysis with visible error and clear all old rows/metrics for missing headers, unclosed quotes, blank/nonnumeric/nonfinite/negative/fractional quantities and bad prices.",
+              "Read-only actual-source observation lines131–153: default submit click lacks preventDefault; analysis-body is on table and clearing it deletes headers. Put analysis-body on tbody and preserve headers; prevent unwanted submission/reload.",
+              "Read-only actual-source observation lines133–141,178: failures retain stale successful metrics/rows, success leaves old error text, and input is trimmed before persistence. Preserve exact user input including trailing newline and restore it after reload; show valid empty/zero datasets correctly."
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "runId": "8e76e08c-8e1b-4c23-a685-3b20f712eb3d",
+          "taskId": "9ed49791-474f-4297-b64c-699c3aaba038",
+          "approvalId": "66427d92-67fd-4a47-b1b7-1420c953b5a9",
+          "workerId": "4ad476cf-8b6a-4501-af95-d5dbae45b20f",
+          "workerIdEvidence": "frozen initial generation receipt",
+          "resultId": "e83b621e-b5ee-4549-a060-6e6f68117ae7",
+          "source": "approved_task",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen2.5-coder:1.5b",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "code",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-csv-v2-actual-model.txt",
+            "bytes": 8158,
+            "sha256": "0d82abc3a4f3ad306a6025a0778625b4010fc17aa11f4ab863bb862d57e6f14d"
+          },
+          "recordedSavedContentSha256": "0d82abc3a4f3ad306a6025a0778625b4010fc17aa11f4ab863bb862d57e6f14d",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "Expected values to be strictly equal:\n\n'0' !== '3'\n"
+            ],
+            "failureMessage": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'0' !== '3'"
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "instructionSha256": "175a7ae86da1b7859d0640c4e9de39885771c1c9aa9e9b90700ee414b3d1ac84"
+        },
+        {
+          "version": 3,
+          "runId": "63c432f6-4be6-47d7-b3b2-27061faa7dda",
+          "taskId": "e542603c-85c4-44ef-aa4d-fa120fcdc12b",
+          "approvalId": "c478e163-052f-40cd-ab55-3eeacf6f9c44",
+          "workerId": "4ad476cf-8b6a-4501-af95-d5dbae45b20f",
+          "workerIdEvidence": "frozen initial generation receipt",
+          "resultId": "f4e2d617-38c2-458c-8bfd-355d152bd939",
+          "source": "approved_task",
+          "provider": "ollama",
+          "runtime": "ollama",
+          "model": "qwen2.5-coder:1.5b",
+          "recordedRunStatus": "completed",
+          "adoptedKind": "code",
+          "savedStatusAtAdoption": "draft",
+          "rawResponse": {
+            "file": "desktop-v0.7.0-csv-v3-actual-model.txt",
+            "bytes": 8158,
+            "sha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8"
+          },
+          "recordedSavedContentSha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+          "recordedReview": {
+            "passed": false,
+            "failureCategory": "generated_artifact",
+            "failedChecks": [
+              "Expected values to be strictly equal:\n\n'0' !== '3'\n"
+            ],
+            "failureMessage": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n'0' !== '3'"
+          },
+          "recordedFeedbackDecision": "changes_requested",
+          "instructionSha256": "8cfdf9d476136fdb17091c391b05c96d22322eaab2e1a10bd818f8bf3edb2f0b",
+          "separateReadOnlySourceReview": {
+            "method": "read-only source/parse observations; not browser verification",
+            "sameSourceAndFindingsAsVersion": 1
+          }
+        }
+      ]
+    }
+  ],
+  "sameRawResponseDistinctActualRuns": {
+    "product": "csv",
+    "versions": [
+      1,
+      3
+    ],
+    "sha256": "f71ee29abb78cde1518e3ff04e0c9111140f388a95fb2034dd18a77ac0f41ac8",
+    "bytes": 8158,
+    "runIds": [
+      "5ac9b6b0-fd4d-4c76-84f6-6693ae905ae6",
+      "63c432f6-4be6-47d7-b3b2-27061faa7dda"
+    ],
+    "note": "Version3 reproduced the exact version1 response bytes in a distinct recorded actual run; it is retained separately, not deduplicated into a successful repair."
+  },
+  "separateTaskboardV3BrowserDiagnostic": {
+    "file": "desktop-v0.7.0-taskboard-v3-browser-2026-11-12.json",
+    "sha256": "69ffbf420d91cd97b14befee92b025d3d2f73d6f904db522746227913789f8c0",
+    "mode": "isolated-headless-generated-product-browser-diagnostic",
+    "rawResponseSha256": "f6f7854ac35aec5dd2aedda940e8c127109e4169c25410ca257776470be24d66",
+    "fullAppE2E": false,
+    "sqlitePersistenceTested": false,
+    "ephemeralStateAndAckOnly": true,
+    "providerCalls": 0,
+    "modelOutputModified": false,
+    "sourceRawStillUnchanged": true,
+    "testedRequirementsPassed": false,
+    "failedRequirements": [
+      "exact-checkbox-accessible-name",
+      "literal-markup-title",
+      "completed-rows-in-all-and-done"
+    ],
+    "interpretation": "A later isolated headless browser diagnostic used the extracted unchanged HTML with the production opaque sandbox/bootstrap. All three tested requirements failed. This is separate from the original production adoption/preview-format failure, and does not establish a full-app, persistence or acceptance pass."
+  },
+  "laterInventoryV2Diagnostic": {
+    "file": "desktop-v0.7.0-inventory-v2-later-diagnostic-2026-11-12.json",
+    "sha256": "c891005b915ccb7e43d972d252ea464770280cbaab5ad5fdf01b41d0c68e627d",
+    "sourceRawSha256": "810bff923e6118494129b9eb7dc069cc3c7b0ae3dbfcaf123a5cc6ba857bcf37",
+    "actualRuntimeDiagnostic": "Uncaught ReferenceError: trim is not defined",
+    "observedAfterV3Request": true,
+    "includedInOriginalV2Feedback": false,
+    "suppliedToV3Request": false,
+    "generatedSourceEdited": false,
+    "originalFeedbackSha256": "6ca833f453e3c79334604b4f8b6aaa23bfe1eeb2b1c57272cc07039805ddc022",
+    "laterFeedbackSha256": "a76ac1a6e679a74a4a58a10e59dc54a589bacf8b938e1ef96ae4f151a5798264",
+    "laterFeedbackRecordedAt": "2026-11-12T14:08:26.147Z",
+    "interpretation": "Original version2 feedback only recorded count0 instead1. The trim ReferenceError was discovered after version3 was already requested and was later recorded separately without replacing the earlier feedback. Do not attribute that diagnostic to the version3 model input."
+  },
+  "excludedHistoricalCampaign": {
+    "campaign": "products-062",
+    "separateInterruptionReceipt": "desktop-v0.7.0-inventory-harness-interruption.json",
+    "note": "The older malformed Taskboard and harness-induced Inventory interruption belong to a separate historical campaign. They are not these nine products-070 attempts and establish no successful product or migration proof."
+  }
+}

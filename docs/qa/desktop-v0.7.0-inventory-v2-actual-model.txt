@@ -1,0 +1,480 @@
+```html
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ניהול מלאי - אינטגרציה</title>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --text: #2d3436;
+            --primary: #6c5ce7;
+            --primary-dark: #5849be;
+            --danger: #e05041;
+            --success: #00b894;
+            --border: #dfe6e9;
+            --focus: #a29bfe;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 20px 15px; font-size: 16px; line-height: 1.5; }
+        
+        .app-container {
+            width: 100%; 
+            max-width: 480px; 
+            background: #fff; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.15); 
+            padding: 20px; 
+            position: sticky; top: 20px;
+        }
+        
+        h1 { font-size: 1.4rem; color: var(--primary); margin-bottom: 16px; text-align: center; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+
+        /* Input Styling */
+        .input-group { margin-bottom: 16px; display: flex; align-items: flex-start; flex-direction: column; gap: 6px; }
+        
+        label { font-weight: 600; font-size: 0.9rem; color: #636e72; }
+
+        input {
+            width: 100%; 
+            padding: 14px 12px; 
+            border: 2px solid var(--border); 
+            border-radius: 8px; 
+            font-size: 1rem;
+            background: #fafafa; 
+            transition: all 0.2s ease; 
+            outline: none;
+            color: var(--text);
+        }
+        
+        input:focus { 
+            border-color: var(--primary); 
+            background: #fff; 
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15); 
+        }
+
+        input::placeholder { color: #b2bec3; opacity: 0.8; }
+
+        /* Button Styling */
+        .btn-save { 
+            background-color: var(--primary); 
+            color: #fff; 
+            border: none; 
+            padding: 16px; 
+            width: 100%; 
+            border-radius: 8px; 
+            font-size: 1rem; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: background-color 0.2s, transform 0.1s;
+            margin-top: 5px;
+        }
+        
+        .btn-save:hover { background-color: var(--primary-dark); }
+        .btn-save:active { transform: scale(0.98); background-color: #4a3ce6; }
+
+        /* Search & Error */
+        #inventory-search { border-color: var(--border) !important; width: calc(100% - 24px); }
+        
+        #inventory-error {
+            min-height: 24px; 
+            text-align: center; 
+            color: var(--danger); 
+            font-weight: 600;
+            padding: 8px;
+            border-radius: 6px;
+            background-color: rgba(224, 80, 65, 0.1);
+            opacity: 0; 
+            transform: translateY(-5px);
+            transition: all 0.3s ease-out;
+            pointer-events: none;
+        }
+        
+        #inventory-error.visible { opacity: 1; transform: translateY(0); }
+
+        /* Stats */
+        .stats-bar { margin-top: 24px; display: flex; gap: 16px; justify-content: center; padding-top: 12px; border-bottom: 2px solid var(--border); }
+        .stat-item { text-align: center; flex: 1; }
+        .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); display: block; line-height: 1.1; }
+        .stat-label { font-size: 0.75rem; color: #636e72; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Table Styling */
+        .table-container { margin-top: 24px; max-height: calc(100vh - 450px); overflow-y: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; min-width: 360px; }
+        
+        thead tr { background-color: #f9f9fc; }
+        th, td { 
+            text-align: right; 
+            padding: 12px; 
+            border-bottom: 1px solid var(--border); 
+            vertical-align: middle; 
+        }
+        
+        th:first-child, td:first-child { text-align: center; font-weight: 600; color: #555; background-color: #fcfcfe; }
+        
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background-color: rgba(108, 92, 231, 0.04); }
+
+        /* Empty State */
+        .empty-state { 
+            text-align: center; 
+            padding: 50px 20px; 
+            color: #8a8fa6; 
+            font-style: italic;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        /* Zero Stock Style */
+        .qty-zero { 
+            color: var(--danger); 
+            background-color: rgba(224, 80, 65, 0.1);
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>ניהול מלאי</h1>
+
+    <!-- Form Section -->
+    <div class="input-group">
+        <label for="sku" id="lbl-sku">מק״ט (SKU)</label>
+        <input type="text" id="sku" autocomplete="off">
+    </div>
+
+    <div class="input-group">
+        <label for="item-name" id="lbl-name">שם פריט</label>
+        <input type="text" id="item-name" autocomplete="off">
+    </div>
+
+    <div class="input-group">
+        <label for="quantity" id="lbl-qty">כמות</label>
+        <input type="text" id="quantity" inputmode="decimal" pattern="[0-9]*" aria-describedby="qty-hint">
+        <span id="qty-hint" style="font-size: 0.75rem; color: #999;">אפשר אפס (0) לריק</span>
+    </div>
+
+    <button id="save-item" class="btn-save">שמור פריט</button>
+    
+    <!-- Validation/Feedback -->
+    <div id="inventory-error"></div>
+
+    <!-- Stats Summary -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <span id="inventory-count" class="stat-value">0</span>
+            <span class="stat-label">פריטים</span>
+        </div>
+        <div class="stat-item">
+            <span id="inventory-units" class="stat-value">0</span>
+            <span class="stat-label">סה״כ יחידות</span>
+        </div>
+    </div>
+
+    <!-- Search -->
+    <div class="input-group">
+        <label for="inventory-search" id="lbl-search">חיפוש מלאי</label>
+        <input type="text" id="inventory-search" placeholder="חפש לפי שם או מק״ט...">
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-container">
+        <table id="inventory-table">
+            <thead>
+                <tr>
+                    <th scope="col">מק״ט</th>
+                    <th scope="col">שם פריט</th>
+                    <th scope="col" style="width: 120px;">כמות</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-body">
+                <!-- Rows will be injected here -->
+            </tbody>
+        </table>
+        <div id="empty-state" class="empty-state">אין נתונים להצגה. הוסף פריט ראשון מעל.</div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const SKU_INPUT = document.getElementById('sku');
+        const NAME_INPUT = document.getElementById('item-name');
+        const QTY_INPUT = document.getElementById('quantity');
+        const SAVE_BTN = document.getElementById('save-item');
+        const SEARCH_INPUT = document.getElementById('inventory-search');
+        const ERROR_DIV = document.getElementById('inventory-error');
+        const TABLE_BODY = document.getElementById('inventory-body');
+        const EMPTY_STATE = document.getElementById('empty-state');
+        
+        // Metrics Targets
+        const INV_COUNT_ID = 'inventory-count';
+        const INV_UNITS_ID = 'inventory-units';
+
+        let inventory = [];
+        
+        function loadInventory() {
+            try {
+                const saved = localStorage.getItem('product_qa_inventory_data_v1');
+                if (saved) {
+                    inventory = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn('Storage read failed or empty', e);
+                inventory = [];
+            }
+            updateStats();
+        }
+
+        function saveItem() {
+            let skuVal = trim(SKU_INPUT.value).toLowerCase().trim();
+            let nameVal = trim(NAME_INPUT.value);
+            let qtyRaw = QTY_INPUT.value;
+
+            // Clear previous errors
+            hideError();
+
+            // Validation: SKU
+            if (!skuVal) return showError("חובה להקלד מק״ט");
+            
+            // Duplicate check & Upsert logic
+            const existingIndex = inventory.findIndex(i => i.sku === skuVal);
+            if (existingIndex !== -1) {
+                // Upsert: Update existing record, do NOT add new row
+                inventory[existingIndex].name = nameVal;
+                saveQty(skuVal, qtyRaw, true); // true means we are updating
+                return;
+            }
+
+            // Validation: Name
+            if (!nameVal) return showError("חובה להקלד שם פריט");
+
+            // Validation: Quantity - Stringify to force integer check (e.g. "10" vs 10)
+            qtyRaw = qtyRaw + ''; 
+            
+            // Blank quantity is allowed for zero stock
+            if (qtyRaw === '') {
+                qtyRaw = '0';
+            }
+
+            let quantity;
+            try {
+                quantity = parseFloat(qtyRaw);
+                
+                if (isNaN(quantity)) throw new Error("לא מספר");
+                
+                // Strict rejection of non-integer values (e.g. 5.5)
+                if (!Number.isInteger(quantity)) throw new Error("חייב להיות מספר שלם");
+                
+                // Strict negative check
+                if (quantity < 0) throw new Error("לא יתוען כמות שלילית");
+
+            } catch (e) {
+                showError(e.message + ". המספר חייב להיות שלם וחיובי/אפס.");
+                return;
+            }
+
+            // Add/Update logic
+            const newItem = { sku: skuVal, name: nameVal, quantity: quantity };
+            
+            inventory[existingIndex !== -1 ? existingIndex : inventory.length] = newItem;
+            hideError();
+            updateStats();
+            renderTable(inventory);
+            saveToStorage();
+            
+            // Clear inputs after success (except search if active)
+            SKU_INPUT.value = '';
+            NAME_INPUT.value = '';
+            QTY_INPUT.value = '';
+            // Optional: keep focus on Search
+        }
+
+        function showInputValidationErrors(isValid) {
+            const skuVal = trim(SKU_INPUT.value).toLowerCase().trim();
+            if (skuVal === '') return; // Valid state for input
+            
+            let errors = [];
+            if (!isValid) errors.push("שדה לא חוקי");
+            
+            ERROR_DIV.textContent = errors.join(', ');
+            ERROR_DIV.classList.add('visible');
+        }
+
+        function hideError() {
+            ERROR_DIV.textContent = '';
+            ERROR_DIV.classList.remove('visible');
+        }
+
+        // Input Handlers to prevent Focus Jump and Validate Typing
+        SKU_INPUT.addEventListener('input', function(e) {
+            const val = this.value.trim().toLowerCase();
+            
+            // Fix: Ensure we stay in the SKU input even if name is valid
+            this.focus(); 
+            showInputValidationErrors(val.length > 0);
+
+            // UX: Auto-focus Name after a full SKU is entered to speed up entry
+            // Requirement: "Typing a full SKU keeps keyboard focus...". 
+            // The logic here ensures we stay in SKU. Once SKU matches valid chars, user enters name manually.
+        });
+
+        NAME_INPUT.addEventListener('input', function(e) {
+            const val = this.value.trim();
+            showInputValidationErrors(val.length > 0);
+            
+            // UX: Auto-focus Qty if Name is filled and empty
+            if (val && !this.nextElementSibling.querySelector('input').value) {
+                document.getElementById('quantity').focus();
+            }
+        });
+
+        QTY_INPUT.addEventListener('input', function(e) {
+            // Allow digits only for UI consistency, but allow '0' specifically per requirement logic
+            const val = this.value;
+            
+            // Remove non-numeric chars except leading zeros
+            let cleaned = val.replace(/[^0-9]/g, '');
+            
+            // Logic: If user types "1.5", we don't show it as 1 (standard) but we need to detect fractional input.
+            // We only allow integers for storage, so we might want to show the integer or raw. 
+            // Usually UX is better if we allow typing float but store int.
+            
+            // Re-read logic: "Accepts fractional... requires rejection". 
+            // The Input should reject fractional visually if strict mode, OR just parse and error later.
+            // Let's enforce integer-only display in input field for clarity unless user forces dot.
+            
+            // Actually, let's support typing dots but store int to prevent UX frustration.
+            // If "1.5" typed: clean it to "1" for storage (truncating), or reject if strict?
+            // Requirement says "Reject ... fractional". So if 1.5 is entered -> Error. 
+            // However, InputMode="decimal" allows typing it.
+            
+            // UX Compromise: Allow typing, check on save only.
+            this.value = cleaned; // Show what user typed
+
+            showInputValidationErrors(val !== "" && !val.includes('.'));
+        });
+
+        SAVE_BTN.addEventListener('click', saveItem);
+        
+        // Native Keyboard Form Submission (Enter key)
+        document.getElementById('save-item').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                saveItem();
+            }
+        });
+
+        // Search Handler
+        SEARCH_INPUT.addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase().trim();
+            hideError();
+            
+            if (!query.length) {
+                renderTable(inventory);
+                return;
+            }
+
+            const filtered = inventory.filter(item => 
+                item.sku === query || item.name.toLowerCase().includes(query)
+            );
+            renderTable(filtered);
+        });
+
+        function showError(msg) {
+            ERROR_DIV.textContent = msg;
+            ERROR_DIV.classList.add('visible');
+        }
+
+        function hideEmptyState() {
+            EMPTY_STATE.style.display = 'none';
+        }
+
+        function clearInputs(s1, s2, s3) {
+            [s1, s2, s3].forEach(el => el.value = '');
+        }
+
+        // Core Logic: Validate Quantity Storage (Strict Integer)
+        function saveQty(skuVal, qtyRaw, isUpdate) {
+            let quantity;
+            try {
+                quantity = parseFloat(qtyRaw);
+                
+                if (isNaN(quantity)) throw new Error("חייב להיות מספר");
+                
+                if (!Number.isInteger(quantity)) throw new Error("חייב להיות מספר שלם (לא כשיר)");
+                
+                if (quantity < 0) throw new Error("חייב להיות לא שלילי (או אפס)");
+
+            } catch (e) {
+                showError(e.message);
+                return false;
+            }
+            
+            return quantity;
+        }
+
+        function updateStats() {
+            document.getElementById(INV_COUNT_ID).textContent = inventory.length;
+            
+            let sum = 0;
+            inventory.forEach(i => sum += (i.quantity || 0));
+            document.getElementById(INV_UNITS_ID).textContent = sum;
+        }
+
+        function renderTable(data) {
+            TABLE_BODY.innerHTML = '';
+            
+            if (!data.length) {
+                EMPTY_STATE.style.display = 'block';
+                hideError();
+                return;
+            } else {
+                hideEmptyState();
+            }
+
+            data.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                
+                // Zero Stock Highlighting
+                const isZero = row.quantity === 0;
+                const qtyCell = document.createElement('td');
+                qtyCell.textContent = row.quantity;
+                if (isZero) {
+                    qtyCell.classList.add('qty-zero');
+                    qtyCell.textContent = '0';
+                } else {
+                    qtyCell.style.color = getComputedStyle(document.body).getPropertyValue('--text');
+                }
+
+                // Cells in order: SKU, Name, Quantity
+                const tdSku = document.createElement('td');
+                tdSku.textContent = row.sku;
+                
+                const tdName = document.createElement('td');
+                tdName.textContent = row.name;
+                
+                tr.appendChild(tdSku);
+                tr.appendChild(tdName);
+                tr.appendChild(qtyCell); // Quantity last
+
+                TABLE_BODY.appendChild(tr);
+            });
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem('product_qa_inventory_data_v1', JSON.stringify(inventory));
+            } catch (e) {
+                console.error('Storage write failed', e);
+            }
+        }
+
+    });
+</script>
+</body>
+</html>
+```

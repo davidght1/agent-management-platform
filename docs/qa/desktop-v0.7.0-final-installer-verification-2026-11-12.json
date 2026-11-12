@@ -1,0 +1,20 @@
+{
+  "mode": "independent-verified-installer-comparison",
+  "installerSourceCommit": "199ed79b673c5160d53d2c46ed680b8953d86dfd",
+  "lastProductionFeatureCommit": "a08adca9e9397a9214597abd14817794b3b2989c",
+  "acceptanceRun": 43234809258,
+  "acceptanceUrl": "https://github.com/davidght1/agent-management-platform/actions/runs/43234809258",
+  "artifactId": 13952242689,
+  "artifactUrl": "https://github.com/davidght1/agent-management-platform/actions/runs/43234809258/artifacts/13952242689",
+  "installerFile": "Agent-Office-Setup-0.7.0.exe",
+  "bytes": 368098213,
+  "sha256": "d52737f12931f4e1cbe6983432feb345b82a5d70e01d16dbf90e572fa2bfa0c4",
+  "adjacentChecksumMatches": true,
+  "actualInstalledReceiptMatches": true,
+  "localSuiteAssertions": 221,
+  "previewAssertions": 31,
+  "totalSeparateInstalledSuiteAssertions": 252,
+  "managedRuntimeAssertionsSeparate": 18,
+  "nativeAccountSignInOrPaidInferenceTested": false,
+  "generatedProductsAcceptanceProvenByThisReceipt": false
+}

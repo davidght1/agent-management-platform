@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "platform": "windows-x64",
+  "startedAt": "2026-11-12T14:23:43.3127567Z",
+  "installerSha256": "d52737f12931f4e1cbe6983432feb345b82a5d70e01d16dbf90e572fa2bfa0c4",
+  "installerBytes": 368098213,
+  "installerSourceCommit": "199ed79b673c5160d53d2c46ed680b8953d86dfd",
+  "validationCommit": "199ed79b673c5160d53d2c46ed680b8953d86dfd",
+  "sourceArtifactRunId": null,
+  "sourceArtifactId": null,
+  "silentCurrentUser": true,
+  "timeoutSeconds": 480,
+  "legacyTimeoutSeconds": 180,
+  "legacyTimeoutExceeded": false,
+  "outcome": "installed",
+  "samples": [
+    {
+      "elapsedSeconds": 0.5,
+      "phase": "waiting-for-install-directory",
+      "rootExited": false,
+      "processes": [
+        {
+          "pid": 8716,
+          "parentPid": 2472,
+          "createdAt": "2026-11-12T14:23:43.4164860Z",
+          "role": "installer",
+          "cpuMilliseconds": 250.0,
+          "workingSetBytes": 11567104,
+          "hasWindow": false
+        }
+      ],
+      "files": {
+        "agent-office.exe": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/dist/main.cjs": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/web/index.html": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe": {
+          "bytes": null,
+          "exists": false
+        }
+      }
+    },
+    {
+      "elapsedSeconds": 15.6,
+      "phase": "install-directory-present",
+      "rootExited": false,
+      "processes": [
+        {
+          "pid": 8716,
+          "parentPid": 2472,
+          "createdAt": "2026-11-12T14:23:43.4164860Z",
+          "role": "installer",
+          "cpuMilliseconds": 6359.0,
+          "workingSetBytes": 21331968,
+          "hasWindow": false
+        }
+      ],
+      "files": {
+        "agent-office.exe": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/dist/main.cjs": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/web/index.html": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe": {
+          "bytes": null,
+          "exists": false
+        }
+      }
+    },
+    {
+      "elapsedSeconds": 30.8,
+      "phase": "install-directory-present",
+      "rootExited": false,
+      "processes": [
+        {
+          "pid": 8716,
+          "parentPid": 2472,
+          "createdAt": "2026-11-12T14:23:43.4164860Z",
+          "role": "installer",
+          "cpuMilliseconds": 21000.0,
+          "workingSetBytes": 21344256,
+          "hasWindow": false
+        }
+      ],
+      "files": {
+        "agent-office.exe": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/dist/main.cjs": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/web/index.html": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe": {
+          "bytes": null,
+          "exists": false
+        },
+        "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe": {
+          "bytes": null,
+          "exists": false
+        }
+      }
+    },
+    {
+      "elapsedSeconds": 42.3,
+      "phase": "application-and-native-files-present",
+      "rootExited": true,
+      "processes": [],
+      "files": {
+        "agent-office.exe": {
+          "bytes": 249270272,
+          "exists": true
+        },
+        "resources/app/dist/main.cjs": {
+          "bytes": 1289096,
+          "exists": true
+        },
+        "resources/web/index.html": {
+          "bytes": 649,
+          "exists": true
+        },
+        "resources/app/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe": {
+          "bytes": 369078064,
+          "exists": true
+        },
+        "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe": {
+          "bytes": 346496160,
+          "exists": true
+        }
+      }
+    }
+  ],
+  "cleanup": [],
+  "rootCause": "unknown; process and installation-phase observations only",
+  "elapsedSeconds": 42.3,
+  "installerPid": 8716,
+  "installerExitCode": 0,
+  "finishedAt": "2026-11-12T14:24:25.6109194Z"
+}

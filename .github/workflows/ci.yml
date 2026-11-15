@@ -30,5 +30,6 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: node --test scripts/save-private-qa-evidence.test.mjs
       - run: npm run check
       - run: npm run build

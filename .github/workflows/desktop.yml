@@ -8,6 +8,14 @@ on:
         required: false
         default: false
         type: boolean
+      evidence_storage:
+        description: 'Private QA evidence destination; Actions storage requires available quota'
+        required: true
+        default: private-release
+        type: choice
+        options:
+          - private-release
+          - actions
       artifact_run_id:
         description: 'Optional completed Windows workflow run whose exact installer will be tested again'
         required: false
@@ -53,7 +61,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 5
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,13 +72,23 @@ jobs:
           AMP_DESKTOP_SIGNATURE_PROBE_OUTPUT: ${{ runner.temp }}/agent-office-signature-probe
         run: node scripts/probe-windows-signature.mjs
       - name: Save private signature host evidence
-        if: always()
+        if: always() && inputs.evidence_storage == 'actions'
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Windows-signature-host
           path: ${{ runner.temp }}/agent-office-signature-probe/evidence.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Save private signature host evidence in a private draft release
+        if: always() && inputs.evidence_storage != 'actions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_QA_EVIDENCE_NAME: Agent-Office-Windows-signature-host
+          AMP_QA_EVIDENCE_PATHS: |
+            ${{ runner.temp }}/agent-office-signature-probe/evidence.json
+          AMP_QA_EVIDENCE_REQUIRED: 'false'
+          AMP_QA_EVIDENCE_DIRECT_FILES: 'false'
+        run: node scripts/save-private-qa-evidence.mjs
   windows-installer:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -192,6 +210,7 @@ jobs:
           $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -LiteralPath "$installer.sha256" -Encoding ascii
       - name: Save private built installer artifact
+        if: success() && inputs.evidence_storage == 'actions'
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Windows-x64
@@ -200,6 +219,17 @@ jobs:
             outputs/desktop/Agent-Office-Setup-${{ env.AMP_DESKTOP_VERSION }}.exe.sha256
           if-no-files-found: error
           retention-days: 30
+      - name: Save private built installer artifact in a private draft release
+        if: success() && inputs.evidence_storage != 'actions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_QA_EVIDENCE_NAME: Agent-Office-Windows-x64
+          AMP_QA_EVIDENCE_PATHS: |
+            outputs/desktop/Agent-Office-Setup-${{ env.AMP_DESKTOP_VERSION }}.exe
+            outputs/desktop/Agent-Office-Setup-${{ env.AMP_DESKTOP_VERSION }}.exe.sha256
+          AMP_QA_EVIDENCE_REQUIRED: 'true'
+          AMP_QA_EVIDENCE_DIRECT_FILES: 'true'
+        run: node scripts/save-private-qa-evidence.mjs
       - name: Install and test the Windows application
         timeout-minutes: 25
         shell: pwsh
@@ -345,7 +375,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'The private desktop release could not be saved. The checked installer is retained in Actions artifacts.' }
           }
       - name: Save private Windows acceptance evidence
-        if: always()
+        if: always() && inputs.evidence_storage == 'actions'
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Windows-acceptance
@@ -365,16 +395,48 @@ jobs:
             ${{ runner.temp }}/agent-office-acceptance/failure.png
           if-no-files-found: warn
           retention-days: 30
+      - name: Save private Windows acceptance evidence in a private draft release
+        if: always() && inputs.evidence_storage != 'actions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_QA_EVIDENCE_NAME: Agent-Office-Windows-acceptance
+          AMP_QA_EVIDENCE_PATHS: |
+            ${{ runner.temp }}/agent-office-acceptance/installer-diagnostics.json
+            ${{ runner.temp }}/agent-office-acceptance/installation-evidence.json
+            ${{ runner.temp }}/agent-office-acceptance/evidence.json
+            ${{ runner.temp }}/agent-office-acceptance/interactive-result.png
+            ${{ runner.temp }}/agent-office-acceptance/agent-model-sources.png
+            ${{ runner.temp }}/agent-office-acceptance/agent-model-picker.png
+            ${{ runner.temp }}/agent-office-acceptance/agent-model-picker-top.png
+            ${{ runner.temp }}/agent-office-acceptance/local-model-maintenance.png
+            ${{ runner.temp }}/agent-office-acceptance/local-model-packs.png
+            ${{ runner.temp }}/agent-office-acceptance/local-model-search.png
+            ${{ runner.temp }}/agent-office-acceptance/local-model-filters-and-details.png
+            ${{ runner.temp }}/agent-office-acceptance/office.png
+            ${{ runner.temp }}/agent-office-acceptance/failure.png
+          AMP_QA_EVIDENCE_REQUIRED: 'false'
+          AMP_QA_EVIDENCE_DIRECT_FILES: 'false'
+        run: node scripts/save-private-qa-evidence.mjs
       - name: Save private managed runtime acceptance evidence
-        if: always()
+        if: always() && inputs.evidence_storage == 'actions'
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Managed-Ollama-acceptance
           path: ${{ runner.temp }}/agent-office-managed-ollama/evidence.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Save private managed runtime acceptance evidence in a private draft release
+        if: always() && inputs.evidence_storage != 'actions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_QA_EVIDENCE_NAME: Agent-Office-Managed-Ollama-acceptance
+          AMP_QA_EVIDENCE_PATHS: |
+            ${{ runner.temp }}/agent-office-managed-ollama/evidence.json
+          AMP_QA_EVIDENCE_REQUIRED: 'false'
+          AMP_QA_EVIDENCE_DIRECT_FILES: 'false'
+        run: node scripts/save-private-qa-evidence.mjs
       - name: Save private preview reliability evidence
-        if: always()
+        if: always() && inputs.evidence_storage == 'actions'
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Windows-preview-reliability
@@ -390,8 +452,25 @@ jobs:
             ${{ runner.temp }}/agent-office-preview-reliability/failure.png
           if-no-files-found: warn
           retention-days: 30
+      - name: Save private preview reliability evidence in a private draft release
+        if: always() && inputs.evidence_storage != 'actions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_QA_EVIDENCE_NAME: Agent-Office-Windows-preview-reliability
+          AMP_QA_EVIDENCE_PATHS: |
+            ${{ runner.temp }}/agent-office-preview-reliability/evidence.json
+            ${{ runner.temp }}/agent-office-preview-reliability/actual-preview-export.json
+            ${{ runner.temp }}/agent-office-preview-reliability/actual-retained-preview-export.json
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-data-saved.png
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-conflict-preserved.png
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-runtime-diagnostic.png
+            ${{ runner.temp }}/agent-office-preview-reliability/preview-kind-change-preserved.png
+            ${{ runner.temp }}/agent-office-preview-reliability/failure.png
+          AMP_QA_EVIDENCE_REQUIRED: 'false'
+          AMP_QA_EVIDENCE_DIRECT_FILES: 'false'
+        run: node scripts/save-private-qa-evidence.mjs
       - name: Save private Windows local-model end-to-end evidence
-        if: always()
+        if: always() && inputs.evidence_storage == 'actions'
         uses: actions/upload-artifact@v4
         with:
           name: Agent-Office-Windows-local-E2E
@@ -421,3 +500,35 @@ jobs:
             ${{ runner.temp }}/agent-office-windows-local/chat/failure.png
           if-no-files-found: warn
           retention-days: 30
+      - name: Save private Windows local-model end-to-end evidence in a private draft release
+        if: always() && inputs.evidence_storage != 'actions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_QA_EVIDENCE_NAME: Agent-Office-Windows-local-E2E
+          AMP_QA_EVIDENCE_PATHS: |
+            ${{ runner.temp }}/agent-office-windows-local/windows-local-evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/model-download/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/model-download/actual-model-download-completed.png
+            ${{ runner.temp }}/agent-office-windows-local/model-download/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/interactive-result.png
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/office.png
+            ${{ runner.temp }}/agent-office-windows-local/desktop-ui/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-office-isolation.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-active-before-interruption.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-restart-recovered.png
+            ${{ runner.temp }}/agent-office-windows-local/workflows/workflow-failure.png
+            ${{ runner.temp }}/agent-office-windows-local/knowledge/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/knowledge/memory-conflict.png
+            ${{ runner.temp }}/agent-office-windows-local/knowledge/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/organization-conflict.png
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/worker-conflict.png
+            ${{ runner.temp }}/agent-office-windows-local/edit-conflicts/failure.png
+            ${{ runner.temp }}/agent-office-windows-local/chat/evidence.json
+            ${{ runner.temp }}/agent-office-windows-local/chat/chat-order-preserved.png
+            ${{ runner.temp }}/agent-office-windows-local/chat/failure.png
+          AMP_QA_EVIDENCE_REQUIRED: 'false'
+          AMP_QA_EVIDENCE_DIRECT_FILES: 'false'
+        run: node scripts/save-private-qa-evidence.mjs

@@ -74,3 +74,34 @@ The November 12 campaign's three assisted reference products and its 22 actual
 local-model runs with zero accepted products remain separate historical evidence
 in [the 0.7.0 report](desktop-e2e-v0.7.0.md). This follow-up does not relabel those
 failures or the current read-only account probe as successful subscription work.
+
+## Current UI and evidence storage follow-up
+
+All five rebuilt Linux Electron/UI/API/SQLite suites passed on the committed
+0.7.1 application source: baseline 76, Knowledge 18, editor conflicts 12, preview
+reliability 31 and workflow records 18, **155 assertions total**. The model-dependent
+workflow branches were explicitly skipped because no local model was installed
+on this freshly restored computer. No native subscription inference is claimed.
+
+A separate persistent `verify-desktop-output-diagnostics.mjs` regression passed
+23 checks using the real protected HTTP server, real SQLite, built Office UI and
+an explicitly authored native-protocol child fixture. It verifies the incomplete
+warning, current Manager count, an undecided proposal, subsequent clean response,
+historical diagnostic retention and exact Draft result adoption. These are not
+real model products or a generated Manager briefing.
+
+The first Windows follow-up, run `43718535498`, failed on GitHub Actions artifact
+storage quota. Source checks, the signature-host probe and managed runtime checks
+passed, but installer upload failed before installation/local-model/preview
+acceptance could run. That failed attempt is not Windows product acceptance.
+No old artifact was deleted and no billing setting was changed.
+
+The workflow now defaults to a private **draft Release** evidence backend, with
+Actions artifacts still available explicitly. Both backends use the same curated
+file lists. The release helper needs no npm dependencies for the signature probe,
+checks the exact private repository, rejects unsafe files and overwrites, targets
+its exact run source and keeps every candidate labelled UNVERIFIED. Eleven
+controlled storage tests passed, including real ZIP readback and absent-file
+layout. Foundation CI also runs these tests. Every product acceptance check and
+failure condition remains in place. A fresh Windows run is required before
+publishing an accepted 0.7.1 installer.

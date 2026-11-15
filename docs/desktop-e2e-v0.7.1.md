@@ -125,3 +125,15 @@ with none remaining. An earlier cleanup-observer failure is preserved: this
 computer does not implement `/proc/PID/task/TID/children`; the final observer uses
 PID/PPID/start-time metadata from `/proc/*/stat` instead. Authentication files,
 process environment and command-line secrets were not read.
+
+Run `43721718920` verified the signature probe and its private ZIP upload, but
+Windows source checking then failed in a controlled managed-engine update test.
+The test had treated `ready` as operation completion; the engine intentionally
+publishes readiness before its previous-process stop and archive cleanup finish.
+A second install could therefore be correctly deduplicated before the first
+operation ended, leaving no new retry timestamp. The QA helper now joins the
+existing public `start()` completion fence after `install()`. A controlled stop
+gate regression reproduces readiness with pending cleanup and verifies joining,
+deduplication and a subsequent genuine retry. All 41 focused managed-engine tests
+passed. No production code, wait deadlines, backoff values, retries or skips were
+changed. This failed source-check run did not install or validate a new binary.

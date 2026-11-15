@@ -40,7 +40,13 @@ function setup(changes: Partial<ManagedOllamaOptions> = {}) {
   const engine = createManagedOllama(options); engines.push(engine);
   return { root, engine, options, events, processes, version: (value: string) => { version = value; }, idle: (value: boolean) => { idle = value; }, archive: (value: Buffer) => { archive = value; }, badChecksum: () => { checksum = '0'.repeat(64); }, badSignature: () => { badSignature = true; }, failVersion: (value: string) => { failedVersion = value; }, failStops: (value: number) => { stopFailures = value; } };
 }
-async function installed(engine: ManagedOllama) { await engine.install(); await vi.waitFor(() => expect(engine.status().status).toBe('ready'), { timeout: 5_000 }); }
+async function finishInstall(engine: ManagedOllama) {
+  await engine.install();
+  // install() enqueues work. start() joins that active operation, including
+  // pointer/retry persistence and cleanup, without scheduling another install.
+  await engine.start();
+}
+async function installed(engine: ManagedOllama) { await finishInstall(engine); expect(engine.status().status).toBe('ready'); }
 
 describe('managed portable engine (controlled Windows process/archive fixtures)', () => {
   it('never downloads or installs on initial/offline startup and observes external versions only', async () => {
@@ -58,8 +64,7 @@ describe('managed portable engine (controlled Windows process/archive fixtures)'
     const pointer = JSON.parse(readFileSync(join(root, 'active.json'), 'utf8'));
     expect(pointer.current.version).toBe('1.0.0'); expect(pointer.current.archiveSha256).toHaveLength(64); expect(existsSync(join(root, 'versions', pointer.current.id, 'ollama.exe'))).toBe(true);
     expect(options.onSpawn).toHaveBeenCalledWith(expect.objectContaining({ environment: expect.objectContaining({ OLLAMA_MODELS: join(root, 'models'), OLLAMA_NO_CLOUD: '1' }) }));
-    // Ready health is published before the install task finishes its async cleanup.
-    await vi.waitFor(() => expect(readdirSync(root).some(name => name.endsWith('.zip'))).toBe(false));
+    expect(readdirSync(root).some(name => name.endsWith('.zip'))).toBe(false);
   });
   it('starts saved verified versions offline, deduplicates concurrent starts and preserves all weights', async () => {
     const { engine, root, options, processes } = setup(); await installed(engine); writeFileSync(join(root, 'models/custom-model-marker'), 'preserve'); await engine.dispose();
@@ -88,7 +93,7 @@ describe('managed portable engine (controlled Windows process/archive fixtures)'
   });
   it('retains current and previous versions and prunes only older exact managed revision folders', async () => {
     const fixture = setup(); await installed(fixture.engine); await mkdir(join(fixture.root, 'versions/custom-user-folder'));
-    for (const version of ['1.0.1', '1.0.2']) { fixture.version(version); await fixture.engine.check(); await fixture.engine.install(); await vi.waitFor(() => expect(fixture.engine.status().installedVersion).toBe(version)); }
+    for (const version of ['1.0.1', '1.0.2']) { fixture.version(version); await fixture.engine.check(); await finishInstall(fixture.engine); expect(fixture.engine.status().installedVersion).toBe(version); }
     const folders = readdirSync(join(fixture.root, 'versions')); expect(folders).toHaveLength(3); expect(folders).toContain('custom-user-folder'); expect(folders.some(name => name.startsWith('1.0.0-'))).toBe(false);
   });
   it('keeps a healthy old engine on candidate health failure and reports process death honestly', async () => {
@@ -121,19 +126,44 @@ describe('managed portable engine (controlled Windows process/archive fixtures)'
   it('persists exponential failed-update backoff while keeping the old engine available and allowing manual retry', async () => {
     const fixture = setup(); await installed(fixture.engine); fixture.version('1.0.1'); fixture.badChecksum(); await fixture.engine.check();
     const instant = Date.now(), now = vi.spyOn(Date, 'now').mockReturnValue(instant);
-    await fixture.engine.install(); await vi.waitFor(() => expect(fixture.engine.status().updateRetryAt).toBeDefined());
+    await finishInstall(fixture.engine); expect(fixture.engine.status().updateRetryAt).toBeDefined();
     expect(fixture.engine.status()).toMatchObject({ status: 'ready', installedVersion: '1.0.0', updateError: expect.stringContaining('checksum') });
     expect(Date.parse(fixture.engine.status().updateRetryAt!)).toBe(instant + 15 * 60_000);
-    now.mockReturnValue(instant + 1_000); await fixture.engine.install(); await vi.waitFor(() => expect(Date.parse(fixture.engine.status().updateRetryAt!)).toBe(instant + 1_000 + 30 * 60_000));
+    now.mockReturnValue(instant + 1_000); await finishInstall(fixture.engine); expect(Date.parse(fixture.engine.status().updateRetryAt!)).toBe(instant + 1_000 + 30 * 60_000);
     await fixture.engine.dispose(); const offline = createManagedOllama(fixture.options); engines.push(offline); await offline.initialize();
     expect(offline.status()).toMatchObject({ status: 'ready', updateRetryAt: fixture.engine.status().updateRetryAt });
   });
+  it('joins the actual update operation while ready health is already visible and duplicate installs are ignored', async () => {
+    const fixture = setup(); await installed(fixture.engine);
+    let entered = () => {}, release = () => {};
+    const stopEntered = new Promise<void>(resolve => { entered = resolve; });
+    const stopGate = new Promise<void>(resolve => { release = resolve; });
+    const previous = fixture.processes[0]!, stopPrevious = previous.stop.bind(previous);
+    vi.spyOn(previous, 'stop').mockImplementationOnce(async () => { entered(); await stopGate; await stopPrevious(); });
+    fixture.version('1.0.1'); await fixture.engine.check(); await fixture.engine.install();
+    let settled = false;
+    const completion = fixture.engine.start().then(() => { settled = true; });
+    try {
+      await Promise.race([stopEntered, completion.then(() => { throw new Error('The update settled before its controlled cleanup gate.'); })]);
+      expect(fixture.engine.status()).toMatchObject({ status: 'ready', installedVersion: '1.0.1' });
+      expect(fixture.engine.applying()).toBe(true); expect(settled).toBe(false);
+      fixture.version('1.0.2'); fixture.badChecksum(); await fixture.engine.check();
+      await fixture.engine.install(); // The prior operation still owns activation/cleanup.
+      expect(fixture.events.filter(event => event === 'download')).toHaveLength(2);
+      expect(fixture.engine.status().updateRetryAt).toBeUndefined();
+      expect(previous.alive()).toBe(true); expect(settled).toBe(false);
+    } finally { release(); await completion; }
+    expect(fixture.engine.applying()).toBe(false); expect(settled).toBe(true);
+    await finishInstall(fixture.engine);
+    expect(fixture.engine.status()).toMatchObject({ status: 'ready', installedVersion: '1.0.1', updateRetryAt: expect.any(String), updateError: expect.stringContaining('checksum') });
+    expect(fixture.processes).toHaveLength(2); expect(fixture.processes[1]!.alive()).toBe(true);
+  });
   it('clears failed-update backoff after a successful manually requested update', async () => {
-    const fixture = setup(); await installed(fixture.engine); fixture.version('1.0.1'); fixture.badChecksum(); await fixture.engine.check(); await fixture.engine.install(); await vi.waitFor(() => expect(fixture.engine.status().updateRetryAt).toBeDefined());
+    const fixture = setup(); await installed(fixture.engine); fixture.version('1.0.1'); fixture.badChecksum(); await fixture.engine.check(); await finishInstall(fixture.engine); expect(fixture.engine.status().updateRetryAt).toBeDefined();
     // A repaired official metadata fixture still uses the real checksum gate.
     fixture.options.testDependencies!.release = async () => ({ version: '1.0.1', publishedAt: '2026-11-11T00:00:00Z', url: 'https://github.com/ollama/ollama/releases/download/v1.0.1/ollama-windows-amd64.zip', bytes: zip().length, sha256: createHash('sha256').update(zip()).digest('hex') });
-    await fixture.engine.check(); await fixture.engine.install(); await vi.waitFor(() => expect(fixture.engine.status().installedVersion).toBe('1.0.1'));
-    await vi.waitFor(() => expect(fixture.engine.status().updateRetryAt).toBeUndefined()); expect(fixture.engine.status().updateError).toBeUndefined(); expect(existsSync(join(fixture.root, 'update-retry.json'))).toBe(false);
+    await fixture.engine.check(); await finishInstall(fixture.engine); expect(fixture.engine.status().installedVersion).toBe('1.0.1');
+    expect(fixture.engine.status().updateRetryAt).toBeUndefined(); expect(fixture.engine.status().updateError).toBeUndefined(); expect(existsSync(join(fixture.root, 'update-retry.json'))).toBe(false);
   });
   it('persists a one-hour automatic-update pause on cancellation without increasing failure count', async () => {
     const fixture = setup(); await installed(fixture.engine); fixture.version('1.0.1'); await fixture.engine.check(); fixture.idle(false); await fixture.engine.install(); await vi.waitFor(() => expect(fixture.engine.status().status).toBe('waiting-idle'));

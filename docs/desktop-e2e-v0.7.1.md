@@ -105,3 +105,23 @@ controlled storage tests passed, including real ZIP readback and absent-file
 layout. Foundation CI also runs these tests. Every product acceptance check and
 failure condition remains in place. A fresh Windows run is required before
 publishing an accepted 0.7.1 installer.
+
+The first private-storage attempt (`43720287675`, source `1a4b5ed`) also failed
+closed before installation: an immediate release-list lookup after draft creation
+did not yield a verifiable draft, although later metadata showed the correct
+private draft, tag and source. Later evidence uploads to that existing draft
+succeeded. The helper now creates a draft with structured REST JSON and validates
+the returned object directly. It does not retry, weaken draft/source checks or
+replace an asset. Sixteen controlled helper tests pass, including stale-list
+visibility and malformed creation responses. That failed run and its drafts
+remain historical diagnostics, not Windows acceptance.
+
+A separate actual Electron/default-native-runtime negative-path run passed
+**25 checks**: visible Codex identity error, blocked connection, visible Claude
+provider-approval restriction, blocked connection/login and zero provider runs,
+connections, tasks, approvals, permissions or downloads. No positive owner login
+or paid inference was tested. Normal close stopped seven exact owned processes,
+with none remaining. An earlier cleanup-observer failure is preserved: this
+computer does not implement `/proc/PID/task/TID/children`; the final observer uses
+PID/PPID/start-time metadata from `/proc/*/stat` instead. Authentication files,
+process environment and command-line secrets were not read.

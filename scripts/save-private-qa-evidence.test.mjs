@@ -11,11 +11,22 @@ async function fixture(callback) {
   const workspace = join(root, 'workspace'), temporary = join(root, 'temporary');
   await mkdir(workspace); await mkdir(temporary);
   const environment = { GITHUB_REPOSITORY: 'davidght1/agent-management-platform', GITHUB_SHA: 'a'.repeat(40), GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1', GITHUB_JOB: 'windows-installer', GITHUB_WORKSPACE: workspace, RUNNER_TEMP: temporary, AMP_QA_EVIDENCE_NAME: 'Explicit-QA-fixture', AMP_QA_EVIDENCE_PATHS: join(temporary, 'evidence.json') };
-  const state = { calls: [], releases: [], uploads: [], private: true };
+  const state = { calls: [], releases: [], uploads: [], private: true, listReads: 0, staleList: false, creationPayloads: [] };
   const gh = async args => {
     state.calls.push(args);
-    if (args[0] === 'api') return JSON.stringify(args.includes('--slurp') ? [state.releases] : { full_name: environment.GITHUB_REPOSITORY, private: state.private });
-    if (args[1] === 'create') { state.releases.push({ tag_name: args[2], draft: true, target_commitish: environment.GITHUB_SHA, assets: [] }); return ''; }
+    if (args[0] === 'api') {
+      if (args.includes('--method')) {
+        assert.equal(args[args.indexOf('--method') + 1], 'POST');
+        assert.ok(args.includes(`repos/${environment.GITHUB_REPOSITORY}/releases`));
+        const payload = JSON.parse(await readFile(args[args.indexOf('--input') + 1], 'utf8'));
+        state.creationPayloads.push(payload);
+        const release = { ...payload, id: 1234, assets: [] };
+        state.releases.push(release);
+        return JSON.stringify(state.createdResponse ? state.createdResponse(release) : release);
+      }
+      if (args.includes('--slurp')) { state.listReads++; return JSON.stringify([state.staleList ? [] : state.releases]); }
+      return JSON.stringify({ full_name: environment.GITHUB_REPOSITORY, private: state.private });
+    }
     if (args[1] === 'upload') {
       const file = args[3], bytes = await readFile(file);
       state.uploads.push({ name: basename(file), bytes });
@@ -61,7 +72,9 @@ test('archives exactly curated files with safe relative layout and keeps the rel
   assert.equal(result.accepted, false); assert.equal(result.draft, true); assert.equal(state.uploads.length, 1);
   const listed = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import io,json,sys,zipfile;print(json.dumps(zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).namelist()))'], { input: state.uploads[0].bytes, encoding: 'utf8' });
   assert.equal(listed.status, 0); assert.deepEqual(JSON.parse(listed.stdout), ['one/evidence.json', 'two/failure.png']);
-  const creation = state.calls.find(args => args[1] === 'create'); assert.ok(creation.includes('--draft')); assert.ok(creation.includes(environment.GITHUB_SHA));
+  assert.equal(state.creationPayloads.length, 1);
+  assert.equal(state.creationPayloads[0].draft, true); assert.equal(state.creationPayloads[0].target_commitish, environment.GITHUB_SHA);
+  assert.match(state.creationPayloads[0].body, /UNVERIFIED/);
   assert.equal(state.calls.some(args => args.includes('--clobber') || args.includes('edit') || args.includes('delete')), false);
 }));
 test('existing published or wrong-source draft releases are rejected', () => fixture(async ({ environment, gh, state, put }) => {
@@ -96,4 +109,23 @@ test('missing optional files do not flatten a nested failure archive path', () =
   await savePrivateQaEvidence({ ...environment, AMP_QA_EVIDENCE_PATHS: `${absent}\n${present}` }, gh);
   const listed = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import io,json,sys,zipfile;print(json.dumps(zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())).namelist()))'], { input: state.uploads[0].bytes, encoding: 'utf8' });
   assert.equal(listed.status, 0); assert.deepEqual(JSON.parse(listed.stdout), ['model-download/failure.png']);
+}));
+
+test('first upload uses the structured creation response while release listings remain stale', () => fixture(async ({ environment, gh, state, put }) => {
+  await put(); state.staleList = true;
+  const result = await savePrivateQaEvidence(environment, gh);
+  assert.equal(state.listReads, 1); assert.equal(state.creationPayloads.length, 1);
+  assert.equal(state.uploads.length, 1); assert.equal(result.draft, true); assert.equal(result.accepted, false);
+  assert.equal(result.tag, state.releases[0].tag_name);
+}));
+for (const [label, change] of [
+  ['published', release => ({ ...release, draft: false })],
+  ['wrong source', release => ({ ...release, target_commitish: 'b'.repeat(40) })],
+  ['wrong tag', release => ({ ...release, tag_name: 'different-qa-tag' })],
+  ['missing result', () => null],
+]) test(`rejects ${label} creation response without refetching, uploading or deleting the draft`, () => fixture(async ({ environment, gh, state, put }) => {
+  await put(); state.staleList = true; state.createdResponse = change;
+  await assert.rejects(savePrivateQaEvidence(environment, gh), /created QA release/);
+  assert.equal(state.listReads, 1); assert.equal(state.creationPayloads.length, 1); assert.equal(state.releases.length, 1);
+  assert.equal(state.uploads.length, 0); assert.equal(state.calls.some(args => args.includes('delete')), false);
 }));

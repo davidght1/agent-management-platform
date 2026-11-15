@@ -61,8 +61,8 @@ export async function savePrivateQaEvidence(environment = process.env, gh = runG
   const tag = `qa-windows-${environment.GITHUB_RUN_ID}-${environment.GITHUB_RUN_ATTEMPT}-${environment.GITHUB_JOB}`;
   const pages = decode(await gh(['api', '--paginate', '--slurp', `repos/${repository}/releases?per_page=100`]));
   let release = pages.flat().find(item => item.tag_name === tag);
-  const validateRelease = value => {
-    if (!value || value.draft !== true || value.tag_name !== tag || value.target_commitish !== environment.GITHUB_SHA) fail('An existing QA release must remain a draft for this exact source commit.');
+  const validateRelease = (value, created = false) => {
+    if (!value || value.draft !== true || value.tag_name !== tag || value.target_commitish !== environment.GITHUB_SHA) fail(created ? 'The created QA release did not confirm a draft for this exact tag and source commit.' : 'An existing QA release must remain a draft for this exact source commit.');
   };
   const directory = await mkdtemp(join(temporary, 'private-qa-evidence-'));
   try {
@@ -80,11 +80,18 @@ export async function savePrivateQaEvidence(environment = process.env, gh = runG
       assets = [archive];
     }
     if (!release) {
-      const notes = join(directory, 'notes.md');
-      await writeFile(notes, `UNVERIFIED QA diagnostics and build output only. This private draft is NOT an accepted installer release. Product tests may still be running or may have failed.\n\nRun ${environment.GITHUB_RUN_ID}, attempt ${environment.GITHUB_RUN_ATTEMPT}, job ${environment.GITHUB_JOB}. Source: ${environment.GITHUB_SHA}. Only explicitly curated evidence files are included.\n`);
-      await gh(['release', 'create', tag, '--repo', repository, '--draft', '--target', environment.GITHUB_SHA, '--title', `UNVERIFIED Windows QA ${environment.GITHUB_RUN_ID} ${environment.GITHUB_JOB}`, '--notes-file', notes]);
-      const releases = decode(await gh(['api', '--paginate', '--slurp', `repos/${repository}/releases?per_page=100`]));
-      release = releases.flat().find(item => item.tag_name === tag);
+      const payload = join(directory, 'release.json');
+      await writeFile(payload, JSON.stringify({
+        tag_name: tag,
+        target_commitish: environment.GITHUB_SHA,
+        draft: true,
+        name: `UNVERIFIED Windows QA ${environment.GITHUB_RUN_ID} ${environment.GITHUB_JOB}`,
+        body: `UNVERIFIED QA diagnostics and build output only. This private draft is NOT an accepted installer release. Product tests may still be running or may have failed.\n\nRun ${environment.GITHUB_RUN_ID}, attempt ${environment.GITHUB_RUN_ATTEMPT}, job ${environment.GITHUB_JOB}. Source: ${environment.GITHUB_SHA}. Only explicitly curated evidence files are included.\n`,
+      }));
+      // Use the creation response itself: listing can lag a successful write.
+      // Never infer success from a later list or relax the draft/source guards.
+      release = decode(await gh(['api', '--method', 'POST', `repos/${repository}/releases`, '--input', payload]));
+      validateRelease(release, true);
     }
     validateRelease(release);
     const saved = [];

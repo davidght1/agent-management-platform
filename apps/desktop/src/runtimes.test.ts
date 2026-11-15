@@ -69,6 +69,34 @@ describe('local runtime security boundaries (protocol fixtures, no live provider
     const login = await service.login('codex'); expect(login.status).toBe('waiting'); expect(options.openExternal).toHaveBeenCalledWith(login.url);
     expect((await service.status()).find(value => value.provider === 'codex')).toMatchObject({ authenticated: true, authMode: 'subscription', account: 'fixture@example.test', models: ['fixture-codex'] });
   });
+  it.each([
+    { type: 'chatgpt', planType: 'pro' },
+    { type: 'chatgpt', accountId: '', id: '', email: '', workspaceName: 'Fixture workspace' },
+  ])('distinguishes an unidentified ChatGPT account without discovering models or opening sign-in (%j)', async account => {
+    const { service, metadata, logs, options } = setup(); metadata({ account });
+    const status = (await service.status()).find(value => value.provider === 'codex');
+    expect(status).toMatchObject({ installed: true, authenticated: false, authMode: 'none', status: 'error', models: [], message: expect.stringContaining('did not identify the account owner') });
+    expect(status?.message).toContain('Codex reports ChatGPT sign-in');
+    expect(status?.account).toBeUndefined(); expect(status?.modelCatalog).toBeUndefined();
+    expect(logs().filter(value => value.method === 'account/read')).toHaveLength(1);
+    expect(logs().some(value => ['model/list', 'account/login/start', 'thread/start', 'turn/start'].includes(String(value.method)))).toBe(false);
+    expect(options.openExternal).not.toHaveBeenCalled();
+  });
+  it('discards a formerly verified catalog and blocks the task prompt when native account identity disappears', async () => {
+    const { service, metadata, logs, root } = setup();
+    expect((await service.status()).find(value => value.provider === 'codex')).toMatchObject({ authenticated: true, account: 'fixture@example.test', models: ['fixture-codex'], modelCatalog: { status: 'fresh' } });
+    metadata({ account: { type: 'chatgpt', planType: 'pro' } });
+    const status = (await service.refreshModels()).find(value => value.provider === 'codex');
+    expect(status).toMatchObject({ installed: true, authenticated: false, authMode: 'none', status: 'error', models: [], message: expect.stringContaining('did not identify the account owner') });
+    expect(status?.account).toBeUndefined(); expect(status?.modelDescriptors).toBeUndefined(); expect(status?.modelCatalog).toBeUndefined();
+    const input = run('Fixture private task must not reach an unidentified account.');
+    await service.start(input, scope(root));
+    expect(await finished(service, input)).toMatchObject({ status: 'failed', output: '', error: expect.stringContaining('did not identify its signed-in account') });
+    expect(logs().filter(value => value.method === 'model/list')).toHaveLength(1);
+    expect(logs().some(value => ['thread/start', 'thread/resume', 'turn/start'].includes(String(value.method)))).toBe(false);
+    expect(JSON.stringify(logs())).not.toContain(input.messages[0]!.content);
+    expect(service.permissions()).toEqual([]);
+  });
   it('holds Codex owner permission, binds it to the actual worker, deduplicates retries and persists actual events', async () => {
     const { service, root, logs } = setup(), input = run(), ownerScope = scope(root);
     expect(await service.start(input, ownerScope)).toMatchObject({ status: 'running', output: '' });

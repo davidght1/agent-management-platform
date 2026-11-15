@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Approval, Run, Worker } from '@amp/office-contracts';
+import { OUTPUT_EMPTY_WARNING, OUTPUT_SIZE_WARNING, OUTPUT_TOKEN_LIMIT_WARNING } from '@amp/office-contracts';
 import { WorkerDrawer, type WorkerDrawerProps } from './WorkerDrawer';
 
 const worker: Worker = { id: 'worker-a', projectId: 'office-a', name: 'Builder', role: 'Frontend engineer', jobTitle: '', department: 'Engineering', reportingManagerId: null, workspace: 'A-01', instructions: '', connectionId: null, provider: 'openai', runtime: 'codex', model: 'selected-model', color: '#6031dc', avatar: 0, isManager: false, status: 'waiting_approval', currentTask: null, createdAt: '2026-11-10T08:00:00Z' };
@@ -43,5 +44,45 @@ describe('agent waiting and decision details', () => {
     expect(html).not.toContain('A run needs attention');
     expect(html).not.toContain('No task in focus');
     expect(html).not.toContain('Work completed');
+  });
+  it.each([OUTPUT_EMPTY_WARNING, OUTPUT_SIZE_WARNING, OUTPUT_TOKEN_LIMIT_WARNING])('shows an incomplete completed response in the worker activity and notice: %s', error => {
+    const run: Run = { id: 'partial-run', projectId: worker.projectId, workerId: worker.id, taskId: null, provider: 'openai', runtime: 'chat', model: worker.model, status: 'completed', providerSessionId: null, output: '', error, createdAt: worker.createdAt, finishedAt: worker.createdAt };
+    const html = render({ worker: { ...worker, status: 'idle' }, runs: [run] });
+    expect(html).toContain('Response incomplete');
+    expect(html).toContain('class="agent-state agent-state-incomplete"><i></i>Response incomplete</span>');
+    expect(html).toContain('The latest response is incomplete');
+    expect(html).toContain(error);
+    expect(html).not.toContain('No task in focus');
+    expect(html).not.toContain('A run needs attention');
+    expect(html).not.toContain('Run cancelled');
+  });
+  it('retains incomplete diagnostics alongside a pending owner proposal and paused availability', () => {
+    const run: Run = { id: 'partial-run', projectId: worker.projectId, workerId: worker.id, taskId: null, provider: 'openai', runtime: 'chat', model: worker.model, status: 'completed', providerSessionId: null, output: '', error: OUTPUT_EMPTY_WARNING, createdAt: worker.createdAt, finishedAt: worker.createdAt };
+    const html = render({ worker: { ...worker, status: 'paused' }, runs: [run], approvals: [approval] });
+    expect(html).toContain('Paused');
+    expect(html).toContain('class="agent-state agent-state-paused"><i></i>Paused</span>');
+    expect(html).not.toContain('agent-state-incomplete');
+    expect(html).toContain('Review proposal');
+    expect(html).toContain('Response incomplete');
+    expect(html).toContain(OUTPUT_EMPTY_WARNING);
+  });
+  it('keeps the owner proposal as the primary badge while retaining an incomplete-response notice', () => {
+    const run: Run = { id: 'partial-run', projectId: worker.projectId, workerId: worker.id, taskId: null, provider: 'openai', runtime: 'chat', model: worker.model, status: 'completed', providerSessionId: null, output: '', error: OUTPUT_EMPTY_WARNING, createdAt: worker.createdAt, finishedAt: worker.createdAt };
+    const html = render({ runs: [run], approvals: [approval] });
+    expect(html).toContain('class="agent-state agent-state-waiting_approval"><i></i>Awaiting your approval</span>');
+    expect(html).not.toContain('agent-state-incomplete');
+    expect(html).toContain('Response incomplete');
+    expect(html).toContain(OUTPUT_EMPTY_WARNING);
+  });
+  it('does not retain incomplete notices after newer work or borrow another worker’s warning', () => {
+    const run: Run = { id: 'partial-run', projectId: worker.projectId, workerId: worker.id, taskId: null, provider: 'openai', runtime: 'chat', model: worker.model, status: 'completed', providerSessionId: null, output: '', error: OUTPUT_SIZE_WARNING, createdAt: worker.createdAt, finishedAt: worker.createdAt };
+    for (const status of ['running', 'completed'] as const) {
+      const html = render({ worker: { ...worker, status: status === 'running' ? 'working' : 'idle' }, runs: [run, { ...run, id: 'newer-run', status, error: null, createdAt: '2026-11-10T09:00:00Z' }] });
+      expect(html).not.toContain('Response incomplete');
+      expect(html).not.toContain(OUTPUT_SIZE_WARNING);
+    }
+    const foreign = render({ worker: { ...worker, status: 'idle' }, runs: [{ ...run, workerId: 'foreign-worker' }, { ...run, projectId: 'foreign-office' }] });
+    expect(foreign).not.toContain('Response incomplete');
+    expect(foreign).not.toContain(OUTPUT_SIZE_WARNING);
   });
 });

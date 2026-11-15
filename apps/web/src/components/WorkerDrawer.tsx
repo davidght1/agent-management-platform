@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Bot, CheckCheck, ChevronDown, CircleHelp, Copy, ListTodo, LocateFixed, MapPin, MessageSquare, Pause, Pencil, Play, Plus, Send, Share2, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
-import type { Approval, Connection, ExternalTestRunView, Message, ProjectMemory, Run, SendResponse, Task, Worker } from '@amp/office-contracts';
+import { isIncompleteOutputWarning, type Approval, type Connection, type ExternalTestRunView, type Message, type ProjectMemory, type Run, type SendResponse, type Task, type Worker } from '@amp/office-contracts';
 import { api, json, relativeTime, runtimeLabels, providerLabels, workerStatusLabels, type Mutate } from '../api';
 import { AgentAvatar } from './AgentAvatar';
 import { desktopRuntimeDescription, executionLabel, isDesktopRuntime } from '../desktop';
@@ -75,12 +75,15 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
   const providerActionRequired = !!activeRun && worker.status === 'waiting_approval';
   const failedRun = !activeRun && latestRun?.status === 'failed' ? latestRun : undefined;
   const cancelledRun = !activeRun && latestRun?.status === 'cancelled' ? latestRun : undefined;
+  const incompleteRun = !activeRun && latestRun?.status === 'completed' && isIncompleteOutputWarning(latestRun.error) ? latestRun : undefined;
+  const incompleteBadge = !!incompleteRun && worker.status !== 'paused' && ownerApprovals.length === 0;
   const activity = externalTestMode ? activeTestRun ? worker.currentTask || 'An assisted-test task is claimed in the connected ChatGPT conversation' : ownerApprovals.length ? `${ownerApprovals[0]!.title} — awaiting your approval` : worker.status === 'paused' ? 'New assisted-test claims are paused' : latestTestRun?.status === 'working' ? 'Recorded claim lease elapsed; waiting for refresh' : latestTestRun?.status === 'completed' ? 'Assisted-test reply saved' : latestTestRun && ['failed', 'expired', 'cancelled'].includes(latestTestRun.status) ? `Assisted-test record: ${latestTestRun.status}` : 'Waiting for the connected ChatGPT conversation' : providerActionRequired ? nativeRuntime ? 'Waiting for your local tool permission' : 'Waiting for an action at the provider'
     : activeRun ? worker.currentTask || 'Responding in worker conversation'
       : worker.status === 'paused' ? 'New work is paused'
         : ownerApprovals.length ? `${ownerApprovals[0]!.title} — awaiting your approval`
           : cancelledRun ? 'The latest run was cancelled'
-            : worker.status === 'error' || failedRun ? 'A run needs attention' : 'No task in focus';
+            : incompleteRun ? 'The latest response is incomplete'
+              : worker.status === 'error' || failedRun ? 'A run needs attention' : 'No task in focus';
   const panelId = `worker-${worker.id}-details`;
   const tabId = (value: ProfileTab) => `worker-${worker.id}-tab-${value}`;
 
@@ -169,7 +172,7 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
     </div>
     <div className="agent-profile-badges">
       <span className="agent-profile-role">{worker.role}</span>
-      <span className={`agent-state agent-state-${worker.status}`}><i />{externalTestMode && activeTestRun ? 'Assisted test claimed' : providerActionRequired ? nativeRuntime ? 'Local permission required' : 'Waiting at provider' : !activeRun && !activeTestRun && ownerApprovals.length && (externalTestMode || worker.status !== 'paused') ? 'Awaiting your approval' : workerStatusLabels[worker.status]}</span>
+      <span className={`agent-state agent-state-${incompleteBadge ? 'incomplete' : worker.status}`}><i />{externalTestMode && activeTestRun ? 'Assisted test claimed' : providerActionRequired ? nativeRuntime ? 'Local permission required' : 'Waiting at provider' : !activeRun && !activeTestRun && ownerApprovals.length && (externalTestMode || worker.status !== 'paused') ? 'Awaiting your approval' : incompleteBadge ? 'Response incomplete' : workerStatusLabels[worker.status]}</span>
       {worker.workspace && <span className="agent-profile-location"><MapPin size={12} />{worker.workspace}</span>}
     </div>
     <div className="agent-profile-actions">
@@ -177,7 +180,7 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
       <button onClick={() => onAssign(worker.id)} disabled={busy || worker.status === 'paused'}><Plus size={14} /> Assign task</button>
       <button onClick={() => onEdit('role')} disabled={busy}><Pencil size={14} /> Edit</button>
     </div>
-    <div className={`agent-activity-card ${providerActionRequired ? 'agent-activity-waiting' : failedRun ? 'agent-activity-error' : ''}`}>
+    <div className={`agent-activity-card ${providerActionRequired || incompleteRun ? 'agent-activity-waiting' : failedRun ? 'agent-activity-error' : ''}`}>
       <span>Current activity</span><p>{activity}</p>{externalTestMode && <div className="external-test-source-label">{assistedTestModelLabel} · exact model ID not verified</div>}
       {providerActionRequired && <div className="agent-profile-notice" role="status"><strong><ShieldCheck size={14} />{nativeRuntime ? 'Local tool permission required' : 'Provider action required'}</strong><p>{activeRun.error || (nativeRuntime ? 'Review the exact command or file request in the local action panel to continue.' : 'Review the requirement in your provider session before this run can continue.')}</p><small>{nativeRuntime ? 'Allow once applies only to the displayed native tool request.' : 'Office task approval does not authorize a provider-native action.'}</small></div>}
       {!activeRun && ownerApprovals.length > 0 && <div className="agent-profile-notice owner-approval-notice" role="status"><strong><ShieldCheck size={14} />Waiting for your decision in this office</strong><p>{ownerApprovals.length} {ownerApprovals.length === 1 ? 'task proposal needs' : 'task proposals need'} your review. No provider run has started for these proposals.</p><button className="button button-small button-primary" onClick={onApprovals}>Review approvals<ArrowUpRight size={13} /></button></div>}
@@ -185,6 +188,7 @@ export function WorkerDrawer({ projectId, worker, workers, connections, tasks, r
       {!activeRun && latestRun && executionLabel(latestRun) && <div className="desktop-run-evidence"><strong>{executionLabel(latestRun)}</strong><span>Latest run: {latestRun.status}</span>{latestRun.desktopJob?.workDirectory && <code>{latestRun.desktopJob.workDirectory}</code>}{latestRun.desktopJob?.processExitCode !== undefined && <small>Native process exit code: {latestRun.desktopJob.processExitCode}</small>}{!!latestRun.desktopJob?.observations.length && <ul>{latestRun.desktopJob.observations.map((observation, index) => <li key={index}>{observation}</li>)}</ul>}</div>}
       {failedRun && <div className="agent-profile-notice" role="status"><p>{failedRun.error || 'The provider could not finish the latest run. Review the model connection and try again when ready.'}</p></div>}
       {cancelledRun && <div className="agent-profile-notice" role="status"><strong>Run cancelled</strong><p>{cancelledRun.error || 'The latest run stopped before completion. Review any saved output before starting another request.'}</p></div>}
+      {incompleteRun && <div className="agent-profile-notice" role="status"><strong>Response incomplete</strong><p>{incompleteRun.error}</p><small>Response completion does not verify a complete product. Review the saved output and request a complete revision.</small></div>}
       {activeRun && !providerActionRequired && <small className="agent-profile-run"><Spinner label="Run in progress" />{activeRun.error && <span>{activeRun.error}</span>}</small>}
     </div>
     <div className="drawer-tabs agent-profile-tabs" role="tablist" aria-label="Worker details" onKeyDown={event => {

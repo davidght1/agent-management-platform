@@ -11,9 +11,24 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-gui-'));
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(output, 'profile-'));
-const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, paidProviderInferenceTested: false, assertions: [], errors: [], screenshotWarnings: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [], engineMutationRequests: [], agentModelPicker: { sourceGroups: [], localModelTested: false, subscriptionModelCatalogTested: false } };
+const evidence = { mode: 'local-desktop-qa', reducedMotionForQa: true, nativeProviderLoginTested: false, paidProviderInferenceTested: false, assertions: [], errors: [], screenshotWarnings: [], nativePreviewClicks: [], model: process.env.AMP_DESKTOP_TEST_MODEL ?? null, modelPullRequests: [], engineMutationRequests: [], agentModelPicker: { sourceGroups: [], localModelTested: false, subscriptionModelCatalogTested: false } };
 let application, page;
 const check = (condition, description) => { assert.ok(condition, description); evidence.assertions.push(description); console.info(`PASS ${description}`); };
+// Observe actual trusted mouse delivery in the authored fixture. Never retry a
+// mutation: a delivered event followed by a broken result remains a test failure.
+async function clickAuthoredPreviewButton(resultId, buttonId) {
+  const { frame } = await focusDesktopQaPreview(application, page, resultId, buttonId);
+  await frame.evaluate(id => {
+    window.__authoredQaClick = null;
+    document.getElementById(id).addEventListener('click', event => {
+      window.__authoredQaClick = { id, trusted: event.isTrusted };
+    }, { once: true });
+  }, buttonId);
+  await frame.locator(`#${buttonId}`).click({ delay: 50 });
+  const delivered = await frame.evaluate(() => window.__authoredQaClick);
+  evidence.nativePreviewClicks.push(delivered ?? { id: buttonId, delivered: false });
+  check(delivered?.id === buttonId && delivered.trusted === true, `Authored preview receives one trusted click on ${buttonId}`);
+}
 async function checkOfficeNavigation(projectId, manager, worker) {
   const title = 'NAVIGATION QA 061';
   await officeTab(projectId, 'meetings');
@@ -358,7 +373,7 @@ async function checkLocalCatalog(initialStatus) {
   check(JSON.stringify([...(after.providers.find(provider => provider.provider === 'ollama')?.installedModels ?? after.providers.find(provider => provider.provider === 'ollama')?.models ?? [])].sort()) === JSON.stringify([...installed].sort()), 'Catalog acceptance testing leaves the installed Ollama weights unchanged');
   await library.getByRole('combobox', { name: 'Sort local models', exact: true }).selectOption('recommended');
 }
-const html = '<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>QA task board</title><style>body{font:18px system-ui;background:#f7f5ff;padding:24px;color:#222}button,input{font:inherit;padding:10px}li{padding:12px}.done{text-decoration:line-through}</style><h1>לוח בדיקה מקומי</h1><form id="task-form"><input id="task-input" aria-label="משימה חדשה" required><button>הוספה</button></form><p id="count">0</p><ul id="tasks"></ul><script>const form=document.querySelector("form"),input=document.querySelector("input"),list=document.querySelector("ul");form.onsubmit=e=>{e.preventDefault();let row=document.createElement("li"),button=document.createElement("button");button.textContent=input.value;button.onclick=()=>row.classList.toggle("done");row.append(button);list.append(row);input.value="";document.querySelector("#count").textContent=list.children.length}</script></html>';
+const html = '<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>QA task board</title><style>body{font:18px system-ui;background:#f7f5ff;padding:24px;color:#222}button,input{font:inherit;padding:10px}li{padding:12px}.done{text-decoration:line-through}</style><h1>לוח בדיקה מקומי</h1><form id="task-form"><input id="task-input" aria-label="משימה חדשה" required><button id="task-add">הוספה</button></form><p id="count">0</p><ul id="tasks"></ul><script>const form=document.querySelector("form"),input=document.querySelector("input"),list=document.querySelector("ul");form.onsubmit=e=>{e.preventDefault();let row=document.createElement("li"),button=document.createElement("button");button.id="task-toggle";button.textContent=input.value;button.onclick=()=>row.classList.toggle("done");row.append(button);list.append(row);input.value="";document.querySelector("#count").textContent=list.children.length}</script></html>';
 try {
   await launch();
   check((await api('/api/session')).desktop === true, 'Native local session opens without a hosted login');
@@ -450,10 +465,10 @@ try {
   await iframe.getByRole('heading', { name: 'לוח בדיקה מקומי' }).waitFor();
   evidence.previewFocus = (await focusDesktopQaPreview(application, page, saved.id)).focus;
   await iframe.getByLabel('משימה חדשה').fill('בדיקה עובדת');
-  await iframe.getByRole('button', { name: 'הוספה', exact: true }).click();
+  await clickAuthoredPreviewButton(saved.id, 'task-add');
   await iframe.locator('li').waitFor({ timeout: 5000 });
   check(await iframe.locator('#count').innerText() === '1', 'Saved HTML opens automatically and its JavaScript adds a task');
-  await iframe.getByRole('button', { name: 'בדיקה עובדת', exact: true }).click();
+  await clickAuthoredPreviewButton(saved.id, 'task-toggle');
   check(await iframe.locator('li.done').count() === 1, 'The embedded product is functional, including task completion');
   const frame = page.frames().find(frame => frame.url().includes(`/results/${saved.id}/preview`));
   check(await frame.evaluate(() => { try { return parent.document.body.innerHTML.length === 0; } catch { return true; } }), 'Result frame cannot read the office DOM');

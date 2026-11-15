@@ -1,4 +1,5 @@
 import type { Activity, Approval, Connection, Message, Project, ProjectFile, ProjectMemory, Run, Task, Worker } from '@amp/office-contracts';
+import { OUTPUT_INCOMPLETE_PREFIX } from '@amp/office-contracts';
 import { ApiFault } from './types.js';
 
 export type Row = Record<string, unknown>;
@@ -56,14 +57,19 @@ export class OfficeStore {
   async isTestOffice(projectId: string) { return !!await this.first('SELECT e.project_id FROM external_test_offices e JOIN projects p ON p.id=e.project_id AND p.owner_id=e.owner_id WHERE e.project_id=? AND p.owner_id=?', [projectId, this.ownerId]); }
   async collection(table: 'tasks' | 'approvals' | 'activity' | 'files' | 'runs', projectId: string, limit = 200) {
     if (table === 'activity') return this.all(`SELECT x.*,t.title AS run_task_title FROM activity x JOIN projects p ON p.id=x.project_id LEFT JOIN runs r ON r.id=substr(x.id,1,36) AND r.project_id=x.project_id AND x.id IN (r.id || ':requested',r.id || ':finished') LEFT JOIN tasks t ON t.id=r.task_id AND t.project_id=r.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC,x.id DESC LIMIT ?`, [projectId, this.ownerId, limit]);
-    return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC, x.id DESC LIMIT ?`, [projectId, this.ownerId, limit]);
+    const tieBreaker = table === 'runs' ? 'rowid' : 'id';
+    return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? ORDER BY x.created_at DESC, x.${tieBreaker} DESC LIMIT ?`, [projectId, this.ownerId, limit]);
   }
   async actionableCollection(table: 'tasks' | 'approvals' | 'runs', projectId: string, historyLimit = 200) {
     // A large reviewed/completed history must never push an unresolved item out
-    // of the owner's only task and approval queue. Bound history separately.
+    // of the owner's only task and approval queue. Bound history separately;
+    // latest worker diagnostics also survive it, including paused workers.
     const actionable = table === 'approvals' ? "status='pending'" : table === 'runs' ? "status IN ('starting','running')" : "status IN ('queued','running','needs_approval')";
-    const diagnostic = table === 'runs' ? ` OR x.id IN (SELECT (SELECT latest.id FROM runs latest WHERE latest.project_id=w.project_id AND latest.worker_id=w.id ORDER BY latest.created_at DESC,latest.rowid DESC LIMIT 1) FROM workers w JOIN projects wp ON wp.id=w.project_id WHERE w.project_id=x.project_id AND wp.owner_id=p.owner_id AND w.status='error')` : '';
-    return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? AND (x.${actionable}${diagnostic} OR x.id IN (SELECT h.id FROM ${table} h JOIN projects hp ON hp.id=h.project_id WHERE h.project_id=? AND hp.owner_id=? AND NOT (h.${actionable}) ORDER BY h.created_at DESC,h.id DESC LIMIT ?)) ORDER BY CASE WHEN x.${actionable} THEN 0 ELSE 1 END,x.created_at DESC,x.id DESC`, [projectId, this.ownerId, projectId, this.ownerId, historyLimit]);
+    // Preserve the same equal-timestamp order as per-worker latest diagnostics
+    // and Manager readiness. Random run IDs do not indicate insertion order.
+    const tieBreaker = table === 'runs' ? 'rowid' : 'id';
+    const diagnostic = table === 'runs' ? ` OR x.id IN (SELECT latest.id FROM workers w JOIN projects wp ON wp.id=w.project_id JOIN runs latest ON latest.id=(SELECT newest.id FROM runs newest WHERE newest.project_id=w.project_id AND newest.worker_id=w.id ORDER BY newest.created_at DESC,newest.rowid DESC LIMIT 1) AND latest.project_id=w.project_id AND latest.worker_id=w.id WHERE w.project_id=x.project_id AND wp.owner_id=p.owner_id AND (w.status='error' OR latest.status IN ('failed','cancelled') OR (latest.status='completed' AND instr(latest.error,?)=1)))` : '';
+    return this.all(`SELECT x.* FROM ${table} x JOIN projects p ON p.id=x.project_id WHERE x.project_id=? AND p.owner_id=? AND (x.${actionable}${diagnostic} OR x.id IN (SELECT h.id FROM ${table} h JOIN projects hp ON hp.id=h.project_id WHERE h.project_id=? AND hp.owner_id=? AND NOT (h.${actionable}) ORDER BY h.created_at DESC,h.${tieBreaker} DESC LIMIT ?)) ORDER BY CASE WHEN x.${actionable} THEN 0 ELSE 1 END,x.created_at DESC,x.${tieBreaker} DESC`, [projectId, this.ownerId, ...(table === 'runs' ? [OUTPUT_INCOMPLETE_PREFIX] : []), projectId, this.ownerId, historyLimit]);
   }
   async workers(projectId: string) { return (await this.all(`SELECT w.*, ${workerRunSummary}, c.provider FROM workers w JOIN projects p ON p.id=w.project_id LEFT JOIN provider_connections c ON c.id=w.connection_id AND c.owner_id=p.owner_id WHERE w.project_id=? AND p.owner_id=? ORDER BY w.is_manager DESC, w.created_at, w.id`, [projectId, this.ownerId])).map(workerFromRow); }
   async worker(projectId: string, id: string) {

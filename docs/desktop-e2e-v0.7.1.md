@@ -1,0 +1,76 @@
+# Desktop 0.7.1 verification — November 15, 2026
+
+This follow-up starts from a clean clone of private main `43648cc`. The disposable
+workspace and local model weights from November 12 were no longer present. The
+hosted Site v6 and its D1 data are separate and remain unchanged.
+
+## Corrections found by this campaign
+
+- A latest completed response with an empty/size/token-limit warning could leave
+  an idle worker looking problem-free. Office attention and the worker drawer now
+  show **Response incomplete**, with an amber diagnostic badge. Paused availability
+  and pending owner proposals keep their own primary labels. Run completion does
+  not become a product acceptance or a manufactured execution failure.
+- After more than 80 project-detail / 200 history rows, another worker's history
+  could hide a current incomplete diagnostic while Manager still counted it.
+  The scoped query now retains each worker's latest relevant diagnostic separately
+  from bounded history. A newer successful response clears the older diagnostic.
+  Latest failed/cancelled responses remain visible for paused workers too.
+- Equal-millisecond runs could sort by random UUID while Manager used insertion
+  order. Run lists and their history limits now use the same `created_at, rowid`
+  order as Manager. Tasks and approvals keep their existing ordering.
+- Native Codex could report ChatGPT authentication without identifying its owner.
+  The UI now explains that precise condition. Authentication remains false, models
+  stay unverified and the account/run gate remains closed. No identity is invented.
+
+New regression cases first reproduced the diagnostic and ordering failures, then
+passed after the corrections. No migrations, provider entitlements or native tool
+permissions were weakened.
+
+## Verification completed before packaging
+
+- `npm ci` from the retained lockfile and Node 24 / npm 11.
+- `npm run check`: **750/750 tests passed**, no skips, including all seven actual
+  disposable PostgreSQL cases against PostgreSQL 17.12.
+- Complete workspace build and desktop build passed.
+- Independent review and focused actual SQLite/API checks passed, including
+  equal-time runs, canonical warning prefixes, owner/project isolation, paused
+  workers and successful follow-up clearing.
+- A Chromium component/CSS fixture passed ten checks of visible incomplete
+  notices, computed amber styling, paused/approval priority and later completion.
+  It is an authored fixture, not provider inference or complete Office E2E.
+
+The Linux GUI suite originally stopped twice at an authored preview Add click:
+no task row appeared within five seconds. The original failures remain recorded;
+no runtime error was observed and the exact original input-delivery cause was not
+established. The QA fixture now gives its own buttons stable IDs, explicitly
+focuses the target, sends one 50-ms trusted mouse click and observes delivery.
+There is no mutation retry. On an isolated authenticated QA display, both real
+clicks and 76 baseline assertions passed before the final source build. Current
+0.7.1 multi-suite UI acceptance and Windows installer acceptance are recorded
+separately when their actual runs finish; a new binary is not claimed here yet.
+
+## Actual native account probe and limits
+
+The application's default bundled official Codex 0.167.1 passed actual RPC
+initialization and `account/read`. A separate read-only protocol diagnostic saw
+nine models, but its ChatGPT account returned no account ID, email or routing
+identity. The production adapter correctly returned `authenticated:false`,
+`authMode:none`, `status:error` and no verified models. A fresh probe after the
+message correction preserved this gate and displayed the precise explanation.
+The global Cloud CLI is a different version and its login-status message does
+not verify an Office account. Authentication files were never read or copied;
+no real inference, login or logout was performed by these probes.
+
+Real owner subscription sign-in/inference therefore remains unverified. Claude
+subscription integration stays gated on prior Anthropic approval; opening the
+standalone tool is separate. Ollama/ordinary chat adapters still generate
+text/code without browser/terminal/repository tools. A durable autonomous
+cross-provider verify/repair scheduler and a per-run Cancel control are not
+implemented features; repeating tests does not create them. Local Office data
+does not automatically synchronize between computers.
+
+The November 12 campaign's three assisted reference products and its 22 actual
+local-model runs with zero accepted products remain separate historical evidence
+in [the 0.7.0 report](desktop-e2e-v0.7.0.md). This follow-up does not relabel those
+failures or the current read-only account probe as successful subscription work.

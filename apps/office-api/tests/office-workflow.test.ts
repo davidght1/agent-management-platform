@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Approval, Connection, Message, Project, ProjectDetail, ProjectResult, Run, Task, Worker } from '@amp/office-contracts';
+import { OUTPUT_TOKEN_LIMIT_WARNING } from '@amp/office-contracts';
 import { createApp } from '../src/app.js';
+import { managerSnapshot } from '../src/manager.js';
+import { OfficeStore } from '../src/store.js';
 import type { OfficeEnv } from '../src/types.js';
 import type { ProviderRunResult } from '../src/providers/index.js';
 import { createTestDatabase } from './d1-adapter.js';
@@ -320,6 +323,110 @@ describe('office workflow across approvals, workers, manager and refresh', () =>
     expect(snapshot.approvals.filter((a) => a.status !== 'pending')).toHaveLength(200);
     expect(snapshot.runs.filter((r) => r.status === 'completed')).toHaveLength(80);
     expect((await call(refreshPath(project, approval), 'POST')).status).toBe(409);
+  });
+
+  it.each(['idle', 'paused'] as const)('retains latest incomplete output for an %s worker beyond other workers\' bounded history', async workerStatus => {
+    const project = await office('Older incomplete response'), historyWorker = await configure(project, project.workers[0]!, await connection());
+    const worker = (await call<{ worker: Worker }>(`/api/projects/${project.project.id}/workers`, 'POST', { name: 'Incomplete builder', role: 'Testing', connectionId: historyWorker.connectionId, model: 'qa-model' })).data.worker;
+    start.mockResolvedValueOnce({ status: 'completed', providerSessionId: null, output: 'Controlled partial product fixture.', error: OUTPUT_TOKEN_LIMIT_WARNING });
+    const pending = await task(project, worker, 'Partial response', false);
+    const incomplete = (await call<{ run: Run }>(runPath(project, pending), 'POST', { requestId: 'older-incomplete' })).data.run;
+    expect(incomplete).toMatchObject({ status: 'completed', error: OUTPUT_TOKEN_LIMIT_WARNING });
+    if (workerStatus === 'paused') expect((await call(`/api/projects/${project.project.id}/workers/${worker.id}`, 'PATCH', { status: 'paused' })).status).toBe(200);
+    const insertRun = database.sqlite.prepare("INSERT INTO runs(id,project_id,worker_id,task_id,request_id,provider,runtime,model,connection_id,status,output,error,created_at,finished_at) VALUES(?,?,?,NULL,?,'openai','chat','qa-model',?,'completed','Controlled history fixture.',NULL,?,?)");
+    const fillHistory = (date: string) => {
+      for (let index = 0; index < 205; index++) insertRun.run(crypto.randomUUID(), project.project.id, historyWorker.id, crypto.randomUUID(), historyWorker.connectionId, date, date);
+    };
+    fillHistory('2099-01-01T00:00:00.000Z');
+    const store = new OfficeStore(database.db, 'qa-owner');
+    const manager = JSON.parse(await managerSnapshot(store, project.project.id, await store.project(project.project.id), await store.workers(project.project.id)));
+    expect(manager.incompleteOutputCurrentWorkerCount).toBe(1);
+    const snapshot = await detail(project);
+    expect(snapshot.workers.find(item => item.id === worker.id)!.status).toBe(workerStatus);
+    expect(snapshot.runs.find(item => item.id === incomplete.id)).toMatchObject({ status: 'completed', error: OUTPUT_TOKEN_LIMIT_WARNING });
+    expect(snapshot.runs).toHaveLength(81);
+    expect((await store.actionableCollection('runs', project.project.id)).map(item => item.id)).toContain(incomplete.id);
+    expect(await store.actionableCollection('runs', project.project.id)).toHaveLength(201);
+    const followupId = crypto.randomUUID();
+    insertRun.run(followupId, project.project.id, worker.id, 'later-complete-response', historyWorker.connectionId, '2100-01-01T00:00:00.000Z', '2100-01-01T00:00:00.000Z');
+    fillHistory('2101-01-01T00:00:00.000Z');
+    const repaired = await detail(project);
+    expect(repaired.runs).toHaveLength(80);
+    expect(repaired.runs.some(item => item.id === incomplete.id || item.id === followupId)).toBe(false);
+    const managerAfterRepair = JSON.parse(await managerSnapshot(store, project.project.id, await store.project(project.project.id), await store.workers(project.project.id)));
+    expect(managerAfterRepair.incompleteOutputCurrentWorkerCount).toBe(0);
+  });
+
+  it.each(['failed', 'cancelled'] as const)('retains only the latest %s diagnostic when its worker is paused', async status => {
+    const project = await office('Paused terminal diagnostic'), historyWorker = await configure(project, project.workers[0]!, await connection());
+    const worker = (await call<{ worker: Worker }>(`/api/projects/${project.project.id}/workers`, 'POST', { name: 'Paused builder', role: 'Testing', connectionId: historyWorker.connectionId, model: 'qa-model' })).data.worker;
+    start.mockResolvedValueOnce({ status, providerSessionId: null, output: '', error: 'Controlled terminal diagnostic.' });
+    const pending = await task(project, worker, 'Terminal response', false);
+    const terminal = (await call<{ run: Run }>(runPath(project, pending), 'POST', { requestId: 'older-terminal' })).data.run;
+    expect(terminal.status).toBe(status);
+    expect((await call(`/api/projects/${project.project.id}/workers/${worker.id}`, 'PATCH', { status: 'paused' })).status).toBe(200);
+    const insertRun = database.sqlite.prepare("INSERT INTO runs(id,project_id,worker_id,task_id,request_id,provider,runtime,model,connection_id,status,output,created_at,finished_at) VALUES(?,?,?,NULL,?,'openai','chat','qa-model',?,'completed','Controlled success.',?,?)");
+    const fillHistory = (date: string) => {
+      for (let index = 0; index < 205; index++) insertRun.run(crypto.randomUUID(), project.project.id, historyWorker.id, crypto.randomUUID(), historyWorker.connectionId, date, date);
+    };
+    fillHistory('2099-01-01T00:00:00.000Z');
+    const snapshot = await detail(project);
+    expect(snapshot.workers.find(item => item.id === worker.id)!.status).toBe('paused');
+    expect(snapshot.runs.find(item => item.id === terminal.id)).toMatchObject({ status, error: 'Controlled terminal diagnostic.' });
+    expect(snapshot.runs).toHaveLength(81);
+    const repairedId = crypto.randomUUID();
+    insertRun.run(repairedId, project.project.id, worker.id, 'newer-success', historyWorker.connectionId, '2100-01-01T00:00:00.000Z', '2100-01-01T00:00:00.000Z');
+    fillHistory('2101-01-01T00:00:00.000Z');
+    const repaired = await detail(project);
+    expect(repaired.runs).toHaveLength(80);
+    expect(repaired.runs.some(item => item.id === terminal.id || item.id === repairedId)).toBe(false);
+  });
+
+  it('scopes retained diagnostics to their owner and office, exact warning prefix and newest worker response', async () => {
+    const project = await office('Scoped diagnostics'), sibling = await office('Sibling diagnostics'), foreign = await office('Foreign diagnostics', 'other-owner');
+    const createWorker = async (name: string) => (await call<{ worker: Worker }>(`/api/projects/${project.project.id}/workers`, 'POST', { name, role: 'Testing' })).data.worker;
+    const warningWorker = await createWorker('Current partial output');
+    const insertRun = database.sqlite.prepare("INSERT INTO runs(id,project_id,worker_id,task_id,request_id,provider,runtime,model,connection_id,status,output,error,created_at,finished_at) VALUES(?,?,?,NULL,?,'openai','chat','qa-model',NULL,'completed','Controlled source.',?,?,?)");
+    const seed = (office: ProjectDetail, worker: Worker, error: string | null, date = '2000-01-01T00:00:00.000Z') => {
+      const id = crypto.randomUUID(); insertRun.run(id, office.project.id, worker.id, crypto.randomUUID(), error, date, date); return id;
+    };
+    const warningId = seed(project, warningWorker, OUTPUT_TOKEN_LIMIT_WARNING);
+    const excluded = [];
+    for (const error of ['Ordinary response metadata.', 'output incomplete: wrong case']) excluded.push(seed(project, await createWorker(error), error));
+    const recoveredWorker = await createWorker('Already repaired');
+    excluded.push(seed(project, recoveredWorker, OUTPUT_TOKEN_LIMIT_WARNING));
+    excluded.push(seed(project, recoveredWorker, null)); // Equal timestamps: the later stored row is authoritative.
+    const siblingId = seed(sibling, sibling.workers[0]!, OUTPUT_TOKEN_LIMIT_WARNING);
+    const foreignId = seed(foreign, foreign.workers[0]!, OUTPUT_TOKEN_LIMIT_WARNING);
+    for (let index = 0; index < 205; index++) seed(project, project.workers[0]!, null, '2099-01-01T00:00:00.000Z');
+    const snapshot = await detail(project);
+    expect(snapshot.runs).toHaveLength(81);
+    expect(snapshot.runs.some(item => item.id === warningId)).toBe(true);
+    expect(snapshot.runs.every(item => item.projectId === project.project.id && ![...excluded, siblingId, foreignId].includes(item.id))).toBe(true);
+    const store = new OfficeStore(database.db, 'qa-owner');
+    expect((await store.actionableCollection('runs', sibling.project.id)).map(item => item.id)).toEqual([siblingId]);
+    expect(await store.actionableCollection('runs', foreign.project.id)).toEqual([]);
+    expect(await new OfficeStore(database.db, 'other-owner').actionableCollection('runs', project.project.id)).toEqual([]);
+    expect((await call(`/api/projects/${foreign.project.id}`)).status).toBe(404);
+  });
+
+  it.each([false, true])('keeps API run order consistent with Manager for equal timestamps (newest incomplete: %s)', async newestIncomplete => {
+    const project = await office('Equal-time run diagnostics'), worker = project.workers[0]!;
+    // Deliberately make the older ID sort above the newer one. Insertion order,
+    // not a random UUID, resolves the same-millisecond tie in Manager readiness.
+    const olderId = 'ffffffff-ffff-4fff-8fff-ffffffffffff', newerId = '00000000-0000-4000-8000-000000000001';
+    const createdAt = '2099-01-01T00:00:00.000Z';
+    const insertRun = database.sqlite.prepare("INSERT INTO runs(id,project_id,worker_id,task_id,request_id,provider,runtime,model,connection_id,status,output,error,created_at,finished_at) VALUES(?,?,?,NULL,?,'openai','chat','qa-model',NULL,'completed','Controlled equal-time fixture.',?,?,?)");
+    insertRun.run(olderId, project.project.id, worker.id, 'older-equal-time', newestIncomplete ? null : OUTPUT_TOKEN_LIMIT_WARNING, createdAt, createdAt);
+    insertRun.run(newerId, project.project.id, worker.id, 'newer-equal-time', newestIncomplete ? OUTPUT_TOKEN_LIMIT_WARNING : null, createdAt, createdAt);
+    const store = new OfficeStore(database.db, 'qa-owner');
+    const manager = JSON.parse(await managerSnapshot(store, project.project.id, await store.project(project.project.id), await store.workers(project.project.id)));
+    const snapshot = await detail(project);
+    expect({ firstRunId: snapshot.runs[0]!.id, incompleteCount: manager.incompleteOutputCurrentWorkerCount }).toEqual({ firstRunId: newerId, incompleteCount: Number(newestIncomplete) });
+    expect(snapshot.runs.map(item => item.id)).toEqual([newerId, olderId]);
+    expect((await store.actionableCollection('runs', project.project.id, 1)).map(item => item.id)).toEqual([newerId]);
+    expect((await store.collection('runs', project.project.id, 1)).map(item => item.id)).toEqual([newerId]);
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('records one winning decision under concurrent contradictory clicks and rejects the losing action', async () => {

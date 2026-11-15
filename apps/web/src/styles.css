@@ -798,6 +798,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .agent-state-working { color: #3c7f55; }
 .agent-state-waiting_approval { color: #af8c41; }
 .agent-state-error { color: #a54444; }
+.agent-state-incomplete { color: #8a5b0a; }
 .agent-profile-list dd { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; }
 .agent-profile-list dd>i { width: 5px; height: 5px; border-radius: 50%; }
 .agent-card-actions>button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 3px 0; font-size: 12px; color: #6b7280; flex: 1; }

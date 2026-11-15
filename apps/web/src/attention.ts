@@ -1,4 +1,4 @@
-import type { ProjectDetail, Run } from '@amp/office-contracts';
+import { isIncompleteOutputWarning, type ProjectDetail, type Run } from '@amp/office-contracts';
 
 export interface OfficeAlert {
   key: string;
@@ -36,6 +36,10 @@ export function officeAlerts(detail: ProjectDetail): OfficeAlert[] {
     const run = latestRuns.get(worker.id);
     if (worker.status === 'waiting_approval' && run && (run.status === 'running' || run.status === 'starting')) {
       providerActions.push({ key: `run:${run.id}:provider-action`, kind: 'provider_action', workerId: worker.id, workerName: worker.name, title: 'Provider action required', detail: run.error || 'This run is waiting for an action at the model provider. Open the worker to review the requirement.' });
+    }
+    if (run?.status === 'completed' && isIncompleteOutputWarning(run.error)) {
+      errors.push({ key: `run:${run.id}:incomplete`, kind: 'error', workerId: worker.id, workerName: worker.name, title: 'Response incomplete', detail: run.error! });
+      continue;
     }
     if (worker.status !== 'error' && run?.status !== 'failed') continue;
     errors.push({

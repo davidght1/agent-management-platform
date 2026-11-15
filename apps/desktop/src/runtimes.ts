@@ -240,7 +240,10 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     try {
       rpc = await codexControl(); response = await rpc.request('account/read', { refreshToken: false }); account = codexAccount(response);
       if (account.type !== 'chatgpt') { invalidateCodexCatalog(); return subscriptionStatus('codex', account.type === 'apiKey' ? 'Codex is using an API credential. Sign in with ChatGPT to use the subscription lane.' : 'Sign in to the official Codex runtime with ChatGPT.'); }
-      if (!accountIdentity(account)) throw new RuntimeError('Codex did not identify its signed-in account.');
+      if (!accountIdentity(account)) {
+        invalidateCodexCatalog();
+        return { ...subscriptionStatus('codex', 'Codex reports ChatGPT sign-in, but its native runtime did not identify the account owner. Refresh or reconnect the official native account before using this connection.'), status: 'error' };
+      }
     } catch { invalidateCodexCatalog(); return { ...subscriptionStatus('codex', 'Codex could not verify its native sign-in. Refresh the native account or sign in again.'), status: 'error' }; }
     // Stable account/read has no stable ID in some Codex versions. Never cache by
     // email alone or across an auth/process generation, and never read token files.

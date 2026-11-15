@@ -1,0 +1,149 @@
+{
+  "kind": "actual-verified-private-desktop-071-delivery",
+  "date": "2026-11-15",
+  "repositoryVisibility": "PRIVATE",
+  "version": "0.7.1",
+  "productionSource": "bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4",
+  "packagingAndValidationSource": "ad234ea57bb21ee2f7916d6b771a9bb46af9bcef",
+  "windowsAcceptance": {
+    "runId": 43723037710,
+    "attempt": 1,
+    "conclusion": "success",
+    "bothJobsAndRequiredStepsPassed": true
+  },
+  "foundation": {
+    "runId": 43723037805,
+    "sourceTestsPassed": 751,
+    "sourceSkips": 0,
+    "actualPostgreSQLCases": 7,
+    "controlledStorageTestsPassed": 16,
+    "buildPassed": true
+  },
+  "assertions": {
+    "installerAssetId": 751244501,
+    "installerSha256": "2572694d898a14a5886d56b14513e8861934f1e10fd7ebbeaa40b2a52a7dd6ae",
+    "installerBytes": 368098728,
+    "localSuites": {
+      "model-download": 7,
+      "desktop-ui": 116,
+      "knowledge": 18,
+      "edit-conflicts": 12,
+      "chat": 14,
+      "workflows": 58
+    },
+    "localAssertionCount": 225,
+    "previewAssertionCount": 31,
+    "installedAssertionCount": 256,
+    "managedAssertionsCountedSeparately": 18,
+    "ownershipHelperAssertionsCountedSeparately": 10
+  },
+  "publication": {
+    "conclusion": "success",
+    "headSha": "567d63dfc4e653eeb100b6eb8b63e265f2e724ef",
+    "status": "completed",
+    "url": "https://github.com/davidght1/agent-management-platform/actions/runs/43726828050"
+  },
+  "release": {
+    "assets": [
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.1/Agent-Office-Managed-Ollama-acceptance.zip",
+        "digest": "sha256:9569694910ba0c58b3529cfe7cdb355cba3fb9985c749685fe85796ff62b8e9a",
+        "id": 751261289,
+        "name": "Agent-Office-Managed-Ollama-acceptance.zip",
+        "size": 1616,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.1/Agent-Office-Setup-0.7.1.exe",
+        "digest": "sha256:2572694d898a14a5886d56b14513e8861934f1e10fd7ebbeaa40b2a52a7dd6ae",
+        "id": 751244501,
+        "name": "Agent-Office-Setup-0.7.1.exe",
+        "size": 368098728,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.1/Agent-Office-Setup-0.7.1.exe.sha256",
+        "digest": "sha256:4deb2bab3dc042af1547120266d6e2e80f53d91fa5f8a3307f443b1b7b7d3b47",
+        "id": 751245191,
+        "name": "Agent-Office-Setup-0.7.1.exe.sha256",
+        "size": 96,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.1/Agent-Office-Windows-acceptance.zip",
+        "digest": "sha256:927be20144a7cd7fec2d0fd676bc80f768c5b2e35e060697f8e0097d663056ef",
+        "id": 751261191,
+        "name": "Agent-Office-Windows-acceptance.zip",
+        "size": 1570,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.1/Agent-Office-Windows-local-E2E.zip",
+        "digest": "sha256:93b54ebf397b2cee3ace5b2080bc9e998720cffa9840f33222b0813be4bb49ab",
+        "id": 751261536,
+        "name": "Agent-Office-Windows-local-E2E.zip",
+        "size": 939849,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.1/Agent-Office-Windows-preview-reliability.zip",
+        "digest": "sha256:f60126694748b63302737b22ac9f695e0643aa7b3b5b8589c585a2482ce5a173",
+        "id": 751261422,
+        "name": "Agent-Office-Windows-preview-reliability.zip",
+        "size": 272995,
+        "state": "uploaded"
+      },
+      {
+        "browser_download_url": "https://github.com/davidght1/agent-management-platform/releases/download/v0.7.1/Agent-Office-Windows-signature-host.zip",
+        "digest": "sha256:2de95ef060b8c9fded98955a6134f26ec6db95c57d76455a75a264201e033446",
+        "id": 751329515,
+        "name": "Agent-Office-Windows-signature-host.zip",
+        "size": 1217,
+        "state": "uploaded"
+      }
+    ],
+    "draft": false,
+    "html_url": "https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.1",
+    "id": 446114828,
+    "prerelease": true,
+    "tag_name": "v0.7.1",
+    "target_commitish": "ad234ea57bb21ee2f7916d6b771a9bb46af9bcef"
+  },
+  "publishedInstallerRebuiltOrReuploaded": false,
+  "independentDownloadedInstallerSha256": "2572694d898a14a5886d56b14513e8861934f1e10fd7ebbeaa40b2a52a7dd6ae",
+  "localUi": {
+    "assertions": 155,
+    "realModelInference": false
+  },
+  "controlledRealOfficeUi": {
+    "assertions": 23,
+    "explicitNativeProtocolFixture": true,
+    "realModelInference": false
+  },
+  "actualNativeNegativeGates": {
+    "assertions": 25,
+    "defaultBundledRuntimes": true,
+    "realOwnerPositiveSignInTested": false,
+    "paidInferenceTested": false
+  },
+  "recovery": {
+    "kind": "interrupted-native-job",
+    "preservedPartialBytes": 32,
+    "partialSha256": "c744ab81630dd3b7126cad23a97e30cc3991c8765c35dd075100f0edaf9621d5",
+    "automaticRetryClaimed": false,
+    "provider": "ollama",
+    "genuineInterruptionTested": true
+  },
+  "knownLimits": [
+    "Real owner subscription sign-in and inference unverified",
+    "Claude subscription integration requires prior provider approval",
+    "No durable autonomous cross-provider verify/repair scheduler or per-run Cancel",
+    "Optional real-service-outage coordination test not run",
+    "The older 22-run Ollama product campaign still has zero accepted products; fixture/reference successes are distinct",
+    "Local Office data does not automatically synchronize across computers"
+  ],
+  "originalProofBytes": "Exact originals are the service-hashed release ZIP assets. Readable Git JSON extracts may normalize CRLF to LF.",
+  "hostedSiteOrD1Changed": false,
+  "oldArtifactsOrFailedDraftsDeleted": false,
+  "billingSettingsChanged": false
+}

@@ -1,0 +1,69 @@
+{
+  "mode": "fresh-local-desktop-workflow-qa",
+  "model": null,
+  "assertions": [
+    "The fresh workflow profile uses the protected desktop session and isolated renderer",
+    "WORKFLOW QA ALPHA is created through the actual organization UI",
+    "ALPHA QA WORKER keeps its own office Manager and reporting line",
+    "ALPHA PRIVATE APPROVAL TASK is saved with the correct office worker",
+    "WORKFLOW QA BETA is created through the actual organization UI",
+    "BETA QA WORKER keeps its own office Manager and reporting line",
+    "BETA PRIVATE QUEUED TASK is saved with the correct office worker",
+    "Switching organizations closes the previous office worker workspace",
+    "The second organization shows its own workers without the first office worker",
+    "The second task board does not reuse the first organization task list",
+    "Task reassignment choices are restricted to the active organization",
+    "Pending task proposals are not carried into another organization approval panel",
+    "Report agent and pending-approval counts match the current office records",
+    "Report task/run outcomes come from recorded worker state rather than simulated completion",
+    "An unconfigured Manager is not presented as capable of generating a live briefing",
+    "Both UI-created offices and their independent records survive a normal app restart",
+    "Workflow testing never installs an engine or downloads model weights",
+    "Workflow UI has no uncaught renderer errors (0)"
+  ],
+  "errors": [],
+  "skipped": [
+    "Task approvals, inference, interruption and offline tests require AMP_DESKTOP_TEST_MODEL with an already-installed actual local model."
+  ],
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "modelPullRequests": [],
+  "engineMutationRequests": [],
+  "actualRuns": [],
+  "startups": [
+    {
+      "phase": "initial",
+      "attempt": 1,
+      "automaticRetries": 0,
+      "startedAt": "2026-11-15T13:22:04.591Z",
+      "timeoutMs": 30000,
+      "outcome": "ready",
+      "rootCause": "not-a-failed-startup",
+      "nativeLaunchStartedAt": "2026-11-15T13:22:04.592Z",
+      "electronConnectedAfterMs": 438,
+      "readyAfterMs": 756,
+      "exceededOriginal30SecondBudget": false
+    },
+    {
+      "phase": "normal-restart",
+      "attempt": 1,
+      "automaticRetries": 0,
+      "startedAt": "2026-11-15T13:22:22.283Z",
+      "timeoutMs": 30000,
+      "outcome": "ready",
+      "rootCause": "not-a-failed-startup",
+      "nativeLaunchStartedAt": "2026-11-15T13:22:22.283Z",
+      "electronConnectedAfterMs": 347,
+      "readyAfterMs": 621,
+      "exceededOriginal30SecondBudget": false
+    }
+  ],
+  "windowsStopDiagnostics": [],
+  "explicitPerJobCancellationTested": false,
+  "cancellationCapability": "There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.",
+  "offline": {
+    "enabled": false,
+    "tested": false
+  },
+  "passed": true
+}

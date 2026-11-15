@@ -1,0 +1,10 @@
+{
+  "ownedDisplay": ":98",
+  "pid": 6203,
+  "exactExecutableAndConfigVerified": true,
+  "startIdentityVerifiedBeforeStop": true,
+  "stopped": true,
+  "managedDisplay0NotTouched": true,
+  "nativeGuiEvidence": "native-account-gates-gui-proc-stat/sanitized-evidence.json",
+  "databaseCleanup": "database/cleanup.json"
+}

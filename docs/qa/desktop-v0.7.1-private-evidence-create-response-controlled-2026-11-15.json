@@ -1,0 +1,27 @@
+{
+  "kind": "private-qa-draft-creation-response-regression",
+  "actualPriorFailedRun": 43720287675,
+  "priorFailureRetained": true,
+  "realGitHubMutationsPerformedByThisValidation": false,
+  "change": "Create the private draft using structured REST POST input and validate the returned object directly; no post-create list refetch, retries or relaxed guards.",
+  "controlledTests": {
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "log": "private-evidence-helper-create-response-tests.log"
+  },
+  "newCases": [
+    "First upload succeeds even if all release lists remain stale",
+    "Published created response rejected",
+    "Wrong source created response rejected",
+    "Wrong tag created response rejected",
+    "Missing created response rejected"
+  ],
+  "targetedEslintPassed": true,
+  "diffCheckPassed": true,
+  "originalPrivateDraftAndNoOverwritePoliciesPreserved": true,
+  "sourceHashes": {
+    "scripts/save-private-qa-evidence.mjs": "199ba74b3130d32a5066e0e8a67c33ac6af19a0130f71bf5f845dba41f254197",
+    "scripts/save-private-qa-evidence.test.mjs": "884e39e226b6005c9e3fcc490935a35a336721632f6dd1533db4ace2257fe893"
+  }
+}

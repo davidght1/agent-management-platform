@@ -1,0 +1,46 @@
+{
+  "kind": "qa-only-managed-ollama-operation-completion-fence",
+  "observedAt": "2026-11-15T14:12:32.813Z",
+  "historicalWindowsFailure": {
+    "run": 43721718920,
+    "failedStage": "Check source and tests",
+    "test": "persists exponential failed-update backoff while keeping the old engine available and allowing manual retry",
+    "observed": "updateRetryAt remained undefined at the default polling deadline",
+    "durationMs": 1072,
+    "log": "/workspace/scratch/qa-2026-11-15/windows-third-failure.log",
+    "exactHistoricalAsyncPhaseProven": false
+  },
+  "productionSource": {
+    "path": "apps/desktop/src/managed-ollama.ts",
+    "unchangedAgainstHead": true,
+    "sha256": "8ad7b6a7ac3a052576f2b0ff3b9c7df0d1c270aa77f42c537fadc629bcc1159f"
+  },
+  "testSource": {
+    "path": "apps/desktop/src/managed-ollama.test.ts",
+    "sha256": "0799abf0c0117382c34e711c4ed3ec7292920e76439f9f0f62871bc94a886b35"
+  },
+  "fix": "Await existing public start() join of the operation enqueued by install(), including persistence/cleanup; no production API, skip, retry or timeout change.",
+  "controlledGateProof": [
+    "Ready status may be published while previous-process cleanup remains pending.",
+    "Applying remains true and the operation completion promise remains unsettled behind the controlled stop gate.",
+    "A second install during that operation is deduplicated: no third download and no new retry timestamp.",
+    "Releasing the gate completes the operation.",
+    "The subsequent explicitly requested bad-checksum update actually runs and records backoff while the old healthy engine remains available."
+  ],
+  "unchangedAssertions": [
+    "15-minute first failure backoff",
+    "30-minute second failure backoff",
+    "retry state persistence after reopening",
+    "manual retry permitted",
+    "healthy previous engine retained",
+    "successful retry clears memory and disk backoff"
+  ],
+  "validation": {
+    "targetedTestsPassed": 41,
+    "targetedTestsFailed": 0,
+    "targetedEslint": "passed",
+    "diffWhitespace": "passed"
+  },
+  "sourceFrozen": true,
+  "modelOrOwnerAuthActions": false
+}

@@ -1,0 +1,237 @@
+{
+  "mode": "local-desktop-qa",
+  "reducedMotionForQa": true,
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "assertions": [
+    "Native local session opens without a hosted login",
+    "Renderer has no Node require",
+    "Loopback API rejects an anonymous HTTP client",
+    "Creates an office through the desktop UI",
+    "Every empty office automatically receives its own Manager",
+    "UI-created worker reports to the office Manager",
+    "Saving a meeting agenda creates only its approval-required Manager preparation task, with no inference",
+    "Meeting View task opens its exact saved preparation task rather than a generic task board",
+    "Exact task navigation clears an unrelated worker filter",
+    "Global search Enter opens the exact matching task and clears the search",
+    "Global search Enter opens a matching page when no organization, worker or task matches",
+    "Meeting and global-search navigation never start a provider run",
+    "The existing Agent editor distinguishes subscription accounts, free local models and separately billed API connections",
+    "Provider choices use nonempty source groups instead of inventing unavailable connections",
+    "The Agent editor lists only actual saved provider connections",
+    "Model connection sources: Agent title, tabs and footer remain visible inside the dialog and window",
+    "Model connection sources: the scrolling form body stays between tabs and footer without overlapping either",
+    "Model connection sources: the visible model control receives pointer input and is not covered by the footer",
+    "Model connection sources: scrolling to the form bottom and back to a model control does not move the dialog chrome",
+    "Model connection sources: only the designated Agent form scrollport scrolls",
+    "A worker conversation cannot be read through another office",
+    "Claude Office subscription stays blocked without Anthropic product approval",
+    "Claude UI offers the standalone official tool without an Office subscription login",
+    "A fresh office does not claim an app-managed engine or silently adopt existing model weights",
+    "Opening local engine maintenance never begins a runtime download or activation",
+    "The maintenance panel reports the actual external version when known and keeps an unreported installation unknown",
+    "Engine version fields use recorded metadata and keep an unreported installation unknown",
+    "Maintenance distinguishes engine and model updates from the private application updater",
+    "Check for updates automatically reflects its stored initial preference",
+    "Update app-managed Ollama when idle reflects its stored initial preference",
+    "Update tracked model weights automatically reflects its stored initial preference",
+    "Automatic maintenance preferences can be changed through the UI and are persisted",
+    "Local maintenance can be collapsed without starting setup",
+    "Inspecting maintenance and changing preferences never installs an engine or downloads model weights",
+    "The bundled local library offers a substantial catalog and three explicit starter packs",
+    "Catalog entries have real weight sizes and local text-only tags rather than cloud routes",
+    "Catalog initially shows models without starting a download",
+    "Every rendered model card corresponds to a catalog model tag",
+    "Library distinguishes physically installed weights from verified Office chat models",
+    "Library explains no account requirement and the actual text-only adapter capability",
+    "The library distinguishes selected new downloads from automatic updates to tracked installed tags",
+    "Hardware guidance shows actual RAM and CPU without inventing GPU capacity or the Ollama disk volume",
+    "Small pack resolves to at most eight concrete models",
+    "Small pack displays only its missing download weights before any action",
+    "Small pack requires a new installation choice and keeps an installed pack button disabled",
+    "Balanced pack resolves to at most eight concrete models",
+    "Balanced pack displays only its missing download weights before any action",
+    "Balanced pack requires a new installation choice and keeps an installed pack button disabled",
+    "Powerful pack resolves to at most eight concrete models",
+    "Powerful pack displays only its missing download weights before any action",
+    "Powerful pack requires a new installation choice and keeps an installed pack button disabled",
+    "Model search filters by the exact local model tag",
+    "Coding category shows only the actual catalog coding entries",
+    "Download-size filter selects 2–6 GB model weights",
+    "Installed-only filter uses actual Ollama discovery rather than catalog membership",
+    "RAM filter compares advisory model requirements with reported system memory",
+    "RAM guidance remains a user-selected filter",
+    "Clearing filters restores the full model library",
+    "Smallest-download sorting follows the catalog weight sizes",
+    "More models can be explored without installing their weights",
+    "Model details expose the recorded official source and licence links",
+    "Browsing, filtering and inspecting packs never starts an automatic model pull",
+    "Catalog acceptance testing leaves the installed Ollama weights unchanged"
+  ],
+  "errors": [],
+  "screenshotWarnings": [],
+  "model": null,
+  "modelPullRequests": [],
+  "engineMutationRequests": [],
+  "agentModelPicker": {
+    "sourceGroups": [
+      "Subscription accounts",
+      "Free on this computer",
+      "API connections"
+    ],
+    "localModelTested": false,
+    "subscriptionModelCatalogTested": false,
+    "connectionGroups": [],
+    "geometryChecks": [
+      {
+        "stage": "Model connection sources",
+        "dialog": {
+          "top": 145.734375,
+          "right": 974,
+          "bottom": 666.265625,
+          "left": 206,
+          "width": 768,
+          "height": 520.53125
+        },
+        "heading": {
+          "top": 145.734375,
+          "right": 974,
+          "bottom": 227.328125,
+          "left": 206,
+          "width": 768,
+          "height": 81.59375
+        },
+        "title": {
+          "top": 165.734375,
+          "right": 447.59375,
+          "bottom": 187.328125,
+          "left": 284,
+          "width": 163.59375,
+          "height": 21.59375
+        },
+        "tabs": {
+          "top": 227.328125,
+          "right": 974,
+          "bottom": 271.828125,
+          "left": 206,
+          "width": 768,
+          "height": 44.5
+        },
+        "footer": {
+          "top": 601.265625,
+          "right": 974,
+          "bottom": 666.265625,
+          "left": 206,
+          "width": 768,
+          "height": 65
+        },
+        "scrollport": {
+          "top": 271.828125,
+          "right": 974,
+          "bottom": 601.265625,
+          "left": 206,
+          "width": 768,
+          "height": 329.4375
+        },
+        "target": {
+          "top": 461.671875,
+          "right": 950,
+          "bottom": 497.671875,
+          "left": 230,
+          "width": 720,
+          "height": 36,
+          "receivesPointer": true
+        },
+        "outerScrollers": []
+      }
+    ]
+  },
+  "maintenance": {
+    "initialEngine": {
+      "supported": false,
+      "mode": "external",
+      "status": "not-installed",
+      "message": "External Ollama is not reachable. Start it yourself, or explicitly set up the managed portable engine on supported Windows systems."
+    },
+    "initialSettings": {
+      "autoCheck": true,
+      "autoRuntimeUpdates": true,
+      "autoModelUpdates": true,
+      "trackedModels": []
+    },
+    "savedSettings": {
+      "autoCheck": false,
+      "autoRuntimeUpdates": false,
+      "autoModelUpdates": false,
+      "trackedModels": []
+    }
+  },
+  "localCatalog": {
+    "reviewedAt": "2026-11-11",
+    "modelCount": 30,
+    "hardware": {
+      "totalMemoryBytes": 18882662400,
+      "freeMemoryBytes": 17563553792,
+      "cpuCount": 4,
+      "platform": "linux",
+      "arch": "x64",
+      "diskScope": "app-data-volume",
+      "freeDiskBytes": 29098635264
+    },
+    "installedTags": [],
+    "chatAvailableTags": [],
+    "packs": [
+      {
+        "id": "small",
+        "name": "Small",
+        "tags": [
+          "qwen3.5:2b-q4_K_M",
+          "qwen2.5-coder:1.5b"
+        ],
+        "missingTags": [
+          "qwen3.5:2b-q4_K_M",
+          "qwen2.5-coder:1.5b"
+        ],
+        "estimatedMissingDownloadBytes": 2931843447
+      },
+      {
+        "id": "balanced",
+        "name": "Balanced",
+        "tags": [
+          "qwen3.5:4b-q4_K_M",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "missingTags": [
+          "qwen3.5:4b-q4_K_M",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "estimatedMissingDownloadBytes": 5816050708
+      },
+      {
+        "id": "powerful",
+        "name": "Powerful",
+        "tags": [
+          "qwen3.5:9b-q4_K_M",
+          "qwen2.5-coder:14b",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "missingTags": [
+          "qwen3.5:9b-q4_K_M",
+          "qwen2.5-coder:14b",
+          "phi4-mini:3.8b-q4_K_M"
+        ],
+        "estimatedMissingDownloadBytes": 18030826622
+      }
+    ]
+  },
+  "previewFocus": {
+    "windowId": 1,
+    "x11": {
+      "ownWindow": 27262979,
+      "focusedWindow": 27262979,
+      "matches": true
+    }
+  },
+  "passed": false,
+  "failure": "locator.waitFor: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe[title=\"Visual QA task board interactive preview\"]').contentFrame().locator('li') to be visible\u001b[22m\n\n    at /workspace/agent-management-platform/scripts/test-desktop-ui.mjs:454:30"
+}

@@ -1,0 +1,84 @@
+{
+  "mode": "actual-windows-private-local-model-acceptance",
+  "sourceCommit": "ad234ea57bb21ee2f7916d6b771a9bb46af9bcef",
+  "validationCommit": "ad234ea57bb21ee2f7916d6b771a9bb46af9bcef",
+  "platform": "win32",
+  "arch": "x64",
+  "model": "qwen3:0.6b",
+  "assertions": [
+    "Runtime reuse is explicitly scoped to the matching private Windows QA runner",
+    "The already completed managed-runtime verification supplies its actual production signature evidence",
+    "Only the ordinary executable from the actual activated QA version may be reused",
+    "A fresh executable SHA-256 matches both activation receipts and the prior verified evidence",
+    "The reused runtime version and official archive hash agree across the real verification receipts",
+    "Port 11434 is vacant before this helper starts its own service",
+    "The owned verified loopback runtime starts with a new empty QA model store",
+    "The desktop UI explicitly downloads the requested actual Qwen weights into the new QA store",
+    "The isolated QA store contains only the explicitly selected model tag",
+    "All actual Windows local inference suites keep using the same verified owned runtime"
+  ],
+  "suites": [
+    {
+      "name": "model-download",
+      "passed": true,
+      "assertionCount": 7,
+      "evidenceFile": "model-download/evidence.json"
+    },
+    {
+      "name": "desktop-ui",
+      "passed": true,
+      "assertionCount": 116,
+      "evidenceFile": "desktop-ui/evidence.json"
+    },
+    {
+      "name": "knowledge",
+      "passed": true,
+      "assertionCount": 18,
+      "evidenceFile": "knowledge/evidence.json"
+    },
+    {
+      "name": "edit-conflicts",
+      "passed": true,
+      "assertionCount": 12,
+      "evidenceFile": "edit-conflicts/evidence.json"
+    },
+    {
+      "name": "chat",
+      "passed": true,
+      "assertionCount": 14,
+      "evidenceFile": "chat/evidence.json"
+    },
+    {
+      "name": "workflows",
+      "passed": true,
+      "assertionCount": 58,
+      "evidenceFile": "workflows/workflow-evidence.json"
+    }
+  ],
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "repeatedAuthenticodeQuery": false,
+  "adoptedExistingService": false,
+  "runtime": {
+    "version": "0.40.16",
+    "executableSha256": "4ccefcbfecc50fb6526471adabbc20869dd614e29e351120b15083cb174b0b8a",
+    "archiveSha256": "50fcf5ad54277f2fa5d173ebfc93bcb017adbc0c9ef2314daabc96ca9e6aa64e",
+    "signatureSource": "reused-actual-production-Authenticode-receipt-plus-independent-executable-hash"
+  },
+  "ownServiceStopped": true,
+  "service": {
+    "loopback": "127.0.0.1:11434",
+    "cloudDisabled": true,
+    "contextLength": 8192,
+    "maxLoadedModels": 1,
+    "parallelRequests": 1
+  },
+  "modelDownload": {
+    "model": "qwen3:0.6b",
+    "coldDownload": true,
+    "cancelAndResumeTested": true,
+    "reportedBytes": 522653767,
+    "completedBytes": 522653767
+  },
+  "passed": true
+}

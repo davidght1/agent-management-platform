@@ -1,0 +1,88 @@
+{
+  "mode": "controlled-native-protocol-real-desktop-ui-sqlite",
+  "startedAt": "2026-11-15T13:31:50.510Z",
+  "nativeSignInTested": false,
+  "realModelInferenceTested": false,
+  "paidProviderInferenceTested": false,
+  "outputIsAuthoredFixture": true,
+  "ownerApprovalsDecided": 0,
+  "providerPermissionsDecided": 0,
+  "sourceCommitObserved": "bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4",
+  "compiledWebSourceCommitProvidedByCoordinator": "bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4",
+  "assertions": [
+    "Unauthenticated API access remains blocked",
+    "Actual desktop API reports the current application version",
+    "Explicit injected protocol fixture supplies its declared fixture catalog",
+    "Real runtime-to-Office lifecycle records a completed empty response with its incomplete warning",
+    "Response completion remains task done, distinct from product verification",
+    "Diagnostics do not fabricate a failed worker status",
+    "Actual Manager snapshot identifies the exact worker with incomplete output",
+    "Actual office attention displays the recorded incomplete response warning",
+    "Actual built UI displays the incomplete-only warning badge and color",
+    "UI reload recognizes the actual saved protocol-fixture connection",
+    "Actual worker drawer retains the exact runtime warning",
+    "The recorded warning is readable inside the actual scrollable activity card",
+    "Owner approval proposal remains pending and starts no run",
+    "Manager distinguishes pending owner approval from incomplete prior output",
+    "A subsequent real lifecycle completion saves the exact authored clean reply without a warning",
+    "Manager clears current incomplete attention while retaining historical evidence and the undecided owner proposal",
+    "Explicit result adoption preserves the exact reply and stays a draft",
+    "Current office attention clears the old incomplete response and keeps the owner proposal",
+    "Worker primary badge shows the actual pending proposal without a stale incomplete warning",
+    "Only the two explicit fixture responses ran; the owner proposal remains undecided",
+    "No native permission request was approved or left pending",
+    "Actual child protocol log contains two fixture turns and no login attempt",
+    "Actual built UI has no renderer exception or external network request"
+  ],
+  "rendererErrors": [],
+  "forbiddenRequests": [],
+  "cleanup": {
+    "browserClosed": true,
+    "serverClosed": true,
+    "runtimeDisposed": true,
+    "databaseClosed": true
+  },
+  "webAssets": [
+    {
+      "path": "assets/index-24InDfl_.js",
+      "bytes": 551718,
+      "sha256": "c1de23b76923bea9af073bb76c4ff9c4ebf873789c8ade013cb460d5e4d577b2"
+    },
+    {
+      "path": "assets/index-C2H617fh.css",
+      "bytes": 155079,
+      "sha256": "6343142b295c2b4a1e265be473a8d2098e152455b294ca43d6c63b37dba3f8b4"
+    },
+    {
+      "path": "assets/OfficeScene-CsfUUL9B.js",
+      "bytes": 548590,
+      "sha256": "ebaa16c12ce34d66d48678ed6dd23d0d80d52d406b24328628152f7d06e7a944"
+    },
+    {
+      "path": "index.html",
+      "bytes": 649,
+      "sha256": "b0578b058a90af4e45e2c990c8e7ab4484c699edd9bc2dcc6111b9bab4e63054"
+    }
+  ],
+  "browser": "156.0.8078.79",
+  "applicationVersion": "0.7.1",
+  "projectId": "e1b69f82-fe70-4aec-bd22-c331c26b9f00",
+  "workerId": "298b3337-f0f1-4b7f-b836-dca9f0a23969",
+  "initialRun": {
+    "id": "25f041ab-c4a2-48be-8a7c-8f7ccea2fcf5",
+    "status": "completed",
+    "outputBytes": 0,
+    "warning": "Output incomplete: the runtime completed without a visible text response. No usable product was verified."
+  },
+  "pendingApprovalId": "5adc35f9-60d8-4fe4-bfc3-be3ea0f225b4",
+  "cleanRun": {
+    "id": "fdcbcf2d-4531-4fbb-8223-fcfd7dd0471d",
+    "status": "completed",
+    "outputBytes": 87,
+    "sha256": "eb01c1e2923c30a0161ce3bbc85eb684b69b62944e3d6aabea63595f26f31949",
+    "error": null
+  },
+  "resultId": "210d5690-a9b0-451f-a84f-c672c595e072",
+  "finishedAt": "2026-11-15T13:31:59.896Z",
+  "accepted": true
+}

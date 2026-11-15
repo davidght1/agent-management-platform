@@ -1,0 +1,81 @@
+{
+  "kind": "actual-application-read-only-runtime-status",
+  "startedAt": "2026-11-15T13:01:51.039Z",
+  "sourceCommit": "43648cca78ed0c003c1473a32a50d8089080bcdf",
+  "inferenceStarted": false,
+  "loginOrLogoutCalled": false,
+  "authFilesReadOrCopiedByProbe": false,
+  "commandInjectionUsed": false,
+  "environmentOverridden": false,
+  "ownerIdentityVerified": false,
+  "tools": {
+    "codex": {
+      "resolved": true,
+      "standardDefaultResolution": true,
+      "bundled": true,
+      "command": "/workspace/agent-management-platform/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+      "args": [],
+      "version": "0.167.1",
+      "versionExitCode": 0,
+      "versionClassification": "known-version-output"
+    },
+    "claude-code": {
+      "resolved": true,
+      "standardDefaultResolution": true,
+      "bundled": true,
+      "command": "/workspace/agent-management-platform/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "args": [],
+      "version": "2.1.322",
+      "versionExitCode": 0,
+      "versionClassification": "known-version-output"
+    }
+  },
+  "providers": [
+    {
+      "provider": "codex",
+      "installed": true,
+      "authenticated": false,
+      "authMode": "none",
+      "status": "error",
+      "models": [],
+      "modelCatalogStatus": null,
+      "modelCatalogIncomplete": null,
+      "accountPresent": false,
+      "accountSha256": null,
+      "requiresProviderApproval": false,
+      "classification": "runtime-status-error"
+    },
+    {
+      "provider": "claude-code",
+      "installed": true,
+      "authenticated": false,
+      "authMode": "none",
+      "status": "signed-out",
+      "models": [],
+      "modelCatalogStatus": null,
+      "modelCatalogIncomplete": null,
+      "accountPresent": false,
+      "accountSha256": null,
+      "requiresProviderApproval": true,
+      "classification": "provider-approval-required"
+    },
+    {
+      "provider": "ollama",
+      "installed": false,
+      "authenticated": false,
+      "authMode": "none",
+      "status": "missing",
+      "models": [],
+      "modelCatalogStatus": "unavailable",
+      "modelCatalogIncomplete": null,
+      "accountPresent": false,
+      "accountSha256": null,
+      "requiresProviderApproval": false,
+      "classification": "runtime-missing"
+    }
+  ],
+  "statusCallCompleted": true,
+  "disposalCompleted": true,
+  "finishedAt": "2026-11-15T13:01:51.494Z",
+  "elapsedMs": 455
+}

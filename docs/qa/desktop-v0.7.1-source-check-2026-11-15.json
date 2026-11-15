@@ -1,0 +1,13 @@
+{
+  "mode": "actual-current-Foundation-CI",
+  "runId": 43723037805,
+  "sourceCommit": "ad234ea57bb21ee2f7916d6b771a9bb46af9bcef",
+  "productionSource": "bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4",
+  "sourceTestsPassed": 751,
+  "sourceTestsSkipped": 0,
+  "actualPostgreSQLCases": 7,
+  "controlledStorageTestsPassed": 16,
+  "controlledStorageTestsSkipped": 0,
+  "workspaceBuildPassed": true,
+  "nativeOwnerOrPaidInferenceClaimed": false
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "preserved-071-windows-controlled-test-failure",
+  "runId": 43721718920,
+  "sourceCommit": "cb4a4b2ac9a7644dd8e163c1068c4f606d4f9c90",
+  "conclusion": "failure",
+  "failedStep": "Check source and tests",
+  "failedCase": "managed portable engine > persists exponential failed-update backoff while keeping the old engine available and allowing manual retry",
+  "failedFile": "apps/desktop/src/managed-ollama.test.ts:124",
+  "assertion": "expected undefined to be defined",
+  "passedTests": 741,
+  "failedTests": 1,
+  "skippedTests": 8,
+  "signatureProbeAndPrivateProofUploadPassed": true,
+  "installationAndProductAcceptanceRan": false,
+  "historicalAsyncPhaseEstablished": false,
+  "controlledReproduction": "Ready health can precede operation cleanup; a next install can be legitimately deduplicated.",
+  "correction": "Await the existing public start() operation completion fence in completion-expected controlled fixtures; retain all backoff/persistence assertions.",
+  "productionBehaviorChanged": false,
+  "skipsOrRetriesAdded": false
+}

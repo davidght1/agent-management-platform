@@ -1,0 +1,23 @@
+{
+  "kind": "actual-default-application-status-after-missing-identity-message-fix",
+  "baseCommit": "43648cca78ed0c003c1473a32a50d8089080bcdf",
+  "uncommittedRuntimeSourceSha256": "8197f82b070c92d6c142b036c460d9cc316e0e8d066e83fae82c9cc45ba1b5f5",
+  "inferenceStarted": false,
+  "loginOrLogoutCalled": false,
+  "authFilesReadOrCopiedByProbe": false,
+  "environmentOverridden": false,
+  "commandInjectionUsed": false,
+  "startedAt": "2026-11-15T13:07:37.167Z",
+  "codex": {
+    "installed": true,
+    "authenticated": false,
+    "authMode": "none",
+    "status": "error",
+    "returnedModelCount": 0,
+    "accountPresent": false,
+    "specificMissingOwnerIdentityMessageShown": true
+  },
+  "actualBehaviorVerified": true,
+  "disposalCompleted": true,
+  "finishedAt": "2026-11-15T13:07:37.331Z"
+}

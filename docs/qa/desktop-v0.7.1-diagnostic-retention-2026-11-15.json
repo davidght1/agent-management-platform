@@ -1,0 +1,64 @@
+{
+  "kind": "actual-sqlite-office-api-latest-diagnostic-retention-regression",
+  "baseCommit": "43648cca78ed0c003c1473a32a50d8089080bcdf",
+  "sources": [
+    {
+      "path": "apps/office-api/src/store.ts",
+      "bytes": 17052,
+      "sha256": "933c52c2d0ac3e3295470563b44c9b52b4b6630dea3c033744cb964ee9765ef3"
+    },
+    {
+      "path": "apps/office-api/tests/office-workflow.test.ts",
+      "bytes": 39716,
+      "sha256": "d1db1077e61924ded2a4068d120cc91a786926efa6eecc2813821df2bc263e4f"
+    }
+  ],
+  "reproduction": {
+    "cases": 2,
+    "result": "both-failed-before-production-fix",
+    "testLabels": [
+      "idle latest completed incomplete response",
+      "paused latest completed incomplete response"
+    ],
+    "newerOtherWorkerCompletedRows": 205,
+    "managerCurrentIncompleteWorkerCount": 1,
+    "missingProjectDetailWarningRun": true,
+    "log": "/workspace/scratch/qa-2026-11-15/native-auth-probe/incomplete-retention-before-fix.log"
+  },
+  "fix": {
+    "scope": "Only latest worker run diagnostics outside separately bounded terminal history; no migration or authorization changes",
+    "conditions": [
+      "existing worker error status",
+      "latest run failed",
+      "latest run cancelled",
+      "latest run completed with exact trusted incomplete prefix"
+    ],
+    "canonicalPrefixCaseSensitive": true,
+    "latestOrdering": "created_at DESC,rowid DESC",
+    "historyLimitsUnchanged": {
+      "projectDetail": 80,
+      "defaultStore": 200
+    },
+    "checks": [
+      "idle and paused warning retained",
+      "paused failure and cancellation retained",
+      "new successful run clears older warnings and failures",
+      "equal creation timestamps use later row",
+      "noncanonical prefix not pinned",
+      "sibling office and foreign owner isolated"
+    ]
+  },
+  "validation": {
+    "focusedFiles": 4,
+    "testsPassed": 33,
+    "testsFailed": 0,
+    "targetedEslint": "passed",
+    "officeApiTypecheck": "passed",
+    "diffWhitespace": "passed",
+    "log": "/workspace/scratch/qa-2026-11-15/native-auth-probe/diagnostic-retention-focused-checks.log"
+  },
+  "realInferenceStarted": false,
+  "nativeAuthenticationFilesReadOrCopied": false,
+  "migrationsChanged": false,
+  "sourceFrozen": true
+}

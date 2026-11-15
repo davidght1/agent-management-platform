@@ -1,0 +1,14 @@
+{
+  "mode": "exact-owned-disposable-postgresql-cleanup",
+  "date": "2026-11-15",
+  "containerId": "e4fe29b900888e10e4ec47e1114079e4561fdf52084df1797cfcee7644256609",
+  "containerName": "amp-qa-20261115-ae2f8d11",
+  "ownerLabelVerified": true,
+  "testSchemasRemainingBeforeRemoval": 0,
+  "exactContainerRemoved": true,
+  "containerAbsentAfterRemoval": true,
+  "otherContainersVolumesImagesModified": false,
+  "evidencePreserved": true,
+  "connectionSelectorPreservedOutsideGit": true,
+  "connectionSelectorMode": "0o600"
+}

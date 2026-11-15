@@ -1,0 +1,66 @@
+{
+  "kind": "preserved-first-071-windows-failure",
+  "runId": 43718535498,
+  "sourceCommit": "bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4",
+  "conclusion": "failure",
+  "url": "https://github.com/davidght1/agent-management-platform/actions/runs/43718535498",
+  "cause": "GitHub Actions artifact storage quota exceeded; no installation/product acceptance ran after the required installer upload failed.",
+  "billingChanged": false,
+  "artifactsDeleted": false,
+  "jobs": [
+    {
+      "id": 132825222906,
+      "name": "windows-installer",
+      "conclusion": "failure",
+      "failed": [
+        "Save private built installer artifact",
+        "Save private managed runtime acceptance evidence"
+      ],
+      "skipped": [
+        "Download original private installer",
+        "Verify original installer bytes",
+        "Install and test the Windows application",
+        "Verify installed preview persistence without provider inference",
+        "Publish private desktop alpha",
+        "Post Run actions/setup-node@v4"
+      ],
+      "successful": [
+        "Set up job",
+        "Run actions/checkout@v4",
+        "Run actions/setup-node@v4",
+        "Verify private repository and installer source",
+        "Install locked dependencies",
+        "Validate Windows PowerShell syntax",
+        "Check source and tests",
+        "Build desktop application",
+        "Verify the managed portable Ollama runtime",
+        "Package Windows x64 installer",
+        "Calculate installer checksum",
+        "Save private Windows acceptance evidence",
+        "Save private preview reliability evidence",
+        "Save private Windows local-model end-to-end evidence",
+        "Post Run actions/checkout@v4",
+        "Complete job"
+      ]
+    },
+    {
+      "id": 132825223123,
+      "name": "windows-signature-host-probe",
+      "conclusion": "failure",
+      "failed": [
+        "Save private signature host evidence"
+      ],
+      "skipped": [
+        "Post Run actions/setup-node@v4"
+      ],
+      "successful": [
+        "Set up job",
+        "Run actions/checkout@v4",
+        "Run actions/setup-node@v4",
+        "Probe the native signature host without dependency installation",
+        "Post Run actions/checkout@v4",
+        "Complete job"
+      ]
+    }
+  ]
+}

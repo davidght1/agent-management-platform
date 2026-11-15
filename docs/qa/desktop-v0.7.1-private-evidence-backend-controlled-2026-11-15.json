@@ -1,0 +1,34 @@
+{
+  "kind": "private-draft-qa-evidence-backend-controlled-verification",
+  "acceptedInstallerClaimed": false,
+  "realGithubReleaseMutationsPerformedLocally": false,
+  "controlledTests": {
+    "command": "node --test scripts/save-private-qa-evidence.test.mjs",
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "log": "private-evidence-helper-tests.log"
+  },
+  "targetedEslintPassed": true,
+  "diffCheckPassed": true,
+  "workflowParityReceipt": "private-evidence-workflow-parity.json",
+  "checks": [
+    "Exact private repository guard before release writes",
+    "Missing optional evidence skips and required evidence fails",
+    "Exact file paths only, no globs/directories/traversal",
+    "Symlink file/ancestor rejection",
+    "Profile/authentication/database/model-store path rejection",
+    "Real ZIP readback contains only curated safe relative paths",
+    "Existing published/wrong-source releases rejected",
+    "Different asset digest collision fails without overwrite",
+    "Direct installer pair and equal-digest idempotence",
+    "Windows-only case-normalization for canonical path equality",
+    "Missing optional files preserve nested archive layout using all requested paths"
+  ],
+  "draftReleaseNaming": "qa-windows-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}",
+  "sourceHashes": {
+    ".github/workflows/desktop.yml": "cb24a6bde57193149b0c07b511b061d235245a2722750a3b97bb5b8cc7637002",
+    "scripts/save-private-qa-evidence.mjs": "5ba36957cf0a6e655581b884cf8f0f9df79494ad15a42fee27a44ef6d254ee6b",
+    "scripts/save-private-qa-evidence.test.mjs": "619f6c2b30b2dbd4fce5d2e59fec2a78320d58c73039d69110bc97b59b90852f"
+  }
+}

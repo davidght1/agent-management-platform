@@ -1,0 +1,78 @@
+{
+  "kind": "actual-bundled-codex-production-rpc-read-only-diagnostic",
+  "startedAt": "2026-11-15T13:04:03.409Z",
+  "toolPath": "/workspace/agent-management-platform/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+  "toolArgs": [],
+  "productionArguments": [
+    "app-server",
+    "--disable",
+    "apps",
+    "--disable",
+    "plugins",
+    "--disable",
+    "hooks",
+    "--disable",
+    "mcp_connection_sharing",
+    "--disable",
+    "skill_mcp_dependency_install"
+  ],
+  "baseEnvironmentOverridden": false,
+  "nativeAuthOrConfigFilesReadByProbe": false,
+  "inferenceStarted": false,
+  "loginOrLogoutCalled": false,
+  "stages": [
+    {
+      "label": "production-rpc-constructed",
+      "elapsedMs": 68
+    },
+    {
+      "label": "initialize-passed",
+      "elapsedMs": 222
+    },
+    {
+      "label": "account-read-passed",
+      "elapsedMs": 230
+    },
+    {
+      "label": "model-list-passed",
+      "elapsedMs": 415
+    }
+  ],
+  "native": {
+    "exitCode": 0,
+    "signal": null,
+    "exitElapsedMs": 429,
+    "closed": true
+  },
+  "stderr": {
+    "bytesObserved": 9528,
+    "captureTruncated": false,
+    "classifications": [
+      "auth-or-credential"
+    ],
+    "knownRejectedFeatures": []
+  },
+  "initializePassed": true,
+  "accountReadPassed": true,
+  "modelListPassed": true,
+  "bundledVersion": "0.167.1",
+  "account": {
+    "type": "chatgpt",
+    "idPresent": false,
+    "emailPresent": false,
+    "workspaceNamePresent": false,
+    "routingAccountIdPresent": false
+  },
+  "models": {
+    "count": 9,
+    "nextCursorPresent": false
+  },
+  "elapsedMs": 430,
+  "finishedAt": "2026-11-15T13:04:03.839Z",
+  "globalVersionComparison": {
+    "toolPath": "/opt/codex/bin/codex",
+    "version": "0.167.0-alpha.4",
+    "applicationCommandOverridden": false,
+    "nativeStatusNotTested": true
+  }
+}

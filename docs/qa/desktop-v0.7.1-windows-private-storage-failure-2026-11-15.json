@@ -1,0 +1,17 @@
+{
+  "kind": "preserved-071-private-evidence-creation-failure",
+  "runId": 43720287675,
+  "sourceCommit": "1a4b5edc1fac57446cb91d1a4c7dbe47df857e95",
+  "conclusion": "failure",
+  "failedSteps": [
+    "Save private signature host evidence in a private draft release",
+    "Save private built installer artifact in a private draft release"
+  ],
+  "observedMessage": "An existing QA release must remain a draft for this exact source commit.",
+  "laterMetadataConfirmedCorrectDraftAndTagAndSource": true,
+  "laterManagedProofUploadSucceeded": true,
+  "installationAndProductAcceptanceRan": false,
+  "correction": "Validate the structured draft creation response directly instead of requiring immediate release-list visibility.",
+  "guardsRelaxed": false,
+  "oldArtifactsOrDraftsDeleted": false
+}

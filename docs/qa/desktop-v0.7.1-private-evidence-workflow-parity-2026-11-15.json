@@ -1,0 +1,12 @@
+{
+  "mode": "workflow-evidence-storage-parity-validation",
+  "originalActionsSaveStepsPreserved": 6,
+  "privateDraftMirrorSteps": 6,
+  "allCuratedPathsExact": true,
+  "allOriginalRequiredOrWarnPoliciesPreserved": true,
+  "allProductTestStepsUnchanged": true,
+  "manualChoiceDefault": "private-release",
+  "pushSelectsPrivateDraft": true,
+  "signatureContentsWrite": true,
+  "baseCommit": "bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4"
+}

@@ -17,14 +17,17 @@ can open the standalone official Claude Code terminal instead. Claude in Office
 workers remains available through an optional separately billed Anthropic API key. See the
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
-Desktop 0.7.0 adds persistent interactive HTML results, recovery exports, explicit
-revision history and clearer text-only model capabilities. Its Windows installer
-passed 254 installed-app assertions; source CI passed 728 tests. Three genuine
-foreground assisted reference products passed Office UI/data/restoration review.
-The separate 22-run local-model campaign accepted no product, so this delivery
-does not certify arbitrary autonomous coding or universal model quality. See the
-[0.7.0 verification report](docs/desktop-e2e-v0.7.0.md) for exact provenance,
-working references, failed responses and remaining limits. The [private QA prerelease](https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.0) includes the verified Windows installer and three ready-to-open reference apps.
+Desktop 0.7.1 keeps incomplete responses visible, preserves current diagnostics beyond
+recent history and aligns worker/Manager run ordering. Its private Windows installer
+passed **256 installed-app assertions**; Foundation CI passed **751 source tests**
+and **16 controlled evidence-storage checks**. See the [0.7.1 verification report](docs/desktop-e2e-v0.7.1.md)
+and [private QA prerelease](https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.1).
+
+The earlier 0.7.0 campaign accepted three genuine foreground assisted reference
+products through Office UI/data/restoration review. Its separate 22-run local-model
+campaign accepted no product. These results do not certify arbitrary autonomous
+coding or universal model quality; [the original evidence](docs/desktop-e2e-v0.7.0.md)
+remains unchanged.
 
 The earlier Desktop 0.6.1 hardens concurrent office/Agent/task/memory edits, task retries,
 chat refresh, Manager readiness, task navigation and native transport shutdown.

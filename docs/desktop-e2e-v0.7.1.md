@@ -1,5 +1,25 @@
 # Desktop 0.7.1 verification — November 15, 2026
 
+## Accepted delivery checkpoint
+
+[Private QA prerelease 0.7.1](https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.1) is published. The exact installer passed [Windows acceptance 43723037710](https://github.com/davidght1/agent-management-platform/actions/runs/43723037710), attempt 1, and was promoted by [publication 43726828050](https://github.com/davidght1/agent-management-platform/actions/runs/43726828050) without rebuilding or re-uploading its EXE. Packaging/validation source and existing version tag are `ad234ea57bb21ee2f7916d6b771a9bb46af9bcef`; production behavior is from `bb6c8e9`, with later QA-only changes.
+
+| Verification | Actual result and scope |
+| --- | --- |
+| [Foundation CI 43723037805](https://github.com/davidght1/agent-management-platform/actions/runs/43723037805) | **751/751 source tests**, zero skips, including seven actual PostgreSQL cases; **16 controlled storage tests** and the full build passed. |
+| Installed Windows suites | **256 assertions**: 225 across six local-model/UI suites plus 31 independent authored-preview assertions. Managed-runtime 18 and orchestration/ownership helper 10 are separate. |
+| Current Linux Electron/UI/API/SQLite | **155 assertions** across five suites; no model inference. Model-dependent workflow branches were explicitly skipped here and exercised separately by Windows where applicable. |
+| Protected real Office protocol-fixture regression | **23 assertions**, including incomplete warning, Manager metadata, undecided approval, clean follow-up and exact Draft adoption; not real model inference. |
+| Actual default-native negative paths | **25 assertions**: unidentified Codex and provider-gated Claude are rejected without creating connections/runs or calling login externally. Positive owner sign-in remains unverified. |
+| Genuine interruption/recovery | The durably running local Ollama job was interrupted and restored with its exact 32-byte partial output/hash and an explained failure. A new attempt required a fresh explicit request/approval. Optional service-outage coordination remains untested. |
+
+`Agent-Office-Setup-0.7.1.exe`: **368,098,728 bytes**, SHA-256 `2572694d898a14a5886d56b14513e8861934f1e10fd7ebbeaa40b2a52a7dd6ae`. Independent downloaded bytes, checksum sidecar, installed receipt and GitHub asset digest agree; asset ID `751244501` remained unchanged through publication. The EXE is not publisher-signed.
+
+[Delivery receipt and all asset digests](qa/desktop-v0.7.1-verification-2026-11-15.json) · [Linux suites](qa/desktop-v0.7.1-linux-suite-summary-2026-11-15.json) · [Controlled real Office regression](qa/desktop-v0.7.1-real-output-diagnostics-2026-11-15.json) · [Actual native negative paths](qa/desktop-v0.7.1-native-account-negative-gui-2026-11-15.json) · [Installed Windows local suites](qa/desktop-v0.7.1-windows-local-2026-11-15.json). Exact original Windows JSON/PNG bytes are in the service-hashed release ZIPs; Git's readable JSON copies can normalize line endings.
+
+This is bounded platform acceptance, **not certification of arbitrary model products or an autonomous repair system**. The older 22-run local-model campaign accepted no product. Its three separately assisted reference demos, protocol fixtures and current negative account tests do not establish a successful paid/native owner task.
+
+
 This follow-up starts from a clean clone of private main `43648cc`. The disposable
 workspace and local model weights from November 12 were no longer present. The
 hosted Site v6 and its D1 data are separate and remain unchanged.
@@ -46,9 +66,9 @@ no runtime error was observed and the exact original input-delivery cause was no
 established. The QA fixture now gives its own buttons stable IDs, explicitly
 focuses the target, sends one 50-ms trusted mouse click and observes delivery.
 There is no mutation retry. On an isolated authenticated QA display, both real
-clicks and 76 baseline assertions passed before the final source build. Current
-0.7.1 multi-suite UI acceptance and Windows installer acceptance are recorded
-separately when their actual runs finish; a new binary is not claimed here yet.
+clicks and 76 baseline assertions passed before the final source build. The subsequent rebuilt 0.7.1 multi-suite UI and Windows acceptance completed
+successfully and are recorded in the checkpoint above; the earlier baseline
+observation remains a separate pre-final-build test.
 
 ## Actual native account probe and limits
 
@@ -103,8 +123,8 @@ checks the exact private repository, rejects unsafe files and overwrites, target
 its exact run source and keeps every candidate labelled UNVERIFIED. Eleven
 controlled storage tests passed, including real ZIP readback and absent-file
 layout. Foundation CI also runs these tests. Every product acceptance check and
-failure condition remains in place. A fresh Windows run is required before
-publishing an accepted 0.7.1 installer.
+failure condition remains in place. The later successful Windows run listed above satisfies this requirement;
+its exact accepted installer was then published.
 
 The first private-storage attempt (`43720287675`, source `1a4b5ed`) also failed
 closed before installation: an immediate release-list lookup after draft creation
@@ -135,5 +155,7 @@ operation ended, leaving no new retry timestamp. The QA helper now joins the
 existing public `start()` completion fence after `install()`. A controlled stop
 gate regression reproduces readiness with pending cleanup and verifies joining,
 deduplication and a subsequent genuine retry. All 41 focused managed-engine tests
-passed. No production code, wait deadlines, backoff values, retries or skips were
-changed. This failed source-check run did not install or validate a new binary.
+passed. No production code, global test timeouts, backoff values, retries or skips were
+changed. The incidental readiness-poll deadline is replaced by joining the actual
+operation under the existing test timeout. The failed Windows log does not
+establish its exact historical asynchronous subphase. This failed source-check run did not install or validate a new binary.

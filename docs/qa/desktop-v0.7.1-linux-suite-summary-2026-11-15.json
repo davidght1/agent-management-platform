@@ -1,0 +1,71 @@
+{
+  "mode": "actual-linux-electron-ui-api-sqlite-current-source",
+  "sourceCommit": "bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4",
+  "version": "0.7.1",
+  "compiledMainSha256": "9e519cbb3c6f30d29547db79cf8f590a838d2a2db81500ff292e7fd51fe8682b",
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "providerInferenceTested": false,
+  "suites": [
+    {
+      "name": "baseline",
+      "script": "scripts/test-desktop-ui.mjs",
+      "startedAt": 1794748871.8811243,
+      "exitCode": 0,
+      "durationSeconds": 21.22,
+      "passed": true,
+      "assertions": 76,
+      "skipped": [],
+      "evidenceFile": "/workspace/scratch/qa-2026-11-15/final-desktop/baseline/evidence.json"
+    },
+    {
+      "name": "knowledge",
+      "script": "scripts/test-desktop-knowledge.mjs",
+      "startedAt": 1794748893.1071637,
+      "exitCode": 0,
+      "durationSeconds": 3.95,
+      "passed": true,
+      "assertions": 18,
+      "skipped": [],
+      "evidenceFile": "/workspace/scratch/qa-2026-11-15/final-desktop/knowledge/evidence.json"
+    },
+    {
+      "name": "editor-conflicts",
+      "script": "scripts/test-desktop-edit-conflicts.mjs",
+      "startedAt": 1794748897.053526,
+      "exitCode": 0,
+      "durationSeconds": 19.34,
+      "passed": true,
+      "assertions": 12,
+      "skipped": [],
+      "evidenceFile": "/workspace/scratch/qa-2026-11-15/final-desktop/editor-conflicts/evidence.json"
+    },
+    {
+      "name": "preview",
+      "script": "scripts/test-desktop-preview-reliability.mjs",
+      "startedAt": 1794748916.3964298,
+      "exitCode": 0,
+      "durationSeconds": 7.87,
+      "passed": true,
+      "assertions": 31,
+      "skipped": [],
+      "evidenceFile": "/workspace/scratch/qa-2026-11-15/final-desktop/preview/evidence.json"
+    },
+    {
+      "name": "workflows",
+      "script": "scripts/test-desktop-workflows.mjs",
+      "startedAt": 1794748924.2720866,
+      "exitCode": 0,
+      "durationSeconds": 18.83,
+      "passed": true,
+      "assertions": 18,
+      "skipped": [
+        "Task approvals, inference, interruption and offline tests require AMP_DESKTOP_TEST_MODEL with an already-installed actual local model."
+      ],
+      "evidenceFile": "/workspace/scratch/qa-2026-11-15/final-desktop/workflows/workflow-evidence.json"
+    }
+  ],
+  "passed": true,
+  "allFiveSuitesCompleted": true,
+  "assertionsPassed": 155
+}

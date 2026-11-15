@@ -1,0 +1,23 @@
+{
+  "mode": "actual-disposable-postgresql-foundation",
+  "date": "2026-11-15",
+  "image": "postgres:17-alpine",
+  "containerId": "e4fe29b900888e10e4ec47e1114079e4561fdf52084df1797cfcee7644256609",
+  "containerName": "amp-qa-20261115-ae2f8d11",
+  "dockerEndpoint": "unix:///var/run/docker.sock",
+  "loopbackOnly": true,
+  "hostPort": 32768,
+  "testCommand": "npm run test:database",
+  "exitCode": 0,
+  "credentialsOutsideRepository": true,
+  "connectionFileMode": "0600",
+  "leftRunningForParentFinalFullCheck": true,
+  "passedTests": 7,
+  "skippedTests": 0,
+  "serverVersion": "17.12",
+  "testSchemasRemaining": 0,
+  "imageRepoDigests": [
+    "postgres@sha256:a77aa70e641402a21411b92b721c58d10f23b50ae5fdd2333efd22d166e1e5f7"
+  ],
+  "integrationScopes": "Existing tests create/drop isolated randomly named schemas; no production/hosted database used."
+}

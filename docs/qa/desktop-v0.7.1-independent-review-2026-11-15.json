@@ -1,0 +1,47 @@
+{
+  "mode": "independent-source-review-and-authored-regressions",
+  "baseCommit": "43648cca78ed0c003c1473a32a50d8089080bcdf",
+  "finding": "Equal-millisecond run timestamps used row insertion order for Manager, but random UUID order for API history, allowing an older incomplete response to appear current.",
+  "originalPurePropsRepro": {
+    "expectedCurrentAlerts": 0,
+    "actualCurrentAlerts": 1
+  },
+  "actualSQLiteApiBeforeFix": {
+    "newRegressionCases": 2,
+    "failed": 2,
+    "log": "equal-time-order-before-fix.log"
+  },
+  "fixScope": "Only runs collection/history/output tie breakers now use rowid DESC, matching existing latest-worker/Manager ordering; other collection ordering and authorization are unchanged.",
+  "verification": {
+    "actualTestsPassed": 47,
+    "testFiles": [
+      "apps/office-api/tests/office-workflow.test.ts",
+      "apps/office-api/src/app.test.ts"
+    ],
+    "targetedEslintPassed": true,
+    "officeApiTypecheckPassed": true,
+    "diffCheckPassed": true,
+    "log": "equal-time-order-after-fix.log"
+  },
+  "nativeOrPaidInference": false,
+  "providerAuthActions": false,
+  "readOrCopiedProviderAuthFiles": false,
+  "sourceSha256": {
+    "apps/desktop/src/runtimes.ts": "8197f82b070c92d6c142b036c460d9cc316e0e8d066e83fae82c9cc45ba1b5f5",
+    "apps/desktop/src/runtimes.test.ts": "ad10b176564b173a688f70d6e8fbb4bdfd586e76fc4436da4cc07df23496ee7a",
+    "apps/office-api/src/store.ts": "16c277112452f59dc7a8bf27816f87672ee20d3b4f722aaa099dd4eef84de1c1",
+    "apps/office-api/tests/office-workflow.test.ts": "ea17d5cbeaa9df6206e5eafc3b1f7a49dd1f26f867a7e96dc888b89862cb4448",
+    "apps/web/src/attention.ts": "615e71190233c0aede7732cccbdb0921b4bd85fa4e670c9e8527337f44384e85",
+    "apps/web/src/attention.test.ts": "313738351c08e06e104f3dec3587114b2ffa97e25fa413f7a265570bd8f2138e",
+    "apps/web/src/components/WorkerDrawer.tsx": "d09f8864f4866adbfce6e316d5e8e0c56db226f199b2978384ebcde5805ddf7e",
+    "apps/web/src/components/WorkerDrawer.test.ts": "f494971c908709703ebf77da2f4ead6cb7f5ffba0e401f93d60c0ca8e6a49df4",
+    "apps/web/src/styles.css": "75d84b0679b368cf2db72943c579d169d2852be14928085807560523fa3f7e95",
+    "scripts/test-desktop-ui.mjs": "cd30f184ab034d246502c3492b0790370e0770afd2a9cfc4ef2bcc9aae349215"
+  },
+  "otherReviewResults": [
+    "Native account identity gate remains closed; no invented identity or paid fallback.",
+    "Latest retained diagnostics stay owner/project/worker scoped with exact shared warning prefix.",
+    "Incomplete warning styling preserves paused and pending-owner labels.",
+    "Authored preview clicks are observed as trusted and never retried after a delivered event."
+  ]
+}

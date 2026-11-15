@@ -1,0 +1,23 @@
+{
+  "mode": "actual-desktop-editor-conflicts-with-controlled-old-view",
+  "assertions": [
+    "An actual stale organization save returns 409 instead of reverting a newer project goal",
+    "The organization editor submits its loaded version rather than the latest polling version",
+    "The rejected organization save preserves the entire local draft",
+    "The stale organization draft never overwrites the other writer’s saved data",
+    "Loading current organization settings permits an explicit save that retains the newer goal",
+    "An actual stale Agent save returns 409 instead of restoring old instructions or model settings",
+    "The Agent editor submits its captured edit revision",
+    "The rejected Agent save keeps the unsaved profile draft",
+    "The rejected Agent draft preserves the other writer’s current instructions and original saved name",
+    "Loading the current Agent allows a deliberate merged save without reverting its instructions",
+    "Conflict resolution starts no model run and invents no owner approval",
+    "Both real editor conflict scenarios have no uncaught renderer errors"
+  ],
+  "errors": [],
+  "nativeSignInTested": false,
+  "providerInferenceTested": false,
+  "controlledDelayedView": true,
+  "reducedMotionForQa": true,
+  "passed": true
+}

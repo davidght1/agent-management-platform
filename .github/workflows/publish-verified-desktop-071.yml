@@ -1,0 +1,281 @@
+name: Publish verified desktop 0.7.1
+
+# Manual delivery only. Promote the accepted private draft; never rebuild or
+# re-upload its installer. The Windows run must already be entirely green.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-verified-desktop-v0.7.1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'davidght1/agent-management-platform'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Review provenance constants together after an entirely green run.
+      VERIFIED_SOURCE: ad234ea57bb21ee2f7916d6b771a9bb46af9bcef
+      WINDOWS_RUN_ID: '43723037710'
+      WINDOWS_RUN_ATTEMPT: '1'
+      FOUNDATION_RUN_ID: '43723037805'
+      PRODUCTION_SOURCE: bb6c8e94c5e9f9dcdeb0770e6707e9548ac2d0b4
+      SOURCE_TEST_COUNT: '751'
+      STORAGE_TEST_COUNT: '16'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v0.7.1
+          persist-credentials: false
+      - name: Verify exact private draft, successful Windows acceptance and existing source tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
+          export CANDIDATE_TAG="qa-windows-$WINDOWS_RUN_ID-$WINDOWS_RUN_ATTEMPT-windows-installer"
+          export SIGNATURE_TAG="qa-windows-$WINDOWS_RUN_ID-$WINDOWS_RUN_ATTEMPT-windows-signature-host-probe"
+          echo "CANDIDATE_TAG=$CANDIDATE_TAG" >> "$GITHUB_ENV"
+          echo "SIGNATURE_TAG=$SIGNATURE_TAG" >> "$GITHUB_ENV"
+          gh api "repos/$GITHUB_REPOSITORY" > "$RUNNER_TEMP/repository.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WINDOWS_RUN_ID" > "$RUNNER_TEMP/windows-run.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$WINDOWS_RUN_ID/attempts/$WINDOWS_RUN_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/windows-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FOUNDATION_RUN_ID" > "$RUNNER_TEMP/foundation-run.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v0.7.1" > "$RUNNER_TEMP/source-tag.json"
+          gh run view "$FOUNDATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --log > "$RUNNER_TEMP/foundation.log"
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          temporary = Path(os.environ['RUNNER_TEMP'])
+          read = lambda name: json.loads((temporary / (name + '.json')).read_text())
+          repository = read('repository')
+          assert repository['full_name'] == 'davidght1/agent-management-platform' and repository['private'] is True
+          source = os.environ['VERIFIED_SOURCE']
+          run = read('windows-run')
+          assert run['id'] == int(os.environ['WINDOWS_RUN_ID']) and run['run_attempt'] == int(os.environ['WINDOWS_RUN_ATTEMPT']) and run['status'] == 'completed' and run['conclusion'] == 'success'
+          assert run['head_sha'] == source and run['path'].split('@')[0] == '.github/workflows/desktop.yml'
+          assert run['repository']['full_name'] == repository['full_name'] == run['head_repository']['full_name']
+          jobs = [job for page in read('windows-jobs') for job in page['jobs']]
+          required = {
+              'windows-signature-host-probe': ['Probe the native signature host without dependency installation', 'Save private signature host evidence in a private draft release'],
+              'windows-installer': ['Verify private repository and installer source', 'Install locked dependencies', 'Validate Windows PowerShell syntax', 'Check source and tests', 'Build desktop application', 'Verify the managed portable Ollama runtime', 'Package Windows x64 installer', 'Calculate installer checksum', 'Save private built installer artifact in a private draft release', 'Install and test the Windows application', 'Verify installed preview persistence without provider inference', 'Save private Windows acceptance evidence in a private draft release', 'Save private managed runtime acceptance evidence in a private draft release', 'Save private preview reliability evidence in a private draft release', 'Save private Windows local-model end-to-end evidence in a private draft release'],
+          }
+          assert {job['name'] for job in jobs} == set(required) and len(jobs) == 2
+          for job in jobs:
+              assert job['status'] == 'completed' and job['conclusion'] == 'success' and job['run_id'] == run['id']
+              for name in required[job['name']]:
+                  matches = [step for step in job['steps'] if step['name'] == name]
+                  assert len(matches) == 1 and matches[0]['status'] == 'completed' and matches[0]['conclusion'] == 'success', name
+          foundation = read('foundation-run')
+          assert foundation['id'] == int(os.environ['FOUNDATION_RUN_ID']) and foundation['status'] == 'completed' and foundation['conclusion'] == 'success'
+          assert foundation['head_sha'] == source and foundation['path'].split('@')[0] == '.github/workflows/ci.yml'
+          assert foundation['repository']['full_name'] == repository['full_name'] == foundation['head_repository']['full_name']
+          log = re.sub(r'(?:\x1b|\^\[)\[[0-9;]*m', '', (temporary / 'foundation.log').read_text())
+          assert re.search(r'Tests\s+' + os.environ['SOURCE_TEST_COUNT'] + r' passed\s*\(' + os.environ['SOURCE_TEST_COUNT'] + r'\)', log)
+          assert re.search(r'(?:#|ℹ) tests ' + os.environ['STORAGE_TEST_COUNT'] + r'\b', log) and re.search(r'(?:#|ℹ) pass ' + os.environ['STORAGE_TEST_COUNT'] + r'\b', log) and re.search(r'(?:#|ℹ) fail 0\b', log)
+          reference = read('source-tag')['object']
+          for _ in range(5):
+              if reference['type'] == 'commit': break
+              assert reference['type'] == 'tag' and re.fullmatch(r'[a-f0-9]{40}', reference['sha'])
+              reference = json.loads(subprocess.check_output(['gh', 'api', f"repos/{repository['full_name']}/git/tags/{reference['sha']}"]))['object']
+          assert reference['type'] == 'commit' and reference['sha'] == source
+          releases = [release for page in read('releases') for release in page]
+          assert not any(release['tag_name'] == 'v0.7.1' for release in releases), 'An existing version release must not be overwritten.'
+          def release_for(tag):
+              matches = [release for release in releases if release['tag_name'] == tag]
+              assert len(matches) == 1
+              release = matches[0]
+              assert release['draft'] is True and release['target_commitish'] == source
+              assets = release['assets']
+              assert len({asset['name'] for asset in assets}) == len(assets)
+              assert all(asset['state'] == 'uploaded' and type(asset['size']) is int and asset['size'] > 0 and re.fullmatch(r'sha256:[a-f0-9]{64}', asset.get('digest', '')) for asset in assets)
+              return release
+          candidate = release_for(os.environ['CANDIDATE_TAG']); signature = release_for(os.environ['SIGNATURE_TAG'])
+          installer_name = 'Agent-Office-Setup-0.7.1.exe'
+          candidate_names = {installer_name, installer_name + '.sha256', 'Agent-Office-Windows-acceptance.zip', 'Agent-Office-Managed-Ollama-acceptance.zip', 'Agent-Office-Windows-preview-reliability.zip', 'Agent-Office-Windows-local-E2E.zip'}
+          signature_name = 'Agent-Office-Windows-signature-host.zip'
+          assert set(asset['name'] for asset in candidate['assets']) in (candidate_names, candidate_names | {signature_name})
+          assert [asset['name'] for asset in signature['assets']] == [signature_name]
+          (temporary / 'verified-release-metadata.json').write_text(json.dumps({'candidate': candidate, 'signature': signature, 'windowsRunId': run['id'], 'source': source}))
+          print('Verified private repository, exact green attempt/jobs, Foundation counts, existing source tag and uploaded draft assets.')
+          PY
+      - name: Download only small proof archives and checksum from the private drafts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/proofs"
+          for name in Agent-Office-Setup-0.7.1.exe.sha256 Agent-Office-Windows-acceptance.zip Agent-Office-Managed-Ollama-acceptance.zip Agent-Office-Windows-preview-reliability.zip Agent-Office-Windows-local-E2E.zip; do
+            if ! gh release download "$CANDIDATE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$RUNNER_TEMP/proofs" > "$RUNNER_TEMP/download.log" 2>&1; then
+              echo 'A private candidate proof could not be downloaded.'; exit 1
+            fi
+          done
+          if ! gh release download "$SIGNATURE_TAG" --repo "$GITHUB_REPOSITORY" --pattern Agent-Office-Windows-signature-host.zip --dir "$RUNNER_TEMP/proofs" > "$RUNNER_TEMP/download.log" 2>&1; then
+            echo 'The private signature proof could not be downloaded.'; exit 1
+          fi
+      - name: Verify archived acceptance receipts and derive installed assertion count
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, re, stat, zipfile
+          from pathlib import Path, PurePosixPath
+          temporary = Path(os.environ['RUNNER_TEMP']); proofs = temporary / 'proofs'
+          metadata = json.loads((temporary / 'verified-release-metadata.json').read_text()); source = metadata['source']
+          assets = {asset['name']: asset for asset in metadata['candidate']['assets']}
+          signature_asset = metadata['signature']['assets'][0]
+          assets[signature_asset['name']] = signature_asset
+          installer = assets['Agent-Office-Setup-0.7.1.exe']
+          digest = installer['digest'].removeprefix('sha256:')
+          archives = {}
+          for file in sorted(proofs.iterdir()):
+              assert file.is_file() and not file.is_symlink() and file.name in assets
+              asset = assets[file.name]
+              assert file.stat().st_size == asset['size'] and 'sha256:' + hashlib.file_digest(file.open('rb'), 'sha256').hexdigest() == asset['digest']
+              if file.suffix != '.zip': continue
+              entries = {}
+              with zipfile.ZipFile(file) as archive:
+                  assert 0 < len(archive.infolist()) <= 100 and sum(info.file_size for info in archive.infolist()) <= 100 * 1024 * 1024
+                  for info in archive.infolist():
+                      name = info.filename; path = PurePosixPath(name)
+                      assert name and not info.is_dir() and not path.is_absolute() and '\\' not in name and ':' not in name and all(ord(char) >= 32 and ord(char) != 127 for char in name)
+                      assert all(part not in ('', '.', '..') for part in name.split('/')) and name not in entries
+                      assert not stat.S_ISLNK(info.external_attr >> 16) and path.suffix.lower() in ('.json', '.png')
+                      assert not any(re.match(r'profile(?:-|$)|^(?:\.git|\.codex|\.claude|models|blobs|auth\.json|credentials(?:\.json)?|\.env(?:\..*)?)$', part, re.I) for part in path.parts)
+                      assert info.file_size <= (2 * 1024 * 1024 if path.suffix.lower() == '.json' else 20 * 1024 * 1024)
+                      entries[name] = json.loads(archive.read(info).decode('utf-8-sig')) if path.suffix.lower() == '.json' else None
+              archives[file.name] = entries
+          checksum = (proofs / 'Agent-Office-Setup-0.7.1.exe.sha256').read_text().strip()
+          assert re.fullmatch(digest + r'\s+\*?Agent-Office-Setup-0\.7\.1\.exe', checksum, re.I)
+          def receipt(archive, path):
+              value = archives[archive].get(path)
+              assert isinstance(value, dict), f'Missing exact receipt {archive}/{path}'
+              return value
+          def no_paid_signin(value, paid_required=True):
+              native = ('nativeProviderLoginTested', 'nativeSignInTested')
+              paid = ('paidProviderInferenceTested', 'paidInferenceTested', 'providerInferenceTested', 'liveInferenceTested')
+              assert any(value.get(key) is False for key in native)
+              assert not any(value.get(key) is True for key in native + paid)
+              if paid_required: assert any(value.get(key) is False for key in paid)
+          def passed(value):
+              assert value.get('passed') is True
+              assert not value.get('errors') and not value.get('rendererErrors') and not value.get('failure')
+          installation = receipt('Agent-Office-Windows-acceptance.zip', 'installation-evidence.json')
+          assert installation['installerVersion'] == '0.7.1' and installation['sourceCommit'] == installation['validationCommit'] == source
+          assert installation['installerExitCode'] == 0 and installation['shortcutVerified'] is True and installation['installedExecutableFound'] is True
+          assert installation['installerSha256'] == digest; no_paid_signin(installation)
+          managed = receipt('Agent-Office-Managed-Ollama-acceptance.zip', 'evidence.json'); passed(managed); no_paid_signin(managed)
+          assert managed['sourceCommit'] == source and managed['nativeSignature']['verified'] is True and managed['nativeSignature']['status'] == 'Valid'
+          preview = receipt('Agent-Office-Windows-preview-reliability.zip', 'evidence.json'); passed(preview); no_paid_signin(preview)
+          assert preview['sourceCommitProvidedByCoordinator'] == source and preview['applicationVersion'] == '0.7.1' and preview['generatedModelOutput'] is False and len(preview['assertions']) == 31
+          signature = receipt('Agent-Office-Windows-signature-host.zip', 'evidence.json'); passed(signature); no_paid_signin(signature, False)
+          assert signature['sourceCommit'] == source and signature['host']['SignatureCommandAvailable'] is True
+          local_archive = 'Agent-Office-Windows-local-E2E.zip'
+          local = receipt(local_archive, 'windows-local-evidence.json'); passed(local); no_paid_signin(local)
+          assert local['sourceCommit'] == local['validationCommit'] == source and local['ownServiceStopped'] is True and local['adoptedExistingService'] is False
+          expected = {'model-download': 'model-download/evidence.json', 'desktop-ui': 'desktop-ui/evidence.json', 'knowledge': 'knowledge/evidence.json', 'edit-conflicts': 'edit-conflicts/evidence.json', 'chat': 'chat/evidence.json', 'workflows': 'workflows/workflow-evidence.json'}
+          assert len(local['suites']) == 6 and {suite['name'] for suite in local['suites']} == set(expected)
+          counts = {}
+          for suite in local['suites']:
+              assert suite['passed'] is True and suite['evidenceFile'] == expected[suite['name']]
+              actual = receipt(local_archive, expected[suite['name']]); passed(actual); no_paid_signin(actual)
+              assertions = actual['assertions']
+              assert isinstance(assertions, list) and assertions and all(isinstance(item, str) and item for item in assertions)
+              assert type(suite['assertionCount']) is int and suite['assertionCount'] == len(assertions)
+              counts[suite['name']] = len(assertions)
+          local_count = sum(counts.values()); installed_count = local_count + len(preview['assertions'])
+          verified = {'installerAssetId': installer['id'], 'installerSha256': digest, 'installerBytes': installer['size'], 'localSuites': counts, 'localAssertionCount': local_count, 'previewAssertionCount': len(preview['assertions']), 'installedAssertionCount': installed_count, 'managedAssertionsCountedSeparately': len(managed['assertions']), 'ownershipHelperAssertionsCountedSeparately': len(local['assertions'])}
+          (temporary / 'verified-counts.json').write_text(json.dumps(verified))
+          notes = f'''Agent Office 0.7.1 keeps incomplete model output visible and preserves actionable current run/approval diagnostics beyond the recent-history window.
+
+          This **private QA prerelease** promotes the exact installer already accepted by [Windows run {os.environ['WINDOWS_RUN_ID']}, attempt {os.environ['WINDOWS_RUN_ATTEMPT']}](https://github.com/davidght1/agent-management-platform/actions/runs/{os.environ['WINDOWS_RUN_ID']}). Both jobs and every required packaging, installation, model, preview and evidence-save step passed. The installer is not rebuilt or re-uploaded. Source and validator: `{source}`; production behavior is from `{os.environ['PRODUCTION_SOURCE']}`, with subsequent QA-only changes. Existing tag `v0.7.1` identifies the exact checked source.
+
+          **{installed_count} installed-app assertions** passed: {local_count} across six actual local-model suites, plus 31 independent authored-preview assertions. Per-suite counts: {json.dumps(counts, sort_keys=True)}. The {len(managed['assertions'])} managed-runtime and {len(local['assertions'])} ownership/orchestration assertions are separate. Full installation, shortcut and actual executable checks passed.
+
+          `Agent-Office-Setup-0.7.1.exe`: {installer['size']:,} bytes; SHA-256 `{digest}`. Its uploaded asset ID and service digest are preserved. The adjacent checksum, installation receipt and GitHub asset digest agree. The installer is not publisher-signed; this hash establishes file integrity, not publisher identity. The attached proof ZIPs contain curated diagnostics, not profiles, accounts, model weights or databases. GitHub's source-code archives use the existing version tag.
+
+          [Foundation run {os.environ['FOUNDATION_RUN_ID']}](https://github.com/davidght1/agent-management-platform/actions/runs/{os.environ['FOUNDATION_RUN_ID']}) passed {os.environ['SOURCE_TEST_COUNT']} source tests, {os.environ['STORAGE_TEST_COUNT']} controlled private-evidence-storage checks and the full build. Separate Linux verification passed 155 application assertions, 23 controlled-protocol UI/SQLite assertions and 25 actual negative-path native-account assertions; these are distinct from Windows and do not establish a successful paid account run.
+
+          Native owner sign-in and positive paid-subscription inference remain **untested**. Controlled protocol replies are authored fixtures, not model-produced products. The older 22-run Ollama product-quality campaign accepted no product; its failures were not erased or replaced by the separate assisted reference demos. There is no durable autonomous cross-provider scheduler; text-only adapters have no browser, terminal or repository tools. Claude subscription integration remains gated on prior provider approval, and local offices/chats do not automatically synchronize across computers. This evidence does not certify arbitrary autonomous product quality or an absence of all bugs.
+
+          [Hebrew installation guide](https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-install.he.md) · [0.7.1 QA report](https://github.com/davidght1/agent-management-platform/blob/main/docs/desktop-e2e-v0.7.1.md)
+          '''
+          (temporary / 'release-notes.md').write_text(notes)
+          print(f'Verified installer identity and all proof receipts: {local_count} local + 31 preview = {installed_count} installed assertions. No native owner or paid inference claim.')
+          PY
+      - name: Copy the verified signature proof without replacing any candidate asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          temporary = Path(os.environ['RUNNER_TEMP']); saved = json.loads((temporary / 'verified-release-metadata.json').read_text())
+          current = json.loads(subprocess.check_output(['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/{saved['candidate']['id']}"]))
+          assert current['draft'] is True and current['tag_name'] == os.environ['CANDIDATE_TAG'] and current['target_commitish'] == saved['source']
+          original = {asset['name']: asset for asset in saved['candidate']['assets']}
+          actual = {asset['name']: asset for asset in current['assets']}
+          assert set(original) == set(actual)
+          for name, asset in original.items():
+              assert all(actual[name][key] == asset[key] for key in ('id', 'name', 'size', 'state', 'digest'))
+          signature = saved['signature']['assets'][0]
+          existing = actual.get(signature['name'])
+          if existing:
+              assert existing['size'] == signature['size'] and existing['digest'] == signature['digest'] and existing['state'] == 'uploaded'
+          else:
+              result = subprocess.run(['gh', 'release', 'upload', os.environ['CANDIDATE_TAG'], str(temporary / 'proofs' / signature['name']), '--repo', os.environ['GITHUB_REPOSITORY']], capture_output=True)
+              assert result.returncode == 0, 'The signature proof could not be copied; no existing asset was replaced.'
+          print('Verified candidate assets are unchanged; the matching signature proof is present without clobbering.')
+          PY
+      - name: Promote only the accepted draft and verify the same installer identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          temporary = Path(os.environ['RUNNER_TEMP']); saved = json.loads((temporary / 'verified-release-metadata.json').read_text())
+          repository = os.environ['GITHUB_REPOSITORY']
+          api = lambda path: json.loads(subprocess.check_output(['gh', 'api', f'repos/{repository}/{path}']))
+          run = api(f"actions/runs/{os.environ['WINDOWS_RUN_ID']}")
+          assert run['status'] == 'completed' and run['conclusion'] == 'success' and run['run_attempt'] == int(os.environ['WINDOWS_RUN_ATTEMPT']) and run['head_sha'] == saved['source']
+          reference = api('git/ref/tags/v0.7.1')['object']
+          for _ in range(5):
+              if reference['type'] == 'commit': break
+              assert reference['type'] == 'tag'; reference = api(f"git/tags/{reference['sha']}")['object']
+          assert reference['type'] == 'commit' and reference['sha'] == saved['source']
+          pages = json.loads(subprocess.check_output(['gh', 'api', '--paginate', '--slurp', f'repos/{repository}/releases?per_page=100']))
+          assert not any(release['tag_name'] == 'v0.7.1' for page in pages for release in page)
+          current = api(f"releases/{saved['candidate']['id']}")
+          assert current['draft'] is True and current['tag_name'] == os.environ['CANDIDATE_TAG'] and current['target_commitish'] == saved['source']
+          actual = {asset['name']: asset for asset in current['assets']}; original = {asset['name']: asset for asset in saved['candidate']['assets']}
+          signature = saved['signature']['assets'][0]
+          assert set(actual) == set(original) | {signature['name']}
+          for name, asset in original.items():
+              assert all(actual[name][key] == asset[key] for key in ('id', 'name', 'size', 'state', 'digest'))
+          assert actual[signature['name']]['state'] == 'uploaded' and actual[signature['name']]['size'] == signature['size'] and actual[signature['name']]['digest'] == signature['digest']
+          (temporary / 'before-promotion.json').write_text(json.dumps(current))
+          PY
+          gh release edit "$CANDIDATE_TAG" --repo "$GITHUB_REPOSITORY" --tag v0.7.1 --verify-tag --draft=false --prerelease --title 'Agent Office 0.7.1 — Verified desktop QA' --notes-file "$RUNNER_TEMP/release-notes.md"
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          temporary = Path(os.environ['RUNNER_TEMP']); before = json.loads((temporary / 'before-promotion.json').read_text())
+          after = json.loads(subprocess.check_output(['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/{before['id']}"]))
+          repository = json.loads(subprocess.check_output(['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}"]))
+          assert repository['private'] is True and repository['full_name'] == 'davidght1/agent-management-platform'
+          assert after['id'] == before['id'] and after['tag_name'] == 'v0.7.1' and after['draft'] is False and after['prerelease'] is True and after['target_commitish'] == os.environ['VERIFIED_SOURCE']
+          original = {asset['name']: asset for asset in before['assets']}; actual = {asset['name']: asset for asset in after['assets']}
+          assert set(original) == set(actual)
+          for name, asset in original.items():
+              assert all(actual[name][key] == asset[key] for key in ('id', 'name', 'size', 'state', 'digest'))
+          print('Published private QA prerelease with unchanged accepted installer and proof asset identities.')
+          print('https://github.com/davidght1/agent-management-platform/releases/tag/v0.7.1')
+          PY

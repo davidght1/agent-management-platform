@@ -36,6 +36,8 @@ on:
       - 'scripts/test-desktop-*.mjs'
       - 'scripts/desktop-qa-focus.mjs'
       - 'scripts/desktop-startup-diagnostics.mjs'
+      - 'scripts/save-private-qa-evidence.mjs'
+      - 'scripts/save-private-qa-evidence.test.mjs'
       - 'scripts/test-managed-ollama.mjs'
       - 'scripts/probe-windows-signature.mjs'
       - 'scripts/start-desktop.ps1'

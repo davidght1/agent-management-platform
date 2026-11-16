@@ -310,3 +310,5 @@
 .desktop-permission-detail summary { cursor: pointer; font-weight: 600; }
 .desktop-backup { margin-top: 20px; }
 @media(max-width:900px) { .desktop-workflows .form-grid { grid-template-columns: 1fr; } }
+
+.desktop-workflows .desktop-model-updates { grid-template-columns: 1fr; }

@@ -48,5 +48,5 @@ export function WorkspaceCheckEvidence({ result, detail }: { result: ProjectResu
     return () => { current = false; };
   }, [result.id, result.runId, result.workerId, result.content]);
   const linked = source?.content === result.content ? linkedWorkspaceChecks(result, detail, source.sha256) : null;
-  return linked ? <WorkspaceCheckEvidenceView linked={linked} /> : null;
+  return linked ? <details className="result-source-details"><summary>View recorded checks for this version</summary><WorkspaceCheckEvidenceView linked={linked} /></details> : null;
 }

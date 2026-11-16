@@ -334,7 +334,7 @@ export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, o
 
 export function ResultDeliveryMaterial({ result, detail, applicationOrigin }: { result: ProjectResult; detail: ProjectDetail; applicationOrigin?: string }) {
   const script = !!detectScriptResult(result, detail);
-  return <><WorkspaceCheckEvidence result={result} detail={detail} /><ScriptDeliveryPanel result={result} detail={detail} /><ResultMaterial result={result} actionsOnly={script} {...(applicationOrigin ? { applicationOrigin } : {})} /></>;
+  return <><ScriptDeliveryPanel result={result} detail={detail} /><ResultMaterial result={result} actionsOnly={script} {...(applicationOrigin ? { applicationOrigin } : {})} /><WorkspaceCheckEvidence result={result} detail={detail} /></>;
 }
 
 export function ResultMaterial({ result, applicationOrigin = typeof window === 'undefined' ? 'https://localhost.invalid' : window.location.origin, actionsOnly = false }: { result: ProjectResult; applicationOrigin?: string; actionsOnly?: boolean }) {

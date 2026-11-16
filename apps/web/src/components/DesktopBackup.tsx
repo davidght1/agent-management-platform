@@ -14,10 +14,18 @@ interface BackupActionInput {
   request?: (path: string, init: RequestInit) => Promise<{ cancelled?: boolean; path?: string }>;
 }
 
+/** Match portable backup validation without altering the exact encryption passphrase. */
+export function backupPassphraseError(passphrase: string): string | null {
+  if (Array.from(passphrase.trim()).length < 12) return 'Use at least 12 characters, excluding leading and trailing spaces.';
+  if (new TextEncoder().encode(passphrase).byteLength > 1024) return 'This backup passphrase is too long. Shorten it before continuing.';
+  return null;
+}
+
 /** Keep the passphrase only in the current request; native dialogs choose the paths. */
 export async function performPortableBackup({ action, passphrase, restoreConfirmed, clearPassphrase, signal, request = api }: BackupActionInput): Promise<PortableBackupOutcome> {
   clearPassphrase();
-  if (passphrase.length < 12 || passphrase.length > 1024) throw new Error('Use a backup passphrase between 12 and 1,024 characters.');
+  const issue = backupPassphraseError(passphrase);
+  if (issue) throw new Error(issue);
   if (action === 'restore' && !restoreConfirmed) throw new Error('Confirm restoration into a separate workspace before choosing a backup.');
   try {
     const result = await request(`/api/desktop/backups/${action}`, { ...json('POST', { passphrase }), ...(signal ? { signal } : {}) });
@@ -43,11 +51,13 @@ interface DesktopBackupViewProps {
 }
 
 export function DesktopBackupView({ passphrase, restoreConfirmed, busy, action, outcome, error, onPassphrase, onRestoreConfirmed, onAction }: DesktopBackupViewProps) {
-  const valid = passphrase.length >= 12 && passphrase.length <= 1024;
+  const passphraseIssue = backupPassphraseError(passphrase);
+  const valid = !passphraseIssue;
   return <section className="desktop-backup desktop-engine-card" aria-label="Encrypted workspace backup">
     <div className="desktop-engine-heading"><span><LockKeyhole size={22} /></span><div><h3>Backup &amp; move workspace</h3><p>Keep an encrypted copy you can restore on another computer.</p></div></div>
     <p className="field-note">The backup contains your offices, chats, tasks, project files, results and worker workspace files. Model weights, provider credentials and native sign-in sessions are excluded. Finish or cancel active work before exporting or restoring.</p>
-    <Field label="Backup passphrase" hint="Use 12–1,024 characters. Keep it somewhere safe: it is required to restore this backup. This is separate from your model account password."><input type="password" name="backup-passphrase" autoComplete="new-password" minLength={12} maxLength={1024} value={passphrase} disabled={busy} onChange={event => onPassphrase(event.target.value)} aria-label="Backup passphrase" /></Field>
+    <Field label="Backup passphrase" hint="Use at least 12 characters. If the phrase is too long, shorten it. Keep it somewhere safe: it is required to restore this backup. This is separate from your model account password."><input type="password" name="backup-passphrase" autoComplete="new-password" minLength={12} maxLength={1024} value={passphrase} disabled={busy} onChange={event => onPassphrase(event.target.value)} aria-label="Backup passphrase" /></Field>
+    {!!passphrase && passphraseIssue && <p className="field-note" role="status">{passphraseIssue}</p>}
     <p className="desktop-maintenance-note">The passphrase is cleared from this field whenever you choose an action. It is not saved with the workspace.</p>
     <div className="desktop-engine-actions"><button type="button" className="button button-primary" disabled={busy || !valid} onClick={() => onAction('export')}><Download size={14} />Choose where to save encrypted backup</button></div>
     <div className="field-note"><label><input type="checkbox" checked={restoreConfirmed} disabled={busy} onChange={event => onRestoreConfirmed(event.target.checked)} /> I understand restoration creates a separate workspace and keeps my current workspace intact.</label><p>You will choose a backup and a fresh destination using native file dialogs. Reconnect your models in the restored workspace before starting work.</p></div>

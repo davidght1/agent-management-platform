@@ -133,6 +133,17 @@ export interface DesktopJobInfo {
   artifacts?: Array<{ path: string; content: string; sha256: string }>;
 }
 
+/** Desktop-derived delivery state; does not change a task's response status/version. */
+export interface DesktopTaskWorkflow {
+  id: string;
+  status: 'idle' | 'running' | 'waiting_approval' | 'blocked' | 'interrupted' | 'ready_for_review' | 'failed' | 'cancelled';
+  attempt: number;
+  maxAttempts: number;
+  stopPending: boolean;
+  definitionChanged: boolean;
+  resultStatus: 'draft' | 'ready_for_review' | 'changes_requested' | 'accepted' | null;
+}
+
 export interface DesktopWorkspaceEvidence {
   id: string;
   tool: string;

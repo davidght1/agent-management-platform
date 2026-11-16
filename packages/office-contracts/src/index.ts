@@ -1,4 +1,4 @@
-import type { DesktopJobInfo, DesktopProvider, DesktopStatus, DesktopModelCatalogState, DesktopModelDescriptor } from './desktop.js';
+import type { DesktopTaskWorkflow, DesktopJobInfo, DesktopProvider, DesktopStatus, DesktopModelCatalogState, DesktopModelDescriptor } from './desktop.js';
 export * from './desktop.js';
 
 export type Provider = 'openai' | 'anthropic' | 'gemini' | 'ollama';
@@ -11,7 +11,7 @@ export interface User { id: string; name: string; email: string; }
 export interface Project { id: string; name: string; description: string; goal: string; theme: string; categories: string[]; repositoryUrl: string | null; archived: boolean; createdAt: string; updatedAt: string; workerCount: number; departmentCount: number; runningCount: number; pendingApprovalCount: number; isTestOffice?: boolean; }
 export interface Worker { id: string; projectId: string; name: string; role: string; jobTitle: string; department: string; reportingManagerId: string | null; workspace: string; instructions: string; connectionId: string | null; provider: Provider | null; runtime: Runtime; model: string; color: string; avatar: number; isManager: boolean; status: WorkerStatus; currentTask: string | null; createdAt: string; /** Actual API responses always include this; optional for older fixtures/readers. */ editRevision?: number; }
 export interface Message { id: string; projectId: string; workerId: string; role: 'user' | 'assistant' | 'system'; content: string; runId: string | null; createdAt: string; }
-export interface Task { id: string; projectId: string; workerId: string | null; title: string; description: string; status: TaskStatus; requiresApproval: boolean; createdAt: string; updatedAt: string; }
+export interface Task { buildWorkflow?: DesktopTaskWorkflow; id: string; projectId: string; workerId: string | null; title: string; description: string; status: TaskStatus; requiresApproval: boolean; createdAt: string; updatedAt: string; }
 export interface TaskPatchRequest {
   title?: string;
   description?: string;

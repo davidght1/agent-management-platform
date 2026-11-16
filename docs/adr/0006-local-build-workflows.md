@@ -82,4 +82,9 @@ Backups wait for workflows, active runs, downloads and unconfirmed stops to fini
 Mutations are blocked while a native transfer dialog is active. This is explicit
 export/restore, not automatic cloud synchronization or Codex chat-history sync.
 
+Task response status/version remains unchanged. Desktop task reads add a separately
+scoped build state and exact result review. Failed or unreviewed builds stay in
+Review; only the exact accepted result enters Done. Changed task goals/assignees
+cannot inherit the previous definition's Accepted label.
+
 The hosted v6 deployment and immutable D1 migrations remain unchanged.

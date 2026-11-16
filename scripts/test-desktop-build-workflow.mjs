@@ -261,6 +261,9 @@ try {
   await officeTab(project.id, 'tasks');
   await page.getByRole('button', { name: 'Refresh workflows', exact: true }).click();
   await page.getByText('Checks passed — review required', { exact: true }).waitFor();
+  const readyTaskCard = page.locator('.column-review .task-card').filter({ has: page.getByRole('heading', { name: taskTitle, exact: true, level: 4 }) });
+  await readyTaskCard.getByText('Checks passed · review result', { exact: true }).waitFor();
+  check(await readyTaskCard.count() === 1 && await page.locator('.column-done .task-card').filter({ has: page.getByRole('heading', { name: taskTitle, exact: true, level: 4 }) }).count() === 0, 'A checked build stays in Taskboard Review until its exact result is accepted');
   await screenshot('workflow-checks.png');
   const results = await api(`/api/projects/${project.id}/results`), result = results.results.find(item => item.runId === workflow.runId);
   check(result?.status === 'ready_for_review' && result.content === repaired, 'Results contains the exact checked source and never accepts it automatically');
@@ -307,6 +310,9 @@ try {
   check((await api('/api/desktop/status')).permissions.length === 0, 'Cancelling the workflow clears its pending one-time tool request');
   check(!(await application.evaluate((_electron, { projectId, workerId }) => globalThis.__officeWorkflowQa.file(projectId, workerId, 'cancelled.txt'), { projectId: project.id, workerId: worker.id })).exists, 'Cancellation never applies the unapproved file write');
   check((await api(`/api/projects/${project.id}/runs/${cancelled.runId}`)).run.status === 'cancelled', 'The exact local run is durably cancelled in the Office');
+  const cancelledTaskCard = page.locator('.column-review .task-card').filter({ has: page.getByRole('heading', { name: cancelTitle, exact: true, level: 4 }) });
+  await cancelledTaskCard.getByText('Build cancelled', { exact: true }).waitFor();
+  check(await cancelledTaskCard.count() === 1 && await page.locator('.column-done .task-card').filter({ has: page.getByRole('heading', { name: cancelTitle, exact: true, level: 4 }) }).count() === 0, 'A cancelled build stays in Taskboard Review instead of appearing Done');
   await api(`/api/desktop/permissions/${pending.id}/decision`, 'POST', { decision: 'allow-once' }, 404);
   check(true, 'A late permission decision cannot revive the cancelled request');
   evidence.fixture = await fixtureState();

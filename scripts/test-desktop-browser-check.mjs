@@ -21,6 +21,7 @@ const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
 const { createServer: createTcpServer } = require('node:net');
 const { createSocket } = require('node:dgram');
+const { networkInterfaces } = require('node:os');
 const { writeFileSync } = require('node:fs');
 const { app, BrowserWindow } = require('electron');
 const { runBrowserCheck } = require('./browser-check.cjs');
@@ -39,8 +40,16 @@ const run = async (name, html, checks = [], signal = new AbortController().signa
 app.whenReady().then(async () => {
   target = createServer((_request, response) => { received++; response.end('unexpected request'); });
   await new Promise(done => target.listen(0, '127.0.0.1', done));
+  // Chromium on Windows can exclude UDP loopback ICE targets even in the
+  // unconstrained control. Use only an IPv4 assigned to this test machine's
+  // private interface; the destination remains our own bound UDP listener.
+  const privateV4 = value => /^10\\./.test(value) || /^192\\.168\\./.test(value) || /^172\\.(?:1[6-9]|2[0-9]|3[01])\\./.test(value);
+  const interfaces = Object.entries(networkInterfaces()).flatMap(([name, values]) => (values || []).filter(value => value.family === 'IPv4' && !value.internal && privateV4(value.address)).map(value => ({name,address:value.address})));
+  interfaces.sort((a,b) => Number(/virtual|vethernet|docker|bridge|loopback|vbox|vmware/i.test(a.name)) - Number(/virtual|vethernet|docker|bridge|loopback|vbox|vmware/i.test(b.name)));
+  const udpHost = process.platform === 'win32' ? interfaces[0]?.address : '127.0.0.1';
+  assert.ok(udpHost, 'A machine-owned private IPv4 interface is required for the Windows UDP positive control.');
   udp = createSocket('udp4'); udp.on('message', () => udpPackets++);
-  await new Promise(done => udp.bind(0, '127.0.0.1', done));
+  await new Promise(done => udp.bind(0, udpHost, done));
   tcp = createTcpServer(socket => { tcpConnections++; socket.destroy(); });
   await new Promise(done => tcp.listen(0, '127.0.0.1', done));
   const endpoint = 'http://127.0.0.1:' + target.address().port + '/never-read';
@@ -55,13 +64,13 @@ app.whenReady().then(async () => {
   const network = await run('network and file isolation', document('<h1>Isolated</h1><script>fetch(' + JSON.stringify(endpoint) + ').catch(() => {}); fetch("file:///etc/passwd").catch(() => {});</script>'));
   check(!network.passed, 'Network-blocked source remains a failed check with actual renderer errors');
   check(received === 0, 'Generated HTML sent zero requests to the protected loopback target');
-  const rtc = document('<h1>RTC transport check</h1><script>const frame=document.createElement("iframe");document.body.append(frame);for(const context of [window,frame.contentWindow]){for(const iceServers of [[{urls:"stun:127.0.0.1:' + udp.address().port + '"}],[{urls:"turn:127.0.0.1:' + tcp.address().port + '?transport=tcp",username:"authored",credential:"fixture-only"}]]){try{const peer=new context.RTCPeerConnection({iceServers,iceTransportPolicy:iceServers[0].urls.startsWith("turn:")?"relay":"all"});peer.createDataChannel("authored");peer.createOffer().then(offer=>peer.setLocalDescription(offer)).catch(()=>{});}catch{}}}</script>');
+  const rtc = document('<h1>RTC transport check</h1><script>const frame=document.createElement("iframe");document.body.append(frame);for(const context of [window,frame.contentWindow]){for(const iceServers of [[{urls:"stun:' + udpHost + ':' + udp.address().port + '"}],[{urls:"turn:127.0.0.1:' + tcp.address().port + '?transport=tcp",username:"authored",credential:"fixture-only"}]]){try{const peer=new context.RTCPeerConnection({iceServers,iceTransportPolicy:iceServers[0].urls.startsWith("turn:")?"relay":"all"});peer.createDataChannel("authored");peer.createOffer().then(offer=>peer.setLocalDescription(offer)).catch(()=>{});}catch{}}}</script>');
   // Positive control: the same harmless source reaches only our own listeners
   // in a separate unconstrained, sandboxed, credential-free renderer.
   const control = new BrowserWindow({show:false,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,partition:'rtc-control-'+Date.now()}});
   try { await control.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(rtc)); await new Promise(done=>setTimeout(done,1200)); }
   finally { control.destroy(); }
-  evidence.rtcPositiveControl = {udpPackets,tcpConnections};
+  evidence.rtcPositiveControl = {udpPackets,tcpConnections,udpTarget:process.platform === 'win32'?'owned-private-interface':'owned-loopback',tcpTarget:'owned-loopback'};
   check(udpPackets > 0 && tcpConnections > 0, 'Positive control actually reaches owned UDP STUN and TCP TURN listeners');
   udpPackets = 0; tcpConnections = 0;
   await run('WebRTC transport isolation', rtc);

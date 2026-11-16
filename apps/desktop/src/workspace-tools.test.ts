@@ -23,6 +23,13 @@ describe('bounded approved workspace file capabilities (real disposable files, n
     expect(workspaceToolDefinitions.every(tool => tool.type === 'function' && tool.function.parameters.additionalProperties === false)).toBe(true);
   });
 
+  it('advertises only path and content for writes while the executor owns source-version capture', () => {
+    const write = workspaceToolDefinitions.find(tool => tool.function.name === 'write_file')!;
+    expect(Object.keys(write.function.parameters.properties)).toEqual(['path', 'content']);
+    expect(write.function.parameters.required).toEqual(['path', 'content']);
+    expect(write.function.parameters.properties).not.toHaveProperty('expectedSha256');
+  });
+
   it('creates complete100KiB files only after displaying exact full content and hashes', async () => {
     const fixture = setup(), content = 'a'.repeat(100 * 1024);
     const result = await fixture.tools.execute('write_file', { path: 'app.html', content, expectedSha256: null });
@@ -104,6 +111,12 @@ describe('bounded approved workspace file capabilities (real disposable files, n
     expect(await fixture.tools.execute('write_file', { path: 'file.txt', content: 'new', expectedSha256: hash('wrong') })).toMatchObject({ error: { code: 'file_conflict' } });
     expect(await fixture.tools.execute('write_file', { path: 'file.txt', content: 'new', expectedSha256: hash('original') })).toMatchObject({ ok: false, error: { code: 'file_conflict' } });
     expect(readFileSync(join(directory, 'file.txt'), 'utf8')).toBe('concurrent winning value'); expect(readdirSync(directory)).toEqual(['file.txt']);
+  });
+
+  it('still rejects malformed optional trusted-caller hashes rather than normalizing them', async () => {
+    const fixture = setup(); writeFileSync(join(fixture.directory, 'file.txt'), 'original');
+    for (const expectedSha256 of ['current_hash', '<SHA256>', '', 'g'.repeat(64), 123]) expect(await fixture.tools.execute('write_file', { path: 'file.txt', content: 'replacement', expectedSha256 })).toMatchObject({ ok: false, error: { code: 'invalid_arguments' } });
+    expect(fixture.authorize).not.toHaveBeenCalled(); expect(readFileSync(join(fixture.directory, 'file.txt'), 'utf8')).toBe('original');
   });
 
   it('denied mutations have no effect and do not create parents', async () => {

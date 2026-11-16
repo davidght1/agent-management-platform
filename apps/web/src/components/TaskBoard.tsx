@@ -8,11 +8,31 @@ import { assistedTestNotice } from '../external-test';
 
 const taskLabels: Record<TaskStatus, string> = { queued: 'Queued', running: 'In progress', needs_approval: 'Needs approval', done: 'Done', failed: 'Needs attention' };
 const taskTones: Record<TaskStatus, string> = { queued: 'neutral', running: 'blue', needs_approval: 'amber', done: 'green', failed: 'red' };
-const columns: { key: string; title: string; states: TaskStatus[]; icon: typeof Circle }[] = [
-  { key: 'queued', title: 'To do', states: ['queued'], icon: Circle },
-  { key: 'running', title: 'In progress', states: ['running'], icon: Clock3 },
-  { key: 'review', title: 'Review', states: ['needs_approval', 'failed'], icon: ShieldCheck },
-  { key: 'done', title: 'Done', states: ['done'], icon: CheckCheck },
+type TaskColumn = 'queued' | 'running' | 'review' | 'done';
+export interface TaskPresentation { columnKey: TaskColumn; label: string; tone: string; }
+/** Build outcomes and owner acceptance remain separate from response completion. */
+export function taskPresentation(task: Task): TaskPresentation {
+  const build = task.buildWorkflow;
+  if (!build) return { columnKey: task.status === 'needs_approval' || task.status === 'failed' ? 'review' : task.status === 'done' ? 'done' : task.status, label: taskLabels[task.status], tone: taskTones[task.status] };
+  if (build.stopPending) return { columnKey: 'review', label: 'Stop not confirmed', tone: 'amber' };
+  if (build.definitionChanged) return { columnKey: 'review', label: 'Task changed · rebuild needed', tone: 'amber' };
+  if (build.status === 'running') return { columnKey: 'running', label: 'Build in progress', tone: 'blue' };
+  if (build.status === 'idle') return { columnKey: 'queued', label: 'Build ready to start', tone: 'neutral' };
+  if (build.status === 'waiting_approval') return { columnKey: 'review', label: 'Build needs approval', tone: 'amber' };
+  if (build.status === 'blocked') return { columnKey: 'review', label: 'Build blocked', tone: 'red' };
+  if (build.status === 'failed') return { columnKey: 'review', label: 'Build failed', tone: 'red' };
+  if (build.status === 'interrupted') return { columnKey: 'review', label: 'Build interrupted', tone: 'amber' };
+  if (build.status === 'cancelled') return { columnKey: 'review', label: 'Build cancelled', tone: 'neutral' };
+  if (build.status === 'ready_for_review' && build.resultStatus === 'accepted') return { columnKey: 'done', label: 'Accepted', tone: 'green' };
+  if (build.resultStatus === 'changes_requested') return { columnKey: 'review', label: 'Changes requested', tone: 'amber' };
+  if (build.status === 'ready_for_review') return { columnKey: 'review', label: build.resultStatus === null ? 'Checks passed · result missing' : build.resultStatus === 'draft' ? 'Draft result · review needed' : 'Checks passed · review result', tone: 'amber' };
+  return { columnKey: 'review', label: 'Build status unavailable', tone: 'amber' };
+}
+const columns: { key: TaskColumn; title: string; icon: typeof Circle }[] = [
+  { key: 'queued', title: 'To do', icon: Circle },
+  { key: 'running', title: 'In progress', icon: Clock3 },
+  { key: 'review', title: 'Review', icon: ShieldCheck },
+  { key: 'done', title: 'Done', icon: CheckCheck },
 ];
 export function TaskDialog({ projectId, task, workers, runs = [], initialWorkerId = '', externalTestMode = false, mutate, busy, onClose, onApprovals, stale, onReload }: { projectId: string; task?: Task; workers: Worker[]; runs?: Run[]; initialWorkerId?: string; externalTestMode?: boolean; mutate: Mutate; busy: boolean; onClose: () => void; onApprovals: () => void; stale: boolean; onReload: () => void }) {
   const availableWorkers = workers.filter(worker => worker.projectId === projectId);
@@ -59,6 +79,7 @@ export function TaskDialog({ projectId, task, workers, runs = [], initialWorkerI
     <form className="dialog-form" onSubmit={e => { void submit(e); }}>
       {draftStale && <div className="inline-warning" role="alert">This task changed since you opened it. Your draft is still here and has not been saved. Review the latest version before saving or running. Loading it discards this draft.<button type="button" className="inline-link" onClick={onReload}>Load latest task <ChevronRight size={13} /></button></div>}
       {externalTestMode && <div className="field-note external-test-notice">{assistedTestNotice}</div>}
+      {task?.buildWorkflow && <div className="field-note"><strong>Build workflow: {taskPresentation(task).label}.</strong> The response task status below is separate from build checks and result acceptance. Review the build workflow and its saved result before starting another run.</div>}
       {running && <div className="field-note">This task is running. You can review its instructions here; editing is available after the run finishes.</div>}
       <Field label="Task title"><input autoFocus required disabled={running} maxLength={240} value={title} onChange={e => setTitle(e.target.value)} placeholder="What needs to be done?" /></Field>
       <Field label="Instructions"><textarea rows={5} disabled={running} maxLength={32000} value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe the task, relevant context, and the result you expect…" /></Field>
@@ -118,7 +139,7 @@ export function TaskBoard({ projectId, tasks, workers, runs = [], mutate, busy, 
   const listedDialogTask = dialogId ? tasks.find(task => task.id === dialogId) ?? null : null;
   const currentDialogTask = externalTask?.id === dialogId && (!listedDialogTask || Date.parse(externalTask.updatedAt) > Date.parse(listedDialogTask.updatedAt)) ? externalTask : listedDialogTask;
   useEffect(() => { if (openNewTask) { setDialog('new'); onNewTaskHandled?.(); } }, [openNewTask, onNewTaskHandled]);
-  const filtered = tasks.filter(t => (!workerFilter || t.workerId === workerFilter) && `${t.title} ${t.description}`.toLowerCase().includes(search.toLowerCase()));
+  const filtered = tasks.filter(t => t.projectId === projectId && (!workerFilter || t.workerId === workerFilter) && `${t.title} ${t.description}`.toLowerCase().includes(search.toLowerCase()));
   const close = useCallback(() => setDialog(null), []);
   async function reloadDialog() {
     if (!dialog || dialog === 'new') return;
@@ -133,10 +154,10 @@ export function TaskBoard({ projectId, tasks, workers, runs = [], mutate, busy, 
   return <section className="tasks-panel"><div className="panel-toolbar"><div><h2>Task board</h2><p>Assign, follow progress, and review what your team is working on.</p></div><button className="button button-primary" onClick={() => setDialog('new')}><Plus size={16} /> New task</button></div>
     {taskLoading && <div className="field-note" role="status">Opening the requested task…</div>}{taskLoadError && <div className="inline-warning" role="alert">{taskLoadError}</div>}
     <div className="filter-bar"><label className="search-field"><Search size={15} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this office's tasks…" aria-label="Search tasks" /></label><select value={workerFilter} onChange={e => setWorkerFilter(e.target.value)} aria-label="Filter tasks by worker"><option value="">All workers</option>{workers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select><span>{filtered.length} tasks</span></div>
-    <p className="page-scope-note">Done records that the agent delivered a response. Review and accept the actual product in Results; this status alone does not verify its functionality.</p>
+    <p className="page-scope-note">{tasks.some(task => task.projectId === projectId && task.buildWorkflow) ? 'Build tasks stay in Review until their exact result is accepted in Results. Failed builds and unconfirmed stops need attention even when the agent response is complete. Other tasks use response status; Done alone does not verify product functionality.' : 'Done records that the agent delivered a response. Review and accept the actual product in Results; this status alone does not verify its functionality.'}</p>
     {!tasks.length ? <Empty icon={<ListTodo size={28} />} title="No tasks yet" action={<button className="button button-primary" onClick={() => setDialog('new')}><Plus size={15} /> Create the first task</button>}>Turn your project goal into focused tasks and give each one a teammate.</Empty> : <div className="kanban-board">{columns.map(column => {
-      const items = filtered.filter(t => column.states.includes(t.status));
-      return <div className={`kanban-column column-${column.key}`} key={column.key}><div className="kanban-heading"><column.icon size={15} /><h3>{column.title}</h3><span>{items.length}</span><button className="icon-button" aria-label={`Add task to ${column.title}`} onClick={() => setDialog('new')}><Plus size={15} /></button></div><div className="kanban-items">{items.map(task => { const worker = workers.find(w => w.id === task.workerId); return <button className="task-card" key={task.id} onClick={() => setDialog(task)}><div className="task-card-top"><Badge tone={taskTones[task.status]}>{taskLabels[task.status]}</Badge><MoreHorizontal size={16} /></div><h4>{task.title}</h4>{task.description && <p>{task.description}</p>}<div className="task-card-bottom">{worker ? <span><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={24} />{worker.name}</span> : <span className="muted">Unassigned</span>}{task.requiresApproval && <ShieldCheck size={14} aria-label="Approval required" />}</div></button>; })}{!items.length && <div className="kanban-empty">No tasks here yet</div>}</div></div>;
+      const items = filtered.filter(task => taskPresentation(task).columnKey === column.key);
+      return <div className={`kanban-column column-${column.key}`} key={column.key}><div className="kanban-heading"><column.icon size={15} /><h3>{column.title}</h3><span>{items.length}</span><button className="icon-button" aria-label={`Add task to ${column.title}`} onClick={() => setDialog('new')}><Plus size={15} /></button></div><div className="kanban-items">{items.map(task => { const worker = workers.find(w => w.projectId === projectId && w.id === task.workerId); const presentation = taskPresentation(task); return <button className="task-card" key={task.id} onClick={() => setDialog(task)}><div className="task-card-top"><Badge tone={presentation.tone}>{presentation.label}</Badge><MoreHorizontal size={16} /></div><h4>{task.title}</h4>{task.description && <p>{task.description}</p>}<div className="task-card-bottom">{worker ? <span><AgentAvatar name={worker.name} color={worker.color} avatar={worker.avatar} size={24} />{worker.name}</span> : <span className="muted">Unassigned</span>}{task.requiresApproval && <ShieldCheck size={14} aria-label={task.buildWorkflow ? 'Task approval policy enabled' : 'Approval required'} />}</div></button>; })}{!items.length && <div className="kanban-empty">No tasks here yet</div>}</div></div>;
     })}</div>}
     {dialog && <TaskDialog key={dialog === 'new' ? 'new-task' : `${dialog.id}-${dialog.updatedAt}-${dialogRevision}`} projectId={projectId} {...(dialog !== 'new' ? { task: dialog } : {})} initialWorkerId={workerFilter} workers={workers} runs={runs} externalTestMode={externalTestMode} mutate={mutate} busy={busy} onClose={close} onApprovals={onApprovals} stale={dialog !== 'new' && (() => { const current = currentDialogTask; return !current || current.updatedAt !== dialog.updatedAt || current.title !== dialog.title || current.description !== dialog.description || current.workerId !== dialog.workerId || current.requiresApproval !== dialog.requiresApproval || current.status !== dialog.status; })()} onReload={() => { void reloadDialog(); }} />}
   </section>;

@@ -157,6 +157,9 @@ product behavior as implemented or verified.
 - The latest check on the exact index.html source must include actual interaction
   followed by a nonempty behavioral assertion before automatic Results review.
   Keep source/run/task/worker attribution, idempotent recovery and owner-only review.
+  Task delivery metadata is separate from response status/version. Failed builds
+  stay in Review; only an exact accepted result enters Done. Changed goals or
+  assignees cannot inherit an old definition's Accepted label.
   Browser check storage is ephemeral; it is not Results persistence evidence.
 - Portable backups encrypt bounded data-only snapshots, exclude integration keys,
   native sessions and transferable execution consent, validate trusted schema and

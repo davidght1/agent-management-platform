@@ -847,7 +847,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       if (completion) await bounded(completion, 'The local run was asked to stop, but its teardown is not confirmed. This worker and its operational slot remain busy until the owned work ends.', options.stopTimeoutMs ?? 2_000);
     },
     isJobActive(id) { return completions.has(id) || jobs.get(id)?.status === 'running'; },
-    hasActiveWork() { return completions.size > 0 || [...jobs.values()].some(job => job.status === 'running') || [...downloads.values()].some(download => download.status === 'queued' || download.status === 'downloading'); },
+    hasActiveWork() { return completions.size > 0 || downloadPump !== null || [...jobs.values()].some(job => job.status === 'running') || [...downloads.values()].some(download => download.status === 'queued' || download.status === 'downloading'); },
     async dispose() {
       if (disposed) return; disposed = true;
       for (const permission of pending.values()) permission.answer(false);

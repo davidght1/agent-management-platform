@@ -56,7 +56,7 @@ describe('Ollama model capability and efficiency boundaries (protocol fixtures)'
     const { service, root } = setup(fixture.fetcher, { beforeOllamaStart: beforeStart, beforeOllamaDownload: beforeDownload });
     expect(service.hasActiveWork()).toBe(false); await service.pullModel('fixture-local'); expect(beforeDownload).toHaveBeenCalledTimes(1); expect(beforeStart).not.toHaveBeenCalled(); expect(service.hasActiveWork()).toBe(true);
     const input = run('fixture-local'), projectId = randomUUID(), workerId = randomUUID(); await expect(service.start(input, { projectId, workerId, workDirectory: join(root, workerId) })).rejects.toThrow('maintenance lock');
-    await service.cancelDownload(service.downloads()[0]!.id); expect(service.hasActiveWork()).toBe(false); expect(service.jobInfo(`desktop_${input.requestId}`)).toBeUndefined();
+    await service.cancelDownload(service.downloads()[0]!.id); await vi.waitFor(() => expect(service.hasActiveWork()).toBe(false)); expect(service.jobInfo(`desktop_${input.requestId}`)).toBeUndefined();
   });
   it('advertises only actual local text completion models and labels unknown old metadata honestly', async () => {
     const capabilities: Record<string, unknown> = { chat: { capabilities: ['completion', 'vision'] }, embeddings: { capabilities: ['embedding'] }, images: { capabilities: ['vision'] }, old: {}, aliasremote: { capabilities: ['completion'], remote_host: 'https://remote.example.test' } };
@@ -169,6 +169,31 @@ describe('Ollama model capability and efficiency boundaries (protocol fixtures)'
 });
 
 describe('Ollama bounded sequential downloads (protocol fixtures, no weights downloaded)', () => {
+  it('keeps maintenance non-idle until a cancelled abort-insensitive pull actually tears down', async () => {
+    let release: (() => void) | undefined, aborted = false;
+    const { service } = setup(async (url, options) => {
+      const path = new URL(String(url)).pathname;
+      if (path === '/api/tags') return json({ models: [] });
+      if (path !== '/api/pull') throw new Error('This controlled cancelled-pull fixture does not perform other operations.');
+      return new Response(new ReadableStream({ start(controller) {
+        let closed = false;
+        controller.enqueue(encoder.encode('{"status":"pulling controlled layer","digest":"fixture","completed":12,"total":100}\n'));
+        // Deliberately retain the body after abort to expose the actual teardown
+        // boundary; no provider, registry or model weights are involved.
+        options?.signal?.addEventListener('abort', () => { aborted = true; }, { once: true });
+        release = () => { if (!closed) { closed = true; controller.close(); } };
+      } }));
+    });
+    try {
+      const download = await service.pullModel('fixture-held-pull');
+      await vi.waitFor(() => { expect(release).toBeTypeOf('function'); expect(service.downloads()[0]?.completed).toBe(12); });
+      await service.cancelDownload(download.id);
+      expect(aborted).toBe(true); expect(service.downloads()[0]).toMatchObject({ status: 'cancelled', completed: 12, total: 100 });
+      expect(service.hasActiveWork()).toBe(true);
+      release!(); await vi.waitFor(() => expect(service.hasActiveWork()).toBe(false));
+      expect(service.downloads()[0]).toMatchObject({ status: 'cancelled', completed: 12, total: 100 });
+    } finally { release?.(); }
+  });
   it('finishes known byte progress only after native success and verified local metadata despite an omitted final layer count', async () => {
     const fixture = controlledPulls();
     let showRequested = false, releaseShow: (response: Response) => void = () => {};

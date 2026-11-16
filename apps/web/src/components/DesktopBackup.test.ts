@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DesktopBackupView, performPortableBackup } from './DesktopBackup';
+import { backupPassphraseError, DesktopBackupView, performPortableBackup } from './DesktopBackup';
 
 const secret = 'private backup phrase 1234';
 const view = (overrides: Partial<Parameters<typeof DesktopBackupView>[0]> = {}) => renderToStaticMarkup(createElement(DesktopBackupView, { passphrase: '', restoreConfirmed: false, busy: false, action: null, outcome: null, error: '', onPassphrase: () => {}, onRestoreConfirmed: () => {}, onAction: () => {}, ...overrides }));
@@ -19,11 +19,45 @@ describe('portable backup action privacy and concrete outcomes', () => {
     await expect(performPortableBackup({ action: 'export', passphrase: secret, restoreConfirmed: false, clearPassphrase, request })).resolves.toEqual({ action: 'export', cancelled: false, path: '/chosen/office-backup.aob' });
     expect(request).toHaveBeenCalledOnce();
   });
-  it.each(['short', 'a'.repeat(1025)])('clears invalid passphrases without opening a dialog', async passphrase => {
+  it.each([['short', 'at least 12'], ['a'.repeat(1025), 'too long']])('clears invalid passphrases without opening a dialog', async (passphrase, message) => {
     const clearPassphrase = vi.fn(), request = vi.fn(async () => ({ path: '/unused' }));
-    await expect(performPortableBackup({ action: 'export', passphrase, restoreConfirmed: false, clearPassphrase, request })).rejects.toThrow('between 12 and 1,024');
+    await expect(performPortableBackup({ action: 'export', passphrase, restoreConfirmed: false, clearPassphrase, request })).rejects.toThrow(message);
     expect(clearPassphrase).toHaveBeenCalledOnce(); expect(request).not.toHaveBeenCalled();
   });
+  it.each([
+    ['spaces only', ' '.repeat(12)],
+    ['six emoji counted as twelve UTF-16 units', '😀'.repeat(6)],
+    ['only eleven trimmed characters', '   abcdefghijk   '],
+    ['multibyte phrase over the portable byte limit', 'ש'.repeat(513)],
+    ['emoji phrase over the portable byte limit', '😀'.repeat(257)],
+  ])('clears and rejects %s before opening native dialogs', async (_description, passphrase) => {
+    const clearPassphrase = vi.fn();
+    const request = vi.fn(async () => ({ path: '/must-not-open' }));
+    const promise = performPortableBackup({ action: 'export', passphrase, restoreConfirmed: false, clearPassphrase, request });
+    expect(clearPassphrase).toHaveBeenCalledOnce();
+    await expect(promise).rejects.toThrow();
+    expect(request).not.toHaveBeenCalled();
+    expect(view({ passphrase })).toMatch(/<button type="button" class="button button-primary" disabled="">/);
+  });
+
+  it.each([
+    ['twelve emoji', '😀'.repeat(12)],
+    ['exact multibyte byte limit', 'ש'.repeat(512)],
+    ['exact emoji byte limit', '😀'.repeat(256)],
+    ['preserved surrounding whitespace', '   abcdefghijkl   '],
+  ])('accepts %s and sends the original exact encryption phrase', async (_description, passphrase) => {
+    const clearPassphrase = vi.fn();
+    const request = vi.fn(async (path: string, init: RequestInit) => {
+      expect(clearPassphrase).toHaveBeenCalledOnce();
+      expect(path).toBe('/api/desktop/backups/export');
+      expect(JSON.parse(String(init.body))).toEqual({ passphrase });
+      return { path: '/chosen/unicode.aob' };
+    });
+    expect(backupPassphraseError(passphrase)).toBeNull();
+    await expect(performPortableBackup({ action: 'export', passphrase, restoreConfirmed: false, clearPassphrase, request })).resolves.toMatchObject({ cancelled: false });
+    expect(view({ passphrase })).toMatch(/<button type="button" class="button button-primary">/);
+  });
+
   it('requires explicit restoration intent before calling the native restore route', async () => {
     const request = vi.fn(async (path: string, init: RequestInit) => { expect(path).toBe('/api/desktop/backups/restore'); expect(init.method).toBe('POST'); return { path: '/fresh/restored' }; }), clearPassphrase = vi.fn();
     await expect(performPortableBackup({ action: 'restore', passphrase: secret, restoreConfirmed: false, clearPassphrase, request })).rejects.toThrow('Confirm restoration');

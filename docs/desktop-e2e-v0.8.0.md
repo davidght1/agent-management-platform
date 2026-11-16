@@ -11,7 +11,9 @@ and the [Hebrew usage guide](local-build-workflows.he.md).
 
 - `npm run check`: lint and all workspace typechecks passed; **999 tests passed**.
   Seven separate PostgreSQL integration tests were skipped locally because this
-  check did not set `TEST_DATABASE_URL`; Foundation CI runs them against PostgreSQL.
+  check did not set `TEST_DATABASE_URL`. [Foundation CI](https://github.com/davidght1/agent-management-platform/actions/runs/43902453724)
+  subsequently passed **1,006/1,006** source tests including real PostgreSQL, with
+  no skips, plus the 16 controlled evidence-storage checks on exact source `6a2ba9c`.
 - `npm run build` and `npm run desktop:build`: passed.
 - Controlled private evidence-storage helper: **16 tests passed**.
 - Real isolated Electron HTML checker: **22 assertions across nine actual renderer
@@ -19,7 +21,7 @@ and the [Hebrew usage guide](local-build-workflows.he.md).
   check-only storage separation, cancellation and a hard infinite-loop deadline.
   A direct positive-control WebRTC source reached task-owned STUN/TURN listeners;
   the protected checker's proxy/UDP policy produced zero UDP packets/TCP connections.
-- Full Office UI/API/SQLite workflow: **24 assertions**, six explicit synthetic
+- Full Office UI/API/SQLite workflow: **26 assertions**, six explicit synthetic
   owner decisions and five screenshots. Authored provider protocol responses built
   a deliberately broken task board, failed an actual browser check, then repaired
   it in a second bounded attempt. Results preserved the exact source/run/hash,
@@ -28,10 +30,26 @@ and the [Hebrew usage guide](local-build-workflows.he.md).
   file write were checked. This is actual app/browser execution with controlled
   provider responses, not live AI inference or a real owner's approval.
 
-The Windows workflow now includes the two new source-level Electron suites before
-packaging, and saves only curated JSON/PNG evidence. Windows installer acceptance
-for 0.8.0 is pending at this checkpoint. The published 0.7.1 installer is historical
-and does not contain these features. No hosted v6 deployment or D1 data was changed.
+[Windows run 43902453469](https://github.com/davidght1/agent-management-platform/actions/runs/43902453469)
+passed both jobs on exact source `6a2ba9c`. The exact installer cold-installed in
+**42.6 seconds**, exited zero and created its verified desktop shortcut. It passed
+**256 installed-app assertions**: six actual local-model/UI/data suites contributed
+225, and an independent authored-preview persistence suite contributed 31. The new
+source-level browser/workflow suites additionally passed **22 + 26** assertions on
+Windows. Managed-engine 18 and ownership-helper 10 remain separate counts. One
+optional controlled real-service outage/recovery scenario remains skipped; this
+is not an assertion that every outage mode was exercised.
+
+The [private 0.8.0 QA prerelease](https://github.com/davidght1/agent-management-platform/releases/tag/v0.8.0)
+was promoted from the same accepted draft without rebuilding or re-uploading its
+installer. All seven original asset IDs/digests were preserved. Installer asset
+`755505009` is **368,163,781 bytes**, SHA-256
+`91928ecdc75912a2f884208bcc8a2f83cbd3d9a1e933e512f9a5e35ff341cd96`.
+The annotated `v0.8.0` tag resolves to exact accepted source `6a2ba9c`.
+[Independent delivery verification](qa/desktop-v0.8.0-delivery-verification-2026-11-16.json)
+records source/run/byte identities and gate outcomes. Additional commits only
+record reviewed QA evidence/documentation. No hosted v6 deployment or D1 data was
+changed.
 
 ## Genuine local inference: one functional counter, with failures retained
 
@@ -99,3 +117,39 @@ It moves supported workspace data, not model weights, provider/native credential
 pending execution consent or this Codex conversation. It is not automatic cloud
 synchronization. Real Codex owner sign-in remains unverified, and the Claude
 subscription integration retains its provider-approval gate.
+
+## Evidence and unsuccessful checkpoints
+
+The [final authored workflow receipt](qa/desktop-v0.8.0-workflow-authored-final-2026-11-16.json),
+[source fingerprint verification](qa/desktop-v0.8.0-source-fingerprints-final-2026-11-16.json),
+[genuine counter receipt](qa/desktop-v0.8.0-genuine-17b-counter-2026-11-16.json),
+[600M negative](qa/desktop-v0.8.0-genuine-06b-quality-failure-2026-11-16.json),
+[first 1.7B interface negative](qa/desktop-v0.8.0-genuine-17b-schema-failure-2026-11-16.json)
+and [full QA provenance index](qa/desktop-v0.8.0-qa-provenance-2026-11-16.json)
+retain outcomes rather than replacing unsuccessful attempts with green claims.
+The [CPU comparison controls](qa/desktop-v0.8.0-model-efficiency-controls-2026-11-16.json)
+distinguish the artificial setup stall from subsequent model behavior.
+[Engine](qa/desktop-v0.8.0-engine-cleanup-2026-11-16.json) and
+[display](qa/desktop-v0.8.0-display-cleanup-2026-11-16.json) receipts verify owned-resource cleanup.
+
+Three initial authored harness runs failed on a duplicate heading selector, an
+unobserved checkbox click and the Electron evaluation argument signature; they
+remain identified in the provenance index. The final harness uses scoped selectors
+and explicit trusted-event observation, not a retry that assumes input delivery.
+
+Windows run `43896599771` stopped before rendering because the new source test
+lacked its explicit locked-Electron preparation step. Run `43898177992` reached
+actual interactive/error/network checks, then failed its UDP loopback positive
+control (zero UDP, four TCP connections). Windows Chromium can exclude that ICE
+loopback route; the updated diagnostic binds only a private IPv4 assigned to the
+test machine. Both UDP/TCP positive evidence and zero protected traffic remain
+required. Neither unsuccessful run produced an accepted installer.
+
+The final Windows control reached six owned UDP STUN packets and four TCP TURN
+connections; the protected checker produced zero target traffic. The fixed
+Windows branch was exercised without skipping the positive-control requirement.
+
+Native provider versions were checked, but real owner subscription sign-in was
+not attempted. Portable-backup filesystem/crypto/route behavior has controlled
+real-file/SQLite coverage; native OS file-dialog completion was not separately
+automated through the installed Windows executable.

@@ -1,0 +1,122 @@
+{
+  "scope": "Genuine qwen3:0.6b tool-proposal diagnostics; no proposed tools executed",
+  "model": "qwen3:0.6b",
+  "engineVersion": "0.40.16",
+  "sourceChanged": false,
+  "genuineAppSourceCommit": "28b87c9",
+  "diagnosis": "Ollama native default5threads stalled under artificial4logicalCPU affinity; explicit4threads worked. Restoring all5allowedlogical CPUs for exactowned QAengine threads made unchanged defaultrequests work. cgroup CPUquota remained4effectivecores; no globalaffinity change.",
+  "conditions": [
+    {
+      "label": "fulltools-4k-4threads",
+      "numCtx": 4096,
+      "explicitThreads": 4,
+      "requestBytes": 3203,
+      "toolDefinitionsSha256": "671e952be341083150876b39a29deec41dc68bc4ed5a71cbd6affbade0327334",
+      "done": true,
+      "seconds": 9.503,
+      "firstEventSeconds": 9.43,
+      "toolNames": [
+        "list_files"
+      ],
+      "errorClass": null,
+      "doneReason": "stop",
+      "promptEvalCount": 639,
+      "evalCount": 19,
+      "evalDurationNanoseconds": 694815000,
+      "toolsExecuted": false
+    },
+    {
+      "label": "fulltools-16k-4threads",
+      "numCtx": 16384,
+      "explicitThreads": 4,
+      "requestBytes": 3204,
+      "toolDefinitionsSha256": "671e952be341083150876b39a29deec41dc68bc4ed5a71cbd6affbade0327334",
+      "done": true,
+      "seconds": 10.96,
+      "firstEventSeconds": 10.876,
+      "toolNames": [
+        "list_files"
+      ],
+      "errorClass": null,
+      "doneReason": "stop",
+      "promptEvalCount": 639,
+      "evalCount": 19,
+      "evalDurationNanoseconds": 789646000,
+      "toolsExecuted": false
+    },
+    {
+      "label": "fulltools-4k-defaultthreads",
+      "numCtx": 4096,
+      "explicitThreads": null,
+      "requestBytes": 3186,
+      "toolDefinitionsSha256": "671e952be341083150876b39a29deec41dc68bc4ed5a71cbd6affbade0327334",
+      "done": false,
+      "seconds": 40.047,
+      "firstEventSeconds": null,
+      "toolNames": [],
+      "errorClass": "TimeoutError",
+      "doneReason": null,
+      "promptEvalCount": null,
+      "evalCount": null,
+      "evalDurationNanoseconds": null,
+      "toolsExecuted": false
+    },
+    {
+      "label": "fulltools-16k-defaultthreads",
+      "numCtx": 16384,
+      "explicitThreads": null,
+      "requestBytes": 3187,
+      "toolDefinitionsSha256": "671e952be341083150876b39a29deec41dc68bc4ed5a71cbd6affbade0327334",
+      "done": false,
+      "seconds": 40.05,
+      "firstEventSeconds": null,
+      "toolNames": [],
+      "errorClass": "TimeoutError",
+      "doneReason": null,
+      "promptEvalCount": null,
+      "evalCount": null,
+      "evalDurationNanoseconds": null,
+      "toolsExecuted": false
+    },
+    {
+      "label": "corrected-affinity-fulltools-4k-defaultthreads",
+      "numCtx": 4096,
+      "explicitThreads": null,
+      "requestBytes": 3186,
+      "toolDefinitionsSha256": "671e952be341083150876b39a29deec41dc68bc4ed5a71cbd6affbade0327334",
+      "done": true,
+      "seconds": 5.294,
+      "firstEventSeconds": 5.202,
+      "toolNames": [
+        "list_files"
+      ],
+      "errorClass": null,
+      "doneReason": "stop",
+      "promptEvalCount": 639,
+      "evalCount": 19,
+      "evalDurationNanoseconds": 897417000,
+      "toolsExecuted": false
+    },
+    {
+      "label": "corrected-affinity-fulltools-16k-defaultthreads",
+      "numCtx": 16384,
+      "explicitThreads": null,
+      "requestBytes": 3187,
+      "toolDefinitionsSha256": "671e952be341083150876b39a29deec41dc68bc4ed5a71cbd6affbade0327334",
+      "done": true,
+      "seconds": 7.626,
+      "firstEventSeconds": 7.534,
+      "toolNames": [
+        "list_files"
+      ],
+      "errorClass": null,
+      "doneReason": "stop",
+      "promptEvalCount": 639,
+      "evalCount": 19,
+      "evalDurationNanoseconds": 907019000,
+      "toolsExecuted": false
+    }
+  ],
+  "fullProductVerified": false,
+  "safePrivacyScope": "Only synthetic prompts, public model metadata, timing and owned process facts; no credentials or real user offices"
+}

@@ -1,0 +1,85 @@
+{
+  "repository": "davidght1/agent-management-platform",
+  "private": true,
+  "version": "0.8.0",
+  "sourceCommit": "6a2ba9cb10efcab5181b3143dd6e93af2dd5d0f1",
+  "foundationRun": 43902453724,
+  "foundationPassed": 1006,
+  "foundationSkipped": 0,
+  "storageHelperPassed": 16,
+  "windowsRun": 43902453469,
+  "requiredWindowsSteps": [
+    "Check source and tests",
+    "Build desktop application",
+    "Prepare locked Electron for source GUI checks",
+    "Verify isolated standalone HTML browser checks",
+    "Verify source local build and repair workflow in Electron",
+    "Verify the managed portable Ollama runtime",
+    "Package Windows x64 installer",
+    "Calculate installer checksum",
+    "Save private built installer artifact in a private draft release",
+    "Install and test the Windows application",
+    "Verify installed preview persistence without provider inference"
+  ],
+  "installedAssertions": 256,
+  "localInferenceSuiteAssertions": 225,
+  "independentPreviewAssertions": 31,
+  "sourceBrowserAssertions": 22,
+  "sourceAuthoredWorkflowAssertions": 26,
+  "managedEngineAssertions": 18,
+  "managedRuntimeOwnershipHelperAssertions": 10,
+  "optionalOutageTestSkipped": true,
+  "installerId": 755505009,
+  "installerBytes": 368163781,
+  "installerSha256": "91928ecdc75912a2f884208bcc8a2f83cbd3d9a1e933e512f9a5e35ff341cd96",
+  "coldInstallSeconds": 42.6,
+  "releaseId": 447274901,
+  "assetsBeforePromotion": [
+    {
+      "id": 755522899,
+      "name": "Agent-Office-Build-workflow-source.zip",
+      "size": 680588,
+      "digest": "sha256:2c2b5a33df2259c30ca8b9a27e03cf8701c8542abca8c45774d4e8e11c2483f9"
+    },
+    {
+      "id": 755523062,
+      "name": "Agent-Office-Managed-Ollama-acceptance.zip",
+      "size": 1616,
+      "digest": "sha256:28b15cce41693d68efab12ee9d42e94b1a35f5194c1726dc710d6dfa49b64c69"
+    },
+    {
+      "id": 755505009,
+      "name": "Agent-Office-Setup-0.8.0.exe",
+      "size": 368163781,
+      "digest": "sha256:91928ecdc75912a2f884208bcc8a2f83cbd3d9a1e933e512f9a5e35ff341cd96"
+    },
+    {
+      "id": 755505831,
+      "name": "Agent-Office-Setup-0.8.0.exe.sha256",
+      "size": 96,
+      "digest": "sha256:931734fefd2b6ca6577c178254d302a2325e1388302c7d3ae27f93efd967f815"
+    },
+    {
+      "id": 755522714,
+      "name": "Agent-Office-Windows-acceptance.zip",
+      "size": 1565,
+      "digest": "sha256:137fdc6a1c0791715817439af665d7996323e3351f9c1cf4a88b882abecf823b"
+    },
+    {
+      "id": 755523383,
+      "name": "Agent-Office-Windows-local-E2E.zip",
+      "size": 953755,
+      "digest": "sha256:9abeecc9bf5771720c4d4a5c51bd23bed60a5500a904b2940019396e13ec066e"
+    },
+    {
+      "id": 755523226,
+      "name": "Agent-Office-Windows-preview-reliability.zip",
+      "size": 272995,
+      "digest": "sha256:447e0142c34346e418d3ebd9392f8e0f05d96a0f886496f21bd7a018be6e7e2c"
+    }
+  ],
+  "readyForPrivatePromotion": true,
+  "nativeOwnerLoginVerified": false,
+  "automaticCrossVendorDelegation": false,
+  "preflightReadOnlyCorrection": "Initial repo-root URL trailing slash returned404; corrected exact endpoint, no mutation occurred."
+}

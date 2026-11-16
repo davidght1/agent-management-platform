@@ -1,0 +1,9 @@
+{
+  "id": 43902453469,
+  "head_sha": "6a2ba9cb10efcab5181b3143dd6e93af2dd5d0f1",
+  "status": "completed",
+  "conclusion": "success",
+  "path": ".github/workflows/desktop.yml",
+  "run_attempt": 1,
+  "html_url": "https://github.com/davidght1/agent-management-platform/actions/runs/43902453469"
+}

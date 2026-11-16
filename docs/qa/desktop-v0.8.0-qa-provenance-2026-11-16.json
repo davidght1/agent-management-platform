@@ -1,0 +1,141 @@
+{
+  "createdAt": "2026-11-16T15:46:10.209Z",
+  "cases": [
+    {
+      "path": "browser-check/final/evidence.json",
+      "outcome": "passed",
+      "scope": "22 assertions across 9 real isolated Electron cases, including owned UDP STUN/TCP TURN positive controls and restricted zero-egress probes.",
+      "sha256": "ecc7a88b92eec3202816eabc6db7d957ba1677c5d002ea03a880a23470e29692",
+      "assertions": 22,
+      "decisions": 0,
+      "modelInferenceTested": false,
+      "failure": null
+    },
+    {
+      "path": "workflow-e2e/first/evidence.json",
+      "outcome": "failed-harness",
+      "scope": "Duplicate Results heading locator; reached exact checked result.",
+      "sha256": "43aa7104daee6e5d6bad1221eff13d71f0c4287153f7a044ddae029f36481f2b",
+      "assertions": 11,
+      "decisions": 6,
+      "modelInferenceTested": false,
+      "failure": "locator.waitFor: Error: strict mode violation: getByRole('heading', { name: 'Authored task board — bounded repair QA', exact: true }) resolved to 2 elements:\n    1) <h3>Authored task board — bounded repair QA</h3> aka getByRole('button', { name: 'Ready for review Authored' })\n    2) <h2>Authored task board — bounded repair QA</h2> aka locator('h2')\n\nCall log:\n\u001b[2m  - waiting for getByRole('heading', { name: 'Authored task board — bounded repair QA', exact: true }) to be visible\u001b[22m\n"
+    },
+    {
+      "path": "workflow-e2e/second/evidence.json",
+      "outcome": "failed-unobserved-click",
+      "scope": "Instant checkbox action reported unchanged state without a trusted delivery observer; outcome not treated as product acceptance.",
+      "sha256": "2cdd6829bb2c170dba22cb6db60f74376a19ae58768ea6e21e72d0227225de5a",
+      "assertions": 11,
+      "decisions": 6,
+      "modelInferenceTested": false,
+      "failure": "locator.check: Clicking the checkbox did not change its state\nCall log:\n\u001b[2m  - waiting for getByRole('checkbox', { name: 'Complete Owner preview task', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <input type=\"checkbox\" aria-label=\"Complete Owner preview task\"/>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - performing click action\u001b[22m\n\u001b[2m    - click action done\u001b[22m\n\u001b[2m    - waiting for scheduled navigations to finish\u001b[22m\n\u001b[2m    - navigations have finished\u001b[22m\n"
+    },
+    {
+      "path": "workflow-e2e/third/evidence.json",
+      "outcome": "failed-harness",
+      "scope": "Reached preview persistence, feedback, Manager and pending cancellation; Electron evaluate custom-argument signature was wrong.",
+      "sha256": "97d7b44b844c0298da217c915ed63ebe7166a634d3237a00671e90d14eb9e8cb",
+      "assertions": 19,
+      "decisions": 6,
+      "modelInferenceTested": false,
+      "failure": "electronApplication.evaluate: TypeError: The \"path\" argument must be of type string. Received undefined\n    at join (node:path:1336:7)\n    at Object.file (/workspace/scratch/qa-2026-11-16/workflow-e2e/third/harness.cjs:27976:47)\n    at eval (eval at evaluate (:370:30), <anonymous>:1:60)\n    at UtilityScript.evaluate (<anonymous>:372:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    },
+    {
+      "path": "workflow-e2e/final-source-guards/evidence.json",
+      "outcome": "passed",
+      "scope": "24 assertions with relevant source hash map after workflow definition/replay guards.",
+      "sha256": "6215e6d3d5d0cf6cd71129ec86554070462f8ab5df153c43e5b85bed471e518f",
+      "assertions": 24,
+      "decisions": 6,
+      "modelInferenceTested": false,
+      "failure": null
+    },
+    {
+      "path": "workflow-e2e/final-preview-first/evidence.json",
+      "outcome": "passed",
+      "scope": "24 assertions, 6 synthetic owner UI decisions, 5 screenshots with preview first and collapsed detailed checks.",
+      "sha256": "5f0361c9270bc03c63cab090049bb94294ea47155fed1f48f2eda379b386559c",
+      "assertions": 24,
+      "decisions": 6,
+      "modelInferenceTested": false,
+      "failure": null
+    },
+    {
+      "path": "workflow-e2e/genuine-qwen3-06b/evidence.json",
+      "outcome": "failed-setup",
+      "scope": "Initial real request stalled under artificial 5-thread/4-pinned-CPU mismatch, failed after approximately 5 minutes; later controlled comparisons isolated the setup problem.",
+      "sha256": "875354f4579d7391b17a7b1208453f32b80378b8ff7782a4379159e66d42184c",
+      "assertions": 3,
+      "decisions": 1,
+      "modelInferenceTested": true,
+      "failure": "Genuine local model produced a file that passed actual recorded browser checks"
+    },
+    {
+      "path": "workflow-e2e/genuine-qwen3-06b-corrected-affinity/evidence.json",
+      "outcome": "failed-genuine-quality",
+      "scope": "Two real attempts: model wrote counter HTML then claimed tests without check_html; no browser evidence or ready Result.",
+      "sha256": "ffe2b618eacdcd814113c7f650caced75493bf3600e39b536c548881e348b394",
+      "assertions": 3,
+      "decisions": 3,
+      "modelInferenceTested": true,
+      "failure": "Genuine local model produced a file that passed actual recorded browser checks"
+    },
+    {
+      "path": "workflow-e2e/genuine-qwen3-17b/evidence.json",
+      "outcome": "diagnostically-cancelled",
+      "scope": "Real model repeatedly supplied invalid optional expectedSha256, no valid file write/browser checks; stopped via exact synthetic owner UI after a targeted interface correction was authorized. Separate CDP cleanup observer TypeError is recorded in diagnostic-cancellation.json.",
+      "sha256": "c70bc7cb76008a25bc4fef4f27de3bbee50fa86ae74e3299360ea8b86ce6544c",
+      "assertions": 3,
+      "decisions": 4,
+      "modelInferenceTested": true,
+      "failure": "Genuine local model produced a file that passed actual recorded browser checks"
+    },
+    {
+      "path": "workflow-e2e/genuine-qwen3-17b-path-content-schema/evidence.json",
+      "outcome": "passed-genuine-minimal-counter",
+      "scope": "Real qwen3:1.7b wrote invalid HTML on attempt1; actual static checks failed; bounded manager attempt2 produced complete530B HTML, actual8static/browserchecks passed; independent trusted Results preview verified initial0 then1 then2. This is one minimal counter, not universal model/product acceptance.",
+      "sha256": "800addfb737427fef7a5a488124c264ea2c647371b341db1dd21e55dc1f06395",
+      "assertions": 9,
+      "decisions": 7,
+      "modelInferenceTested": true,
+      "failure": null
+    },
+    {
+      "path": "workflow-e2e/final-6a2ba9c/evidence.json",
+      "outcome": "passed",
+      "scope": "26 actual protected UI/API/SQLite workflow assertions on clean6a2ba9c,6syntheticownerUIdecisions,5screenshots; includes checked/cancelled Taskboard Review presentation and preview persistence+feedback.",
+      "sha256": "c6610057c9e661418416fa72c363489038a4f570cd6e3bbf050dee0976729514",
+      "assertions": 26,
+      "decisions": 6,
+      "modelInferenceTested": false,
+      "failure": null
+    },
+    {
+      "path": "browser-check/windows-control-portability-linux/evidence.json",
+      "outcome": "passed-linux-windows-branch-unverified",
+      "scope": "22actualLinuxassertions after Windows own-private-NIC STUN positive-control adjustment; Windows actual branch acceptance belongs to remote CI.",
+      "sha256": "434bc492e206f190471e2d9657f1dd7ba6895781535832f1e34d1e3f88e94f49",
+      "assertions": 22,
+      "decisions": 0,
+      "modelInferenceTested": false,
+      "failure": null
+    }
+  ],
+  "genuineModelAcceptance": false,
+  "nativeSubscriptionSignInTested": false,
+  "realUserProfilesModified": false,
+  "resourcesStillOwnedForRetake": {},
+  "pending": "Root Windows acceptance only. All child-owned real-model processes, QA applications and dummy Xorg display are closed.",
+  "updatedAt": "2026-11-16T16:02:14.326Z",
+  "genuineMinimalCounterVerified": true,
+  "genuineResultOwnerAccepted": false,
+  "genuineModelAcceptanceMeaning": "No synthetic or real owner accepted the genuine Result; it remains ready_for_review despite passed named checks.",
+  "engineCleanupEvidence": "local-model/engine-cleanup-evidence.json",
+  "exports": [
+    "/workspace/exports/agent-office-genuine-local-counter.html",
+    "/workspace/exports/agent-office-genuine-local-counter.png"
+  ],
+  "displayCleanupEvidence": "browser-check/display-cleanup-evidence.json",
+  "finalSourceVerification": "workflow-e2e/final-6a2ba9c/source-verification.json"
+}

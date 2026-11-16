@@ -1,0 +1,70 @@
+{
+  "ownedBy": "qa-2026-11-16",
+  "baseUrl": "http://127.0.0.1:43703",
+  "ownedProcessGroup": 12780,
+  "processes": [
+    {
+      "pid": 12780,
+      "parentPid": 1,
+      "group": 12780,
+      "session": 12780,
+      "startTimeTicks": "1710292",
+      "state": "S"
+    },
+    {
+      "pid": 12781,
+      "parentPid": 12780,
+      "group": 12780,
+      "session": 12780,
+      "startTimeTicks": "1710292",
+      "state": "S"
+    },
+    {
+      "pid": 12782,
+      "parentPid": 12781,
+      "group": 12780,
+      "session": 12780,
+      "startTimeTicks": "1710292",
+      "state": "S"
+    },
+    {
+      "pid": 22958,
+      "parentPid": 12782,
+      "group": 12780,
+      "session": 12780,
+      "startTimeTicks": "1922061",
+      "state": "S"
+    }
+  ],
+  "remainingActive": 0,
+  "listenerStillOpen": false,
+  "loadedBeforeStop": {
+    "models": [
+      {
+        "name": "qwen3:1.7b",
+        "model": "qwen3:1.7b",
+        "size": 3384016895,
+        "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen3",
+          "families": [
+            "qwen3"
+          ],
+          "parameter_size": "2.0B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-11-16T15:57:29.145712685Z",
+        "size_vram": 0,
+        "context_length": 16384,
+        "runner": "llamacpp"
+      }
+    ]
+  },
+  "disposablePrivateHomeRemovedWithoutReadingKeys": true,
+  "hostProfilesTouched": false,
+  "hostGlobalAffinityChanged": false,
+  "cgroupCpuMaxAfter": "400000 100000",
+  "timeUtc": "2026-11-16T15:54:45Z"
+}

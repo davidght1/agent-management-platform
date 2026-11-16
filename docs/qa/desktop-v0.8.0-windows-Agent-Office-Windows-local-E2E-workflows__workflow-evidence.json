@@ -1,0 +1,1203 @@
+{
+  "mode": "fresh-local-desktop-workflow-qa",
+  "model": "qwen3:0.6b",
+  "assertions": [
+    "The fresh workflow profile uses the protected desktop session and isolated renderer",
+    "WORKFLOW QA ALPHA is created through the actual organization UI",
+    "ALPHA QA WORKER keeps its own office Manager and reporting line",
+    "The requested workflow model is actually installed and chat-ready before any test run",
+    "The QA office uses its actual local model connection without an API key or download",
+    "The worker model assignment is persisted through the existing Agent editor",
+    "ALPHA PRIVATE APPROVAL TASK is saved with the correct office worker",
+    "The first Run action records a concrete approval proposal instead of running the model",
+    "Rejecting a proposal does not start inference",
+    "Rejecting a proposal restores a queued task and idle worker",
+    "Retrying a rejected task requests a new owner decision",
+    "Approving a proposal does not start inference",
+    "Editing an approved task invalidates reuse of the old approval and exposes the revised instructions",
+    "Editing a pending task retires the earlier proposal and makes the revised task eligible for a new request",
+    "Task edits and repeated approval requests still create no model runs",
+    "WORKFLOW QA BETA is created through the actual organization UI",
+    "BETA QA WORKER keeps its own office Manager and reporting line",
+    "BETA PRIVATE QUEUED TASK is saved with the correct office worker",
+    "Switching organizations closes the previous office worker workspace",
+    "The second organization shows its own workers without the first office worker",
+    "The second task board does not reuse the first organization task list",
+    "Task reassignment choices are restricted to the active organization",
+    "Pending task proposals are not carried into another organization approval panel",
+    "Report agent and pending-approval counts match the current office records",
+    "Report task/run outcomes come from recorded worker state rather than simulated completion",
+    "An unconfigured Manager is not presented as capable of generating a live briefing",
+    "Approving a proposal does not start inference",
+    "A paused worker cannot receive a new assignment from its workspace",
+    "A paused worker cannot start a new conversation run",
+    "A paused worker cannot start its approved task",
+    "Pausing and inspecting blocked controls creates no hidden provider run",
+    "Resuming the worker restores new-work controls without changing its saved model",
+    "Only the separate Run action starts the approved, revised task after resume",
+    "The actual selected free local model completes the final approved task",
+    "Report agent and pending-approval counts match the current office records",
+    "Report task/run outcomes come from recorded worker state rather than simulated completion",
+    "An unconfigured Manager is not presented as capable of generating a live briefing",
+    "WORKFLOW QA INTERRUPTION is saved with the correct office worker",
+    "Approving the isolated interruption task does not start it",
+    "The isolated interruption scenario starts an actual local model run",
+    "The interrupted worker is genuinely working before the test app is terminated",
+    "The stopped selected native job is bound to this exact Office run, task, worker, project and provider",
+    "The pre-restart SQLite probe reads only a private snapshot and leaves every original database/WAL/SHM byte unchanged",
+    "The stopped QA database passes actual read-only SQLite integrity and foreign-key checks before crash restart",
+    "The crash profile migration journal matches the exact selected application migration files before restart",
+    "The stopped native-job file is parseable and passes the production startup schema before restart",
+    "The selected stopped native snapshot matches the unchanged pre-restart diagnostic file",
+    "The exact durably interrupted job recovers as explained failed/cancelled with its unchanged output bytes and SHA-256",
+    "Restart reconciliation leaves the selected task failed and clears active worker state",
+    "An earlier completed response and its exact provenance survive the app restart unchanged",
+    "Starting revised work after restart reconciliation requires a fresh approval instead of reusing the consumed decision",
+    "The same actual local model can complete newly approved work after restart recovery",
+    "Report agent and pending-approval counts match the current office records",
+    "Report task/run outcomes come from recorded worker state rather than simulated completion",
+    "An unconfigured Manager is not presented as capable of generating a live briefing",
+    "Both UI-created offices and their independent records survive a normal app restart",
+    "Workflow testing never installs an engine or downloads model weights",
+    "Workflow UI has no uncaught renderer errors (0)"
+  ],
+  "errors": [],
+  "skipped": [
+    "Real Ollama outage/recovery requires the optional root-owned QA service coordination gate."
+  ],
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "modelPullRequests": [],
+  "engineMutationRequests": [],
+  "actualRuns": [
+    {
+      "id": "57d6a864-95a3-4775-9808-ab93050b5f55",
+      "taskId": "7da4eb84-766b-43ad-92d4-419065da3f9c",
+      "runtime": "ollama",
+      "provider": "ollama",
+      "model": "qwen3:0.6b",
+      "status": "completed",
+      "output": "Reply READY.",
+      "error": null
+    },
+    {
+      "id": "d26a2ad2-b901-404a-b2b9-0471e5dad040",
+      "taskId": "8998efe6-18d9-4ac6-81b6-4a551200fbf6",
+      "runtime": "ollama",
+      "provider": "ollama",
+      "model": "qwen3:0.6b",
+      "status": "failed",
+      "output": "10000\n9999\n9998\n9997\n9996\n99",
+      "error": "The desktop app stopped before this run completed. Review the saved output and start another request to continue."
+    },
+    {
+      "id": "b67e12f6-7339-4c9e-93f0-e0e070b8b4b0",
+      "taskId": "8998efe6-18d9-4ac6-81b6-4a551200fbf6",
+      "runtime": "ollama",
+      "provider": "ollama",
+      "model": "qwen3:0.6b",
+      "status": "completed",
+      "output": "RECOVERED.",
+      "error": null
+    }
+  ],
+  "startups": [
+    {
+      "phase": "initial",
+      "attempt": 1,
+      "automaticRetries": 0,
+      "startedAt": "2026-11-16T16:12:50.868Z",
+      "timeoutMs": 30000,
+      "outcome": "ready",
+      "rootCause": "not-a-failed-startup",
+      "nativeLaunchStartedAt": "2026-11-16T16:12:50.868Z",
+      "electronConnectedAfterMs": 558,
+      "readyAfterMs": 2521,
+      "exceededOriginal30SecondBudget": false,
+      "nativeWindows": {
+        "value": {
+          "samples": [
+            {
+              "ownedProcesses": [
+                {
+                  "pid": 2208,
+                  "applicationWindowCount": 0,
+                  "parentPid": 828,
+                  "startedAt": "2026-11-16T16:12:50.9002800Z",
+                  "windowCount": 5,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 6496,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2208,
+                  "startedAt": "2026-11-16T16:12:51.0827600Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 716,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2208,
+                  "startedAt": "2026-11-16T16:12:51.1360520Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 592,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2208,
+                  "startedAt": "2026-11-16T16:12:51.3143470Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                }
+              ],
+              "observedAt": "2026-11-16T16:12:53.5310098Z"
+            }
+          ],
+          "noCommandLinesOrWindowText": true,
+          "mode": "owned-qa-native-window-observer"
+        }
+      },
+      "knownNativeStartupErrorDialogObserved": false
+    },
+    {
+      "phase": "post-crash-restart",
+      "attempt": 1,
+      "automaticRetries": 0,
+      "startedAt": "2026-11-16T16:14:30.000Z",
+      "timeoutMs": 90000,
+      "outcome": "ready",
+      "rootCause": "not-a-failed-startup",
+      "preflight": {
+        "readOnly": true,
+        "credentialsOrConfigurationRead": false,
+        "promptsOrOutputTextIncluded": false,
+        "database": {
+          "exists": true,
+          "bytes": 348160,
+          "sidecars": {
+            "-wal": {
+              "exists": true,
+              "bytes": 1429672
+            },
+            "-shm": {
+              "exists": true,
+              "bytes": 32768
+            },
+            "-journal": {
+              "exists": false
+            }
+          },
+          "snapshot": {
+            "privateCopy": true,
+            "originalFiles": {
+              "database": {
+                "exists": true,
+                "bytes": 348160,
+                "sha256": "d358bc24c00f38a9935a61642723a4af8be00d7293c7832e6045e7dff11d6e31"
+              },
+              "-wal": {
+                "exists": true,
+                "bytes": 1429672,
+                "sha256": "7975e9809e60503874721e78cedb54b137fcf09f063814026343eea0be17e579"
+              },
+              "-shm": {
+                "exists": true,
+                "bytes": 32768,
+                "sha256": "968693f6f0ae39378d4353018629f1d85baacffd6a004f861487cd9a913fa1c5"
+              },
+              "-journal": {
+                "exists": false,
+                "sha256": null
+              }
+            },
+            "originalsUnchanged": true
+          },
+          "integrity": {
+            "ok": true,
+            "resultCount": 1,
+            "sha256": "e44991bd2fd5f1d12155c8b64148202f5e1a517c669657525dbe5cde7671ef64"
+          },
+          "foreignKeys": {
+            "ok": true,
+            "violationCount": 0
+          },
+          "schema": {
+            "runs": [
+              {
+                "name": "id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "project_id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "worker_id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "task_id",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "connection_id",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "request_id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "provider",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "runtime",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "model",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "provider_session_id",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "cursor",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "status",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "output",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "error",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "finished_at",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "last_polled_at",
+                "type": "TEXT",
+                "notNull": false
+              }
+            ],
+            "tasks": [
+              {
+                "name": "id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "project_id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "worker_id",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "title",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "description",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "status",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "requires_approval",
+                "type": "INTEGER",
+                "notNull": true
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT",
+                "notNull": true
+              }
+            ],
+            "workers": [
+              {
+                "name": "id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "project_id",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "name",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "role",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "instructions",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "connection_id",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "runtime",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "model",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "color",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "avatar",
+                "type": "INTEGER",
+                "notNull": true
+              },
+              {
+                "name": "is_manager",
+                "type": "INTEGER",
+                "notNull": true
+              },
+              {
+                "name": "status",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "current_task",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "job_title",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "department",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "reporting_manager_id",
+                "type": "TEXT",
+                "notNull": false
+              },
+              {
+                "name": "workspace",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "edit_revision",
+                "type": "INTEGER",
+                "notNull": true
+              }
+            ],
+            "_desktop_schema_migrations": [
+              {
+                "name": "name",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "sha256",
+                "type": "TEXT",
+                "notNull": true
+              },
+              {
+                "name": "applied_at",
+                "type": "TEXT",
+                "notNull": true
+              }
+            ]
+          },
+          "migrations": {
+            "source": "exact-selected-application-resources",
+            "sourceCount": 13,
+            "appliedCount": 14,
+            "localExtensionV1Matches": true,
+            "sources": [
+              {
+                "name": "0000_needy_firebird.sql",
+                "sha256": "89eb2d007590a84187339265bf1e87537208d36a44ede4531da95a1c933dec4b",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0001_active-run-guards.sql",
+                "sha256": "3760b955205029e21579aea11a22b20bfb1952ac6ba045b0ea3e65fbd20c000c",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0002_approval-guards.sql",
+                "sha256": "76e422d385e56196895e79d21894420f445e46403fa664e05b376b8bc7a53b0c",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0003_active-task-guard.sql",
+                "sha256": "ba9a939c5e58d73494b39dfbe77a5d45712c31ed9810729369ef7109b8a97bbc",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0004_concurrency-guards.sql",
+                "sha256": "52104f3e919c047a5061f5695079dd46551328c060903aa172764a33479bec80",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0005_fair-run-polling.sql",
+                "sha256": "d89843929edb2ecca2f6896f23f728ea68932205a0269423090a65e0077e6c33",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0006_office-profiles.sql",
+                "sha256": "65e9fcdca318fcf3651817bb6be3d07e016fa8e613725f77a0949e9c04fee82f",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0007_office-results.sql",
+                "sha256": "44390de7f792e4773dcde58ae210e7bcf6abb443b691f11d5e8f193c5cda7330",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0008_external-assisted-tests.sql",
+                "sha256": "ebefd102c5d8403c1f8970afc01d1b9b0b7f699b526618f14754ecdffd2a8df7",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0009_task-run-requests.sql",
+                "sha256": "80398d9679de8e7e3096f1bba7dac5790fbc86cadb072195a2679e2a90a4000f",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0010_worker-edit-revision.sql",
+                "sha256": "fe5af8d210268d2ff4531a5bf11269a9f36d68bcaf6d7a81401ee8fa7840b3a0",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0011_result-supersession.sql",
+                "sha256": "21bb0cddf01c09d1fd7366a18f5609fd6aab4ecb8f24cde0a3928dc6844fee9f",
+                "applied": true,
+                "matches": true
+              },
+              {
+                "name": "0012_result-preview-state.sql",
+                "sha256": "8401e58357ea8c64beded805ac35d1c87cdcd391e6389204b15e1b090a1229cc",
+                "applied": true,
+                "matches": true
+              }
+            ],
+            "applied": [
+              {
+                "name": "0000_needy_firebird.sql",
+                "sha256": "89eb2d007590a84187339265bf1e87537208d36a44ede4531da95a1c933dec4b",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0001_active-run-guards.sql",
+                "sha256": "3760b955205029e21579aea11a22b20bfb1952ac6ba045b0ea3e65fbd20c000c",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0002_approval-guards.sql",
+                "sha256": "76e422d385e56196895e79d21894420f445e46403fa664e05b376b8bc7a53b0c",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0003_active-task-guard.sql",
+                "sha256": "ba9a939c5e58d73494b39dfbe77a5d45712c31ed9810729369ef7109b8a97bbc",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0004_concurrency-guards.sql",
+                "sha256": "52104f3e919c047a5061f5695079dd46551328c060903aa172764a33479bec80",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0005_fair-run-polling.sql",
+                "sha256": "d89843929edb2ecca2f6896f23f728ea68932205a0269423090a65e0077e6c33",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0006_office-profiles.sql",
+                "sha256": "65e9fcdca318fcf3651817bb6be3d07e016fa8e613725f77a0949e9c04fee82f",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0007_office-results.sql",
+                "sha256": "44390de7f792e4773dcde58ae210e7bcf6abb443b691f11d5e8f193c5cda7330",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0008_external-assisted-tests.sql",
+                "sha256": "ebefd102c5d8403c1f8970afc01d1b9b0b7f699b526618f14754ecdffd2a8df7",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0009_task-run-requests.sql",
+                "sha256": "80398d9679de8e7e3096f1bba7dac5790fbc86cadb072195a2679e2a90a4000f",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0010_worker-edit-revision.sql",
+                "sha256": "fe5af8d210268d2ff4531a5bf11269a9f36d68bcaf6d7a81401ee8fa7840b3a0",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0011_result-supersession.sql",
+                "sha256": "21bb0cddf01c09d1fd7366a18f5609fd6aab4ecb8f24cde0a3928dc6844fee9f",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "0012_result-preview-state.sql",
+                "sha256": "8401e58357ea8c64beded805ac35d1c87cdcd391e6389204b15e1b090a1229cc",
+                "packagedSource": true,
+                "matches": true
+              },
+              {
+                "name": "desktop_native_runtimes_v1",
+                "sha256": "81fb61c97400d2ce1f37479cc75a267744b6ee13840dab49d1fb4cbe0f1933fc",
+                "packagedSource": false,
+                "matches": null
+              }
+            ],
+            "allPackagedSourcesAppliedUnchanged": true,
+            "unknownHostedMigrationCount": 0
+          },
+          "runs": [
+            {
+              "index": 0,
+              "status": "completed",
+              "runtime": "ollama",
+              "output": {
+                "type": "string",
+                "bytes": 12,
+                "sha256": "6a5a7dc2f088f977ccccb761dc205b9e6b42f1711942af3e8d8fc76c1a12d6c1"
+              }
+            },
+            {
+              "index": 1,
+              "status": "running",
+              "runtime": "ollama",
+              "output": {
+                "type": "string",
+                "bytes": 4,
+                "sha256": "40510175845988f13f6162ed8526f0b09f73384467fa855e1e79b44a56562a58"
+              }
+            }
+          ]
+        },
+        "nativeJobs": {
+          "exists": true,
+          "bytes": 1589,
+          "sha256": "a061e0f9f469cff1700c33b861faa4610fa5098d48a3b053b8125791caa97513",
+          "jsonParseable": true,
+          "productionSchemaValid": true,
+          "count": 2,
+          "jobs": [
+            {
+              "index": 0,
+              "provider": "ollama",
+              "status": "completed",
+              "output": {
+                "type": "string",
+                "bytes": 12,
+                "sha256": "6a5a7dc2f088f977ccccb761dc205b9e6b42f1711942af3e8d8fc76c1a12d6c1"
+              },
+              "hasError": false
+            },
+            {
+              "index": 1,
+              "provider": "ollama",
+              "status": "running",
+              "output": {
+                "type": "string",
+                "bytes": 28,
+                "sha256": "67ade1f84078738627f56b2178d93f13f24d57d64225c791871c386dfb700134"
+              },
+              "hasError": false
+            }
+          ],
+          "truncated": false,
+          "temporary": {
+            "exists": false
+          }
+        }
+      },
+      "preflightDurationMs": 124,
+      "nativeLaunchStartedAt": "2026-11-16T16:14:30.124Z",
+      "electronConnectedAfterMs": 541,
+      "readyAfterMs": 2119,
+      "exceededOriginal30SecondBudget": false,
+      "nativeWindows": {
+        "value": {
+          "samples": [
+            {
+              "ownedProcesses": [
+                {
+                  "pid": 2816,
+                  "applicationWindowCount": 0,
+                  "parentPid": 3624,
+                  "startedAt": "2026-11-16T16:14:30.1447310Z",
+                  "windowCount": 5,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 1848,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2816,
+                  "startedAt": "2026-11-16T16:14:30.3504320Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 7552,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2816,
+                  "startedAt": "2026-11-16T16:14:30.3571940Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 8184,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2816,
+                  "startedAt": "2026-11-16T16:14:30.5095010Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                }
+              ],
+              "observedAt": "2026-11-16T16:14:32.1921532Z"
+            },
+            {
+              "ownedProcesses": [
+                {
+                  "pid": 2816,
+                  "applicationWindowCount": 0,
+                  "parentPid": 3624,
+                  "startedAt": "2026-11-16T16:14:30.1447310Z",
+                  "windowCount": 5,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 1848,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2816,
+                  "startedAt": "2026-11-16T16:14:30.3504320Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 7552,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2816,
+                  "startedAt": "2026-11-16T16:14:30.3571940Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 8184,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2816,
+                  "startedAt": "2026-11-16T16:14:30.5095010Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                }
+              ],
+              "observedAt": "2026-11-16T16:14:34.3086113Z"
+            }
+          ],
+          "noCommandLinesOrWindowText": true,
+          "mode": "owned-qa-native-window-observer"
+        }
+      },
+      "knownNativeStartupErrorDialogObserved": false
+    },
+    {
+      "phase": "normal-restart",
+      "attempt": 1,
+      "automaticRetries": 0,
+      "startedAt": "2026-11-16T16:14:46.879Z",
+      "timeoutMs": 30000,
+      "outcome": "ready",
+      "rootCause": "not-a-failed-startup",
+      "nativeLaunchStartedAt": "2026-11-16T16:14:46.879Z",
+      "electronConnectedAfterMs": 492,
+      "readyAfterMs": 2015,
+      "exceededOriginal30SecondBudget": false,
+      "nativeWindows": {
+        "value": {
+          "samples": [
+            {
+              "ownedProcesses": [
+                {
+                  "pid": 2200,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2788,
+                  "startedAt": "2026-11-16T16:14:46.8993720Z",
+                  "windowCount": 5,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 7568,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2200,
+                  "startedAt": "2026-11-16T16:14:47.0881350Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 5884,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2200,
+                  "startedAt": "2026-11-16T16:14:47.0908280Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 1768,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2200,
+                  "startedAt": "2026-11-16T16:14:47.2120170Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                }
+              ],
+              "observedAt": "2026-11-16T16:14:48.5880595Z"
+            },
+            {
+              "ownedProcesses": [
+                {
+                  "pid": 2200,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2788,
+                  "startedAt": "2026-11-16T16:14:46.8993720Z",
+                  "windowCount": 5,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 7568,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2200,
+                  "startedAt": "2026-11-16T16:14:47.0881350Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 5884,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2200,
+                  "startedAt": "2026-11-16T16:14:47.0908280Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                },
+                {
+                  "pid": 1768,
+                  "applicationWindowCount": 0,
+                  "parentPid": 2200,
+                  "startedAt": "2026-11-16T16:14:47.2120170Z",
+                  "windowCount": 0,
+                  "knownStartupErrorDialogCount": 0,
+                  "nativeDialogCount": 0,
+                  "knownDataPreservedMessageCount": 0
+                }
+              ],
+              "observedAt": "2026-11-16T16:14:50.6902156Z"
+            }
+          ],
+          "noCommandLinesOrWindowText": true,
+          "mode": "owned-qa-native-window-observer"
+        }
+      },
+      "knownNativeStartupErrorDialogObserved": false
+    }
+  ],
+  "windowsStopDiagnostics": [
+    {
+      "purpose": "crash-scenario",
+      "invocation": 1,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "owned-tree-stopped",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "script-start",
+          "elapsedMs": 206,
+          "observedAfterMs": 1629
+        },
+        {
+          "phase": "launcher-check",
+          "elapsedMs": 214,
+          "observedAfterMs": 1630
+        },
+        {
+          "phase": "launcher-verified",
+          "elapsedMs": 443,
+          "observedAfterMs": 1859
+        },
+        {
+          "phase": "main-check",
+          "elapsedMs": 444,
+          "observedAfterMs": 1860
+        },
+        {
+          "phase": "main-verified",
+          "elapsedMs": 456,
+          "observedAfterMs": 1872
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 467,
+          "observedAfterMs": 1883
+        },
+        {
+          "phase": "tree-enumerated",
+          "elapsedMs": 867,
+          "observedAfterMs": 2283,
+          "count": 153
+        },
+        {
+          "phase": "descendants-bound",
+          "elapsedMs": 914,
+          "observedAfterMs": 2330,
+          "count": 5
+        },
+        {
+          "phase": "main-recheck",
+          "elapsedMs": 947,
+          "observedAfterMs": 2363
+        },
+        {
+          "phase": "main-verified-before-stop",
+          "elapsedMs": 950,
+          "observedAfterMs": 2366
+        },
+        {
+          "phase": "taskkill",
+          "elapsedMs": 951,
+          "observedAfterMs": 2367
+        },
+        {
+          "phase": "taskkill-finished",
+          "elapsedMs": 1441,
+          "observedAfterMs": 2857
+        },
+        {
+          "phase": "descendant-wait",
+          "elapsedMs": 1442,
+          "observedAfterMs": 2857,
+          "count": 6
+        },
+        {
+          "phase": "descendants-gone",
+          "elapsedMs": 2017,
+          "observedAfterMs": 3433,
+          "count": 0
+        },
+        {
+          "phase": "complete",
+          "elapsedMs": 2017,
+          "observedAfterMs": 3433
+        }
+      ],
+      "elapsedMs": 3492
+    },
+    {
+      "purpose": "cleanup",
+      "invocation": 2,
+      "outerBudgetMs": 60000,
+      "cimOperationTimeoutSeconds": 15,
+      "descendantGoneBudgetMs": 10000,
+      "outcome": "owned-tree-stopped",
+      "phases": [
+        {
+          "phase": "process-launch",
+          "elapsedMs": 0,
+          "observedAfterMs": 0
+        },
+        {
+          "phase": "script-start",
+          "elapsedMs": 11,
+          "observedAfterMs": 180
+        },
+        {
+          "phase": "launcher-check",
+          "elapsedMs": 15,
+          "observedAfterMs": 180
+        },
+        {
+          "phase": "launcher-verified",
+          "elapsedMs": 91,
+          "observedAfterMs": 256
+        },
+        {
+          "phase": "main-check",
+          "elapsedMs": 91,
+          "observedAfterMs": 256
+        },
+        {
+          "phase": "main-verified",
+          "elapsedMs": 93,
+          "observedAfterMs": 258
+        },
+        {
+          "phase": "tree-enumeration",
+          "elapsedMs": 95,
+          "observedAfterMs": 260
+        },
+        {
+          "phase": "tree-enumerated",
+          "elapsedMs": 229,
+          "observedAfterMs": 394,
+          "count": 153
+        },
+        {
+          "phase": "descendants-bound",
+          "elapsedMs": 252,
+          "observedAfterMs": 417,
+          "count": 5
+        },
+        {
+          "phase": "main-recheck",
+          "elapsedMs": 252,
+          "observedAfterMs": 417
+        },
+        {
+          "phase": "main-verified-before-stop",
+          "elapsedMs": 254,
+          "observedAfterMs": 419
+        },
+        {
+          "phase": "taskkill",
+          "elapsedMs": 254,
+          "observedAfterMs": 419
+        },
+        {
+          "phase": "taskkill-finished",
+          "elapsedMs": 334,
+          "observedAfterMs": 499
+        },
+        {
+          "phase": "descendant-wait",
+          "elapsedMs": 335,
+          "observedAfterMs": 500,
+          "count": 6
+        },
+        {
+          "phase": "descendants-gone",
+          "elapsedMs": 473,
+          "observedAfterMs": 638,
+          "count": 0
+        },
+        {
+          "phase": "complete",
+          "elapsedMs": 473,
+          "observedAfterMs": 638
+        }
+      ],
+      "elapsedMs": 676
+    }
+  ],
+  "explicitPerJobCancellationTested": false,
+  "cancellationCapability": "There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.",
+  "offline": {
+    "enabled": false,
+    "tested": false
+  },
+  "interruption": {
+    "mode": "forced-stop-of-harness-owned-electron-main",
+    "taskId": "8998efe6-18d9-4ac6-81b6-4a551200fbf6",
+    "prompt": "For an isolated local interruption test, output the integers 1 through 10000, one number per line, without an introduction or conclusion. Continue until the list is complete. Do not use tools.",
+    "promptBytes": 192,
+    "tested": true,
+    "scope": {
+      "jobId": "desktop_d26a2ad2-b901-404a-b2b9-0471e5dad040",
+      "runId": "d26a2ad2-b901-404a-b2b9-0471e5dad040",
+      "projectId": "f1f44cbf-a576-402c-a63b-a2b561d0e83d",
+      "workerId": "d641468f-672d-4c9f-9a91-0354cfbf9d65",
+      "taskId": "8998efe6-18d9-4ac6-81b6-4a551200fbf6",
+      "provider": "ollama",
+      "runtime": "ollama",
+      "model": "qwen3:0.6b"
+    },
+    "runId": "d26a2ad2-b901-404a-b2b9-0471e5dad040",
+    "observation": {
+      "kind": "active",
+      "run": {
+        "id": "d26a2ad2-b901-404a-b2b9-0471e5dad040",
+        "status": "running",
+        "runtime": "ollama",
+        "model": "qwen3:0.6b",
+        "output": "",
+        "outputTruncated": false,
+        "error": null
+      },
+      "workerStatus": "working",
+      "observedAt": "2026-11-16T16:14:26.480Z"
+    },
+    "processStop": {
+      "verifiedOwnedTree": true,
+      "ownedTarget": "trusted-electron-main",
+      "observedDescendants": 5,
+      "remainingOwnedProcesses": 0,
+      "launcherExited": true
+    },
+    "activeScreenshotCaptured": true,
+    "stoppedNativeJob": {
+      "jobId": "desktop_d26a2ad2-b901-404a-b2b9-0471e5dad040",
+      "runId": "d26a2ad2-b901-404a-b2b9-0471e5dad040",
+      "projectId": "f1f44cbf-a576-402c-a63b-a2b561d0e83d",
+      "workerId": "d641468f-672d-4c9f-9a91-0354cfbf9d65",
+      "taskId": "8998efe6-18d9-4ac6-81b6-4a551200fbf6",
+      "provider": "ollama",
+      "runtime": "ollama",
+      "model": "qwen3:0.6b",
+      "status": "running",
+      "output": {
+        "bytes": 28,
+        "sha256": "67ade1f84078738627f56b2178d93f13f24d57d64225c791871c386dfb700134"
+      },
+      "hasError": false,
+      "taskBinding": "Trusted Office run.taskId; native requestId equals that exact run.id.",
+      "stateFileSha256": "a061e0f9f469cff1700c33b861faa4610fa5098d48a3b053b8125791caa97513"
+    },
+    "reconciliation": {
+      "kind": "interrupted-native-job",
+      "taskStatus": "failed",
+      "genuineInterruptionTested": true,
+      "restoredOutput": {
+        "bytes": 28,
+        "sha256": "67ade1f84078738627f56b2178d93f13f24d57d64225c791871c386dfb700134"
+      }
+    },
+    "reconciliationTested": true
+  },
+  "passed": true
+}

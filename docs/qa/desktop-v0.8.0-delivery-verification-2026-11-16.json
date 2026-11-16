@@ -1,0 +1,131 @@
+{
+  "date": "2026-11-16",
+  "version": "0.8.0",
+  "repository": "davidght1/agent-management-platform",
+  "private": true,
+  "sourceCommit": "6a2ba9cb10efcab5181b3143dd6e93af2dd5d0f1",
+  "annotatedTag": "v0.8.0",
+  "tagObject": "4b5b318ac2ec7feb81192de71212061acb25da7c",
+  "foundation": {
+    "runId": 43902453724,
+    "passed": 1006,
+    "skipped": 0,
+    "storagePassed": 16
+  },
+  "localSource": {
+    "passed": 999,
+    "skipped": 7,
+    "reason": "PostgreSQL URL unset locally; all7 later passed inFoundation"
+  },
+  "windows": {
+    "runId": 43902453469,
+    "conclusion": "success",
+    "installerBytes": 368163781,
+    "installerSha256": "91928ecdc75912a2f884208bcc8a2f83cbd3d9a1e933e512f9a5e35ff341cd96",
+    "installerAssetId": 755505009,
+    "installedAssertions": 256,
+    "localSuites": 225,
+    "previewAssertions": 31,
+    "sourceBrowserAssertions": 22,
+    "sourceAuthoredWorkflowAssertions": 26,
+    "managedEngineAssertions": 18,
+    "ownershipHelperAssertions": 10,
+    "coldInstallSeconds": 42.6,
+    "optionalServiceOutageTestSkipped": true,
+    "nativeOwnerSignInTested": false
+  },
+  "genuineLocalCounter": {
+    "model": "qwen3:1.7b",
+    "attempts": 2,
+    "staticBrowserChecks": 8,
+    "independentAssertions": 9,
+    "syntheticOwnerDecisions": 7,
+    "initialValue": 0,
+    "firstClick": 1,
+    "secondClick": 2,
+    "sourceSha256": "4d8e8e2d781450e50345d0f59fbfdf0934001da43c39d3431480518ea9b8be63",
+    "realOwnerAccepted": false
+  },
+  "release": {
+    "assets": [
+      {
+        "digest": "sha256:2c2b5a33df2259c30ca8b9a27e03cf8701c8542abca8c45774d4e8e11c2483f9",
+        "id": 755522899,
+        "name": "Agent-Office-Build-workflow-source.zip",
+        "size": 680588
+      },
+      {
+        "digest": "sha256:28b15cce41693d68efab12ee9d42e94b1a35f5194c1726dc710d6dfa49b64c69",
+        "id": 755523062,
+        "name": "Agent-Office-Managed-Ollama-acceptance.zip",
+        "size": 1616
+      },
+      {
+        "digest": "sha256:91928ecdc75912a2f884208bcc8a2f83cbd3d9a1e933e512f9a5e35ff341cd96",
+        "id": 755505009,
+        "name": "Agent-Office-Setup-0.8.0.exe",
+        "size": 368163781
+      },
+      {
+        "digest": "sha256:931734fefd2b6ca6577c178254d302a2325e1388302c7d3ae27f93efd967f815",
+        "id": 755505831,
+        "name": "Agent-Office-Setup-0.8.0.exe.sha256",
+        "size": 96
+      },
+      {
+        "digest": "sha256:137fdc6a1c0791715817439af665d7996323e3351f9c1cf4a88b882abecf823b",
+        "id": 755522714,
+        "name": "Agent-Office-Windows-acceptance.zip",
+        "size": 1565
+      },
+      {
+        "digest": "sha256:9abeecc9bf5771720c4d4a5c51bd23bed60a5500a904b2940019396e13ec066e",
+        "id": 755523383,
+        "name": "Agent-Office-Windows-local-E2E.zip",
+        "size": 953755
+      },
+      {
+        "digest": "sha256:447e0142c34346e418d3ebd9392f8e0f05d96a0f886496f21bd7a018be6e7e2c",
+        "id": 755523226,
+        "name": "Agent-Office-Windows-preview-reliability.zip",
+        "size": 272995
+      }
+    ],
+    "draft": false,
+    "html_url": "https://github.com/davidght1/agent-management-platform/releases/tag/v0.8.0",
+    "id": 447274901,
+    "prerelease": true,
+    "tag_name": "v0.8.0",
+    "target_commitish": "6a2ba9cb10efcab5181b3143dd6e93af2dd5d0f1"
+  },
+  "installerDownloadedAndVerified": {
+    "version": "0.8.0",
+    "repository": "davidght1/agent-management-platform",
+    "sourceCommit": "6a2ba9cb10efcab5181b3143dd6e93af2dd5d0f1",
+    "windowsRun": 43902453469,
+    "releaseId": 447274901,
+    "installerAssetId": 755505009,
+    "installerBytes": 368163781,
+    "installerSha256": "91928ecdc75912a2f884208bcc8a2f83cbd3d9a1e933e512f9a5e35ff341cd96",
+    "checksumAssetId": 755505831,
+    "checksumAssetSha256": "931734fefd2b6ca6577c178254d302a2325e1388302c7d3ae27f93efd967f815",
+    "windowsExecutableHeadersVerified": true,
+    "installedAcceptance": "passed",
+    "promoted": true
+  },
+  "promotion": {
+    "sameReleaseId": 447274901,
+    "all7OriginalAssetIdsAndDigestsPreserved": true,
+    "rebuiltOrReuploadedInstaller": false,
+    "optionalSignatureZipCopy": "Upload host returned401; no retry/login change; independent source-matched signature JSON is preserved separately inGit. All primaryassets were already uploaded by successfulWindowsCI."
+  },
+  "hostedV6Changed": false,
+  "cloudSyncAdded": false,
+  "generalShellExecutorAdded": false,
+  "automaticCrossVendorDelegationAdded": false,
+  "resources": {
+    "ownedEngineProcessesRemaining": 0,
+    "ownedDisplayProcessesRemaining": 0,
+    "managedDisplay0Touched": false
+  }
+}

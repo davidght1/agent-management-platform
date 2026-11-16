@@ -1,0 +1,303 @@
+{
+  "kind": "actual-desktop-genuine-local-workflow-e2e",
+  "syntheticOwnerOnly": true,
+  "nativeProviderLoginTested": false,
+  "modelInferenceTested": true,
+  "assertions": [
+    "A new office contains its own Manager automatically",
+    "The real HTTP listener rejects requests without its protected cookie",
+    "Starting the workflow asks for a task approval before any model turn"
+  ],
+  "decisions": [
+    {
+      "kind": "task",
+      "approvalId": "e9394977-4356-42e0-a446-3f0f0aa119c2",
+      "decision": "approved",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "file",
+      "jobId": "desktop_3495eb7c-c0f4-4ae0-b959-366aa7fac6fc",
+      "title": "List worker workspace files",
+      "decision": "allow-once",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "task",
+      "approvalId": "9e764f23-dc2b-4d30-98f7-b416e1554667",
+      "decision": "approved",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "file",
+      "jobId": "desktop_21782b1d-278f-4420-88a3-8259c8fc95ab",
+      "title": "List worker workspace files",
+      "decision": "allow-once",
+      "owner": "synthetic-fixture-only"
+    }
+  ],
+  "screenshots": [
+    "task-approval.png",
+    "failure.png"
+  ],
+  "errors": [],
+  "fixture": {
+    "toolTurns": 11,
+    "plainTurns": 0,
+    "toolNames": [],
+    "browserChecks": [],
+    "managerScopes": [],
+    "unexpectedRequests": [],
+    "genuineProvider": true,
+    "model": "qwen3:1.7b"
+  },
+  "sourceSHA256": {
+    "apps/desktop/src/office.ts": "176a5a57402e3f7b0ac251623b0c76505c6157b935e23fe45f5ffb792fec3f4a",
+    "apps/desktop/src/runtimes.ts": "fd43ee3e5ff1e154a8cff500cc88d3a959f449878082b4f5dadb1fa76d9249b2",
+    "apps/desktop/src/workflows.ts": "b77502e4fdcb859861a41eade3f9182bce8fc337114a8304a2bcfb1b482c9e9c",
+    "apps/desktop/src/workspace-tools.ts": "569fa053589585a42159306e0a6d32e79917a984346575cc5d5c48804a1ad45c",
+    "apps/desktop/src/browser-check.ts": "50223d770bfa7e0060084e526f482fa32d4fdd95df8fbe623b9c4a5b6d535246",
+    "apps/desktop/src/server.ts": "1f27c97a9aa678ac23998838127ab989be764ddf70ae1e9c87a516fc5fc2b9a0",
+    "apps/desktop/src/database.ts": "2fe42bd5075aa2432b16b797984669caf2cb44c9109a286165a09acc2a294ddb",
+    "apps/office-api/src/runs.ts": "fbab6cd424ccf351f63cbbb8f2f04def65bd3c639350e5c1a93fd4a307d24bb7",
+    "apps/office-api/src/manager.ts": "48089f0453fb427c9981d4d85f6f412b110fc1ca59083eb5a24a8a318586fd43",
+    "packages/office-contracts/src/desktop.ts": "97cdd046452677e9414298b4da85932b18259b4bffc24f08254b0438f8dfbee9",
+    "apps/web/src/components/DesktopWorkflows.tsx": "380712ed5bef04ce9dde08e104367875036d02a64ba23292b29d2d47d89aa7ea",
+    "apps/web/dist/index.html": "e073898b451d46571f44ad742001807be06bf25ee18046086d7b299554838a37"
+  },
+  "harnessSHA256": "0c9e4ada3842220e5d86f3e4f917d586e019a4ec839f2dfeda478a36f1636dc4",
+  "genuineModel": "qwen3:1.7b",
+  "workflow": {
+    "id": "7bd73af8-0462-4cd6-b17f-940530697248",
+    "projectId": "7825528b-ccae-4078-8ebd-869853d7abc7",
+    "workerId": "e3343b4b-00d4-4a16-b455-bc1ed3d78bff",
+    "taskId": "50a49d45-4cac-48f7-a588-ce8346f23d76",
+    "goal": "Genuine local counter build — provider QA\n\nCreate a complete accessible standalone HTML counter app in index.html, with all CSS and JavaScript inline and no network/dependencies. The visible counter output has id=\"count\" and begins at 0; the button labelled Increment has id=\"increment\"; clicking it changes the count to 1 and continues incrementing. Use the real workspace write_file tool, then check_html with [{\"action\":\"click\",\"selector\":\"#increment\"},{\"action\":\"assert_text\",\"selector\":\"#count\",\"text\":\"1\"}]. Inspect actual failures, repair and recheck. Finish only after saving and checking the actual HTML file; do not merely describe it. No source code is supplied; design and implement it yourself.",
+    "status": "cancelled",
+    "phase": "stopped",
+    "attempt": 2,
+    "maxAttempts": 2,
+    "maxDurationMinutes": 10,
+    "runId": "21782b1d-278f-4420-88a3-8259c8fc95ab",
+    "approvalId": null,
+    "detail": "Workflow cancelled. No more verification or repair attempts will start.",
+    "checks": [
+      {
+        "passed": false,
+        "scope": "Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required.",
+        "detail": "Use check_html on index.html with browser interactions followed by behavioral assertions that exercise the requested behavior. Include click/fill then assert_text/assert_value. Static or visibility-only checks do not verify interactive behavior.",
+        "runId": "3495eb7c-c0f4-4ae0-b959-366aa7fac6fc",
+        "attempt": 1,
+        "checkedAt": "2026-11-16T15:38:34.663Z"
+      }
+    ],
+    "createdAt": "2026-11-16T15:33:19.071Z",
+    "updatedAt": "2026-11-16T15:40:36.900Z",
+    "startedAt": "2026-11-16T15:33:19.074Z",
+    "deadlineAt": "2026-11-16T15:43:19.074Z",
+    "stopPending": false,
+    "revision": 12
+  },
+  "genuineOutcome": {
+    "status": "cancelled",
+    "detail": "Workflow cancelled. No more verification or repair attempts will start.",
+    "attempts": 2,
+    "checks": [
+      {
+        "passed": false,
+        "scope": "Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required.",
+        "detail": "Use check_html on index.html with browser interactions followed by behavioral assertions that exercise the requested behavior. Include click/fill then assert_text/assert_value. Static or visibility-only checks do not verify interactive behavior.",
+        "runId": "3495eb7c-c0f4-4ae0-b959-366aa7fac6fc",
+        "attempt": 1,
+        "checkedAt": "2026-11-16T15:38:34.663Z"
+      }
+    ]
+  },
+  "genuineRuns": [
+    {
+      "id": "21782b1d-278f-4420-88a3-8259c8fc95ab",
+      "status": "cancelled",
+      "error": "The owner stopped this local run. Saved files and recorded checks were preserved.",
+      "output": "",
+      "desktopJob": {
+        "id": "desktop_21782b1d-278f-4420-88a3-8259c8fc95ab",
+        "provider": "ollama",
+        "projectId": "7825528b-ccae-4078-8ebd-869853d7abc7",
+        "workerId": "e3343b4b-00d4-4a16-b455-bc1ed3d78bff",
+        "workDirectory": "/workspace/scratch/qa-2026-11-16/workflow-e2e/genuine-qwen3-17b/profile-H4WaSW/workspaces/7825528b-ccae-4078-8ebd-869853d7abc7/e3343b4b-00d4-4a16-b455-bc1ed3d78bff",
+        "observations": [
+          "Explicit local build workflow: allowlisted workspace tools attached. File changes and executable browser checks retain separate one-time owner decisions; no shell or network tool is attached.",
+          "Owner allowed one native file request: List worker workspace files"
+        ],
+        "workspaceTools": true,
+        "toolEvidence": [
+          {
+            "id": "43dc8a15-55f7-4722-930e-91a65a21024d",
+            "tool": "write_file",
+            "kind": "file-write",
+            "status": "failed",
+            "summary": "Expected source version must be a SHA-256 or null for a new file.",
+            "createdAt": "2026-11-16T15:39:26.511Z",
+            "path": "index.html"
+          },
+          {
+            "id": "69e2dc6d-a2fb-4006-9a52-8cde12e9df26",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.",
+            "createdAt": "2026-11-16T15:39:26.519Z",
+            "path": "index.html"
+          },
+          {
+            "id": "04eab9a6-2537-4a26-be5d-f35ad30fb2f0",
+            "tool": "list_files",
+            "kind": "file-list",
+            "status": "recorded",
+            "summary": "Listed 0 workspace entries.",
+            "createdAt": "2026-11-16T15:39:39.503Z",
+            "path": ""
+          }
+        ],
+        "artifacts": []
+      }
+    },
+    {
+      "id": "3495eb7c-c0f4-4ae0-b959-366aa7fac6fc",
+      "status": "completed",
+      "error": null,
+      "output": "{\"ok\": false, \"error\": {\"code\": \"workspace_operation_failed\", \"message\": \"The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.\"}, \"evidence\": {\"id\": \"de09ed6e-9a18-4861-beae-094d66e5dfb0\", \"tool\": \"check_html\", \"kind\": \"html-static\", \"status\": \"failed\", \"summary\": \"The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.\", \"createdAt\": \"2026-11-16T15:37:53.425Z\", \"path\": \"index.html\"}}",
+      "desktopJob": {
+        "id": "desktop_3495eb7c-c0f4-4ae0-b959-366aa7fac6fc",
+        "provider": "ollama",
+        "projectId": "7825528b-ccae-4078-8ebd-869853d7abc7",
+        "workerId": "e3343b4b-00d4-4a16-b455-bc1ed3d78bff",
+        "workDirectory": "/workspace/scratch/qa-2026-11-16/workflow-e2e/genuine-qwen3-17b/profile-H4WaSW/workspaces/7825528b-ccae-4078-8ebd-869853d7abc7/e3343b4b-00d4-4a16-b455-bc1ed3d78bff",
+        "observations": [
+          "Explicit local build workflow: allowlisted workspace tools attached. File changes and executable browser checks retain separate one-time owner decisions; no shell or network tool is attached.",
+          "Owner allowed one native file request: List worker workspace files",
+          "The local tool-capable model completed its response. Only the separately recorded, source-bound tool evidence establishes which file/browser checks actually ran."
+        ],
+        "workspaceTools": true,
+        "toolEvidence": [
+          {
+            "id": "9d5f5df5-2262-4611-8e14-d8f4db28d1c7",
+            "tool": "list_files",
+            "kind": "file-list",
+            "status": "recorded",
+            "summary": "Listed 0 workspace entries.",
+            "createdAt": "2026-11-16T15:34:32.414Z",
+            "path": ""
+          },
+          {
+            "id": "fd2a9127-504e-4b75-9efb-1370d8989d9e",
+            "tool": "write_file",
+            "kind": "file-write",
+            "status": "failed",
+            "summary": "Expected source version must be a SHA-256 or null for a new file.",
+            "createdAt": "2026-11-16T15:34:35.361Z",
+            "path": "index.html"
+          },
+          {
+            "id": "c6baad22-053d-4a7a-9d65-3f44f4880c3f",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.",
+            "createdAt": "2026-11-16T15:34:35.363Z",
+            "path": "index.html"
+          },
+          {
+            "id": "8f3b30a3-c051-4fb2-ab2a-66006bc0a39f",
+            "tool": "list_files",
+            "kind": "file-list",
+            "status": "failed",
+            "summary": "The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.",
+            "createdAt": "2026-11-16T15:34:49.562Z",
+            "path": "index.html"
+          },
+          {
+            "id": "7b95fdbd-1765-4258-af35-1982ece4185f",
+            "tool": "write_file",
+            "kind": "file-write",
+            "status": "failed",
+            "summary": "Expected source version must be a SHA-256 or null for a new file.",
+            "createdAt": "2026-11-16T15:35:53.944Z",
+            "path": "index.html"
+          },
+          {
+            "id": "cff22d44-1012-4e1a-8c32-9c12216eca28",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.",
+            "createdAt": "2026-11-16T15:36:10.291Z",
+            "path": "index.html"
+          },
+          {
+            "id": "5ce04ae8-66fa-4f79-b6d1-4464dacad5d9",
+            "tool": "list_files",
+            "kind": "file-list",
+            "status": "failed",
+            "summary": "The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.",
+            "createdAt": "2026-11-16T15:36:17.398Z",
+            "path": "index.html"
+          },
+          {
+            "id": "4bad520c-a712-4caf-80f8-0fe911202230",
+            "tool": "write_file",
+            "kind": "file-write",
+            "status": "failed",
+            "summary": "Expected source version must be a SHA-256 or null for a new file.",
+            "createdAt": "2026-11-16T15:37:34.616Z",
+            "path": "index.html"
+          },
+          {
+            "id": "de09ed6e-9a18-4861-beae-094d66e5dfb0",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "The workspace operation could not safely complete. Check the file and existing parent directory, then propose a fresh operation.",
+            "createdAt": "2026-11-16T15:37:53.425Z",
+            "path": "index.html"
+          }
+        ],
+        "artifacts": []
+      }
+    }
+  ],
+  "failure": "Genuine local model produced a file that passed actual recorded browser checks",
+  "genuineObservedWorkflows": [
+    {
+      "id": "7bd73af8-0462-4cd6-b17f-940530697248",
+      "projectId": "7825528b-ccae-4078-8ebd-869853d7abc7",
+      "workerId": "e3343b4b-00d4-4a16-b455-bc1ed3d78bff",
+      "taskId": "50a49d45-4cac-48f7-a588-ce8346f23d76",
+      "goal": "Genuine local counter build — provider QA\n\nCreate a complete accessible standalone HTML counter app in index.html, with all CSS and JavaScript inline and no network/dependencies. The visible counter output has id=\"count\" and begins at 0; the button labelled Increment has id=\"increment\"; clicking it changes the count to 1 and continues incrementing. Use the real workspace write_file tool, then check_html with [{\"action\":\"click\",\"selector\":\"#increment\"},{\"action\":\"assert_text\",\"selector\":\"#count\",\"text\":\"1\"}]. Inspect actual failures, repair and recheck. Finish only after saving and checking the actual HTML file; do not merely describe it. No source code is supplied; design and implement it yourself.",
+      "status": "cancelled",
+      "phase": "stopped",
+      "attempt": 2,
+      "maxAttempts": 2,
+      "maxDurationMinutes": 10,
+      "runId": "21782b1d-278f-4420-88a3-8259c8fc95ab",
+      "approvalId": null,
+      "detail": "Workflow cancelled. No more verification or repair attempts will start.",
+      "checks": [
+        {
+          "passed": false,
+          "scope": "Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required.",
+          "detail": "Use check_html on index.html with browser interactions followed by behavioral assertions that exercise the requested behavior. Include click/fill then assert_text/assert_value. Static or visibility-only checks do not verify interactive behavior.",
+          "runId": "3495eb7c-c0f4-4ae0-b959-366aa7fac6fc",
+          "attempt": 1,
+          "checkedAt": "2026-11-16T15:38:34.663Z"
+        }
+      ],
+      "createdAt": "2026-11-16T15:33:19.071Z",
+      "updatedAt": "2026-11-16T15:40:36.900Z",
+      "startedAt": "2026-11-16T15:33:19.074Z",
+      "deadlineAt": "2026-11-16T15:43:19.074Z",
+      "stopPending": false,
+      "revision": 12
+    }
+  ]
+}

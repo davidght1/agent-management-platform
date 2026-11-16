@@ -1,0 +1,28 @@
+{
+  "kind": "exact-owned-qa-display-cleanup",
+  "pid": 2521,
+  "display": ":98",
+  "identity": {
+    "exe": "/usr/lib/xorg/Xorg",
+    "args": [
+      "/usr/lib/xorg/Xorg",
+      ":98",
+      "-config",
+      "/workspace/scratch/qa-2026-11-16/browser-check/xorg.conf",
+      "-noreset",
+      "-nolisten",
+      "tcp",
+      "-ac",
+      "-logfile",
+      "/workspace/scratch/qa-2026-11-16/browser-check/Xorg.log"
+    ],
+    "startTicks": "1613683",
+    "state": "S"
+  },
+  "signal": "SIGTERM via pidfd",
+  "forcedKill": false,
+  "remainingActive": 0,
+  "ownSocketRemoved": true,
+  "ownLockRemoved": true,
+  "otherDisplayTouched": false
+}

@@ -3,6 +3,14 @@
 Initial verification was on 2026-11-11; desktop v0.6 was verified on 2026-11-12. Initial GUI verification used `17f4176874772ea244b73de5c2b721646e0f12f9`; subsequent native UTF-8/configuration hardening has separate protocol tests and config-only native probes. The latest delivery commit is recorded in its Windows workflow and private artifact.
 The hosted v6 deployment is a separate build and was not replaced by this desktop delivery.
 
+## Desktop 0.8.0 local build/check/repair and portable backups
+
+[0.8.0 verification](desktop-e2e-v0.8.0.md) records 1,006 source tests, 256 installed-app
+assertions, actual Windows 22 browser/26 workflow checks and a genuine 1.7B counter
+failure→repair→checkedpreview. The [private download](https://github.com/davidght1/agent-management-platform/releases/tag/v0.8.0)
+retains exact accepted 6a2ba9c installer bytes. Negative model/setup/harness runs and
+remaining scoped-feature/owner-login limits remain documented separately.
+
 ## Desktop v0.7.0 verified platform; separate reference and native outcomes
 
 [Latest Windows acceptance](https://github.com/davidght1/agent-management-platform/actions/runs/43260446900)

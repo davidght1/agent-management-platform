@@ -1,0 +1,30 @@
+{
+  "mode": "desktop-knowledge-e2e",
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "controlledDelayedView": true,
+  "assertions": [
+    "Shared office memory is saved through the actual knowledge editor",
+    "A UTF-8 source file is uploaded through the native app file input",
+    "The file preview displays the actual uploaded UTF-8 text",
+    "Uploaded HTML-like source is escaped instead of executed in the Office",
+    "A file cannot be fetched through another office",
+    "Switching offices shows that office’s own empty memory and files",
+    "An unsaved memory draft is not carried into a different office",
+    "The first file-delete click requires an explicit confirmation",
+    "Confirming deletion removes only the selected QA file",
+    "A stale memory editor receives a conflict instead of overwriting a newer saved decision",
+    "The memory conflict preserves the complete local draft",
+    "A rejected stale save preserves the other writer’s current shared memory",
+    "The owner can explicitly load the latest memory after reviewing the conflict",
+    "A deliberate edit of the latest version saves successfully after the conflict",
+    "Shared memory and confirmed file deletion survive a full application restart",
+    "An unsaved draft was not silently persisted in the other office",
+    "Knowledge editing does not download a runtime or model",
+    "The knowledge workflow has no uncaught renderer exceptions"
+  ],
+  "rendererErrors": [],
+  "mutationRequests": [],
+  "staleMemorySaveStatus": 409,
+  "passed": true
+}

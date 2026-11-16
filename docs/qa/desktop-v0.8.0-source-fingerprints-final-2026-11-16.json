@@ -1,0 +1,10 @@
+{
+  "verifiedAt": "2026-11-16T16:01:58.890Z",
+  "sourceCommit": "6a2ba9c",
+  "sourceFilesMatched": 12,
+  "harnessMatched": true,
+  "assertions": 26,
+  "syntheticOwnerDecisions": 6,
+  "screenshots": 5,
+  "genuineModelProof": "../genuine-qwen3-17b-path-content-schema/evidence.json"
+}

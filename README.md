@@ -17,6 +17,17 @@ can open the standalone official Claude Code terminal instead. Claude in Office
 workers remains available through an optional separately billed Anthropic API key. See the
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
+Desktop **0.8.0 source** adds explicit local **Build & verify** workflows: approved
+workspace tools for tools-capable Ollama models, bounded browser-check/repair
+attempts, exact-source Results evidence, confirmed local cancellation and encrypted
+portable backups. The initial automatic delivery format is standalone HTML, not a
+shell or a general backend runner. See the [Hebrew workflow guide](docs/local-build-workflows.he.md)
+and [architecture decision](docs/adr/0006-local-build-workflows.md).
+The [0.8.0 verification report](docs/desktop-e2e-v0.8.0.md) distinguishes actual
+browser execution, controlled provider protocols and genuine local inference.
+Application installation remains manual; older installers do not acquire these
+features automatically.
+
 Desktop 0.7.1 keeps incomplete responses visible, preserves current diagnostics beyond
 recent history and aligns worker/Manager run ordering. Its private Windows installer
 passed **256 installed-app assertions**; Foundation CI passed **751 source tests**

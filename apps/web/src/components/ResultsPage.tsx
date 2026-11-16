@@ -9,6 +9,7 @@ import { detectScriptResult, ReadableResult, ScriptDeliveryPanel, StaticSvgPrevi
 import { Empty, Field, Modal, Spinner } from './ui';
 import { ResultRevisionDialog } from './ResultRevisionDialog';
 import { ResultPreview } from './ResultPreview';
+import { WorkspaceCheckEvidence } from './WorkspaceCheckEvidence';
 import { confirmLeavePreview } from '../preview-unsaved';
 
 export interface ResultsPageProps {
@@ -333,7 +334,7 @@ export function ResultsPage({ detail, mutate, busy, onOpenWorker, onOpenTasks, o
 
 export function ResultDeliveryMaterial({ result, detail, applicationOrigin }: { result: ProjectResult; detail: ProjectDetail; applicationOrigin?: string }) {
   const script = !!detectScriptResult(result, detail);
-  return <><ScriptDeliveryPanel result={result} detail={detail} /><ResultMaterial result={result} actionsOnly={script} {...(applicationOrigin ? { applicationOrigin } : {})} /></>;
+  return <><WorkspaceCheckEvidence result={result} detail={detail} /><ScriptDeliveryPanel result={result} detail={detail} /><ResultMaterial result={result} actionsOnly={script} {...(applicationOrigin ? { applicationOrigin } : {})} /></>;
 }
 
 export function ResultMaterial({ result, applicationOrigin = typeof window === 'undefined' ? 'https://localhost.invalid' : window.location.origin, actionsOnly = false }: { result: ProjectResult; applicationOrigin?: string; actionsOnly?: boolean }) {

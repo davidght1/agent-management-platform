@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, safeStorage, shell } from 'electron';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 import { loadDesktopConfiguration, type DesktopSecretStorage } from './config.js';
@@ -12,6 +13,8 @@ import { installDesktopNavigationPolicy } from './preview-navigation.js';
 import { closeGuardedWindow, createExitController, previewExitCheckScript, waitForNativeWindowClose, type PreviewExitSnapshot } from './exit-controller.js';
 import { createDesktopHttpServer, type DesktopHttpServer } from './server.js';
 import { macosSignInCommand, nativeSignInEnvironment, officialAuthenticationUrl, posixSignInCommand, powershellSignInCommand, validateAuthTerminalRequest, type NativeAuthTerminalRequest } from './security.js';
+import { runBrowserCheck } from './browser-check.js';
+import { createPortableBackup, restorePortableBackup, PortableBackupError } from './portable-backup.js';
 
 app.setName('Agent Office');
 app.setAppUserModelId('com.agentoffice.desktop');
@@ -20,6 +23,7 @@ if (process.env.AMP_DESKTOP_DATA_DIR) app.setPath('userData', resolve(process.en
 let window: BrowserWindow | null = null;
 let server: DesktopHttpServer | undefined;
 let database: ReturnType<typeof openDesktopDatabase> | undefined;
+let office: ReturnType<typeof createDesktopOffice> | undefined;
 let runtimes: ReturnType<typeof createDesktopRuntimes> | undefined;
 let ollamaEngine: ReturnType<typeof createManagedOllama> | undefined;
 let maintenance: ReturnType<typeof createDesktopMaintenance> | undefined;
@@ -80,9 +84,9 @@ async function shutdown() {
   if (stopped || stopping) return;
   stopping = true;
   try { await maintenance?.dispose(); } catch { /* Maintenance cannot block workspace shutdown. */ }
-  try { await runtimes?.dispose(); } catch { /* Exit continues; interrupted jobs are reconciled on restart. */ }
+  try { await server?.close(); } catch { /* Stop incoming requests before database shutdown. */ }
+  try { if (office) await office.dispose(); else await runtimes?.dispose(); } catch { /* Exit continues; interrupted jobs are reconciled on restart. */ }
   try { await ollamaEngine?.dispose(); } catch { /* Only the app-owned local engine is stopped. */ }
-  try { await server?.close(); } catch { /* The process still owns the local listener. */ }
   try { database?.close(); } catch { /* A failed close must not loop app.quit. */ }
   stopped = true; stopping = false;
 }
@@ -102,7 +106,7 @@ async function createWindow() {
   const webDirectory = app.isPackaged ? join(process.resourcesPath, 'web') : resolve(applicationPath, '../web/dist');
   const migrationsDirectory = app.isPackaged ? join(process.resourcesPath, 'drizzle') : resolve(applicationPath, '../office-api/drizzle');
   database = openDesktopDatabase(join(dataDirectory, 'office.sqlite'), migrationsDirectory);
-  const isIdle = () => activeRunCount() === 0 && !runtimes?.hasActiveWork() && !(runtimes?.downloads() ?? []).some(download => download.status === 'queued' || download.status === 'downloading');
+  const isIdle = () => !office?.hasActiveDataTransfer() && activeRunCount() === 0 && !runtimes?.hasActiveWork() && !(runtimes?.downloads() ?? []).some(download => download.status === 'queued' || download.status === 'downloading');
   ollamaEngine = createManagedOllama({ directory: join(dataDirectory, 'ollama-engine'), platform: process.platform, arch: process.arch, isIdle });
   const ollamaBaseUrl = () => {
     if (ollamaEngine?.status().mode !== 'managed') return 'http://127.0.0.1:11434';
@@ -113,11 +117,39 @@ async function createWindow() {
   runtimes = createDesktopRuntimes({
     stateDirectory: join(dataDirectory, 'runtime'), openExternal: openOfficialSignIn, openTerminal: openNativeToolTerminal,
     getOllamaBaseUrl: ollamaBaseUrl,
+    browserCheck: runBrowserCheck,
     beforeOllamaStart: () => { if (maintenance?.applying()) throw new Error('Local model maintenance is applying an update. Wait for it to finish before starting another local task.'); },
     beforeOllamaDownload: () => { if (ollamaEngine?.applying()) throw new Error('The local Ollama engine is restarting. Wait for it to become ready before downloading model weights.'); },
   });
   maintenance = createDesktopMaintenance({ directory: join(dataDirectory, 'maintenance'), runtimes, engine: ollamaEngine, isIdle, ollamaBaseUrl });
-  const office = createDesktopOffice({ database, encryptionKey: config.encryptionKey, userId: config.userId, userName: 'Local workspace', dataDirectory, version: app.getVersion(), platform: process.platform, runtimes, maintenance });
+  const sourceDatabase = database;
+  office = createDesktopOffice({ database, encryptionKey: config.encryptionKey, userId: config.userId, userName: 'Local workspace', dataDirectory, version: app.getVersion(), platform: process.platform, runtimes, maintenance,
+    portableBackup: {
+      async export(passphrase) {
+        const choice = await dialog.showSaveDialog({ title: 'Save encrypted workspace backup', defaultPath: join(app.getPath('documents'), `Agent-Office-${new Date().toISOString().slice(0, 10)}.aobackup`), filters: [{ name: 'Encrypted Agent Office backup', extensions: ['aobackup'] }] });
+        if (choice.canceled || !choice.filePath) return { cancelled: true };
+        try {
+          await createPortableBackup({ database: sourceDatabase.sqlite, dataDirectory, userId: config.userId, passphrase, archivePath: choice.filePath, appVersion: app.getVersion() });
+          return { path: choice.filePath };
+        } catch (error) { throw new Error(error instanceof PortableBackupError ? error.message : 'The encrypted backup could not be saved. Choose a new writable file and try again.'); }
+      },
+      async restore(passphrase) {
+        const archive = await dialog.showOpenDialog({ title: 'Choose encrypted Agent Office backup', properties: ['openFile'], filters: [{ name: 'Encrypted Agent Office backup', extensions: ['aobackup'] }] });
+        if (archive.canceled || !archive.filePaths[0]) return { cancelled: true };
+        const parent = await dialog.showOpenDialog({ title: 'Choose a parent folder for a new restored workspace', properties: ['openDirectory', 'createDirectory'] });
+        if (parent.canceled || !parent.filePaths[0]) return { cancelled: true };
+        const destinationDirectory = join(parent.filePaths[0], `Agent-Office-Restored-${Date.now()}-${randomUUID().slice(0, 8)}`);
+        try { await restorePortableBackup({ archivePath: archive.filePaths[0], destinationDirectory, migrationsDirectory, passphrase, ...(secretStorage ? { secretStorage } : {}) }); }
+        catch (error) { throw new Error(error instanceof PortableBackupError ? error.message : 'The backup could not be restored. The current workspace was preserved.'); }
+        await new Promise<void>((done, reject) => {
+          const child = spawn(process.execPath, app.isPackaged ? [] : [applicationPath], { detached: true, stdio: 'ignore', env: { ...process.env, AMP_DESKTOP_DATA_DIR: destinationDirectory } });
+          child.once('error', () => reject(new Error('The backup was restored, but its window could not open. Use the restored folder as your desktop workspace.')));
+          child.once('spawn', () => { child.unref(); done(); });
+        });
+        return { path: destinationDirectory };
+      },
+    },
+  });
   server = await createDesktopHttpServer({ webDirectory, office, identity: { id: config.userId, name: 'Local workspace' } });
   window = new BrowserWindow({
     title: 'Agent Office', width: 1500, height: 950, minWidth: 900, minHeight: 650, backgroundColor: '#f8fafc', show: false,

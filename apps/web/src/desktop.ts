@@ -26,7 +26,7 @@ export function isDesktopRuntime(runtime: Runtime): boolean {
 export function desktopRuntimeDescription(runtime: Runtime): string | null {
   if (runtime === 'desktop-codex') return 'Runs through official Codex and your ChatGPT plan on this computer. Provider plan and rate limits apply; Agent Office adds no per-agent request quota. Review local tool permissions when requested.';
   if (runtime === 'desktop-claude') return 'Claude subscription integration requires prior Anthropic approval and is unavailable in this app. The official standalone Claude Code tool is separate; an Anthropic API connection uses separate API billing.';
-  if (runtime === 'ollama') return 'Uses an actually installed local Ollama model without an account or inference API fee. Agent Office adds no request quota; model availability and performance depend on this computer’s memory and resources. This connection generates text and code; it has no browser, terminal or repository tools. Review and test generated products before accepting them.';
+  if (runtime === 'ollama') return 'Uses an actually installed local Ollama model without an account or inference API fee. Agent Office adds no request quota; model availability and performance depend on this computer’s memory and resources. Ordinary chat generates text and code. In Tasks, explicitly start Build & verify to use bounded file tools and isolated HTML browser checks with a tools-capable model. File changes and checks require their displayed permissions. No shell or arbitrary script runner is provided; review the checked product before accepting it.';
   return null;
 }
 

@@ -127,4 +127,21 @@ export interface DesktopJobInfo {
   processExitCode?: number;
   /** Native CLI or local model events, not an assertion every task was verified. */
   observations: string[];
+  /** Enabled only by a server-owned, explicitly started local build workflow. */
+  workspaceTools?: boolean;
+  toolEvidence?: DesktopWorkspaceEvidence[];
+  artifacts?: Array<{ path: string; content: string; sha256: string }>;
+}
+
+export interface DesktopWorkspaceEvidence {
+  id: string;
+  tool: string;
+  path?: string;
+  sourceSha256?: string;
+  status: 'passed' | 'failed' | 'recorded' | 'denied';
+  kind: 'file-read' | 'file-write' | 'file-list' | 'html-static' | 'html-browser';
+  summary: string;
+  createdAt: string;
+  checks?: Array<{ name: string; passed: boolean; message?: string }>;
+  browserSteps?: Array<{ action: 'click' | 'assert_visible'; selector: string } | { action: 'fill' | 'assert_value'; selector: string; value: string } | { action: 'assert_text'; selector: string; text: string }>;
 }

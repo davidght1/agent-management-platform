@@ -1,0 +1,242 @@
+import { createHash } from 'node:crypto';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createWorkspaceTools, workspaceToolDefinitions, type WorkspaceToolsOptions } from './workspace-tools.js';
+
+const directories: string[] = [];
+afterEach(() => { for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
+const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+function setup(extra: Partial<WorkspaceToolsOptions> = {}) {
+  const base = mkdtempSync(join(tmpdir(), 'office-workspace-tools-')); directories.push(base);
+  const directory = join(base, 'workspace'); mkdirSync(directory);
+  const controller = new AbortController(), authorize = vi.fn(async () => true);
+  const tools = createWorkspaceTools({ directory, signal: controller.signal, authorize, ...extra });
+  return { base, directory, controller, authorize, tools };
+}
+const html = (script = 'document.body.dataset.checked = "true";') => `<!doctype html><html><head><title>Fixture app</title></head><body><button id="go">Go</button><script>${script}</script></body></html>`;
+
+describe('bounded approved workspace file capabilities (real disposable files, no model inference)', () => {
+  it('exposes only the four reviewed function schemas and no shell/eval operation', () => {
+    expect(workspaceToolDefinitions.map(tool => tool.function.name)).toEqual(['list_files', 'read_file', 'write_file', 'check_html']);
+    expect(workspaceToolDefinitions.every(tool => tool.type === 'function' && tool.function.parameters.additionalProperties === false)).toBe(true);
+  });
+
+  it('creates complete100KiB files only after displaying exact full content and hashes', async () => {
+    const fixture = setup(), content = 'a'.repeat(100 * 1024);
+    const result = await fixture.tools.execute('write_file', { path: 'app.html', content, expectedSha256: null });
+    expect(result).toMatchObject({ ok: true, data: { path: 'app.html', bytes: content.length, sha256: hash(content), previousSha256: null }, evidence: { kind: 'file-write', status: 'recorded', sourceSha256: hash(content) } });
+    expect(readFileSync(join(fixture.directory, 'app.html'), 'utf8')).toBe(content);
+    const approved = fixture.authorize.mock.calls[0]![0] as { description: string; paths: string[] };
+    expect(approved.description.endsWith(content)).toBe(true); expect(approved.description).toContain(hash(content)); expect(approved.paths).toEqual([join(fixture.directory, 'app.html')]);
+    expect(readdirSync(fixture.directory)).toEqual(['app.html']);
+  });
+
+  it('rejects over-budgetUTF8 writes and invalidUnicode without permission or partial files', async () => {
+    const fixture = setup();
+    for (const content of ['a'.repeat(100 * 1024 + 1), 'א'.repeat(60_000), 'contains\0binary', '\ud800']) expect(await fixture.tools.execute('write_file', { path: 'app.txt', content })).toMatchObject({ ok: false, error: { code: 'invalid_content' } });
+    expect(fixture.authorize).not.toHaveBeenCalled(); expect(readdirSync(fixture.directory)).toEqual([]);
+  });
+
+  it.each(['../escape.txt', '/tmp/escape.txt', 'C:/escape.txt', 'C:\\escape.txt', '\\\\server\\share.txt', 'a/../escape.txt', 'a//escape.txt', './app.txt', '.env', '.git/config', 'api-tokens.json', 'credentials.json', 'CON.txt', 'aux', 'COM1.log', 'a.txt:alternate', 'trailing.', 'trailing ', 'a\n.txt', 'a'.repeat(81)])('rejects unsafe path%s before asking permission', async path => {
+    const fixture = setup(); expect(await fixture.tools.execute('write_file', { path, content: 'unreachable' })).toMatchObject({ ok: false, error: { code: 'invalid_path' } }); expect(fixture.authorize).not.toHaveBeenCalled(); expect(readdirSync(fixture.directory)).toEqual([]);
+  });
+
+  it('never follows a directory symlink/junction or reads/writes a hardlink', async () => {
+    const fixture = setup(), outside = join(fixture.base, 'outside'); mkdirSync(outside); writeFileSync(join(outside, 'secret.txt'), 'private outside file');
+    symlinkSync(outside, join(fixture.directory, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
+    linkSync(join(outside, 'secret.txt'), join(fixture.directory, 'hardlinked.txt'));
+    for (const path of ['linked/secret.txt', 'hardlinked.txt']) {
+      expect((await fixture.tools.execute('read_file', { path })).ok).toBe(false);
+      expect((await fixture.tools.execute('write_file', { path, content: 'must not overwrite' })).ok).toBe(false);
+    }
+    expect(readFileSync(join(outside, 'secret.txt'), 'utf8')).toBe('private outside file'); expect(fixture.authorize).not.toHaveBeenCalled();
+  });
+
+  it('lists at most100 safe entries and explicitly reports omitted names', async () => {
+    const fixture = setup(); for (let index = 0; index < 110; index++) writeFileSync(join(fixture.directory, `file-${index}.txt`), 'x'); writeFileSync(join(fixture.directory, '.env'), 'secret');
+    const result = await fixture.tools.execute('list_files', {});
+    expect(result).toMatchObject({ ok: true, data: { truncated: true }, evidence: { kind: 'file-list', status: 'recorded' } });
+    expect(result.data!.entries).toHaveLength(100); expect(JSON.stringify(result.data)).not.toContain('.env'); expect(JSON.stringify(result.data)).not.toContain('secret');
+  });
+
+  it('reads authorizedUTF8 with a bounded prefix, explicit truncation and full source hash', async () => {
+    const fixture = setup(), content = 'א'.repeat(15_001); writeFileSync(join(fixture.directory, 'notes.txt'), content);
+    const result = await fixture.tools.execute('read_file', { path: 'notes.txt' });
+    expect(result).toMatchObject({ ok: true, data: { truncated: true, bytes: 30_002, sha256: hash(content), content: 'א'.repeat(15_000) }, evidence: { sourceSha256: hash(content) } });
+    expect(fixture.authorize).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not disclose a file changed after the owner approved a different read snapshot', async () => {
+    let directory = '';
+    const fixture = setup({ authorize: async () => { writeFileSync(join(directory, 'notes.txt'), 'changed private content'); return true; } }); directory = fixture.directory;
+    writeFileSync(join(directory, 'notes.txt'), 'reviewed original');
+    const result = await fixture.tools.execute('read_file', { path: 'notes.txt' });
+    expect(result).toMatchObject({ ok: false, error: { code: 'file_conflict' } }); expect(JSON.stringify(result)).not.toContain('changed private content');
+  });
+
+  it('preservesUTF8BOM in exact source evidence', async () => {
+    const fixture = setup(), content = '\ufeff' + html(); writeFileSync(join(fixture.directory, 'app.html'), content);
+    const result = await fixture.tools.execute('check_html', { path: 'app.html' });
+    expect(result.ok).toBe(true); expect(result.artifact?.content).toBe(content); expect(result.artifact?.sha256).toBe(hash(result.artifact!.content));
+  });
+
+  it('preserves well-formedUTF8BOM on approved writes rather than normalizing the source', async () => {
+    const fixture = setup(), content = '\ufeff' + html();
+    expect(await fixture.tools.execute('write_file', { path: 'app.html', content })).toMatchObject({ ok: true, data: { sha256: hash(content) } });
+    expect(readFileSync(join(fixture.directory, 'app.html'), 'utf8')).toBe(content);
+  });
+
+  it('rejects oversized, malformedUTF8 and binary reads before permission', async () => {
+    const fixture = setup();
+    for (const [name, content] of [['large.txt', Buffer.alloc(250 * 1024 + 1, 97)], ['bad.txt', Buffer.from([0xff])], ['binary.txt', Buffer.from([97, 0, 98])]] as const) {
+      writeFileSync(join(fixture.directory, name), content); expect((await fixture.tools.execute('read_file', { path: name })).ok).toBe(false);
+    }
+    expect(fixture.authorize).not.toHaveBeenCalled();
+  });
+
+  it('honors creation/expected-version semantics and preserves the winning version after stale approval', async () => {
+    let directory = '';
+    const fixture = setup({ authorize: async () => { writeFileSync(join(directory, 'file.txt'), 'concurrent winning value'); return true; } }); directory = fixture.directory;
+    writeFileSync(join(directory, 'file.txt'), 'original');
+    expect(await fixture.tools.execute('write_file', { path: 'file.txt', content: 'new', expectedSha256: null })).toMatchObject({ error: { code: 'file_conflict' } });
+    expect(await fixture.tools.execute('write_file', { path: 'file.txt', content: 'new', expectedSha256: hash('wrong') })).toMatchObject({ error: { code: 'file_conflict' } });
+    expect(await fixture.tools.execute('write_file', { path: 'file.txt', content: 'new', expectedSha256: hash('original') })).toMatchObject({ ok: false, error: { code: 'file_conflict' } });
+    expect(readFileSync(join(directory, 'file.txt'), 'utf8')).toBe('concurrent winning value'); expect(readdirSync(directory)).toEqual(['file.txt']);
+  });
+
+  it('denied mutations have no effect and do not create parents', async () => {
+    const fixture = setup({ authorize: async () => false });
+    expect(await fixture.tools.execute('write_file', { path: 'app.txt', content: 'not authorized' })).toMatchObject({ ok: false, error: { code: 'permission_denied' }, evidence: { status: 'denied' } });
+    expect((await fixture.tools.execute('write_file', { path: 'missing/app.txt', content: 'no implicit mkdir' })).ok).toBe(false); expect(readdirSync(fixture.directory)).toEqual([]);
+  });
+
+  it('cancels an unresolved permission without writing or hanging', async () => {
+    let asked = false;
+    const fixture = setup({ authorize: () => { asked = true; return new Promise(() => {}); } });
+    const request = fixture.tools.execute('write_file', { path: 'app.txt', content: 'not written' }); await vi.waitFor(() => expect(asked).toBe(true)); fixture.controller.abort();
+    expect(await request).toMatchObject({ ok: false, error: { code: 'cancelled' } }); expect(existsSync(join(fixture.directory, 'app.txt'))).toBe(false);
+  });
+
+  it('detects a replaced parent directory while permission is pending', async () => {
+    let directory = '';
+    const fixture = setup({ authorize: async () => { renameSync(join(directory, 'nested'), join(directory, 'previous')); mkdirSync(join(directory, 'nested')); return true; } }); directory = fixture.directory; mkdirSync(join(directory, 'nested'));
+    expect(await fixture.tools.execute('write_file', { path: 'nested/app.txt', content: 'stale scope' })).toMatchObject({ ok: false, error: { code: 'workspace_changed' } }); expect(readdirSync(join(directory, 'nested'))).toEqual([]);
+  });
+
+  it('detects a replaced root and safely redacts underlying exceptions', async () => {
+    const fixture = setup(); renameSync(fixture.directory, fixture.directory + '-old'); mkdirSync(fixture.directory);
+    expect(await fixture.tools.execute('list_files', {})).toMatchObject({ ok: false, error: { code: 'workspace_changed' } });
+    const failing = setup({ authorize: async () => { throw new Error('TOKEN=do-not-leak'); } });
+    expect(JSON.stringify(await failing.tools.execute('write_file', { path: 'app.txt', content: 'source' }))).not.toContain('do-not-leak');
+  });
+
+  it('bounds all tool calls including unknown operations and rejects extra arguments', async () => {
+    const fixture = setup();
+    expect(await fixture.tools.execute('shell', { command: 'anything' })).toMatchObject({ error: { code: 'unknown_tool' } });
+    expect(await fixture.tools.execute('write_file', { path: 'app.txt', content: 'no', command: 'anything' })).toMatchObject({ error: { code: 'invalid_arguments' } });
+    for (let index = 0; index < 38; index++) await fixture.tools.execute('unknown', {});
+    expect(await fixture.tools.execute('list_files', {})).toMatchObject({ ok: false, error: { code: 'tool_budget_exhausted' } }); expect(fixture.authorize).not.toHaveBeenCalled();
+  });
+
+  it('rejects relative or linked workspace roots', () => {
+    const fixture = setup(); expect(() => createWorkspaceTools({ directory: 'relative', signal: fixture.controller.signal, authorize: async () => true })).toThrow('absolute');
+    const link = join(fixture.base, 'linked'); symlinkSync(fixture.directory, link, process.platform === 'win32' ? 'junction' : 'dir');
+    expect(() => createWorkspaceTools({ directory: link, signal: fixture.controller.signal, authorize: async () => true })).toThrow('real private directory');
+  });
+});
+
+describe('exact-source static and declarative browser workspace checks', () => {
+  it('compiles classic scripts without executing even Node-capable source', async () => {
+    const fixture = setup(), marker = join(fixture.base, 'must-not-exist');
+    const source = html(`require('node:fs').writeFileSync(${JSON.stringify(marker)},'unsafe if executed'); while(true){break;}`); writeFileSync(join(fixture.directory, 'app.html'), source);
+    const result = await fixture.tools.execute('check_html', { path: 'app.html' });
+    expect(result).toMatchObject({ ok: true, data: { scope: 'static-only', passed: true }, evidence: { kind: 'html-static', status: 'passed', sourceSha256: hash(source) }, artifact: { path: 'app.html', content: source, sha256: hash(source) } });
+    expect(existsSync(marker)).toBe(false); expect(result.evidence!.summary).toContain('Overall product acceptance remains with the owner');
+  });
+
+  it.each([
+    ['broken syntax', html('const = ;')],
+    ['partial document', '<!doctype html><html><body>Partial'],
+    ['multiple documents', html() + html()],
+    ['external script', html().replace('<script>', '<script src="https://untrusted.example/a.js">')],
+    ['external stylesheet', html().replace('</head>', '<link rel="stylesheet" href="theme.css"></head>')],
+    ['iframe', html().replace('</body>', '<iframe src="about:blank"></iframe></body>')],
+    ['module syntax unsupported', html().replace('<script>', '<script type="module">')],
+    ['fenced source', '```html\n' + html() + '\n```'],
+  ])('returns failed exact-source evidence for%s and skips browser execution', async (_name, source) => {
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: [{ name: 'must not run', passed: true }] }));
+    const fixture = setup({ browserCheck }); writeFileSync(join(fixture.directory, 'app.html'), source);
+    const result = await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'assert_visible', selector: 'body' }] });
+    expect(result).toMatchObject({ ok: false, data: { passed: false, browserSkipped: true }, evidence: { status: 'failed', sourceSha256: hash(source) }, artifact: { content: source, sha256: hash(source) } }); expect(browserCheck).not.toHaveBeenCalled();
+  });
+
+  it('uses only exact approved declarative steps and source for a connected browser checker', async () => {
+    const steps = [{ action: 'fill' as const, selector: '#task', value: 'Owner task' }, { action: 'click' as const, selector: '#add' }, { action: 'assert_text' as const, selector: '#tasks', text: 'Owner task' }];
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: steps.map(step => ({ name: step.action, passed: true })) }));
+    const fixture = setup({ browserCheck }); writeFileSync(join(fixture.directory, 'app.html'), html());
+    const result = await fixture.tools.execute('check_html', { path: 'app.html', checks: steps });
+    expect(result).toMatchObject({ ok: true, data: { scope: 'declared-browser-checks' }, evidence: { kind: 'html-browser', status: 'passed', browserSteps: steps, sourceSha256: hash(html()) } }); expect(browserCheck).toHaveBeenCalledWith({ html: html(), checks: steps, signal: fixture.controller.signal });
+    expect((fixture.authorize.mock.calls[0]![0] as { description: string }).description).toContain('Owner task');
+  });
+
+  it('never executes a changed source after approval of an earlier snapshot', async () => {
+    let directory = '';
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: [{ name: 'not executed', passed: true }] }));
+    const fixture = setup({ browserCheck, authorize: async () => { writeFileSync(join(directory, 'app.html'), html('changed();')); return true; } }); directory = fixture.directory; writeFileSync(join(directory, 'app.html'), html());
+    expect(await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'assert_visible', selector: 'body' }] })).toMatchObject({ ok: false, error: { code: 'file_conflict' } }); expect(browserCheck).not.toHaveBeenCalled();
+  });
+
+  it('retains exact tested artifact but invalidates current-file success after a concurrent browser-time edit', async () => {
+    let directory = '';
+    const fixture = setup({ browserCheck: async () => { writeFileSync(join(directory, 'app.html'), html('changed();')); return { passed: true, checks: [{ name: 'Original snapshot check', passed: true }] }; } }); directory = fixture.directory; const source = html(); writeFileSync(join(directory, 'app.html'), source);
+    const result = await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'assert_visible', selector: 'body' }] });
+    expect(result).toMatchObject({ ok: false, evidence: { status: 'failed', sourceSha256: hash(source) }, artifact: { content: source, sha256: hash(source) } });
+    expect(result.evidence!.checks).toContainEqual(expect.objectContaining({ name: 'Workspace source unchanged after verification', passed: false }));
+  });
+
+  it('preserves failing browser outcomes without claiming functional success', async () => {
+    const fixture = setup({ browserCheck: async () => ({ passed: false, checks: [{ name: 'Task appears after adding', passed: false, message: 'Expected text was absent.' }] }) }); writeFileSync(join(fixture.directory, 'app.html'), html());
+    expect(await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'assert_text', selector: '#tasks', text: 'new' }] })).toMatchObject({ ok: false, evidence: { kind: 'html-browser', status: 'failed' }, artifact: { content: html() } });
+  });
+
+  it('does not pretend requested browser verification happened without a verifier', async () => {
+    const fixture = setup(); writeFileSync(join(fixture.directory, 'app.html'), html());
+    expect(await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'click', selector: '#go' }] })).toMatchObject({ ok: false, error: { code: 'browser_unavailable' } }); expect(fixture.authorize).not.toHaveBeenCalled();
+  });
+
+  it('records the exact browser plan without upgrading visibility-only checks into interactions', async () => {
+    const checks = [{ action: 'assert_visible' as const, selector: '#go' }];
+    const fixture = setup({ browserCheck: async input => { input.checks.push({ action: 'click', selector: '#go' }); return { passed: true, checks: [{ name: 'Visibility only', passed: true }] }; } }); writeFileSync(join(fixture.directory, 'app.html'), html());
+    const result = await fixture.tools.execute('check_html', { path: 'app.html', checks });
+    expect(result.evidence!.browserSteps).toEqual(checks); expect(result.evidence!.browserSteps!.some(step => step.action === 'click' || step.action === 'fill')).toBe(false);
+  });
+
+  it('never adds a browser plan to static-only or static-failed evidence', async () => {
+    const fixture = setup({ browserCheck: async () => ({ passed: true, checks: [{ name: 'Not called', passed: true }] }) }); writeFileSync(join(fixture.directory, 'app.html'), html());
+    expect((await fixture.tools.execute('check_html', { path: 'app.html' })).evidence!.browserSteps).toBeUndefined();
+    writeFileSync(join(fixture.directory, 'app.html'), 'Incomplete');
+    expect((await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'assert_visible', selector: 'body' }] })).evidence!.browserSteps).toBeUndefined();
+  });
+
+  it.each([
+    [{ action: 'eval', selector: 'body', code: 'dangerous()' }],
+    [{ action: 'click', selector: 'body', value: 'unexpected' }],
+    [{ action: 'fill', selector: 'input' }],
+    [{ action: 'assert_text', selector: 'body', text: 'a'.repeat(2001) }],
+    [{ action: 'assert_text', selector: 'body', text: '' }],
+    [{ action: 'assert_text', selector: 'body', text: '   ' }],
+    [{ action: 'assert_visible', selector: 'body\n' }],
+    Array.from({ length: 21 }, () => ({ action: 'click', selector: 'button' })),
+  ])('rejects unsafe or unbounded browser checks%j', async checks => {
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: [] }));
+    const fixture = setup({ browserCheck }); writeFileSync(join(fixture.directory, 'app.html'), html());
+    expect((await fixture.tools.execute('check_html', { path: 'app.html', checks })).ok).toBe(false); expect(browserCheck).not.toHaveBeenCalled(); expect(fixture.authorize).not.toHaveBeenCalled();
+  });
+
+  it('requires actual bounded browser evidence rather than an empty success flag', async () => {
+    const fixture = setup({ browserCheck: async () => ({ passed: true, checks: [] }) }); writeFileSync(join(fixture.directory, 'app.html'), html());
+    expect(await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'assert_visible', selector: 'body' }] })).toMatchObject({ ok: false, evidence: { status: 'failed' } });
+  });
+});

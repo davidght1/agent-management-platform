@@ -1,0 +1,37 @@
+{
+  "version": "0.8.0",
+  "date": "2026-11-16",
+  "sourceBase": "755dc9c330e32a81b506d2f6c633bdb816486cd6",
+  "check": {
+    "passed": 961,
+    "skipped": 7,
+    "skipReason": "PostgreSQL TEST_DATABASE_URL unset locally",
+    "lint": "passed",
+    "workspaceTypes": "passed"
+  },
+  "build": "passed",
+  "desktopBuild": "passed",
+  "controlledEvidenceStorage": {
+    "passed": 16,
+    "skipped": 0
+  },
+  "browserCheck": {
+    "actualRendererCases": 9,
+    "assertions": 22
+  },
+  "authoredProviderFullWorkflow": {
+    "assertions": 24,
+    "syntheticOwnerDecisions": 6,
+    "modelInference": false
+  },
+  "genuineCounterFirstAttempt": {
+    "accepted": false,
+    "outcome": "blocked",
+    "toolOperations": 0,
+    "sourceFilesCreated": 0,
+    "browserChecks": 0,
+    "reason": "Real service500 after approximately5minutes, owned engine diagnostics pending"
+  },
+  "windowsInstaller": "pending",
+  "hostedV6Changed": false
+}

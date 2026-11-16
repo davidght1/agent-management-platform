@@ -1,0 +1,85 @@
+{
+  "kind": "actual-desktop-genuine-local-workflow-e2e",
+  "syntheticOwnerOnly": true,
+  "nativeProviderLoginTested": false,
+  "modelInferenceTested": true,
+  "assertions": [
+    "A new office contains its own Manager automatically",
+    "The real HTTP listener rejects requests without its protected cookie",
+    "Starting the workflow asks for a task approval before any model turn"
+  ],
+  "decisions": [
+    {
+      "kind": "task",
+      "approvalId": "8e4fdcd3-9c25-4cec-98f7-7737830f2662",
+      "decision": "approved",
+      "owner": "synthetic-fixture-only"
+    }
+  ],
+  "screenshots": [
+    "task-approval.png",
+    "failure.png"
+  ],
+  "errors": [],
+  "fixture": {
+    "toolTurns": 1,
+    "plainTurns": 0,
+    "toolNames": [],
+    "browserChecks": [],
+    "managerScopes": [],
+    "unexpectedRequests": [],
+    "genuineProvider": true,
+    "model": "qwen3:0.6b"
+  },
+  "genuineModel": "qwen3:0.6b",
+  "workflow": {
+    "id": "44549f15-d6e2-4816-befa-0bb1561a56b1",
+    "projectId": "e926a53f-00d3-4ff5-ae30-3e381ba14ede",
+    "workerId": "b2b61ec8-40f5-4386-b42d-6020acb80ba6",
+    "taskId": "fb71e2a3-5fff-487f-8172-dd813858b2a5",
+    "goal": "Genuine local counter build — provider QA\n\nCreate a complete accessible standalone HTML counter app in index.html, with all CSS and JavaScript inline and no network/dependencies. The visible counter output has id=\"count\" and begins at 0; the button labelled Increment has id=\"increment\"; clicking it changes the count to 1 and continues incrementing. Use the real workspace write_file tool, then check_html with [{\"action\":\"click\",\"selector\":\"#increment\"},{\"action\":\"assert_text\",\"selector\":\"#count\",\"text\":\"1\"}]. Inspect actual failures, repair and recheck. Finish only after saving and checking the actual HTML file; do not merely describe it. No source code is supplied; design and implement it yourself.",
+    "status": "blocked",
+    "phase": "stopped",
+    "attempt": 1,
+    "maxAttempts": 2,
+    "maxDurationMinutes": 10,
+    "runId": "3c75d425-0a66-4e9b-9c7b-9863edc0df9b",
+    "approvalId": null,
+    "detail": "The worker run failed. Review its recorded error before explicitly continuing. No automatic provider retry was started.",
+    "checks": [],
+    "createdAt": "2026-11-16T15:14:07.544Z",
+    "updatedAt": "2026-11-16T15:19:14.725Z",
+    "startedAt": "2026-11-16T15:14:07.552Z",
+    "deadlineAt": "2026-11-16T15:24:07.552Z",
+    "stopPending": false,
+    "revision": 5
+  },
+  "genuineOutcome": {
+    "status": "blocked",
+    "detail": "The worker run failed. Review its recorded error before explicitly continuing. No automatic provider retry was started.",
+    "attempts": 1,
+    "checks": []
+  },
+  "genuineRuns": [
+    {
+      "id": "3c75d425-0a66-4e9b-9c7b-9863edc0df9b",
+      "status": "failed",
+      "error": "The local runtime could not complete this request. Check its native sign-in, permissions and model availability.",
+      "output": "",
+      "desktopJob": {
+        "id": "desktop_3c75d425-0a66-4e9b-9c7b-9863edc0df9b",
+        "provider": "ollama",
+        "projectId": "e926a53f-00d3-4ff5-ae30-3e381ba14ede",
+        "workerId": "b2b61ec8-40f5-4386-b42d-6020acb80ba6",
+        "workDirectory": "/workspace/scratch/qa-2026-11-16/workflow-e2e/genuine-qwen3-06b/profile-jq9nxf/workspaces/e926a53f-00d3-4ff5-ae30-3e381ba14ede/b2b61ec8-40f5-4386-b42d-6020acb80ba6",
+        "observations": [
+          "Explicit local build workflow: allowlisted workspace tools attached. File changes and executable browser checks retain separate one-time owner decisions; no shell or network tool is attached."
+        ],
+        "workspaceTools": true,
+        "toolEvidence": [],
+        "artifacts": []
+      }
+    }
+  ],
+  "failure": "Genuine local model produced a file that passed actual recorded browser checks"
+}

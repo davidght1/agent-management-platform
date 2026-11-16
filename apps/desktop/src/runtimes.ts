@@ -10,8 +10,9 @@ import { codexScopedConfiguration } from './runtimes/codex-policy.js';
 import { concurrencyLimit, ollamaMetadata, ollamaPullProgress, ollamaRemote, ollamaThinking, type OllamaModelMetadata } from './runtimes/ollama.js';
 import { collectNativeModels, isLocalModelIdentifier, isNativeModelIdentifier, listCodexModels, type NativeModelCatalog } from './runtimes/model-catalog.js';
 import { LOCAL_MODEL_CONTEXT_TOKENS, LOCAL_MODEL_INPUT_BYTES } from '../../office-api/src/delivery-workflow.js';
+import { createWorkspaceTools, workspaceToolDefinitions, type BrowserCheckInput, type BrowserCheckResult } from './workspace-tools.js';
 
-interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; }
+export interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; /** Trusted workflow flag; never accepted directly from a renderer request. */ workspaceTools?: boolean; }
 interface StoredJob extends DesktopJobInfo {
   requestId: string;
   status: ProviderRunResult['status'];
@@ -59,9 +60,12 @@ export interface DesktopRuntimeOptions {
   testOnlyClaudeSubscription?: boolean;
   baseEnvironment?: NodeJS.ProcessEnv;
   runTimeoutMs?: number;
+  /** Maximum wait for confirmed cancellation; the owned work remains busy after a timeout. */
+  stopTimeoutMs?: number;
   getOllamaBaseUrl?: () => string;
   beforeOllamaStart?: () => void | Promise<void>;
   beforeOllamaDownload?: () => void | Promise<void>;
+  browserCheck?: (input: BrowserCheckInput) => Promise<BrowserCheckResult>;
 }
 export interface DesktopRuntimes {
   status(): Promise<DesktopProviderStatus[]>;
@@ -79,6 +83,10 @@ export interface DesktopRuntimes {
   start(input: ProviderRunInput, scope: JobScope): Promise<ProviderRunResult>;
   poll(input: ProviderPollInput): Promise<ProviderRunResult>;
   jobInfo(id: string): DesktopJobInfo | undefined;
+  /** Optional only for older controlled adapters; the production runtime implements this. */
+  cancelJob?(id: string): Promise<void>;
+  /** Includes terminal jobs whose owned teardown has not yet completed. */
+  isJobActive?(id: string): boolean;
   hasActiveWork(): boolean;
   dispose(): Promise<void>;
 }
@@ -152,6 +160,9 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const pendingMetadata = new Map<string, Promise<OllamaModelMetadata>>();
   const inspectModel = concurrencyLimit(3);
   const cancellation = new Map<string, () => void>();
+  // A terminal response is distinct from teardown. Keep the operational slot
+  // until its stream, tool callback and owned native process have actually ended.
+  const completions = new Map<string, Promise<void>>();
   const nativeProcesses = new Set<CodexRpc>();
   const claudeProcesses = new Set<ClaudeQueryLike>();
   const env = subscriptionEnvironment(options.baseEnvironment);
@@ -187,17 +198,20 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const sessionKey = (provider: DesktopProvider, scope: JobScope, account: RpcRecord) => `${provider}:${scope.projectId}:${scope.workerId}:${createHash('sha256').update(accountIdentity(account)).digest('hex')}`;
   const result = (job: StoredJob): ProviderRunResult => ({ status: job.status, providerSessionId: job.id, output: job.output, error: job.error, ...(job.status === 'running' && [...pending.values()].some(item => item.view.jobId === job.id) ? { needsAction: true } : {}) });
   const setOutput = (job: StoredJob, value: string, append = false) => {
+    if (job.status === 'cancelled') return;
     const previousLimit = job.error === OUTPUT_SIZE_WARNING;
     const saved = boundSavedOutput(value); job.output = saved.output;
     if (saved.truncated || append && previousLimit) job.error = OUTPUT_SIZE_WARNING;
     else if (previousLimit) job.error = null;
   };
   const update = (job: StoredJob, status: StoredJob['status'], error: string | null = null) => {
+    // A late stream or native completion cannot revive a cancelled run.
+    if (job.status === 'cancelled') return;
     job.status = status;
     job.error = error ?? (status === 'completed' ? job.error ?? (!job.output.trim() ? OUTPUT_EMPTY_WARNING : null) : null); save();
     if (status !== 'running') for (const [id, permission] of pending) if (permission.view.jobId === job.id) { pending.delete(id); permission.answer(false); }
   };
-  async function ask(job: StoredJob, kind: DesktopPermission['kind'], title: string, description: string, details: { command?: string; paths?: string[] } = {}, signal?: AbortSignal): Promise<boolean> {
+  async function ask(job: StoredJob, kind: DesktopPermission['kind'], title: string, description: string, details: { command?: string; paths?: string[]; fullWorkspaceChange?: boolean } = {}, signal?: AbortSignal): Promise<boolean> {
     if (disposed || signal?.aborted) return false;
     const id = randomUUID();
     return new Promise(resolveDecision => {
@@ -209,7 +223,9 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       const abort = () => answer(false);
       const timer = setTimeout(abort, 15 * 60_000); timer.unref();
       signal?.addEventListener('abort', abort, { once: true });
-      pending.set(id, { view: { id, jobId: job.id, projectId: job.projectId, workerId: job.workerId, provider: job.provider, kind, title: title.slice(0, 240), description: description.slice(0, 8_000), createdAt: new Date().toISOString(), ...(details.command ? { command: details.command.slice(0, 8_000) } : {}), ...(details.paths ? { paths: details.paths.slice(0, 30).map(value => value.slice(0, 1_000)) } : {}) }, answer });
+      const descriptionLimit = details.fullWorkspaceChange && job.provider === 'ollama' && job.workspaceTools ? 120_000 : 8_000;
+      if (description.length > descriptionLimit && details.fullWorkspaceChange) { answer(false); return; }
+      pending.set(id, { view: { id, jobId: job.id, projectId: job.projectId, workerId: job.workerId, provider: job.provider, kind, title: title.slice(0, 240), description: description.slice(0, descriptionLimit), createdAt: new Date().toISOString(), ...(details.command ? { command: details.command.slice(0, 8_000) } : {}), ...(details.paths ? { paths: details.paths.slice(0, 30).map(value => value.slice(0, 1_000)) } : {}) }, answer });
     });
   }
   async function codexControl() {
@@ -504,6 +520,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     let turnId = '', nativeThread = '', turnDone = false;
     const outputItems = new Map<string, string>();
     const nativeApprovals = new Map<string, AbortController>();
+    const nativeRequestTasks = new Set<Promise<void>>();
     const abort = () => { for (const controller of nativeApprovals.values()) controller.abort(); if (turnId && nativeThread) void rpc.request('turn/interrupt', { threadId: nativeThread, turnId }, 2_000).catch(() => {}); rpc.close(); };
     signal.addEventListener('abort', abort, { once: true });
     await new Promise<void>((complete, reject) => {
@@ -532,7 +549,8 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
         const controller = new AbortController(), id = String(request.id);
         nativeApprovals.set(id, controller);
         if (signal.aborted) controller.abort();
-        void approvalRequest(request, controller.signal).catch(() => rpc.reject(request.id)).finally(() => nativeApprovals.delete(id));
+        const task = approvalRequest(request, controller.signal).catch(() => rpc.reject(request.id)).finally(() => { nativeApprovals.delete(id); nativeRequestTasks.delete(task); });
+        nativeRequestTasks.add(task);
       });
       rpc.notifications.add((method, params) => {
         if (params.threadId && params.threadId !== nativeThread) return;
@@ -574,7 +592,14 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
         const turn = await rpc.request('turn/start', { threadId: nativeThread, input: [{ type: 'text', text: prompt(input, !!savedSession) }], ...(input.model !== 'default' ? { model: input.model } : {}) });
         turnId = text(record(turn.turn).id);
       })().catch(finish);
-    }).finally(() => { signal.removeEventListener('abort', abort); for (const controller of nativeApprovals.values()) controller.abort(); rpc.close(); });
+    }).finally(async () => {
+      signal.removeEventListener('abort', abort);
+      for (const controller of nativeApprovals.values()) controller.abort();
+      rpc.close();
+      // close() requests child termination. Only the child's close event is
+      // confirmation that the owned process and its stdio have stopped.
+      await Promise.all([rpc.stopped, ...nativeRequestTasks]);
+    });
     if (signal.aborted) throw new RuntimeError('The local Codex turn was stopped.');
     update(job, 'completed');
   }
@@ -640,7 +665,94 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       update(job, 'completed');
     } finally { controller.signal.removeEventListener('abort', stopQuery); query.close(); claudeProcesses.delete(query); runGate.cancel(); }
   }
-  async function ollamaJob(job: StoredJob, input: ProviderRunInput, controller: AbortController) {
+  async function ollamaWorkspaceJob(job: StoredJob, input: ProviderRunInput, scope: JobScope, controller: AbortController, modelInfo: OllamaModelMetadata, contextTokens: number, byteBudget: number) {
+    if (!modelInfo.capabilities?.includes('tools')) throw new RuntimeError('This installed model does not report tool support. Select an installed tool-capable model for a build workflow; ordinary chat remains available. No prompt was sent.');
+    const instructions = `${input.instructions}\n\nActual capabilities of this local build workflow: use only the provided list_files, read_file, write_file and check_html tools in this worker workspace. There is no shell, package installer, repository checkout or machine runner. A file change and browser check need their own owner permission; denial stops the workflow. Build complete standalone HTML in index.html, inspect real check failures and repair them. Do not claim checks passed unless the tool returned that exact evidence. A completed response does not mean owner acceptance. Finish with a concise account of actual checks and remaining limitations.`;
+    const messages: RpcRecord[] = [{ role: 'system', content: instructions }, ...input.messages];
+    const tools = createWorkspaceTools({
+      directory: scope.workDirectory, signal: controller.signal,
+      authorize: request => ask(job, 'file', request.title, request.description, { paths: request.paths, fullWorkspaceChange: true }, controller.signal),
+      ...(options.browserCheck ? { browserCheck: options.browserCheck } : {}),
+    });
+    let toolCount = 0;
+    const endpoint = ollamaBaseUrl();
+    addObservation(job, 'Explicit local build workflow: allowlisted workspace tools attached. File changes and executable browser checks retain separate one-time owner decisions; no shell or network tool is attached.');
+    for (let turn = 0; turn < 12; turn++) {
+      if (controller.signal.aborted || job.status !== 'running') throw new RuntimeError('The local build workflow was stopped.');
+      if (ollamaBaseUrl() !== endpoint) throw new RuntimeError('The local model endpoint changed during this build. Saved files were preserved; reconnect before continuing.');
+      if (turn > 0) {
+        const current = ollamaMetadata(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }), signal: controller.signal })).json());
+        if (current.remote || !current.capabilities?.includes('completion') || !current.capabilities.includes('tools')) throw new RuntimeError('The selected model no longer has verified local completion and tool support. Saved files were preserved; refresh models before continuing.');
+      }
+      const serializedBytes = Buffer.byteLength(JSON.stringify({ messages, tools: workspaceToolDefinitions }));
+      if (serializedBytes > byteBudget) throw new RuntimeError('The complete build workflow context exceeds this model’s supported context budget. Saved files and check evidence were preserved; shorten the task or select a model with more context.');
+      const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, options: { num_ctx: contextTokens }, ...ollamaThinking(modelInfo), messages, tools: workspaceToolDefinitions }) });
+      const calls: RpcRecord[] = [];
+      const indexedCalls = new Map<number, RpcRecord>();
+      let content = '', done = false, tokenLimit = false, receivedBytes = 0;
+      await readLines(response, event => {
+        if (controller.signal.aborted || job.status !== 'running') throw new RuntimeError('The local build workflow was stopped.');
+        if (done) throw new RuntimeError('The local model emitted data after its completion event.');
+        if (remoteModel(event)) throw new RuntimeError('Ollama reported remote execution. This desktop lane only accepts local models.');
+        if (event.error) throw new RuntimeError('The local model could not complete its build response. Check model availability and computer resources.');
+        receivedBytes += Buffer.byteLength(JSON.stringify(event));
+        if (receivedBytes > 300_000) throw new RuntimeError('The local build response exceeded its bounded event budget. Saved files were preserved.');
+        const message = record(event.message);
+        content += text(message.content);
+        if (Buffer.byteLength(content) > 80_000) throw new RuntimeError('The local build response exceeded its saved-output budget. Saved files were preserved.');
+        for (const value of records(message.tool_calls)) {
+          const operation = record(value.function);
+          const index = value.index ?? operation.index;
+          if (index !== undefined) {
+            if (!Number.isSafeInteger(index) || Number(index) < 0 || Number(index) >= 40) throw new RuntimeError('The local model returned an invalid tool-call index.');
+            if (indexedCalls.has(Number(index))) throw new RuntimeError('The local model repeated a tool-call index. No ambiguous operation was executed.');
+            indexedCalls.set(Number(index), value);
+          }
+          calls.push(value);
+          if (calls.length + toolCount > 40) throw new RuntimeError('The local build workflow reached its tool-operation budget. Saved files and checks were preserved.');
+        }
+        if (event.done === true) { done = true; tokenLimit = event.done_reason === 'length'; }
+      });
+      if (!done) throw new RuntimeError('The local model stream ended without completion evidence. No proposed tools from that response were executed.');
+      if (tokenLimit) { setOutput(job, content); job.error = OUTPUT_TOKEN_LIMIT_WARNING; save(); throw new RuntimeError('The local model reached its output token limit. No incomplete proposed tools were executed; saved files were preserved.'); }
+      if (!calls.length) {
+        if (!content.trim()) throw new RuntimeError('The local model completed without a visible answer or tool request.');
+        setOutput(job, content);
+        addObservation(job, 'The local tool-capable model completed its response. Only the separately recorded, source-bound tool evidence establishes which file/browser checks actually ran.');
+        update(job, 'completed'); return;
+      }
+      // Preserve the complete native assistant/tool messages for the next turn;
+      // dropping earlier constraints to fit would silently change the owner task.
+      messages.push({ role: 'assistant', content, tool_calls: calls });
+      for (const call of calls) {
+        if (controller.signal.aborted || job.status !== 'running') throw new RuntimeError('The local build workflow was stopped.');
+        const operation = record(call.function), name = text(operation.name);
+        if (!workspaceToolDefinitions.some(definition => definition.function.name === name)) throw new RuntimeError('The local model requested an unavailable workspace tool. No operation was executed.');
+        let args: unknown = operation.arguments;
+        if (typeof args === 'string') {
+          if (Buffer.byteLength(args) > 110_000) throw new RuntimeError('The local model returned oversized workspace tool arguments.');
+          try { args = JSON.parse(args); } catch { throw new RuntimeError('The local model returned invalid workspace tool arguments. No operation was executed.'); }
+        }
+        if (!args || typeof args !== 'object' || Array.isArray(args)) throw new RuntimeError('The local model returned invalid workspace tool arguments. No operation was executed.');
+        if (Buffer.byteLength(JSON.stringify(args)) > 110_000) throw new RuntimeError('The local model returned oversized workspace tool arguments.');
+        toolCount++;
+        const outcome = await tools.execute(name, args);
+        if (outcome.evidence) { job.toolEvidence ??= []; job.toolEvidence.push(outcome.evidence); }
+        if (outcome.artifact) {
+          job.artifacts ??= [];
+          job.artifacts = job.artifacts.filter(artifact => artifact.path !== outcome.artifact!.path);
+          job.artifacts.push(outcome.artifact);
+          while (job.artifacts.length > 10 || Buffer.byteLength(JSON.stringify(job.artifacts)) > 300_000) job.artifacts.shift();
+        }
+        save();
+        if (controller.signal.aborted || job.status !== 'running') throw new RuntimeError('The local build workflow was stopped.');
+        if (outcome.evidence?.status === 'denied' || outcome.error && /denied|cancel|abort/i.test(outcome.error.code)) throw new RuntimeError('The owner denied or stopped a workspace operation. Review the pending task before starting another attempt.');
+        messages.push({ role: 'tool', tool_name: name, content: JSON.stringify({ ok: outcome.ok, ...(outcome.data === undefined ? {} : { data: outcome.data }), ...(outcome.error ? { error: outcome.error } : {}), ...(outcome.evidence ? { evidence: outcome.evidence } : {}) }) });
+      }
+    }
+    throw new RuntimeError('The local build workflow reached its twelve-turn limit. Saved files and check evidence were preserved for review.');
+  }
+  async function ollamaJob(job: StoredJob, input: ProviderRunInput, scope: JobScope, controller: AbortController) {
     if (!localModel(input.model)) throw new RuntimeError('Choose a downloaded local Ollama model, not a cloud model.');
     const catalog = await ollamaStatus();
     if (!catalog.models.includes(input.model)) throw new RuntimeError('Download and select this model on the local Ollama service first.');
@@ -653,6 +765,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     const inputBytes = new TextEncoder().encode([input.instructions, ...input.messages.map(message => message.content)].join('\n\n')).length;
     const byteBudget = Math.min(LOCAL_MODEL_INPUT_BYTES, Math.max(0, (contextTokens - Math.min(1_024, Math.floor(contextTokens / 2))) * 2));
     if (inputBytes > byteBudget) throw new RuntimeError('The complete request exceeds this local model’s supported context budget. Shorten the task or shared context, or choose a model with a larger context. No prompt was sent.');
+    if (scope.workspaceTools) return ollamaWorkspaceJob(job, input, scope, controller, modelInfo, contextTokens, byteBudget);
     addObservation(job, `Local text context: requested ${contextTokens} tokens; ${inputBytes} UTF-8 input bytes within a ${byteBudget}-byte budget. Tokenization and memory use depend on the model; no browser, machine or repository tools are attached.`);
     const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, options: { num_ctx: contextTokens }, ...ollamaThinking(modelInfo), messages: [{ role: 'system', content: input.instructions }, ...input.messages] }) });
     let done = false, tokenLimit = false;
@@ -678,25 +791,28 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     const id = `desktop_${input.requestId}`;
     const previous = jobs.get(id);
     if (previous) {
-      if (previous.provider !== provider || previous.projectId !== scope.projectId || previous.workerId !== scope.workerId || previous.workDirectory !== resolve(scope.workDirectory)) throw new RuntimeError('This local request identity is already bound to another worker.');
+      if (previous.provider !== provider || previous.projectId !== scope.projectId || previous.workerId !== scope.workerId || previous.workDirectory !== resolve(scope.workDirectory) || !!previous.workspaceTools !== !!scope.workspaceTools) throw new RuntimeError('This local request identity is already bound to another worker or execution mode.');
       return result(previous);
     }
-    if ([...jobs.values()].some(job => job.projectId === scope.projectId && job.workerId === scope.workerId && job.status === 'running')) throw new RuntimeError('This worker already has an active native run.');
-    if ([...jobs.values()].filter(job => job.status === 'running').length >= 4) throw new RuntimeError('Four local runs are already active. Wait for one to finish.');
+    if ([...jobs.values()].some(job => job.projectId === scope.projectId && job.workerId === scope.workerId && (job.status === 'running' || completions.has(job.id)))) throw new RuntimeError('This worker already has an active native run or is still stopping one.');
+    if ([...jobs.values()].filter(job => job.status === 'running' || completions.has(job.id)).length >= 4) throw new RuntimeError('Four local runs are active or still stopping. Wait for one to finish.');
     mkdirSync(scope.workDirectory, { recursive: true, mode: 0o700 });
-    const job: StoredJob = { id, requestId: input.requestId, provider, projectId: scope.projectId, workerId: scope.workerId, workDirectory: resolve(scope.workDirectory), status: 'running', output: '', error: null, observations: [], createdAt: new Date().toISOString() };
+    const job: StoredJob = { id, requestId: input.requestId, provider, projectId: scope.projectId, workerId: scope.workerId, workDirectory: resolve(scope.workDirectory), status: 'running', output: '', error: null, observations: [], ...(scope.workspaceTools ? { workspaceTools: true, toolEvidence: [], artifacts: [] } : {}), createdAt: new Date().toISOString() };
     jobs.set(id, job); save();
     const controller = new AbortController();
     const stop = () => controller.abort(); cancellation.set(id, stop);
     const timer = setTimeout(stop, options.runTimeoutMs ?? 20 * 60_000); timer.unref();
+    let complete = () => {};
+    const completion = new Promise<void>(done => { complete = done; });
+    completions.set(id, completion);
     void (async () => {
       try {
         if (provider === 'codex') await codexJob(job, input, scope, controller.signal);
         else if (provider === 'claude-code') await claudeJob(job, input, scope, controller);
-        else await ollamaJob(job, input, controller);
+        else await ollamaJob(job, input, scope, controller);
       } catch (error) {
         update(job, controller.signal.aborted ? 'cancelled' : 'failed', controller.signal.aborted ? 'The local run was stopped or reached its time limit.' : safeMessage(error, 'The local runtime could not complete this request. Check its native sign-in, permissions and model availability.'));
-      } finally { clearTimeout(timer); cancellation.delete(id); }
+      } finally { clearTimeout(timer); cancellation.delete(id); completions.delete(id); complete(); }
     })();
     return result(job);
   }
@@ -721,8 +837,17 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     async decidePermission(id, decision) { if (!['allow-once', 'deny'].includes(decision)) throw new RuntimeError('Choose allow-once or deny.'); const permission = pending.get(id); if (!permission) throw new RuntimeError('This native request is no longer waiting.'); permission.answer(decision === 'allow-once'); },
     start,
     async poll(input) { const job = jobs.get(input.providerSessionId); if (!job) throw new RuntimeError('The local runtime session was not found.'); const expected = job.provider === 'codex' ? 'desktop-codex' : job.provider === 'claude-code' ? 'desktop-claude' : 'ollama'; if (input.runtime !== expected) throw new RuntimeError('The local session belongs to another runtime.'); return result(job); },
-    jobInfo(id) { const job = jobs.get(id); if (!job) return undefined; const { provider, projectId, workerId, workDirectory, observations, nativeSessionId, processExitCode } = job; return clone({ id, provider, projectId, workerId, workDirectory, observations, ...(nativeSessionId ? { nativeSessionId } : {}), ...(processExitCode === undefined ? {} : { processExitCode }) }); },
-    hasActiveWork() { return [...jobs.values()].some(job => job.status === 'running') || [...downloads.values()].some(download => download.status === 'queued' || download.status === 'downloading'); },
+    jobInfo(id) { const job = jobs.get(id); if (!job) return undefined; const { provider, projectId, workerId, workDirectory, observations, nativeSessionId, processExitCode, workspaceTools, toolEvidence, artifacts } = job; return clone({ id, provider, projectId, workerId, workDirectory, observations, ...(nativeSessionId ? { nativeSessionId } : {}), ...(processExitCode === undefined ? {} : { processExitCode }), ...(workspaceTools ? { workspaceTools, toolEvidence, artifacts } : {}) }); },
+    async cancelJob(id) {
+      const job = jobs.get(id); if (!job) throw new RuntimeError('The local runtime session was not found.');
+      const completion = completions.get(id);
+      if (job.status !== 'running' && job.status !== 'cancelled' && !completion) throw new RuntimeError('This local run has already finished.');
+      if (job.status === 'running') update(job, 'cancelled', 'The owner stopped this local run. Saved files and recorded checks were preserved.');
+      cancellation.get(id)?.();
+      if (completion) await bounded(completion, 'The local run was asked to stop, but its teardown is not confirmed. This worker and its operational slot remain busy until the owned work ends.', options.stopTimeoutMs ?? 2_000);
+    },
+    isJobActive(id) { return completions.has(id) || jobs.get(id)?.status === 'running'; },
+    hasActiveWork() { return completions.size > 0 || [...jobs.values()].some(job => job.status === 'running') || [...downloads.values()].some(download => download.status === 'queued' || download.status === 'downloading'); },
     async dispose() {
       if (disposed) return; disposed = true;
       for (const permission of pending.values()) permission.answer(false);
@@ -732,9 +857,13 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       for (const job of jobs.values()) if (job.status === 'running') { job.status = 'cancelled'; job.error = 'The desktop app closed before this run completed.'; }
       save(); const processes = [...nativeProcesses]; for (const rpc of processes) rpc.close();
       for (const query of claudeProcesses) query.close(); claudeProcesses.clear(); control = null;
-      await bounded(Promise.all(processes.map(rpc => rpc.stopped)), 'The native processes did not stop in time.', 2_000).catch(() => {});
+      let unconfirmed = false;
+      await bounded(Promise.all([...completions.values(), ...processes.map(rpc => rpc.stopped)]), 'The owned local work did not stop in time.', options.stopTimeoutMs ?? 2_000).catch(() => { unconfirmed = true; });
       if (downloadPump) await bounded(downloadPump, 'The model download did not stop in time.', 2_000).catch(() => {});
-      nativeProcesses.clear();
+      if (unconfirmed) {
+        for (const id of completions.keys()) { const job = jobs.get(id); if (job) job.error = 'The app requested shutdown, but this local run’s teardown was not confirmed. Review the saved run before continuing after restart.'; }
+        save(); throw new RuntimeError('The owned local work has not confirmed shutdown. Its operational state was preserved.');
+      }
     },
   };
 }

@@ -144,6 +144,24 @@ product behavior as implemented or verified.
   Native Windows Claude Code has tool permissions, not an OS sandbox; never label it
   sandboxed. Codex uses its real native sandbox/approval configuration. Do not bypass
   either runtime's approvals or silently enable MCP/project/user settings.
+- Desktop 0.8 build workflows attach local tools only to the exact server-reserved
+  request with actual installed completion/tools capability. Normal Ollama chat
+  remains text-only. Preserve one-time scoped permission decisions, full-content
+  write review, source-hash CAS, portable path/link exclusions and bounded history,
+  tool calls, attempts and elapsed time. No shell or package executor is provided.
+- A workflow may repair observed verification failure within its existing budget;
+  approval decisions, provider failures, changed definitions and ambiguous restart
+  never silently dispatch new work. Cancellation retains operational slots until
+  exact owned teardown is confirmed. Stop scheduling and quiesce workflow/runtime
+  operations before SQLite shutdown. Never publish a late cancelled/expired check.
+- The latest check on the exact index.html source must include actual interaction
+  followed by a nonempty behavioral assertion before automatic Results review.
+  Keep source/run/task/worker attribution, idempotent recovery and owner-only review.
+  Browser check storage is ephemeral; it is not Results persistence evidence.
+- Portable backups encrypt bounded data-only snapshots, exclude integration keys,
+  native sessions and transferable execution consent, validate trusted schema and
+  paths, and restore only into a fresh separate destination. Preserve source data;
+  reconnect providers after restore. This does not implement automatic sync.
 - Use actual provider outcomes for worker status and messages; do not simulate
   completed work. Durable autonomous cross-vendor orchestration is a separate feature.
 - Foreground ChatGPT-assisted tests follow ADR 0003. Use only newly created,

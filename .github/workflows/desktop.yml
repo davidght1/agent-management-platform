@@ -164,6 +164,16 @@ jobs:
       - name: Build desktop application
         if: github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == ''
         run: npm run desktop:build
+      - name: Verify isolated standalone HTML browser checks
+        timeout-minutes: 5
+        env:
+          AMP_BROWSER_CHECK_OUTPUT: ${{ runner.temp }}/agent-office-html-browser-checks
+        run: node scripts/test-desktop-browser-check.mjs
+      - name: Verify source local build and repair workflow in Electron
+        timeout-minutes: 5
+        env:
+          AMP_WORKFLOW_TEST_OUTPUT: ${{ runner.temp }}/agent-office-build-workflow
+        run: node scripts/test-desktop-build-workflow.mjs
       - name: Verify the managed portable Ollama runtime
         timeout-minutes: 15
         env:
@@ -427,6 +437,39 @@ jobs:
           path: ${{ runner.temp }}/agent-office-managed-ollama/evidence.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Save private build workflow source evidence
+        if: always() && inputs.evidence_storage == 'actions'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Office-Build-workflow-source
+          path: |
+            ${{ runner.temp }}/agent-office-html-browser-checks/evidence.json
+            ${{ runner.temp }}/agent-office-build-workflow/evidence.json
+            ${{ runner.temp }}/agent-office-build-workflow/task-approval.png
+            ${{ runner.temp }}/agent-office-build-workflow/file-permission.png
+            ${{ runner.temp }}/agent-office-build-workflow/workflow-checks.png
+            ${{ runner.temp }}/agent-office-build-workflow/interactive-result-feedback.png
+            ${{ runner.temp }}/agent-office-build-workflow/cancelled-workflow.png
+            ${{ runner.temp }}/agent-office-build-workflow/failure.png
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Save private build workflow source evidence in a private draft release
+        if: always() && inputs.evidence_storage != 'actions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMP_QA_EVIDENCE_NAME: Agent-Office-Build-workflow-source
+          AMP_QA_EVIDENCE_PATHS: |
+            ${{ runner.temp }}/agent-office-html-browser-checks/evidence.json
+            ${{ runner.temp }}/agent-office-build-workflow/evidence.json
+            ${{ runner.temp }}/agent-office-build-workflow/task-approval.png
+            ${{ runner.temp }}/agent-office-build-workflow/file-permission.png
+            ${{ runner.temp }}/agent-office-build-workflow/workflow-checks.png
+            ${{ runner.temp }}/agent-office-build-workflow/interactive-result-feedback.png
+            ${{ runner.temp }}/agent-office-build-workflow/cancelled-workflow.png
+            ${{ runner.temp }}/agent-office-build-workflow/failure.png
+          AMP_QA_EVIDENCE_REQUIRED: 'false'
+          AMP_QA_EVIDENCE_DIRECT_FILES: 'false'
+        run: node scripts/save-private-qa-evidence.mjs
       - name: Save private managed runtime acceptance evidence in a private draft release
         if: always() && inputs.evidence_storage != 'actions'
         env:

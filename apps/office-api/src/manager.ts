@@ -2,6 +2,13 @@ import { isIncompleteOutputWarning, OUTPUT_INCOMPLETE_PREFIX, type Project, type
 import { OfficeStore, taskFromRow } from './store.js';
 import { resultLineage } from './result-lineage.js';
 
+export interface ManagerRuntimeContext {
+  desktopWorkflowCount: number;
+  pendingLocalToolCount: number;
+  desktopWorkflowsExcerptFirst12: Array<Record<string, unknown>>;
+  pendingLocalToolsExcerptFirst12: Array<Record<string, unknown>>;
+}
+
 const excerpt = (value: unknown, limit: number) => String(value ?? '').slice(0, limit);
 function safeErrorExcerpt(value: unknown) {
   // Provider errors are already normalized at ingestion. Redact recognizable
@@ -19,7 +26,7 @@ export function fitManagerSnapshot(serialized: string, maxChars: number) {
   const snapshot = JSON.parse(serialized) as Record<string, unknown>;
   snapshot.contextBudgetLimited = true;
   const arrays = Object.keys(snapshot).filter((key) => key.includes('Excerpt') && Array.isArray(snapshot[key]));
-  const attention = new Set(['pendingApprovalsExcerptFirst12', 'recentFailedRunsExcerptFirst8', 'activeRunAttentionExcerptFirst8', 'incompleteOutputRunsExcerptFirst8', 'workersNeedingAttentionExcerptFirst12', 'externalTestRunsExcerptFirst12']);
+  const attention = new Set(['pendingApprovalsExcerptFirst12', 'recentFailedRunsExcerptFirst8', 'activeRunAttentionExcerptFirst8', 'incompleteOutputRunsExcerptFirst8', 'workersNeedingAttentionExcerptFirst12', 'externalTestRunsExcerptFirst12', 'desktopWorkflowsExcerptFirst12', 'pendingLocalToolsExcerptFirst12']);
   const categories = Object.fromEntries([...attention].map((key) => [key, (snapshot[key] as unknown[] | undefined)?.length ?? 0]));
   const encode = () => JSON.stringify(snapshot);
   let result = encode();
@@ -39,7 +46,7 @@ export function fitManagerSnapshot(serialized: string, maxChars: number) {
 }
 
 /** Deliberately uses status summaries, never other workers' message histories. */
-export async function managerSnapshot(store: OfficeStore, projectId: string, project: Project, workers: Worker[]) {
+export async function managerSnapshot(store: OfficeStore, projectId: string, project: Project, workers: Worker[], runtimeContext?: ManagerRuntimeContext) {
   const lineage = resultLineage(store, projectId);
   const [taskRows, taskCounts, pending, failed, activeAttention, incomplete, results, resultCounts, feedback, externalRuns, externalCounts, readiness] = await Promise.all([
     store.collection('tasks', projectId, 20),
@@ -76,6 +83,7 @@ export async function managerSnapshot(store: OfficeStore, projectId: string, pro
   }
   const blocked = workers.filter((worker) => ['error', 'waiting_approval', 'paused'].includes(worker.status) || readinessReasons(worker).length > 0);
   const excerpts: Record<string, unknown[]> = {
+    ...(runtimeContext ? { desktopWorkflowsExcerptFirst12: runtimeContext.desktopWorkflowsExcerptFirst12, pendingLocalToolsExcerptFirst12: runtimeContext.pendingLocalToolsExcerptFirst12 } : {}),
     rosterExcerptFirst20: workers.slice(0, 20).map(({ name, role, jobTitle, department, workspace, reportingManagerId, status, currentTask }) => ({ name: excerpt(name, 80), role: excerpt(role, 80), jobTitle: excerpt(jobTitle, 100), department: excerpt(department, 100), workspace: excerpt(workspace, 100), reportingManagerId, status, currentTask: currentTask === null ? null : excerpt(currentTask, 120) })),
     recentTasksExcerptFirst20: taskRows.map(taskFromRow).map(({ title, description, status, workerId }) => ({ title: excerpt(title, 180), description: excerpt(description, 160), status, workerId })),
     pendingApprovalsExcerptFirst12: pending.map((approval) => ({ approvalId: approval.id, taskId: approval.task_id, workerId: approval.worker_id, title: excerpt(approval.title, 180), description: excerpt(approval.description, 480), task: { title: excerpt(approval.task_title, 180), description: excerpt(approval.task_description, 160) }, worker: { name: excerpt(approval.worker_name, 80), role: excerpt(approval.worker_role, 80) } })),
@@ -88,7 +96,7 @@ export async function managerSnapshot(store: OfficeStore, projectId: string, pro
     workersNeedingAttentionExcerptFirst12: blocked.slice(0, 12).map((worker) => ({ workerId: worker.id, name: excerpt(worker.name, 80), role: excerpt(worker.role, 80), status: worker.status, currentTask: worker.currentTask === null ? null : excerpt(worker.currentTask, 120), reasons: [worker.status === 'waiting_approval' ? project.isTestOffice ? 'waiting_for_owner_test_task_approval' : 'waiting_for_approval_or_provider_action' : null, worker.status === 'error' ? project.isTestOffice ? 'assisted_test_failed_or_expired' : 'last_run_failed' : null, worker.status === 'paused' ? 'new_work_paused' : null, ...readinessReasons(worker)].filter((reason) => reason !== null) })),
   };
   const currentResultCounts = resultCounts.filter(row => Number(row.current_count) > 0).map(row => ({ status: row.status, count: row.current_count }));
-  const snapshot = { office: project.name, workerCount: project.workerCount, pendingApprovalCount: project.pendingApprovalCount, workersNeedingAttentionCount: blocked.length, taskCounts, resultCounts: currentResultCounts, currentResultCounts, allResultCounts: resultCounts.map(row => ({ status: row.status, count: row.count })), historicalResultCounts: resultCounts.filter(row => Number(row.historical_count) > 0).map(row => ({ status: row.status, count: row.historical_count })), resultReviewPolicy: 'resultCounts and currentResultCounts describe CURRENT deliverables. allResultCounts and historicalResultCounts are history totals, not current blockers. A result or feedback with reviewScope=historical has an explicitly linked accepted newer version; its old changes_requested status is retained history, not another unresolved repair or approval. Draft replacements do not close earlier requests. Titles and prose do not establish replacement relationships.', incompleteOutputHistoryCount: Number(incomplete[0]?.total_count ?? 0), incompleteOutputCurrentWorkerCount: workers.filter(worker => readinessReasons(worker).includes('output_incomplete')).length, outputIntegrityPolicy: 'Run completed/task done records response completion, not a verified usable product. outputIncomplete=true or output_incomplete means partial, missing or token-limited output that requires review/repair. Historical diagnostic warnings remain history; use the latest worker attention and current result reviews for current blockers.', externalTest: project.isTestOffice ? { executionSource: 'chatgpt_assisted_test', modelId: null, modelIdVerified: false, runCounts: externalCounts } : null, ...excerpts };
+  const snapshot = { ...(runtimeContext ? { desktopWorkflowCount: runtimeContext.desktopWorkflowCount, pendingLocalToolCount: runtimeContext.pendingLocalToolCount } : {}), office: project.name, workerCount: project.workerCount, pendingApprovalCount: project.pendingApprovalCount, workersNeedingAttentionCount: blocked.length, taskCounts, resultCounts: currentResultCounts, currentResultCounts, allResultCounts: resultCounts.map(row => ({ status: row.status, count: row.count })), historicalResultCounts: resultCounts.filter(row => Number(row.historical_count) > 0).map(row => ({ status: row.status, count: row.historical_count })), resultReviewPolicy: 'resultCounts and currentResultCounts describe CURRENT deliverables. allResultCounts and historicalResultCounts are history totals, not current blockers. A result or feedback with reviewScope=historical has an explicitly linked accepted newer version; its old changes_requested status is retained history, not another unresolved repair or approval. Draft replacements do not close earlier requests. Titles and prose do not establish replacement relationships.', incompleteOutputHistoryCount: Number(incomplete[0]?.total_count ?? 0), incompleteOutputCurrentWorkerCount: workers.filter(worker => readinessReasons(worker).includes('output_incomplete')).length, outputIntegrityPolicy: 'Run completed/task done records response completion, not a verified usable product. outputIncomplete=true or output_incomplete means partial, missing or token-limited output that requires review/repair. Historical diagnostic warnings remain history; use the latest worker attention and current result reviews for current blockers.', externalTest: project.isTestOffice ? { executionSource: 'chatgpt_assisted_test', modelId: null, modelIdVerified: false, runCounts: externalCounts } : null, ...excerpts };
   let serialized = JSON.stringify(snapshot);
   // Keep the generated prompt within the provider's current-user-message budget,
   // including adversarial strings that expand when JSON-escaped. Preserve at

@@ -1,4 +1,4 @@
-# Local model library and maintenance — desktop v0.5
+# Local model library and maintenance
 
 Agent Office includes an offline catalog of **30 local model tags** and three
 starting packs. Open **Settings → AI Integration → Free local model library** to browse models,
@@ -13,6 +13,16 @@ the historical v0.4 installer does not contain this new maintenance behavior.
 Once weights are installed, local inference does not require a provider account
 or API key. Internet access is needed for downloads and update checks, and the
 computer supplies the memory, storage and compute.
+
+## Desktop 0.8.0 build tools
+
+Ordinary Ollama conversations retain text-only behavior. An explicit desktop
+**Tasks → Build & verify** workflow can attach approved workspace file tools and
+isolated standalone-HTML browser checks when the actual installed model reports
+`tools` and `completion`. This adds neither arbitrary shell execution nor a
+cross-provider orchestrator. Model quality and actual output remain separate from
+adapter support. See the [workflow guide](local-build-workflows.he.md) and
+[verification report](desktop-e2e-v0.8.0.md).
 
 ## Ollama engine setup
 

@@ -4,7 +4,7 @@ import { startProviderRun, pollProviderRun, verifyConnection, ProviderError, isD
 import { decryptSecret } from './secrets.js';
 import { ApiFault, type OfficeEnv } from './types.js';
 import { OfficeStore, identifier, runFromRow, stamp, type Row } from './store.js';
-import { fitManagerSnapshot } from './manager.js';
+import { fitManagerSnapshot, type ManagerRuntimeContext } from './manager.js';
 import { DELIVERY_WORKFLOW_POLICY, deliveryCapabilityPolicy, LOCAL_MODEL_INPUT_BYTES } from './delivery-workflow.js';
 import { resultLineage } from './result-lineage.js';
 
@@ -12,6 +12,8 @@ export interface ProviderDependencies {
   start: typeof startProviderRun;
   poll: typeof pollProviderRun;
   verify: typeof verifyConnection;
+  /** Trusted desktop metadata, fitted with the existing generated office snapshot. */
+  managerContext?: (projectId: string) => Promise<ManagerRuntimeContext>;
 }
 export const providerDependencies: ProviderDependencies = { start: startProviderRun, poll: pollProviderRun, verify: verifyConnection };
 const terminal = new Set(['completed', 'failed', 'cancelled']);

@@ -300,3 +300,13 @@
 .app-shell[data-theme=dark] .agent-model-selected > div > span { color: #c7b2f5; }
 @media (max-width: 600px) { .agent-model-sources { grid-template-columns: 1fr; } .agent-model-sources > div { gap: 3px; padding: 10px 12px; } .agent-model-picker { padding: 13px; } .agent-model-picker-heading { flex-wrap: wrap; } .agent-model-catalog-status > span:nth-child(2) { margin-inline-start: 0; } }
 @media (prefers-reduced-motion: reduce) { .agent-model-picker .is-spinning { animation: none; } }
+
+.desktop-workflows { margin-top: 24px; }
+.desktop-workflows > form { margin: 20px 0; }
+.desktop-workflows .form-grid { grid-template-columns: minmax(200px,2fr) repeat(2,minmax(120px,1fr)); align-items: start; }
+.desktop-workflows .desktop-model-updates article { min-width: 0; }
+.desktop-workflows code, .workspace-check-evidence code { overflow-wrap: anywhere; }
+.desktop-permission-detail { margin: 12px 0; font-size: 12px; }
+.desktop-permission-detail summary { cursor: pointer; font-weight: 600; }
+.desktop-backup { margin-top: 20px; }
+@media(max-width:900px) { .desktop-workflows .form-grid { grid-template-columns: 1fr; } }

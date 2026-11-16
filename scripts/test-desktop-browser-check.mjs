@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -95,7 +96,7 @@ app.whenReady().then(async () => {
 });
 `;
 await writeFile(join(output, 'harness.cjs'), harness);
-const executable = process.env.AMP_BROWSER_CHECK_EXECUTABLE ?? join(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron');
+const executable = process.env.AMP_BROWSER_CHECK_EXECUTABLE ?? createRequire(import.meta.url)('electron');
 const child = spawn(executable, [join(output, 'harness.cjs')], { env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = '';
 for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { log += chunk.toString(); if (log.length > 100_000) log = log.slice(-100_000); });

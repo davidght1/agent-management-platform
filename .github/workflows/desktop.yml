@@ -164,6 +164,8 @@ jobs:
       - name: Build desktop application
         if: github.event_name != 'workflow_dispatch' || inputs.artifact_run_id == ''
         run: npm run desktop:build
+      - name: Prepare locked Electron for source GUI checks
+        run: node scripts/ensure-electron.mjs
       - name: Verify isolated standalone HTML browser checks
         timeout-minutes: 5
         env:

@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -127,6 +128,7 @@ assert.deepEqual(await fingerprint(), sourceSHA256, 'Source changed during QA ha
 
 const evidence = { kind: liveBase ? 'actual-desktop-genuine-local-workflow-e2e' : 'actual-desktop-authored-workflow-e2e', syntheticOwnerOnly: true, nativeProviderLoginTested: false, modelInferenceTested: !!liveBase, assertions: [], decisions: [], screenshots: [], errors: [], fixture: null };
 evidence.sourceSHA256 = sourceSHA256;
+evidence.harnessSHA256 = createHash('sha256').update(await readFile(fileURLToPath(import.meta.url))).digest('hex');
 let application, page, activeProject, activeTask;
 const check = (condition, message) => { assert.ok(condition, message); evidence.assertions.push(message); console.log('PASS ' + message); };
 const pause = milliseconds => new Promise(done => setTimeout(done, milliseconds));
@@ -169,7 +171,7 @@ async function approveTaskAndContinue(projectId, workflow, title) {
   await article.getByRole('button', { name: 'Continue', exact: true }).click();
 }
 try {
-  application = await _electron.launch({ executablePath: process.env.AMP_WORKFLOW_TEST_EXECUTABLE ?? join(root, 'node_modules/electron/dist', process.platform === 'win32' ? 'electron.exe' : 'electron'), args: [bundled], env: { ...process.env }, timeout: 30_000 });
+  application = await _electron.launch({ executablePath: process.env.AMP_WORKFLOW_TEST_EXECUTABLE ?? createRequire(import.meta.url)('electron'), args: [bundled], env: { ...process.env }, timeout: 30_000 });
   page = await application.firstWindow();
   await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor();
   page.on('pageerror', error => evidence.errors.push(error.message.slice(0, 500)));
@@ -216,10 +218,14 @@ try {
     check(!!result?.content && result.status === 'ready_for_review', 'The genuine generated HTML is available in Results for owner review');
     await officeTab(project.id, 'results');
     let frame = await waitUntil(async () => page.frames().find(candidate => candidate.url().includes(`/results/${result.id}/preview`)), 'genuine generated counter preview');
+    check((await frame.locator('#count').innerText()).trim() === '0', 'The genuine generated counter visibly starts at zero before interaction');
     ({ frame } = await focusDesktopQaPreview(application, page, result.id, 'increment'));
     await frame.locator('#increment').click({ delay: 50 });
     await waitUntil(async () => (await frame.locator('#count').innerText()).trim() === '1', 'genuine generated counter after trusted click');
     check(true, 'A trusted UI click operates the genuine model-generated counter in Results');
+    await frame.locator('#increment').click({ delay: 50 });
+    await waitUntil(async () => (await frame.locator('#count').innerText()).trim() === '2', 'genuine generated counter after a second trusted click');
+    check(true, 'A second trusted click continues incrementing the genuine generated counter');
     await screenshot('genuine-generated-result.png');
     evidence.fixture = await fixtureState();
     check(evidence.errors.length === 0, 'The Office renderer has no uncaught frontend error during genuine inference');

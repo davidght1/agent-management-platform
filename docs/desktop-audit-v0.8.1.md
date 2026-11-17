@@ -158,6 +158,15 @@ engine 18 and owned-service helper 10. One optional real-service outage/recovery
 lane remained skipped at that checkpoint. Its private QA draft and exact installer
 are preserved; the Manager correction requires a new final installer acceptance.
 
+The final Windows QA wrapper now enables the previously optional real outage lane
+using a fresh wrapper-owned directory and nonce. It verifies the exact owned
+engine PID/start/executable/hash and exclusive listener, stops only that service,
+checks offline blocking without hidden runs, then restarts the same verified
+binary/model store and requires a genuine resumed response. Its **26 controlled
+phase/receipt tests** passed, including nonce/order/path/link and timeout cases.
+These are coordinator tests; actual Windows outage acceptance is recorded only
+once the new installer run completes.
+
 ## Genuine model checkpoints
 
 The first qwen3.5:4b attempt was operator-cancelled to release the dependency

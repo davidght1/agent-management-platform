@@ -7,6 +7,7 @@ import { createServer } from 'node:net';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { createOfflineGate, waitForOfflinePhase, writeOfflinePhase } from './desktop-qa-offline-gate.mjs';
 
 // Windows-only, opt-in acceptance against a new RUNNER_TEMP model store. The
 // previous managed-runtime test already performs production Authenticode checks.
@@ -37,7 +38,7 @@ const within = (parent, child) => { const path = relative(parent, child); return
 function requireWithin(parent, child, message) { assert.ok(within(parent, child), message); }
 function samePath(first, second) { return resolve(first).toLowerCase() === resolve(second).toLowerCase(); }
 function safeFailure(error) { return String(error instanceof Error ? error.message : error).split(temporary).join('%RUNNER_TEMP%').split(root).join('%REPOSITORY%').slice(0, 4000); }
-let serverRecord, activeSuite, ownedModels, installedExecutable;
+let serverRecord, activeSuite, ownedModels, installedExecutable, serviceLaunch;
 
 requireWithin(temporary, managedOutput, 'The reusable managed runtime must belong to RUNNER_TEMP.');
 requireWithin(temporary, output, 'Windows local QA output must belong to RUNNER_TEMP.');
@@ -83,6 +84,7 @@ async function inspectOwned(record, requireListener = false) {
 
 async function stopOwned(record) {
   if (!record || record.child.exitCode !== null || record.child.signalCode !== null) return;
+  if (record.executableSha256) assert.equal(await executableHash(record.executable), record.executableSha256, 'The exact owned QA engine executable hash must still match before stopping it.');
   // Only the previously launched PID tree is eligible. Validate its executable
   // and original start identity immediately before invoking PID-based taskkill.
   const script = `$ErrorActionPreference='Stop'; $owned=Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction SilentlyContinue; if(!$owned) { exit 0 }; if(![StringComparer]::OrdinalIgnoreCase.Equals($owned.Path,$env:AMP_QA_EXE)) { throw 'Refusing to stop a process with a different executable.' }; if($env:AMP_QA_STARTED_FILETIME) { if($owned.StartTime.ToUniversalTime().ToFileTimeUtc().ToString() -ne $env:AMP_QA_STARTED_FILETIME) { throw 'Refusing to stop a reused PID.' } } elseif([Math]::Abs(($owned.StartTime.ToUniversalTime()-[DateTime]::Parse($env:AMP_QA_STARTED_AT).ToUniversalTime()).TotalSeconds) -gt 10) { throw 'The QA process start identity could not be verified.' }; & ([IO.Path]::Combine($env:SystemRoot,'System32','taskkill.exe')) /PID $env:AMP_QA_PID /T /F | Out-Null; if($LASTEXITCODE -ne 0 -and (Get-Process -Id ([int]$env:AMP_QA_PID) -ErrorAction SilentlyContinue)) { throw 'The owned QA process tree did not stop.' }`;
@@ -105,14 +107,63 @@ async function localJson(path) {
   return result.json();
 }
 
+async function startOwnedService(signal) {
+  assert.ok(serviceLaunch && !signal?.aborted, 'Only a live QA coordinator may launch its exact verified engine.');
+  assert.equal(await realpath(ownedModels), serviceLaunch.models, 'The fresh QA model directory must not change across restarts.');
+  assert.ok((await lstat(ownedModels)).isDirectory() && !(await lstat(ownedModels)).isSymbolicLink(), 'The QA model store must remain an ordinary owned directory.');
+  assert.equal(await realpath(serviceLaunch.executable), serviceLaunch.executable, 'The engine launch path must remain its exact verified canonical executable.');
+  assert.equal(await executableHash(serviceLaunch.executable), serviceLaunch.executableSha256, 'The exact verified engine hash must match before each owned launch.');
+  await requireVacantPort();
+  assert.ok(!signal?.aborted, 'The owning QA suite must remain active before engine launch.');
+  const controlled = { OLLAMA_HOST: '127.0.0.1:11434', OLLAMA_MODELS: ownedModels, OLLAMA_NO_CLOUD: '1', OLLAMA_CONTEXT_LENGTH: '8192', OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NUM_PARALLEL: '1' };
+  const child = spawn(serviceLaunch.executable, ['serve'], { cwd: dirname(serviceLaunch.executable), windowsHide: true, shell: false, stdio: 'ignore', env: nativeEnvironment(controlled) });
+  // Register the new owned child before any awaited readiness/identity query.
+  serverRecord = { child, executable: serviceLaunch.executable, executableSha256: serviceLaunch.executableSha256, startedAt: new Date().toISOString() };
+  let startupError; child.once('error', error => { startupError = error; });
+  const readyBy = Date.now() + 45000; let version;
+  while (Date.now() < readyBy) {
+    assert.ok(!signal?.aborted, 'The owning QA suite stopped during engine startup.');
+    if (startupError) throw startupError;
+    assert.ok(child.exitCode === null && child.signalCode === null, 'The owned QA Ollama process must remain alive during startup.');
+    try { version = await localJson('/api/version'); break; } catch { await pause(250); }
+  }
+  assert.equal(version?.version, serviceLaunch.version, 'The owned QA engine must answer with its exact verified version.');
+  await inspectOwned(serverRecord, true);
+  assert.ok(!signal?.aborted, 'The owning QA suite must remain active after engine identity verification.');
+  return serverRecord;
+}
+
+async function coordinateOffline(gate, suite, signal, timeout) {
+  const active = () => suite.child.exitCode === null && suite.child.signalCode === null;
+  const live = () => assert.ok(!signal.aborted && active(), 'The workflows child must remain active throughout owned-service coordination.');
+  const ready = await waitForOfflinePhase(gate, 'ready', { timeoutMs: timeout, signal, active });
+  assert.equal(ready.activeRuns, 0, 'The workflows child must attest zero active QA runs before a controlled outage.');
+  live(); const original = serverRecord;
+  assert.ok(original && original.child.exitCode === null && original.child.signalCode === null, 'A real outage requires the exact currently running owned QA engine.');
+  assert.equal(original.executable, serviceLaunch.executable, 'The outage target must be the already verified QA executable.');
+  assert.equal(await executableHash(original.executable), serviceLaunch.executableSha256, 'The owned outage target hash must remain unchanged.');
+  await inspectOwned(original, true); live(); await stopOwned(original); await requireVacantPort(); live();
+  await writeOfflinePhase(gate, 'stopped', { verifiedOwnedService: true });
+  const observed = await waitForOfflinePhase(gate, 'observed', { timeoutMs: 120_000, signal, active });
+  assert.equal(observed.noHiddenRuns, true, 'The child must observe the offline guard without hidden/fallback inference.');
+  live(); await startOwnedService(signal); live();
+  const tags = (await localJson('/api/tags')).models.map(item => item.name ?? item.model);
+  assert.ok(tags.length === 1 && tags[0] === model, 'The restarted exact QA engine must preserve its one explicitly downloaded model.');
+  await inspectOwned(serverRecord, true); live();
+  await writeOfflinePhase(gate, 'restored', { verifiedOwnedService: true, sameModelStore: true });
+  evidence.serviceOutage = { tested: true, coordinationNonce: gate.nonce, originalPid: original.child.pid, originalStartedFileTime: original.startedFileTime, restartedPid: serverRecord.child.pid, restartedStartedFileTime: serverRecord.startedFileTime, executableSha256: serviceLaunch.executableSha256, sameModelStore: true, adoptedExistingService: false };
+}
+
 async function runSuite(name, script, evidenceFile = 'evidence.json', extra = {}, timeout = 12 * 60_000) {
   const suiteOutput = join(output, name);
   await mkdir(suiteOutput, { recursive: true });
+  const gate = name === 'workflows' ? await createOfflineGate(suiteOutput) : undefined;
   const environment = {
     ...process.env, AMP_DESKTOP_TEST_OUTPUT: suiteOutput, AMP_DESKTOP_CHAT_OUTPUT: suiteOutput,
     AMP_DESKTOP_TEST_EXECUTABLE: installedExecutable,
     AMP_DESKTOP_TEST_MODEL: model, AMP_DESKTOP_TEST_DOWNLOAD_MODEL: '',
-    AMP_DESKTOP_TEST_SOFTWARE_GL: '1', AMP_DESKTOP_WORKFLOW_OFFLINE_GATE: '0', ...extra,
+    AMP_DESKTOP_TEST_SOFTWARE_GL: '1', ...extra,
+    AMP_DESKTOP_WORKFLOW_OFFLINE_GATE: gate ? '1' : '0', AMP_DESKTOP_WORKFLOW_CONTROL_DIR: gate?.directory ?? '', AMP_DESKTOP_WORKFLOW_CONTROL_NONCE: gate?.nonce ?? '',
   };
   const executable = await realpath(process.execPath), startedAt = new Date().toISOString();
   const child = spawn(process.execPath, [join(root, script)], { cwd: root, shell: false, windowsHide: true, env: environment, stdio: 'inherit' });
@@ -121,15 +172,17 @@ async function runSuite(name, script, evidenceFile = 'evidence.json', extra = {}
   void exited.catch(() => {});
   const record = { child, executable, startedAt };
   activeSuite = record;
-  if (child.exitCode === null && child.signalCode === null) await inspectOwned(record);
-  let deadline;
+  const coordinatorAbort = new AbortController(); let coordination, deadline;
   try {
-    const outcome = await Promise.race([exited, new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error(`${name} exceeded its isolated QA deadline.`)), timeout); })]);
-    assert.equal(outcome.code, 0, `${name} must finish successfully (signal ${outcome.signal ?? 'none'}).`);
-  } finally { clearTimeout(deadline); await stopOwned(record); activeSuite = undefined; }
+    if (child.exitCode === null && child.signalCode === null) await inspectOwned(record);
+    coordination = gate ? coordinateOffline(gate, record, coordinatorAbort.signal, timeout) : Promise.resolve();
+    void coordination.catch(() => {});
+    await Promise.race([Promise.all([exited.then(outcome => { assert.equal(outcome.code, 0, `${name} must finish successfully (signal ${outcome.signal ?? 'none'}).`); }), coordination]), new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error(`${name} exceeded its isolated QA deadline.`)), timeout); })]);
+  } finally { clearTimeout(deadline); coordinatorAbort.abort(); await coordination?.catch(() => {}); await stopOwned(record); activeSuite = undefined; }
   const result = await qaJson(join(suiteOutput, evidenceFile));
   assert.equal(result.passed, true, `${name} must save a passing evidence receipt.`);
   assert.ok(result.nativeProviderLoginTested !== true && result.nativeSignInTested !== true && result.paidProviderInferenceTested !== true && result.paidInferenceTested !== true, 'Local Windows acceptance must not perform native account sign-in or paid inference.');
+  if (gate) assert.ok(result.offline?.tested === true && result.offline.coordinationNonce === gate.nonce && result.offline.recoveryRunId && evidence.serviceOutage?.coordinationNonce === gate.nonce, 'Windows workflow acceptance must complete genuine owned-service outage, restored inference and the matching coordination receipt.');
   const summary = { name, passed: true, assertionCount: result.assertions?.length ?? 0, evidenceFile: `${name}/${evidenceFile}` };
   evidence.suites.push(summary);
   console.info(`PASS Windows local ${name}: ${summary.assertionCount} assertions`);
@@ -165,21 +218,9 @@ try {
   await requireVacantPort();
   check(true, 'Port 11434 is vacant before this helper starts its own service');
   ownedModels = await mkdtemp(join(temporary, 'agent-office-windows-models-'));
-  const controlled = { OLLAMA_HOST: '127.0.0.1:11434', OLLAMA_MODELS: ownedModels, OLLAMA_NO_CLOUD: '1', OLLAMA_CONTEXT_LENGTH: '8192', OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NUM_PARALLEL: '1' };
-  const child = spawn(executable, ['serve'], { cwd: dirname(executable), windowsHide: true, shell: false, stdio: 'ignore', env: nativeEnvironment(controlled) });
-  serverRecord = { child, executable, startedAt: new Date().toISOString() };
-  let startupError;
-  child.once('error', error => { startupError = error; });
-  const readyBy = Date.now() + 45000;
-  let version;
-  while (Date.now() < readyBy) {
-    if (startupError) throw startupError;
-    assert.ok(child.exitCode === null && child.signalCode === null, 'The owned QA Ollama process must remain alive during startup.');
-    try { version = await localJson('/api/version'); break; } catch { await pause(250); }
-  }
-  assert.ok(version, 'The owned QA model service did not become ready.');
-  await inspectOwned(serverRecord, true);
-  check(version.version === location.version && (await localJson('/api/tags')).models.length === 0, 'The owned verified loopback runtime starts with a new empty QA model store');
+  serviceLaunch = Object.freeze({ executable, executableSha256: actualHash, version: location.version, models: await realpath(ownedModels) });
+  await startOwnedService();
+  check((await localJson('/api/tags')).models.length === 0, 'The owned verified loopback runtime starts with a new empty QA model store');
   evidence.service = { loopback: '127.0.0.1:11434', cloudDisabled: true, contextLength: 8192, maxLoadedModels: 1, parallelRequests: 1 };
   const download = await runSuite('model-download', 'scripts/test-desktop-model-download.mjs', 'evidence.json', { AMP_DESKTOP_TEST_DOWNLOAD_MODEL: model });
   check(download.coldDownload === true && download.model === model && download.installedModelsAfter.includes(model), 'The desktop UI explicitly downloads the requested actual Qwen weights into the new QA store');

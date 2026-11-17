@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
 import { windowsStartupObservationScript } from './desktop-startup-diagnostics.mjs';
+import { validateOfflineGate, waitForOfflinePhase, writeOfflinePhase } from './desktop-qa-offline-gate.mjs';
 
 // Every action belongs to a new QA owner/profile. The harness never directly
 // reads or changes existing workspace, credential, engine or model-weight files.
@@ -15,9 +16,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const output = process.env.AMP_DESKTOP_TEST_OUTPUT ? resolve(process.env.AMP_DESKTOP_TEST_OUTPUT) : await mkdtemp(join(tmpdir(), 'agent-office-workflows-'));
 await mkdir(output, { recursive: true });
 const profile = await mkdtemp(join(output, 'profile-'));
-const control = await mkdtemp(join(output, 'control-'));
 const model = process.env.AMP_DESKTOP_TEST_MODEL ?? '';
 const offlineEnabled = process.env.AMP_DESKTOP_WORKFLOW_OFFLINE_GATE === '1';
+const offlineGate = offlineEnabled ? await validateOfflineGate(output, process.env.AMP_DESKTOP_WORKFLOW_CONTROL_DIR ?? '', process.env.AMP_DESKTOP_WORKFLOW_CONTROL_NONCE ?? '') : undefined;
+const control = offlineGate?.directory ?? await mkdtemp(join(output, 'control-'));
 const evidence = {
   mode: 'fresh-local-desktop-workflow-qa', model: model || null, assertions: [], errors: [], skipped: [],
   nativeProviderLoginTested: false, paidProviderInferenceTested: false,
@@ -683,12 +685,6 @@ async function crashRecovery(project, worker, completedRun) {
   await page.screenshot({ path: join(output, 'workflow-restart-recovered.png'), animations: 'disabled' });
 }
 
-async function waitForControl(name) {
-  const deadline = Date.now() + 60000;
-  while (Date.now() < deadline) { try { await access(join(control, name)); return; } catch { await delay(250); } }
-  throw new Error(`The dedicated QA coordinator did not signal ${name} within one minute.`);
-}
-
 async function refreshLocalInventory() {
   const response = page.waitForResponse(item => new URL(item.url()).pathname === '/api/connections' && item.request().method() === 'GET');
   await page.getByRole('button', { name: 'Refresh local status', exact: true }).click();
@@ -697,12 +693,15 @@ async function refreshLocalInventory() {
 }
 
 async function offlineRecovery(project, worker, connection) {
-  if (!offlineEnabled) { evidence.skipped.push('Real Ollama outage/recovery requires the optional root-owned QA service coordination gate.'); return; }
+  if (!offlineGate) { evidence.skipped.push('Real Ollama outage/recovery requires the optional root-owned QA service coordination gate.'); return; }
   const task = await createTask(project.id, worker, 'WORKFLOW QA OFFLINE GUARD', 'Reply READY only after the configured local model is available. No external calls.', false);
   const before = await detail(project.id);
-  await writeFile(join(control, 'offline-ready.json'), JSON.stringify({ ready: true, message: 'No inference is active. Stop only the root-owned QA Ollama service, then create ollama-stopped.' }));
+  const offices = await Promise.all((await api('/api/projects')).projects.map(item => detail(item.id)));
+  const activeRuns = offices.flatMap(item => item.runs).filter(run => ['starting', 'running'].includes(run.status));
+  check(activeRuns.length === 0, 'Every fresh QA office has zero active runs before the wrapper stops only its owned model service');
+  await writeOfflinePhase(offlineGate, 'ready', { activeRuns: 0 });
   console.info(`OFFLINE READY ${join(control, 'offline-ready.json')}`);
-  await waitForControl('ollama-stopped');
+  await waitForOfflinePhase(offlineGate, 'stopped');
   await selectOffice(project.id, 'Settings');
   await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
   await refreshLocalInventory();
@@ -727,9 +726,9 @@ async function offlineRecovery(project, worker, connection) {
   check((await detail(project.id)).runs.length === before.runs.length, 'The unavailable local service starts no hidden or fallback inference run');
   await page.screenshot({ path: join(output, 'workflow-model-offline.png'), animations: 'disabled' });
   if (await dialog.count()) await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await writeFile(join(control, 'offline-observed.json'), JSON.stringify({ observed: true, message: 'Restart only the same root-owned QA Ollama service, then create ollama-restored.' }));
+  await writeOfflinePhase(offlineGate, 'observed', { noHiddenRuns: true });
   console.info(`OFFLINE OBSERVED ${join(control, 'offline-observed.json')}`);
-  await waitForControl('ollama-restored');
+  await waitForOfflinePhase(offlineGate, 'restored');
   await selectOffice(project.id, 'Settings');
   await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
   await refreshLocalInventory();
@@ -743,11 +742,17 @@ async function offlineRecovery(project, worker, connection) {
   }
   const savedWorker = (await detail(project.id)).workers.find(item => item.id === worker.id);
   check(available?.status === 'connected' && available.models.includes(model) && savedWorker.connectionId === connection.id && savedWorker.model === model, 'Restoring and explicitly reconnecting the same QA model service preserves the saved worker model');
+  const resumed = await requestRun(project.id, task);
+  check(!!resumed.run, 'Only an explicit post-recovery Run task action starts new local inference');
+  const completed = await waitForRun(project.id, resumed.run.id);
+  check(completed.runtime === 'ollama' && completed.provider === 'ollama' && completed.model === model && completed.output.toUpperCase().includes('READY'), 'The same actual local model completes newly requested work after the genuine owned-service outage and restart');
+  evidence.offline.recoveryRunId = completed.id;
+  evidence.offline.coordinationNonce = offlineGate.nonce;
   evidence.offline.tested = true;
 }
 
 try {
-  await writeFile(join(output, 'workflow-control.json'), JSON.stringify({ enabled: offlineEnabled, directory: control, ready: join(control, 'offline-ready.json'), stoppedSignal: join(control, 'ollama-stopped'), observed: join(control, 'offline-observed.json'), restoredSignal: join(control, 'ollama-restored') }, null, 2));
+  await writeFile(join(output, 'workflow-control.json'), JSON.stringify({ format: 1, enabled: offlineEnabled, nonce: offlineGate?.nonce ?? null, directory: control, ready: join(control, 'offline-ready.json'), stoppedSignal: join(control, 'ollama-stopped'), observed: join(control, 'offline-observed.json'), restoredSignal: join(control, 'ollama-restored') }, null, 2));
   await launch();
   check((await api('/api/session')).desktop === true && await page.evaluate(() => typeof window.require) === 'undefined', 'The fresh workflow profile uses the protected desktop session and isolated renderer');
   await api('/api/desktop/maintenance/settings', 'POST', { autoCheck: false, autoRuntimeUpdates: false, autoModelUpdates: false });

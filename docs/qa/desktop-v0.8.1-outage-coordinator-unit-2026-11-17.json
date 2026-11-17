@@ -1,0 +1,18 @@
+{
+  "kind": "desktop-0.8.1-windows-owned-outage-coordinator-unit-checkpoint",
+  "createdAt": "2026-11-17T11:29:17.697785+00:00",
+  "sourceSHA256": {
+    "scripts/test-desktop-windows-local.mjs": "1ec441ac55464b14bc63acfeaed44e69c7bcb96eee845803d7b83c7898376b3a",
+    "scripts/test-desktop-workflows.mjs": "e9b388dbaf007c9363133fae070ad384f0a0d2b3a5c7e4d006a2d7bccaa707fa",
+    "scripts/desktop-qa-offline-gate.mjs": "30f9489546da84536d2fd4d15217095c465e415a0fd92711ce8c4a0607807074",
+    "apps/desktop/tests/windows-offline-gate.test.ts": "33cd25a3e13f9d98b006fb4c0eb00e1f54efd5da5c694e68f7720ce22b0c2ba4"
+  },
+  "controlledTestsPassed": 26,
+  "focusedLint": "passed",
+  "scriptSyntax": "passed",
+  "diffCheck": "passed",
+  "actualWindowsOutage": "pending next CI; not claimed passed",
+  "ownsOnlyFreshVerifiedQaEngine": true,
+  "noExistingServiceAdoption": true,
+  "noProductionOrDependencyChanges": true
+}

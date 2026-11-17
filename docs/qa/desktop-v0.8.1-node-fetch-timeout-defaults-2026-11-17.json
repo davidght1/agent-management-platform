@@ -1,0 +1,20 @@
+{
+  "mode": "local-Node-bundled-http-client-default-inspection",
+  "node": "v24.22.1",
+  "defaultTimeoutSourceSnippets": [
+    "headersTimeout != null && (!Number.isFinite(headersTimeout) || headersTimeout < 0)) {",
+    "bodyTimeout != null && (!Number.isFinite(bodyTimeout) || bodyTimeout < 0)) {",
+    "headersTimeout = headersTimeout;",
+    "bodyTimeout = bodyTimeout;",
+    "bodyTimeout = request.bodyTimeout != null ? request.bodyTimeout : client[kBodyTimeout];",
+    "headersTimeout = request.headersTimeout != null ? request.headersTimeout : client[kHeadersTimeout];",
+    "headersTimeout = request.headersTimeout ?? client[kHeadersTimeout];",
+    "bodyTimeout = request.bodyTimeout ?? client[kBodyTimeout];",
+    "bodyTimeout}\"`) : new HeadersTimeoutError(`HTTP/2: \"headers timeout after ${headersTimeout}\"`);",
+    "headersTimeout != null && (!Number.isInteger(headersTimeout) || headersTimeout < 0)) {",
+    "bodyTimeout != null && (!Number.isInteger(bodyTimeout) || bodyTimeout < 0)) {",
+    "bodyTimeout != null ? bodyTimeout : 3e5;",
+    "headersTimeout != null ? headersTimeout : 3e5;"
+  ],
+  "credentialsRead": false
+}

@@ -82,12 +82,14 @@ export const genuineQualityCases = {
       check((await frame.locator('#row-count').innerText()).trim() === '3', 'CSV report accepts exactly the three valid rows');
       check((await frame.locator('#amount-total').innerText()).trim() === '22.00', 'CSV sum excludes rejected values and has correct decimal precision');
       check(await frame.locator('#report-table tbody tr').count() === 3 && await frame.locator('#report-table tbody tr').first().locator('td').first().innerText() === 'Doe, Jane', 'Quoted comma CSV fields are parsed as one name');
-      check((await frame.locator('#errors').innerText()).includes('4') && (await frame.locator('#errors').innerText()).includes('5'), 'Invalid rows identify their original CSV line numbers');
+      const invalidRowErrors=await frame.locator('#errors').innerText();
+      check(/\b4\b/.test(invalidRowErrors) && /\b5\b/.test(invalidRowErrors), 'CSV error output includes distinct expected original line identifiers (4 and 5)');
       check(await frame.locator('#report-table img').count() === 0 && await frame.evaluate(() => window.__productXss === undefined) && (await frame.locator('#report-table').innerText()).includes(literal), 'CSV names render as safe literal text');
       await frame.locator('#csv-input').fill('name,amount\n"A ""quoted"" name",1.20'); await click('#analyze');
       check((await frame.locator('#row-count').innerText()).trim() === '1' && (await frame.locator('#amount-total').innerText()).trim() === '1.20' && await frame.locator('#report-table tbody tr td').first().innerText() === 'A "quoted" name', 'Re-analysis replaces results and parses escaped quotes');
       await frame.locator('#csv-input').fill('name,amount\n"Unclosed,5'); await click('#analyze');
       check((await frame.locator('#row-count').innerText()).trim() === '0' && (await frame.locator('#errors').innerText()).trim().length > 0, 'Unclosed quoted CSV input is rejected visibly rather than silently accepted');
+      return {invalidRowErrors,malformedCsvError:await frame.locator('#errors').innerText()};
     },
   },
 };

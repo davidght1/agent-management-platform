@@ -44,6 +44,18 @@ The existing hosted v6 application and its data are outside this change.
    remain occupied until actual teardown. A safe error explicitly reports that
    recent state durability is not confirmed; physical disk failure is not hidden.
 
+8. **Slow local tool calls cut off after five minutes.** A real 4B CPU taskboard
+   run stopped while still generating a tool call, before producing a file. Node
+   24.22.1/Undici 7.30.1 and the actual Electron Node 24.22.3/Undici 7.30.2 both
+   default to 300-second header/body timeouts. Both the app and QA forwarder used
+   that transport, so the observed race cannot identify which timed out first.
+   A dedicated `node:http` transport now owns each numeric-loopback connection,
+   preserves bytes/backpressure, rejects auth/redirects and honors cancellation.
+   Chat has explicit 20-minute header/idle/overall bounds; ordinary response idle
+   remains five minutes and caller metadata/run deadlines still apply. Fourteen
+   real HTTP tests cover slow headers/body, absolute deadlines, abort, buffer/end,
+   body cancellation/errors, redirects, request bounds and owned socket cleanup.
+
 ## Security and dependency checks
 
 - Electron was patched from 45.3.0 to **45.3.3**. The actual executable reports
@@ -83,14 +95,14 @@ this accepted graph. Model catalog refresh is separate from CLI/app delivery.
 ## Recorded verification
 
 - Final integrated `npm run check`: lint, all workspace TypeScript checks and
-  **1,053/1,053 tests in 84 files**, with no skips. Seven tests used a new
-  disposable PostgreSQL 17 database. Vitest completed in 22.76 seconds.
+  **1,067/1,067 tests in 85 files**, with no skips. Seven tests used a new
+  disposable PostgreSQL 17 database. Vitest completed in 22.04 seconds.
 - Final `npm run build`, `npm run desktop:build`, and the 16 evidence-helper
   tests passed.
 - Focused fault tests verify initial-reservation rollback, cancellation while
   teardown remains pending, observed terminal-write failure, shutdown, undurable
   permission denial and removal of misleading allow observations. Existing
-  runtime/account/catalog/workspace tests passed together (**108/108**).
+  HTTP/runtime/account/catalog/workspace tests passed together (**121/121**).
 - Actual Electron GUI suites without inference: UI **76**, knowledge **18**,
   editing **12**, office workflow **18**, preview reliability **31** assertions.
   Browser checker **22** and authored build workflow **26** are separate scopes:
@@ -99,6 +111,11 @@ this accepted graph. Model catalog refresh is separate from CLI/app delivery.
 - The optional actual-chat model lane was skipped in that GUI invocation. Genuine
   local-model products are tracked separately; no skipped lane is counted as pass.
 - The private evidence-storage helper passed **16/16** tests.
+
+The initial [Foundation CI run](https://github.com/davidght1/agent-management-platform/actions/runs/44062523538) passed 1,053 tests on source `f95b814`. Its paired Windows run
+`44062523523` was deliberately cancelled after the genuine model test exposed
+the transport timeout; it did not deliver an accepted installer. Final transport
+source and Windows acceptance are recorded separately.
 
 ## Performance evidence
 
@@ -121,6 +138,24 @@ fell from **1,696 ms to 133 ms**, process CPU from **1,675 ms to 138 ms**; kerne
 reported block outputs fell from 1,136,128 to 66,816. Both protocol-fixture runs
 verified intact output, history, concurrency rejection, cancellation and context
 limits. These measure app overhead rather than real model generation speed.
+
+## Genuine model checkpoints
+
+The first qwen3.5:4b attempt was operator-cancelled to release the dependency
+installation gate; it is not a model-quality failure. On an intermediate immutable
+bundle, qwen3:4b-instruct-2507-q4_K_M built a counter in one attempt: eight actual
+checks and twelve independent/UI assertions passed, including trusted 0→1→2
+clicks. It took 402 seconds. Its driver correctly rejected final-candidate status
+because runtime source changed during the run. The model narrative also confused
+its syntax-only caveat with separate browser observations; that caveat was clarified,
+and model self-report remains separate from observed evidence.
+
+The first final-source taskboard attempt was transport-blocked before any file or
+check was produced. The subsequent run uses the shared bounded HTTP transport in
+both hops. Driver evidence now binds all source/migrations/web assets, actual
+esbuild inputs, compiled bundle, driver and focus helper; a final verdict requires
+independent acceptance, unchanged inputs, no renderer errors and clean owned
+shutdown. Selected accessibility checks are not a complete WCAG audit.
 
 ## Models, cost and current product limits
 

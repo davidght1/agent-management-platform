@@ -1,0 +1,183 @@
+{
+  "mode": "actual-electron-default-native-account-negative-paths",
+  "startedAt": "2026-11-17T10:10:26.403Z",
+  "sourceCommitObserved": "738481f6ecf3a0df53c6ba11e81dbd1ce802cd4e",
+  "buildCommitProvidedByCoordinator": null,
+  "nativeProviderLoginTested": false,
+  "paidProviderInferenceTested": false,
+  "realModelInferenceTested": false,
+  "ownerIdentityVerified": false,
+  "injectedCommandsOrRuntimes": false,
+  "authFilesReadOrCopied": false,
+  "ownerApprovalsDecided": 0,
+  "nativePermissionsDecided": 0,
+  "assertions": [
+    "Actual native GUI run explicitly uses the dedicated Linux display and software GL",
+    "Source and actual compiled application contain the Claude rejection before native login actions",
+    "Actual Electron application reports selected source version 0.8.1",
+    "Actual protected desktop status is available through its real native session",
+    "Observed Codex account remains unidentified and blocked; no authenticated-owner success is claimed",
+    "Actual Claude integration reports the provider-approval gate without a usable account or models",
+    "Fresh actual native state contains no permissions or downloads",
+    "Fresh QA profile starts without provider connections",
+    "A separate QA office is created without starting model work",
+    "Settings receives one trusted click without replay",
+    "AI Integration receives one trusted click without replay",
+    "Actual AI Integration shows Codex needs attention with its precise native identity message",
+    "Unidentified Codex cannot be added through the actual UI",
+    "Actual Claude card displays the provider-approval requirement",
+    "Actual Claude card offers no subscription connection or sign-in action",
+    "Actual API rejects the unidentified Codex connection without creating a provider",
+    "Actual API rejects Claude connection at the provider-approval gate",
+    "Actual gated Claude login endpoint rejects before external authentication",
+    "Rejected native actions leave the actual provider connection list empty",
+    "Rejected actions create no native permissions or downloads",
+    "The QA office has no runs, tasks or approvals after negative-path checks",
+    "No inference/mutation endpoint or unexpected renderer error occurred",
+    "Normal application close stops the exact owned host launcher and its captured native descendants",
+    "Actual compiled application bytes remain unchanged through this native diagnostic",
+    "Closed QA SQLite confirms no provider connections, Office runs, external test replies or approvals"
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/api/projects"
+    },
+    {
+      "method": "POST",
+      "path": "/api/desktop/connections",
+      "provider": "codex"
+    },
+    {
+      "method": "POST",
+      "path": "/api/desktop/connections",
+      "provider": "claude-code"
+    },
+    {
+      "method": "POST",
+      "path": "/api/desktop/login",
+      "provider": "claude-code"
+    }
+  ],
+  "unexpectedRequests": [],
+  "trustedNavigationClicks": [
+    {
+      "label": "Settings",
+      "delivered": true
+    },
+    {
+      "label": "AI Integration",
+      "delivered": true
+    }
+  ],
+  "rendererErrorCount": 0,
+  "cleanup": {
+    "captureMethod": "numeric-proc-stat-parent-chain-from-owned-launcher",
+    "ownedIdentities": [
+      {
+        "pid": 44779,
+        "started": "8540853"
+      },
+      {
+        "pid": 44781,
+        "started": "8540867"
+      },
+      {
+        "pid": 44782,
+        "started": "8540867"
+      },
+      {
+        "pid": 44808,
+        "started": "8540942"
+      },
+      {
+        "pid": 44810,
+        "started": "8540942"
+      },
+      {
+        "pid": 44855,
+        "started": "8540973"
+      },
+      {
+        "pid": 44868,
+        "started": "8541030"
+      }
+    ],
+    "normalApplicationClose": true,
+    "capturedOwnedProcesses": 7,
+    "remainingOwnedProcesses": 0,
+    "databaseCountsVerified": true
+  },
+  "harnessSourceSha256": "4a8d020a8e5d4f6b8955ee90d47f0a413e5cc29a0f632a7136638bf6b1a151bd",
+  "lastCheckAttempted": "Closed QA SQLite confirms no provider connections, Office runs, external test replies or approvals",
+  "compiledMainSha256": "7a11063c83fe3ccd1cde4e01db061a708f5403c391c34ed78a612f8954df5ec3",
+  "runtimeSourceSha256": "6047572e4800eb6ff5f03b8c3f5ccab6eadc4e23f51671838e617ed3c3fa1359",
+  "webAssets": [
+    {
+      "path": "assets/index-DuP-ot_O.css",
+      "bytes": 155711,
+      "sha256": "f2a15434461803ca45e717b7aa44e83385397a3decbddf46526a9d030258f50d"
+    },
+    {
+      "path": "assets/index-f7qPoWjq.js",
+      "bytes": 572931,
+      "sha256": "a321fc4eb85a7a107d8cd08cb33f2a3061b92128bb34409ffdbc9a0acd64adb8"
+    },
+    {
+      "path": "assets/OfficeScene-Do-7DBds.js",
+      "bytes": 548590,
+      "sha256": "f343b3fce213bee2556e96c8ec6cbd00c1507567ed0d5095abfac317868100a3"
+    },
+    {
+      "path": "index.html",
+      "bytes": 649,
+      "sha256": "1be9303e663c03a3da51b1bcfd7b5174ec81bbeae540bf45f8a084381be0318c"
+    }
+  ],
+  "nativeProcessIdentity": {
+    "ownedLauncherHostPid": 44779,
+    "mainReportedPid": 44779
+  },
+  "applicationVersion": "0.8.1",
+  "codex": {
+    "installed": true,
+    "authenticated": false,
+    "authMode": "none",
+    "status": "error",
+    "modelCount": 0,
+    "accountPresent": false,
+    "fixedMessage": "Codex reports ChatGPT sign-in, but its native runtime did not identify the account owner. Refresh or reconnect the official native account before using this connection."
+  },
+  "claude": {
+    "requiresProviderApproval": true,
+    "authenticated": false,
+    "modelCount": 0,
+    "accountPresent": false
+  },
+  "screenshot": "actual-native-account-gates.png",
+  "rejections": {
+    "codexConnection": {
+      "status": 409,
+      "code": "desktop_sign_in_required"
+    },
+    "claudeConnection": {
+      "status": 409,
+      "code": "provider_approval_required"
+    },
+    "claudeLogin": {
+      "status": 503,
+      "code": "desktop_operation_failed"
+    }
+  },
+  "gatesPassed": true,
+  "persistedCounts": {
+    "runs": 0,
+    "external_test_runs": 0,
+    "provider_connections": 0,
+    "desktop_connections": 0,
+    "approvals": 0
+  },
+  "acceptedNegativePath": true,
+  "finishedAt": "2026-11-17T10:10:37.035Z",
+  "profile": "/workspace/scratch/qa-2026-11-17/final-native-gates/profile-BsozY3"
+}

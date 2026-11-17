@@ -1,0 +1,31 @@
+{
+  "kind": "desktop-0.8.1-transport-final-local-checkpoint",
+  "createdAt": "2026-11-17T10:35:08.807915+00:00",
+  "sourceSHA256": {
+    "package-lock.json": "c2ea9871f2ac0ee2ed97518a80ea6e8d372db07724559d169bad2cd2e1b50fbc",
+    "apps/desktop/package.json": "cdb4b2c803f0506fabb0c150236ae1d512cd65be5321867924804dae5ea4e00c",
+    "apps/desktop/src/main.ts": "00345f47788ba4a4deaf97a10a65286a9951db38c81100facb7943c7ada35963",
+    "apps/desktop/src/runtimes.ts": "0af5b90db1e24b97756d728c881204c7830058076ee8746a1557b3250b551903",
+    "apps/desktop/src/local-ollama-http.ts": "617f3a7873b79f34f988b98ce80bfe6bdad94fc4d1b9547d005fd5fa8e1e65d5",
+    "apps/desktop/src/local-ollama-http.test.ts": "e44b8f590cfda940cd1459c89e0453ad9c17aea10fd137b76c14054b106f98a6",
+    "scripts/test-desktop-genuine-quality.mjs": "72428ea3fd82823f880070cc0b82be8c2a2bfab9130a007debf0472c8ba1a425",
+    "scripts/desktop-genuine-quality-cases.mjs": "9253d17b11bdd7e92081ad7c77f81c147614589242d15e2cef82825b347d3343"
+  },
+  "sourceTestsPassed": 1067,
+  "testFiles": 85,
+  "skipped": 0,
+  "realPostgresTests": 7,
+  "lint": "passed",
+  "workspaceTypechecks": "passed",
+  "fullBuild": "passed",
+  "desktopBuild": "passed",
+  "logSHA256": {
+    "transport-final-check.log": "8e1637e8afb648eea128722cebd19e0a417c7ce8ed36d476f8c5740362f5e9eb",
+    "transport-final-build.log": "9552b2303a3dff38cff85b90137e4da1e9a353328bd29a418646f8517eb514df",
+    "transport-final-desktop-build.log": "a409816b891f2713e29bd7b1a38b02c3f5d08378df919da432813b46ae47eed7"
+  },
+  "genuinePostFixProducts": "running separately; not marked passed",
+  "windowsInstaller": "new candidate required; earlier source run intentionally cancelled",
+  "noNewDependencies": true,
+  "hostedV6Changed": false
+}

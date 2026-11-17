@@ -1,0 +1,208 @@
+{
+  "kind": "actual-desktop-authored-workflow-e2e",
+  "syntheticOwnerOnly": true,
+  "nativeProviderLoginTested": false,
+  "modelInferenceTested": false,
+  "assertions": [
+    "A new office contains its own Manager automatically",
+    "The real HTTP listener rejects requests without its protected cookie",
+    "Starting the workflow asks for a task approval before any model turn",
+    "Manager stopped at exactly the bounded second repair attempt",
+    "Failed first verification remains recorded beside the successful repair",
+    "Each attempt required its own task approval and exact write/check permissions",
+    "Real protected runtime executed two actual sandbox browser checks after authored model turns",
+    "An unrelated office exposes no build workflow or check evidence",
+    "Cross-office workflow continuation is rejected",
+    "A checked build stays in Taskboard Review until its exact result is accepted",
+    "Results contains the exact checked source and never accepts it automatically",
+    "Saved result/run/browser evidence is bound to the exact source SHA-256",
+    "The authored preview received exactly one trusted completion click",
+    "A real trusted preview interaction adds and completes the generated product task",
+    "Result-scoped preview persistence restores the actual completed task after reload",
+    "Saving feedback preserves owner review status and does not autoaccept the product",
+    "Manager receives actual workflow status and latest verification scope",
+    "Manager workflow reference contains only this office evidence",
+    "Cancellation test waits on the concrete unapproved write",
+    "Cancelling the workflow clears its pending one-time tool request",
+    "Cancellation never applies the unapproved file write",
+    "The exact local run is durably cancelled in the Office",
+    "A cancelled build stays in Taskboard Review instead of appearing Done",
+    "A late permission decision cannot revive the cancelled request",
+    "No unexpected protocol route or extra model repair turn was used",
+    "The actual Office renderer reported no uncaught frontend error"
+  ],
+  "decisions": [
+    {
+      "kind": "task",
+      "approvalId": "9a81d758-7a60-44c4-b075-8ded6e1f0d70",
+      "decision": "approved",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "file",
+      "jobId": "desktop_1ce5d89e-2af7-429c-b184-85fa7cc496cc",
+      "title": "Create workspace file index.html",
+      "decision": "allow-once",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "file",
+      "jobId": "desktop_1ce5d89e-2af7-429c-b184-85fa7cc496cc",
+      "title": "Check workspace HTML index.html",
+      "decision": "allow-once",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "task",
+      "approvalId": "c2aa09e1-34d1-4a7b-8615-38b49b064ecb",
+      "decision": "approved",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "file",
+      "jobId": "desktop_fc84f748-41e5-4123-be89-ad260dd12907",
+      "title": "Replace workspace file index.html",
+      "decision": "allow-once",
+      "owner": "synthetic-fixture-only"
+    },
+    {
+      "kind": "file",
+      "jobId": "desktop_fc84f748-41e5-4123-be89-ad260dd12907",
+      "title": "Check workspace HTML index.html",
+      "decision": "allow-once",
+      "owner": "synthetic-fixture-only"
+    }
+  ],
+  "screenshots": [
+    "task-approval.png",
+    "file-permission.png",
+    "workflow-checks.png",
+    "interactive-result-feedback.png",
+    "cancelled-workflow.png"
+  ],
+  "errors": [],
+  "fixture": {
+    "toolTurns": 7,
+    "plainTurns": 1,
+    "toolNames": [
+      "write_file",
+      "check_html",
+      "write_file",
+      "check_html",
+      "write_file"
+    ],
+    "browserChecks": [
+      {
+        "passed": false,
+        "checks": 6,
+        "sourceHash": "d2935a19cabfa45a9b55488124a16c9191206528bba88f62ac63ab8db1932f65"
+      },
+      {
+        "passed": true,
+        "checks": 7,
+        "sourceHash": "2bcfb03f66d8ff072edcff159d7de76e05001bc4e7c3d72b982f57ded5be0ef5"
+      }
+    ],
+    "managerScopes": [
+      [
+        {
+          "workflowId": "2e153278-82da-477e-bfec-5385d882eb8a",
+          "workerId": "5c71276b-5105-418d-b578-4ade4054510e",
+          "taskId": "3ffcc63b-598c-474d-ba33-7bde260e704a",
+          "status": "ready_for_review",
+          "attempt": 2,
+          "maxAttempts": 2,
+          "runId": "fc84f748-41e5-4123-be89-ad260dd12907",
+          "approvalId": null,
+          "stopPending": false,
+          "lastCheck": {
+            "passed": true,
+            "scope": "Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required."
+          },
+          "reviewPolicy": "Task done records response completion only. A failed, blocked or interrupted workflow is not a completed build. Checks cover their recorded scope; ready_for_review still needs owner review."
+        }
+      ]
+    ],
+    "unexpectedRequests": [],
+    "genuineProvider": false,
+    "model": "qa-workflow-fixture:local"
+  },
+  "sourceSHA256": {
+    "apps/desktop/src/office.ts": "0a3a77f07f34c97f5a169d4017167c7e9881d2b28444593e8ce1a84ddaa5cae4",
+    "apps/desktop/src/runtimes.ts": "6047572e4800eb6ff5f03b8c3f5ccab6eadc4e23f51671838e617ed3c3fa1359",
+    "apps/desktop/src/workflows.ts": "1628bed2f13323e1f0a1e514a8366d03f628757aa504dd9b0fd97eb85e569a59",
+    "apps/desktop/src/workspace-tools.ts": "489b2214de2bbe101a4ad4629ecdbd5a3c60749ebadff59830721f1d414940a0",
+    "apps/desktop/src/browser-check.ts": "50223d770bfa7e0060084e526f482fa32d4fdd95df8fbe623b9c4a5b6d535246",
+    "apps/desktop/src/server.ts": "1f27c97a9aa678ac23998838127ab989be764ddf70ae1e9c87a516fc5fc2b9a0",
+    "apps/desktop/src/database.ts": "2fe42bd5075aa2432b16b797984669caf2cb44c9109a286165a09acc2a294ddb",
+    "apps/office-api/src/runs.ts": "fbab6cd424ccf351f63cbbb8f2f04def65bd3c639350e5c1a93fd4a307d24bb7",
+    "apps/office-api/src/manager.ts": "48089f0453fb427c9981d4d85f6f412b110fc1ca59083eb5a24a8a318586fd43",
+    "packages/office-contracts/src/desktop.ts": "99a44f4b8f44da0df659ab4527c2cfd9f6a875ad72826671362dff47390357de",
+    "apps/web/src/components/DesktopWorkflows.tsx": "380712ed5bef04ce9dde08e104367875036d02a64ba23292b29d2d47d89aa7ea",
+    "apps/web/dist/index.html": "1be9303e663c03a3da51b1bcfd7b5174ec81bbeae540bf45f8a084381be0318c"
+  },
+  "harnessSHA256": "0ff47805f2ba8ee852c3ca5dfbdc96dbfdf3c39e491f87f9dac42914066b6766",
+  "workflow": {
+    "id": "2e153278-82da-477e-bfec-5385d882eb8a",
+    "projectId": "34767517-a8aa-4bee-8705-6c1c8633e2d2",
+    "workerId": "5c71276b-5105-418d-b578-4ade4054510e",
+    "taskId": "3ffcc63b-598c-474d-ba33-7bde260e704a",
+    "goal": "Authored task board \u2014 bounded repair QA\n\nBuild an accessible standalone task board that adds and completes tasks with local preview persistence.",
+    "status": "ready_for_review",
+    "phase": "stopped",
+    "attempt": 2,
+    "maxAttempts": 2,
+    "maxDurationMinutes": 3,
+    "runId": "fc84f748-41e5-4123-be89-ad260dd12907",
+    "approvalId": null,
+    "detail": "Recorded check passed (Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required.). Review the artifact and the scope of these checks; the product has not been accepted automatically.",
+    "checks": [
+      {
+        "passed": false,
+        "scope": "Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required.",
+        "detail": "Use check_html on index.html with browser interactions followed by behavioral assertions that exercise the requested behavior. Include click/fill then assert_text/assert_value. Static or visibility-only checks do not verify interactive behavior.",
+        "runId": "1ce5d89e-2af7-429c-b184-85fa7cc496cc",
+        "attempt": 1,
+        "checkedAt": "2026-11-17T10:10:01.811Z"
+      },
+      {
+        "passed": true,
+        "scope": "Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required.",
+        "detail": "Passed 10 static/browser checks on the exact recorded source. Overall product acceptance remains with the owner.",
+        "sourceHash": "2bcfb03f66d8ff072edcff159d7de76e05001bc4e7c3d72b982f57ded5be0ef5",
+        "artifact": "index.html",
+        "runId": "fc84f748-41e5-4123-be89-ad260dd12907",
+        "attempt": 2,
+        "checkedAt": "2026-11-17T10:10:09.820Z"
+      }
+    ],
+    "createdAt": "2026-11-17T10:09:47.465Z",
+    "updatedAt": "2026-11-17T10:10:09.825Z",
+    "startedAt": "2026-11-17T10:09:47.493Z",
+    "deadlineAt": "2026-11-17T10:12:47.493Z",
+    "stopPending": false,
+    "revision": 13
+  },
+  "cancelledWorkflow": {
+    "id": "87ab3417-48b9-4680-ac27-4fa509107f37",
+    "projectId": "34767517-a8aa-4bee-8705-6c1c8633e2d2",
+    "workerId": "5c71276b-5105-418d-b578-4ade4054510e",
+    "taskId": "a31fa3fc-d513-4da5-98f1-37d7fa1946ef",
+    "goal": "Cancel pending file write \u2014 authored QA\n\nPropose a file write and wait for cancellation. No owner permission will be granted.",
+    "status": "cancelled",
+    "phase": "stopped",
+    "attempt": 1,
+    "maxAttempts": 2,
+    "maxDurationMinutes": 3,
+    "runId": "da146293-cb69-4d27-ae48-a622c361b0e0",
+    "approvalId": null,
+    "detail": "Workflow cancelled. No more verification or repair attempts will start.",
+    "checks": [],
+    "createdAt": "2026-11-17T10:10:19.819Z",
+    "updatedAt": "2026-11-17T10:10:20.037Z",
+    "startedAt": "2026-11-17T10:10:19.825Z",
+    "deadlineAt": "2026-11-17T10:13:19.825Z",
+    "stopPending": false,
+    "revision": 4
+  }
+}

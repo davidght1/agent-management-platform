@@ -1,0 +1,45 @@
+{
+  "kind": "owned-loopback-delayed-first-byte-transport-control",
+  "node": "v24.22.1",
+  "embeddedUndici": "7.30.1",
+  "defaultHeaderAndBodyTimeoutSource": [
+    "        this[kBodyTimeout] = bodyTimeout != null ? bodyTimeout : 3e5;",
+    "        this[kHeadersTimeout] = headersTimeout != null ? headersTimeout : 3e5;"
+  ],
+  "defaultTimeoutMs": 300000,
+  "interpretation": "Actual taskboard failure at approximately300s is consistent with default Undici first-byte timeout; both nested original fetches had this limit. Error code confirmed with a shortened identical mechanism, not attributed retroactively to one nested hop.",
+  "noModelInference": true,
+  "noExternalRequests": true,
+  "results": [
+    {
+      "label": "short-identical-timeout-code",
+      "headersTimeout": 200,
+      "abortMs": null,
+      "error": {
+        "name": "TypeError",
+        "message": "fetch failed",
+        "causeName": "HeadersTimeoutError",
+        "causeCode": "UND_ERR_HEADERS_TIMEOUT"
+      },
+      "elapsedMs": 1008
+    },
+    {
+      "label": "bounded-long-header-timeout-succeeds",
+      "headersTimeout": 6000,
+      "abortMs": null,
+      "status": 200,
+      "body": "{\"actual\":\"owned-delay-fixture\"}",
+      "elapsedMs": 4015
+    },
+    {
+      "label": "explicit-abort-still-cancels",
+      "headersTimeout": 6000,
+      "abortMs": 100,
+      "error": {
+        "name": "TimeoutError",
+        "message": "The operation was aborted due to timeout"
+      },
+      "elapsedMs": 102
+    }
+  ]
+}

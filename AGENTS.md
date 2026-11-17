@@ -104,6 +104,11 @@ product behavior as implemented or verified.
   usage quota. Keep provider plan limits, operational concurrency/time/context limits
   and the separate provider-API hourly guard; local runs must not consume that guard.
   A client-supplied runtime or flag cannot enable this exemption on the hosted API.
+- Local Ollama inference uses the bounded private-loopback HTTP transport, not an
+  inherited fetch implementation's five-minute first-byte limit. Preserve explicit
+  header/chat idle/overall deadlines, caller abort through buffered response data,
+  byte/backpressure semantics and exact owned socket cleanup. Never proxy cookies,
+  auth headers, redirects or non-loopback destinations through this transport.
 - Local Ollama discovery uses its actual loopback installed-model catalog. The owner
   explicitly authorized v0.5 automatic maintenance of selected installed model tags
   and the app-managed Ollama runtime. Initial managed-engine setup and new model/pack

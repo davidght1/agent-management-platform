@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
@@ -28,7 +29,7 @@ const productCase = process.env.AMP_QUALITY_CASE || 'taskboard';
 const contract = genuineQualityCases[productCase];
 assert.ok(contract, 'Unknown independent product acceptance case');
 const taskTitle = contract.title;
-const imports = Object.fromEntries(['office', 'database', 'runtimes', 'server', 'browser-check', 'preview-navigation'].map(name => [name, join(root, 'apps/desktop/src', name + '.ts')]));
+const imports = Object.fromEntries(['office', 'database', 'runtimes', 'server', 'browser-check', 'preview-navigation', 'local-ollama-http'].map(name => [name, join(root, 'apps/desktop/src', name + '.ts')]));
 const harness = `
 import { app, BrowserWindow } from 'electron';
 import { createServer } from 'node:http';
@@ -41,6 +42,7 @@ import { createDesktopRuntimes } from ${JSON.stringify(imports.runtimes)};
 import { createDesktopHttpServer } from ${JSON.stringify(imports.server)};
 import { runBrowserCheck } from ${JSON.stringify(imports['browser-check'])};
 import { installDesktopNavigationPolicy } from ${JSON.stringify(imports['preview-navigation'])};
+import { fetchLocalOllama } from ${JSON.stringify(imports['local-ollama-http'])};
 app.setPath('userData', ${JSON.stringify(profile)});
 app.on('window-all-closed', () => {});
 const profile = ${JSON.stringify(profile)}, model = ${JSON.stringify(liveModel)}, liveBase = ${JSON.stringify(liveBase)};
@@ -65,7 +67,7 @@ app.whenReady().then(async () => {
         // No authored completion, tool call, source file or metadata is injected.
         const turn = request.url === '/api/chat' ? fixture.toolTurns + fixture.plainTurns : null;
         if (turn) writeFileSync(${JSON.stringify(join(output, 'provider-request-'))}+turn+'.json',Buffer.concat(chunks));
-        const upstream = await fetch(new URL(request.url,liveBase),{method:request.method,signal:controller.signal,...(chunks.length?{headers:{'content-type':'application/json'},body:Buffer.concat(chunks)}:{})});
+        const upstream = await fetchLocalOllama(new URL(request.url,liveBase),{method:request.method,redirect:'error',signal:controller.signal,...(chunks.length?{headers:{'content-type':'application/json'},body:Buffer.concat(chunks)}:{})});
         response.statusCode=upstream.status;response.setHeader('Content-Type',upstream.headers.get('content-type')||'application/json');
         const actualChunks=[]; const rawPath=${JSON.stringify(join(output, 'provider-response-'))}+turn+'.ndjson'; if(turn)writeFileSync(rawPath,Buffer.alloc(0)); let fullyForwarded=false;
         try { if(upstream.body)for await(const chunk of upstream.body){actualChunks.push(Buffer.from(chunk));if(turn)appendFileSync(rawPath,chunk);response.write(chunk);} fullyForwarded=true; }
@@ -73,7 +75,7 @@ app.whenReady().then(async () => {
         return response.end();
       }
       throw new Error('Genuine QA requires actual provider forwarding');
-    } catch { if(response.headersSent)response.destroy();else {response.statusCode=502;response.end(JSON.stringify({ error:'The synthetic test forwarder could not complete the actual upstream request' }));} }
+    } catch(error) {fixture.transportErrors??=[];fixture.transportErrors.push({name:error?.name,causeCode:error?.cause?.code,code:error?.code}); if(response.headersSent)response.destroy();else {response.statusCode=502;response.end(JSON.stringify({ error:'The synthetic test forwarder could not complete the actual upstream request' }));} }
   });
   await new Promise(done => protocol.listen(0,'127.0.0.1',done));
   const base = 'http://127.0.0.1:' + protocol.address().port;
@@ -97,30 +99,54 @@ app.whenReady().then(async () => {
 }).catch(error=>{console.error('Genuine workflow harness startup failed:',error.message);app.exit(1);});
 `;
 const entry = join(output, 'harness.ts'), bundled = join(output, 'harness.cjs');
-const sourcePaths = ['package-lock.json', 'apps/desktop/package.json', 'packages/office-contracts/src/local-models.ts', 'scripts/desktop-genuine-quality-cases.mjs', 'apps/desktop/src/office.ts', 'apps/desktop/src/runtimes.ts', 'apps/desktop/src/workflows.ts', 'apps/desktop/src/workspace-tools.ts', 'apps/desktop/src/browser-check.ts', 'apps/desktop/src/server.ts', 'apps/desktop/src/database.ts', 'apps/office-api/src/runs.ts', 'apps/office-api/src/manager.ts', 'packages/office-contracts/src/desktop.ts', 'apps/web/src/components/DesktopWorkflows.tsx', 'apps/web/dist/index.html'];
-const fingerprint = async () => Object.fromEntries(await Promise.all(sourcePaths.map(async path => [path, createHash('sha256').update(await readFile(join(root, path))).digest('hex')])));
+async function sourceFiles(directory) {
+  const entries = await readdir(join(root,directory), {withFileTypes:true}); const files=[];
+  for(const entry of entries.sort((a,b)=>a.name.localeCompare(b.name))) {
+    const path=join(directory,entry.name); assert.ok(!entry.isSymbolicLink(),'Source fingerprint does not follow symlinks');
+    if(entry.isDirectory())files.push(...await sourceFiles(path));else if(entry.isFile())files.push(path);
+  }
+  return files;
+}
+const getSourcePaths = async () => ['package-lock.json','apps/desktop/package.json','scripts/desktop-genuine-quality-cases.mjs','scripts/test-desktop-genuine-quality.mjs','scripts/desktop-qa-focus.mjs',...await sourceFiles('apps/desktop/src'),...await sourceFiles('apps/office-api/src'),...await sourceFiles('apps/office-api/drizzle'),...await sourceFiles('packages/office-contracts/src'),...await sourceFiles('apps/web/src'),...await sourceFiles('apps/web/dist')].sort();
+const hashPaths = async paths => Object.fromEntries(await Promise.all(paths.map(async path => [path, await readFile(resolve(root,path)).then(data=>createHash('sha256').update(data).digest('hex')).catch(error=>'unreadable:'+error.code)])));
+const fingerprint = async () => hashPaths(await getSourcePaths());
 const sourceSHA256 = await fingerprint();
 await writeFile(entry, harness);
-await build({ entryPoints: [entry], outfile: bundled, bundle: true, platform: 'node', format: 'cjs', external: ['electron'], packages: 'bundle', tsconfig: join(root, 'apps/desktop/tsconfig.json') });
-assert.deepEqual(await fingerprint(), sourceSHA256, 'Source changed during QA harness bundling. Use a stable source snapshot.');
+const buildReceipt = await build({ absWorkingDir:root,entryPoints:[entry],outfile:bundled,bundle:true,platform:'node',format:'cjs',external:['electron'],packages:'bundle',metafile:true,tsconfig:join(root,'apps/desktop/tsconfig.json') });
+assert.deepEqual(await fingerprint(),sourceSHA256,'Source changed during QA harness bundling. Use a stable source snapshot.');
+const transitiveInputs = Object.keys(buildReceipt.metafile.inputs).map(path=>resolve(root,path)).sort();
+const transitiveInputSHA256 = await hashPaths(transitiveInputs);
+await writeFile(join(output,'bundle-metafile.json'),JSON.stringify(buildReceipt.metafile,null,2));
+const compiledBundleSHA256 = createHash('sha256').update(await readFile(bundled)).digest('hex');
 
 const evidence = { kind: 'actual-desktop-genuine-independent-product-quality-e2e', productCase, acceptanceGoal: contract.goal, syntheticOwnerOnly: true, nativeProviderLoginTested: false, modelInferenceTested: !!liveBase, assertions: [], decisions: [], screenshots: [], errors: [], fixture: null };
 evidence.sourceSHA256 = sourceSHA256;
+evidence.transitiveInputSHA256 = transitiveInputSHA256;
+evidence.compiledBundleSHA256 = compiledBundleSHA256;
+evidence.fingerprintScope = 'All desktop/API/contracts/web source, runtime SQL migrations, independent driver/contracts/focus helper, every served web asset, actual esbuild transitive inputs, immutable compiled harness, root lock and desktop package';
 evidence.startedAtUtc = new Date().toISOString();
 const productDeadline = Date.parse(evidence.startedAtUtc) + 30 * 60_000;
 const driverSource = await readFile(fileURLToPath(import.meta.url));
 evidence.harnessSHA256 = createHash('sha256').update(driverSource).digest('hex');
 await writeFile(join(output, 'driver-source.mjs'), driverSource);
 await writeFile(join(output, 'owner-contract-source.mjs'), await readFile(join(root, 'scripts/desktop-genuine-quality-cases.mjs')));
-let application, page, activeProject, activeTask, activeWorker;
+let application, page, activeProject, activeTask, activeWorker, applicationIdentity;
+function processIdentity(pid) { try {const raw=readFileSync('/proc/'+pid+'/stat','utf8');return {pid,startTimeTicks:raw.slice(raw.lastIndexOf(')')+2).trim().split(/\s+/)[19]};}catch{return null;} }
+function stopOwnedApplication(reason) {
+  const child=application?.process();if(!child || child.exitCode!==null)return;
+  const current=processIdentity(child.pid);if(process.platform==='linux'&&(!current||current.startTimeTicks!==applicationIdentity?.startTimeTicks))return;
+  evidence.forcedCleanup={reason,identity:current||{pid:child.pid},target:'exact ChildProcess created by this synthetic QA launch'};child.kill('SIGKILL');
+}
+async function bounded(operation,milliseconds,label) {let timer;try{return await Promise.race([operation,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Timed out: '+label)),milliseconds);})]);}finally{clearTimeout(timer);} }
+const outerWatchdog=setTimeout(()=>{evidence.outerBudgetExceeded=true;stopOwnedApplication('35-minute overall synthetic QA watchdog');},35*60_000);outerWatchdog.unref();
 const check = (condition, message) => { assert.ok(condition, message); evidence.assertions.push(message); console.log('PASS ' + message); };
 const pause = milliseconds => new Promise(done => setTimeout(done, milliseconds));
 async function api(path, method = 'GET', body, expected = 200) {
-  const result = await page.evaluate(async ({ path, method, body }) => { const response = await fetch(path, { method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) }); return { status: response.status, body: await response.json() }; }, { path, method, body });
+  const result = await bounded(page.evaluate(async ({ path, method, body }) => { const response = await fetch(path, { method, signal:AbortSignal.timeout(15_000), ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) }); return { status: response.status, body: await response.json() }; }, { path, method, body }),20_000,'protected synthetic Office API '+method+' '+path);
   assert.equal(result.status, expected, `${method} ${path}: ${result.body?.error?.message ?? 'unexpected status'}`);
   return result.body;
 }
-const fixtureState = () => application.evaluate(() => globalThis.__officeWorkflowQa.state());
+const fixtureState = () => bounded(application.evaluate(() => globalThis.__officeWorkflowQa.state()),10_000,'synthetic fixture state');
 async function officeTab(projectId, tab) {
   await page.evaluate(({ projectId, tab }) => { location.hash = `/office/${projectId}/${tab}`; }, { projectId, tab });
   await page.getByRole('heading', { name: tab === 'approvals' ? 'Approvals' : tab === 'tasks' ? 'Tasks' : 'Results', exact: true }).waitFor();
@@ -155,7 +181,8 @@ async function approveTaskAndContinue(projectId, workflow, title) {
 }
 try {
   application = await _electron.launch({ executablePath: process.env.AMP_WORKFLOW_TEST_EXECUTABLE ?? createRequire(import.meta.url)('electron'), args: [bundled], env: { ...process.env }, timeout: 30_000 });
-  page = await application.firstWindow();
+  applicationIdentity=processIdentity(application.process().pid);evidence.applicationIdentity=applicationIdentity;
+  page = await application.firstWindow();page.setDefaultTimeout(20_000);page.setDefaultNavigationTimeout(30_000);
   await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor();
   page.on('pageerror', error => evidence.errors.push(error.message.slice(0, 500)));
   const { project } = await api('/api/projects', 'POST', { name: 'Genuine ' + productCase + ' product QA', goal: 'Exercise actual bounded repair and visual result delivery', template: 'blank' }, 201);
@@ -214,7 +241,7 @@ try {
     await officeTab(project.id, 'results');
     const getFrame = () => waitUntil(async () => page.frames().find(candidate => candidate.url().includes(`/results/${result.id}/preview`)), 'genuine generated product preview');
     let frame = await getFrame();
-    const click = async selector => { ({ frame } = await focusDesktopQaPreview(application, page, result.id)); await frame.locator(selector).focus(); await frame.evaluate(() => window.focus()); await frame.waitForFunction(() => document.hasFocus()); await frame.locator(selector).click({ delay: 50 }); };
+    const click = async selector => { ({ frame } = await focusDesktopQaPreview(application, page, result.id)); await frame.locator(selector).focus(); await frame.evaluate(() => window.focus()); await frame.waitForFunction(() => document.hasFocus(),null,{timeout:5_000}); await frame.locator(selector).click({ delay: 50 }); };
     const reload = async () => {
       const expected = await frame.evaluate(() => Object.fromEntries(Array.from({length:localStorage.length},(_,index)=>{const key=localStorage.key(index);return [key,localStorage.getItem(key)];})));
       await waitUntil(async()=>{const {state}=await api(`/api/projects/${project.id}/results/${result.id}/preview-state`); return state.sourceHash===createHash('sha256').update(result.content).digest('hex') && Object.keys(state.data).length===Object.keys(expected).length && Object.keys(expected).every(key=>state.data[key]===expected[key]);}, 'actual preview storage acknowledgement before reload');
@@ -223,10 +250,11 @@ try {
     evidence.ownerAcceptance = { case: productCase, resultId: result.id, sourceSha256: createHash('sha256').update(result.content).digest('hex'), status: 'checking' };
     await writeFile(join(output, 'genuine-product.html'), result.content);
     try {
-      await contract.accept({ frame, getFrame, check, click, reload });
-      check(await frame.locator('h1').count() > 0, 'Product contains a visible primary heading');
-      const unnamedControls = await frame.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea,select,button')].filter(element => !((element.getAttribute('aria-label') || element.getAttribute('title') || (element.tagName === 'BUTTON' ? element.textContent : '') || [...(element.labels || [])].map(label => label.textContent).join('')).trim())).map(element => element.id || element.className || element.tagName));
-      check(unnamedControls.length === 0, 'All visible product inputs and buttons have accessible names: ' + JSON.stringify(unnamedControls));
+      const observations=await contract.accept({frame,getFrame,check,click,reload});if(observations)evidence.ownerAcceptance.observations=observations;
+      check(await frame.locator('h1:visible').count() > 0, 'Product contains a visible primary heading');
+      evidence.accessibilityScope='Visible native controls checked for labels/aria-label/aria-labelledby/title; selected naming heuristic, not a full WCAG audit';
+      const unnamedControls = await frame.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea,select,button')].filter(element=>element.checkVisibility({visibilityProperty:true,checkOpacity:true})).filter(element => !((element.getAttribute('aria-label') || (element.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>document.getElementById(id)?.textContent||'').join(' ') || element.getAttribute('title') || (element.tagName === 'BUTTON' ? element.textContent : '') || [...(element.labels || [])].map(label => label.textContent).join('')).trim())).map(element => element.id || element.className || element.tagName));
+      check(unnamedControls.length === 0, 'Visible product inputs/buttons have labels or ARIA names in the selected naming check: ' + JSON.stringify(unnamedControls));
       await frame.locator('html').screenshot({ path: join(output, 'product-preview.png') }); evidence.screenshots.push('product-preview.png');
       evidence.ownerAcceptance.status = 'passed';
     } catch (error) {
@@ -273,14 +301,22 @@ try {
   if (application) evidence.fixture = await fixtureState().catch(() => null);
   throw error;
 } finally {
-  evidence.finalSourceSHA256 = await fingerprint();
-  evidence.sourceUnchangedDuringRun = JSON.stringify(evidence.finalSourceSHA256) === JSON.stringify(sourceSHA256);
-  evidence.finishedAtUtc = new Date().toISOString();
-  evidence.elapsedSeconds = (Date.parse(evidence.finishedAtUtc) - Date.parse(evidence.startedAtUtc)) / 1000;
-  await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
-  if (application) { await application.evaluate(() => globalThis.__officeWorkflowQa?.shutdown()).catch(() => {}); await application.close().catch(() => {}); }
+  if(application) {
+    evidence.cleanup={shutdown:'pending',closed:false};
+    try {await bounded(application.evaluate(()=>globalThis.__officeWorkflowQa?.shutdown()),15_000,'owned Office shutdown');evidence.cleanup.shutdown='completed';}catch(error){evidence.cleanup.shutdown=error.message;}
+    try {await bounded(application.close(),15_000,'owned Electron close');evidence.cleanup.closed=true;}catch(error){evidence.cleanup.closeError=error.message;stopOwnedApplication('owned Electron close exceeded finite grace');await pause(250);evidence.cleanup.closed=application.process().exitCode!==null;}
+  }
+  clearTimeout(outerWatchdog);
+  evidence.finalSourceSHA256=await fingerprint();
+  evidence.finalTransitiveInputSHA256=await hashPaths(transitiveInputs);
+  evidence.sourceUnchangedDuringRun=JSON.stringify(evidence.finalSourceSHA256)===JSON.stringify(sourceSHA256)&&JSON.stringify(evidence.finalTransitiveInputSHA256)===JSON.stringify(transitiveInputSHA256);
+  evidence.compiledBundleUnchanged=createHash('sha256').update(await readFile(bundled)).digest('hex')===compiledBundleSHA256;
+  evidence.finishedAtUtc=new Date().toISOString();
+  evidence.elapsedSeconds=(Date.parse(evidence.finishedAtUtc)-Date.parse(evidence.startedAtUtc))/1000;
+  evidence.finalVerdict=!evidence.failure&&!evidence.outerBudgetExceeded&&evidence.ownerAcceptance?.status==='passed'&&evidence.sourceUnchangedDuringRun&&evidence.compiledBundleUnchanged&&evidence.errors.length===0&&evidence.cleanup?.closed&&evidence.cleanup.shutdown==='completed'&&!evidence.forcedCleanup?'passed':evidence.failure?'failed':'incomplete-or-source-changed';
+  await writeFile(join(output,'evidence.json'),JSON.stringify(evidence,null,2));
 }
 const saved = JSON.parse(await readFile(join(output, 'evidence.json'), 'utf8'));
 assert.equal(saved.failure, undefined);
-assert.equal(saved.sourceUnchangedDuringRun, true, 'Source changed during genuine acceptance; repeat on a stable reviewed candidate');
+assert.equal(saved.finalVerdict,'passed','Overall genuine QA requires successful product checks, stable full source/asset closure, no frontend errors and closed owned resources');
 console.log(JSON.stringify({ output, assertions: saved.assertions.length, ownerFixtureDecisions: saved.decisions.length, screenshots: saved.screenshots.length, realModelInference: !!liveBase }));

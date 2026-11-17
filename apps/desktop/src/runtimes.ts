@@ -11,6 +11,7 @@ import { concurrencyLimit, ollamaMetadata, ollamaPullProgress, ollamaRemote, oll
 import { collectNativeModels, isLocalModelIdentifier, isNativeModelIdentifier, listCodexModels, type NativeModelCatalog } from './runtimes/model-catalog.js';
 import { LOCAL_MODEL_CONTEXT_TOKENS, LOCAL_MODEL_INPUT_BYTES } from '../../office-api/src/delivery-workflow.js';
 import { createWorkspaceTools, workspaceToolDefinitions, type BrowserCheckInput, type BrowserCheckResult } from './workspace-tools.js';
+import { fetchLocalOllama, LocalOllamaHttpError } from './local-ollama-http.js';
 
 export interface JobScope { projectId: string; workerId: string; workDirectory: string; expectedAccount?: string; /** Trusted workflow flag; never accepted directly from a renderer request. */ workspaceTools?: boolean; }
 interface StoredJob extends DesktopJobInfo {
@@ -134,7 +135,7 @@ function nativeProvider(input: ProviderRunInput): DesktopProvider {
 }
 function safeMessage(error: unknown, fallback: string): string {
   // Deliberately do not display raw provider errors: they may contain auth data.
-  return error instanceof RuntimeError ? error.message : fallback;
+  return error instanceof RuntimeError || error instanceof LocalOllamaHttpError ? error.message : fallback;
 }
 class RuntimeError extends Error {}
 const persistenceFailureMessage = 'The local runtime could not save its recent state. Check disk space and permissions, then review the saved run before continuing. Durability is not confirmed.';
@@ -167,7 +168,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   const nativeProcesses = new Set<CodexRpc>();
   const claudeProcesses = new Set<ClaudeQueryLike>();
   const env = subscriptionEnvironment(options.baseEnvironment);
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? fetchLocalOllama;
   const claudeSubscriptionAllowed = options.testOnlyClaudeSubscription === true && typeof options.claudeQuery === 'function';
   let disposed = false, control: Promise<CodexRpc> | null = null, statusCache: { at: number; value: DesktopProviderStatus[] } | null = null;
   let statusReading: Promise<DesktopProviderStatus[]> | null = null;

@@ -1,0 +1,242 @@
+{
+  "kind": "actual-isolated-electron-browser-check",
+  "sourceSHA256": "50223d770bfa7e0060084e526f482fa32d4fdd95df8fbe623b9c4a5b6d535246",
+  "nativeLoginTested": false,
+  "modelInferenceTested": false,
+  "assertions": [
+    "interactive HTML: owned checker window was destroyed",
+    "Actual HTML fill/click/assert steps and bounded localStorage work",
+    "Evidence distinguishes ephemeral check storage from persistence",
+    "failed assertion: owned checker window was destroyed",
+    "A false UI assertion fails actual verification",
+    "JavaScript runtime error: owned checker window was destroyed",
+    "Actual JavaScript exceptions fail verification",
+    "network and file isolation: owned checker window was destroyed",
+    "Network-blocked source remains a failed check with actual renderer errors",
+    "Generated HTML sent zero requests to the protected loopback target",
+    "Positive control actually reaches owned UDP STUN and TCP TURN listeners",
+    "WebRTC transport isolation: owned checker window was destroyed",
+    "Restricted main/iframe WebRTC sent zero UDP STUN packets or TCP TURN connections",
+    "native and popup isolation: owned checker window was destroyed",
+    "Generated HTML has no Node, require, Office cookies or allowed popup",
+    "storage isolation: owned checker window was destroyed",
+    "A new check cannot read a previous check storage value",
+    "active cancellation: owned checker window was destroyed",
+    "Cancelling an active unresponsive renderer ends its check",
+    "hard renderer deadline: owned checker window was destroyed",
+    "An unresponsive generated script cannot exceed the native check deadline",
+    "No checker issued a loopback HTTP request"
+  ],
+  "checks": [
+    {
+      "name": "interactive HTML",
+      "passed": true,
+      "checks": [
+        {
+          "name": "Rendered document",
+          "passed": true,
+          "message": "The isolated document rendered content at a 1200 by 800 viewport."
+        },
+        {
+          "name": "Check-only storage",
+          "passed": true,
+          "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+        },
+        {
+          "name": "1. fill #task",
+          "passed": true,
+          "message": "The field was filled and input/change events were dispatched."
+        },
+        {
+          "name": "2. click #add",
+          "passed": true,
+          "message": "A DOM click was dispatched; this is not a trusted physical pointer event."
+        },
+        {
+          "name": "3. assert_value #task",
+          "passed": true,
+          "message": "The field has the expected value."
+        },
+        {
+          "name": "4. assert_text #status",
+          "passed": true,
+          "message": "Expected text is present."
+        },
+        {
+          "name": "Renderer errors",
+          "passed": true,
+          "message": "No renderer error messages were observed during these checks."
+        }
+      ]
+    },
+    {
+      "name": "failed assertion",
+      "passed": false,
+      "checks": [
+        {
+          "name": "Rendered document",
+          "passed": true,
+          "message": "The isolated document rendered content at a 1200 by 800 viewport."
+        },
+        {
+          "name": "Check-only storage",
+          "passed": true,
+          "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+        },
+        {
+          "name": "1. assert_text #status",
+          "passed": false,
+          "message": "Expected text is missing."
+        },
+        {
+          "name": "Renderer errors",
+          "passed": true,
+          "message": "No renderer error messages were observed during these checks."
+        }
+      ]
+    },
+    {
+      "name": "JavaScript runtime error",
+      "passed": false,
+      "checks": [
+        {
+          "name": "Rendered document",
+          "passed": true,
+          "message": "The isolated document rendered content at a 1200 by 800 viewport."
+        },
+        {
+          "name": "Check-only storage",
+          "passed": true,
+          "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+        },
+        {
+          "name": "Renderer errors",
+          "passed": false,
+          "message": "The renderer recorded 1 error messages. Review the generated document."
+        }
+      ]
+    },
+    {
+      "name": "network and file isolation",
+      "passed": false,
+      "checks": [
+        {
+          "name": "Rendered document",
+          "passed": true,
+          "message": "The isolated document rendered content at a 1200 by 800 viewport."
+        },
+        {
+          "name": "Check-only storage",
+          "passed": true,
+          "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+        },
+        {
+          "name": "Renderer errors",
+          "passed": false,
+          "message": "The renderer recorded 4 error messages. Review the generated document."
+        }
+      ]
+    },
+    {
+      "name": "WebRTC transport isolation",
+      "passed": true,
+      "checks": [
+        {
+          "name": "Rendered document",
+          "passed": true,
+          "message": "The isolated document rendered content at a 1200 by 800 viewport."
+        },
+        {
+          "name": "Check-only storage",
+          "passed": true,
+          "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+        },
+        {
+          "name": "Renderer errors",
+          "passed": true,
+          "message": "No renderer error messages were observed during these checks."
+        }
+      ]
+    },
+    {
+      "name": "native and popup isolation",
+      "passed": true,
+      "checks": [
+        {
+          "name": "Rendered document",
+          "passed": true,
+          "message": "The isolated document rendered content at a 1200 by 800 viewport."
+        },
+        {
+          "name": "Check-only storage",
+          "passed": true,
+          "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+        },
+        {
+          "name": "1. assert_text #state",
+          "passed": true,
+          "message": "Expected text is present."
+        },
+        {
+          "name": "Renderer errors",
+          "passed": true,
+          "message": "No renderer error messages were observed during these checks."
+        }
+      ]
+    },
+    {
+      "name": "storage isolation",
+      "passed": true,
+      "checks": [
+        {
+          "name": "Rendered document",
+          "passed": true,
+          "message": "The isolated document rendered content at a 1200 by 800 viewport."
+        },
+        {
+          "name": "Check-only storage",
+          "passed": true,
+          "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+        },
+        {
+          "name": "1. assert_text #state",
+          "passed": true,
+          "message": "Expected text is present."
+        },
+        {
+          "name": "Renderer errors",
+          "passed": true,
+          "message": "No renderer error messages were observed during these checks."
+        }
+      ]
+    },
+    {
+      "name": "active cancellation",
+      "passed": false,
+      "checks": [
+        {
+          "name": "Browser check",
+          "passed": false,
+          "message": "The browser check was cancelled."
+        }
+      ]
+    },
+    {
+      "name": "hard renderer deadline",
+      "passed": false,
+      "checks": [
+        {
+          "name": "Browser check",
+          "passed": false,
+          "message": "The isolated browser check reached its 10-second time limit."
+        }
+      ]
+    }
+  ],
+  "rtcPositiveControl": {
+    "udpPackets": 12,
+    "tcpConnections": 4,
+    "udpTarget": "owned-loopback",
+    "tcpTarget": "owned-loopback"
+  }
+}

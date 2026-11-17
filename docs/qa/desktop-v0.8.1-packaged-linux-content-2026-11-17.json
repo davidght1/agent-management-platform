@@ -1,0 +1,116 @@
+{
+  "checkedAtUtc": "2026-11-17T10:10:06.621281+00:00",
+  "packagePath": "/workspace/agent-management-platform/outputs/desktop/linux-unpacked",
+  "sourceHead": "738481f6ecf3a0df53c6ba11e81dbd1ce802cd4e",
+  "sourceIdentitySha256": "860760a7f00df8327b92848b476c244509fc807a87d30a6a4ce34c9c866a1f4a",
+  "sourceManifestFiles": 600,
+  "application": {
+    "name": "@amp/desktop",
+    "version": "0.8.1",
+    "dependencies": {
+      "@anthropic-ai/claude-agent-sdk": "0.3.322",
+      "@openai/codex": "0.167.1"
+    },
+    "devDependencies": null
+  },
+  "files": 173,
+  "totalLogicalBytes": 1425742119,
+  "symlinks": [],
+  "forbiddenProfileCredentialDatabaseKeyNames": [],
+  "knownAdvisoryOrDevToolPackages": [],
+  "knownAdvisoryOrDevToolBundleSources": [],
+  "bundleSourceCount": 160,
+  "sourceCopies": {
+    "resources/app/dist/main.cjs": {
+      "matchesBuiltSource": true,
+      "sha256": "7a11063c83fe3ccd1cde4e01db061a708f5403c391c34ed78a612f8954df5ec3"
+    },
+    "resources/app/dist/main.cjs.map": {
+      "matchesBuiltSource": true,
+      "sha256": "76616c46748fa3a9ffb3d42d95628fd8f28addb616dbaee21c7df08c8f37cf9d"
+    },
+    "resources/web/index.html": {
+      "matchesBuiltSource": true,
+      "sha256": "1be9303e663c03a3da51b1bcfd7b5174ec81bbeae540bf45f8a084381be0318c"
+    },
+    "resources/web": {
+      "allFilesMatchBuiltSource": true,
+      "fileCount": 4
+    },
+    "resources/drizzle": {
+      "allFilesMatchBuiltSource": true,
+      "fileCount": 27
+    },
+    "resources/icons": {
+      "allFilesMatchBuiltSource": true,
+      "fileCount": 3
+    }
+  },
+  "packagedPackages": [
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk-linux-x64",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk-linux-x64-musl",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/package.json",
+      "name": "@openai/codex",
+      "version": "0.167.1-linux-x64"
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex/package.json",
+      "name": "@openai/codex",
+      "version": "0.167.1"
+    }
+  ],
+  "mainSha256": "7a11063c83fe3ccd1cde4e01db061a708f5403c391c34ed78a612f8954df5ec3",
+  "executableSha256": "68515da4b2af884d5cacf8c734ae8bb9b87fb0c57463813e1d5fed1b31758989",
+  "largeNativeProviderFiles": [
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "bytes": 341914128,
+      "sha256": "bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478",
+      "matchesLockedInstalledPackageFile": true
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl/claude",
+      "bytes": 328374856,
+      "sha256": "9bed6cfc5d2420b673a0b9fe41c71533a02904935cbc3b4cd110302d475fee6f",
+      "matchesLockedInstalledPackageFile": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host",
+      "bytes": 79217936,
+      "sha256": "cd8de3a734f67ecab31fd6064e3aa8a68dac7785f5135bbb1709981b09a8b6a8",
+      "matchesLockedInstalledPackageFile": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+      "bytes": 320186856,
+      "sha256": "dd5bfdf19d794dcc6fb482d2d5a2d9fb31d11f6caa44b303bb72890d461e8a02",
+      "matchesLockedInstalledPackageFile": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-resources/voice/bin/codex-voice-host",
+      "bytes": 40487744,
+      "sha256": "a64937621d84187301a134b70a9446d72102a96d956c0a3b587fb5f9fb1f3c34",
+      "matchesLockedInstalledPackageFile": true
+    }
+  ],
+  "packagedRuntime": {
+    "electron": "45.3.3",
+    "chrome": "156.0.8078.100",
+    "node": "24.22.3",
+    "v8": "15.6.75.57-electron.0"
+  }
+}

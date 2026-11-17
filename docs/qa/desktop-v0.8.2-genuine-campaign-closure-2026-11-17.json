@@ -1,0 +1,147 @@
+{
+  "kind": "closed-genuine-free-local-model-quality-campaign",
+  "closedAtUtc": "2026-11-17T15:13:46Z",
+  "platform": "Isolated Linux CPU / official Ollama0.40.16 / Electron45.3.3; final source0.8.2",
+  "models": [
+    "qwen3:4b-instruct-2507-q4_K_M",
+    "qwen3.5:4b-q4_K_M"
+  ],
+  "concurrentInferences": 1,
+  "paidApiUsed": false,
+  "productionUserOfficesUsed": false,
+  "outcomes": {
+    "finalCounter": {
+      "actualGeneratedSourceBytes": 932,
+      "sha256": "55910e87a9ef56a9ff5c6654ebba32c92914ec510d55768fa6e252f4ec595c22",
+      "genuineWorkflow": "failed: model used unrelated check selectors; singleattempt",
+      "independentExactSourceReplay": "passed10assertions including trusted0→1→2; Draft only, no forged completion/acceptance"
+    },
+    "taskboard": "Initial+two authorized repair cycles did not achieve accepted product. Actual filtered-delete defect and missing labels preserved. Final original controller interruption is separately recorded; native20min still cancelled without new rewrite. No thirdgeneration.",
+    "stock": {
+      "initialBytes": 9071,
+      "initialSha256": "7da186ccfdd2d56a45a9d6f071ab183d496da313f003f7fea9a5d9b77d1adc99",
+      "initialIndependentReplay": "failed whitespace error alert; static valid-save/class/search defects",
+      "repair1Bytes": 8281,
+      "repair1Sha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+      "repair1IndependentReplay": "failed actual duplicate nameErr SyntaxError +first alert requirement",
+      "repair2": "Native20min exhausted after genuine list/read and partial rewrite generation; NO completed replacement or check. The retained source is the prior exact genuine seed, not new output. Final source replay failed same actual SyntaxError/alert; no furtherrepair."
+    },
+    "csv": {
+      "bytes": 8210,
+      "sha256": "4e39b309072f51c321988135015b0a4be360e6b014c48150428f19802c8a53ec",
+      "workflow": "failed/cancelled after original3attempts/30min. One actual browser check failed amount-cell assertion. Attempt2 false repair/check narrative had no toolcalls and was not trusted.",
+      "independentFirstMixedInput": "Failed count requirement: quoted comma valid row rejected; actual visible2/$9.50 vs expected3/22.00 and original error lines misattributed. Later parsing edge tests not reached.",
+      "previewSecurityObservation": "Markup-looking name attempted blocked img-src; no successful XSS execution claimed."
+    },
+    "manager": {
+      "actualPlainInferenceCount": 1,
+      "selectedModel": "qwen3:4b-instruct-2507-q4_K_M",
+      "unchangedBuilderModel": "qwen3.5:4b-q4_K_M",
+      "technicalAssertionsPassed": 20,
+      "technicalVerdict": "execution-evidence-complete-human-review-required",
+      "semanticVerdict": "failed: unsupported never-built/tested/rendered/executed absolutes and invented global approval dependency",
+      "consent": "Exact pending DB consent unchanged/unconsumed; no builderrun or hidden tool action.",
+      "priorProbeFailures": "Two QA-only setup/callback/cleanup failures preserved; neither reached model inference."
+    }
+  },
+  "sourceIntegrity": "Each final0.8.2 case/replay retained unchanged source/transitive input/served-asset/bundle hashes and verified cleanup. Earlier intermediate success/source change and interrupted controller evidence remain explicitly qualified.",
+  "newSyntaxDiagnosticsLiveLimit": "Final Stock model did not invoke the requested initial check, so no new diagnostic was received in that run. Controlled parser coverage belongs to root/reliability evidence; do not invent live exposure.",
+  "cleanup": {
+    "owner": "qa-2026-11-17-genuine-quality",
+    "processes": [
+      {
+        "resource": "engine-process.json",
+        "expectedPid": 32562,
+        "expectedStartTimeTicks": "8316061",
+        "before": {
+          "pid": 32562,
+          "state": "S",
+          "parentPid": 1,
+          "processGroup": 32562,
+          "startTimeTicks": "8316061"
+        },
+        "ownedGroupMembers": [
+          {
+            "pid": 32562,
+            "state": "S",
+            "parentPid": 1,
+            "processGroup": 32562,
+            "startTimeTicks": "8316061"
+          },
+          {
+            "pid": 32563,
+            "state": "S",
+            "parentPid": 32562,
+            "processGroup": 32562,
+            "startTimeTicks": "8316061"
+          },
+          {
+            "pid": 32564,
+            "state": "S",
+            "parentPid": 32563,
+            "processGroup": 32562,
+            "startTimeTicks": "8316062"
+          },
+          {
+            "pid": 64400,
+            "state": "S",
+            "parentPid": 32564,
+            "processGroup": 32562,
+            "startTimeTicks": "10226353"
+          }
+        ],
+        "remainingActive": []
+      },
+      {
+        "resource": "display-process.json",
+        "expectedPid": 32656,
+        "expectedStartTimeTicks": "8318677",
+        "before": {
+          "pid": 32656,
+          "state": "S",
+          "parentPid": 1,
+          "processGroup": 32656,
+          "startTimeTicks": "8318677"
+        },
+        "ownedGroupMembers": [
+          {
+            "pid": 32656,
+            "state": "S",
+            "parentPid": 1,
+            "processGroup": 32656,
+            "startTimeTicks": "8318677"
+          }
+        ],
+        "remainingActive": []
+      }
+    ],
+    "engineListenerStillOpen": false,
+    "displaySocketExists": false,
+    "privateHomeRemovedWithoutReadingKeys": true,
+    "globalHomeUnchanged": true,
+    "timeUtc": "2026-11-17T15:12:09Z"
+  },
+  "evidenceSha256": {
+    "counter-qwen3-4b-instruct-v082-final/evidence.json": "18c7c292e949a0a9cdee3d725a52bc82bc642c7e6891101031c09230c7d2aa79",
+    "counter-v082-independent-owner-replay/evidence.json": "a365357eab9c0424bb5c7d4b2594b4aebd619112b5b796bcbd94384ac1ae8516",
+    "taskboard-repair2-qwen35-4b-final/continuation-terminal-evidence.json": "6214124f5bb3172231903024b0c0ef14b2436898d6d01524a7ac2d3f6942b0ce",
+    "stock-qwen35-4b-final-strong-oracles/evidence.json": "c1c731a50f9967697333c97d1bc81556e9fd53b1738ac03698fa370f057688cb",
+    "stock-independent-owner-replay-final/evidence.json": "6d991b25a500faa84f4b3697dd7b0fbb80dd7fef8e28c631acd76367806d3a7c",
+    "stock-repair1-qwen35-4b-final/evidence.json": "b86cad304eab030f4e1589a53a983560961230aeffbd656210618e6ab71cc633",
+    "stock-repair1-independent-owner-replay-final/evidence.json": "f149d01baa7f5ba8d85cf8cb0a8683381a766d24c523b2f724f5f59a61548f86",
+    "csv-qwen3-4b-instruct-final-strong-oracles/evidence.json": "9d11a41ec89b3f11dbb1278d6fa98ccd7fb02096f1db8f075db5bb22f7482dce",
+    "csv-independent-owner-replay-final/evidence.json": "c583b30a06d467a027c41d5c8dc59fa8963a677b705cbf3bc3f82c4fd6546d8c",
+    "csv-independent-owner-replay-final/human-visible-failure-review.json": "c90edf09b884fe27c96468095f33f6b93a2f147a1b2a2abf4fd7fe6227f897a5",
+    "manager-qwen3-general-real-briefing-v3/evidence.json": "7021659793cb2ac7f4e780ae6547558eefc473ba5924bcd9a2b31587e69c06dd",
+    "manager-qwen3-general-real-briefing-v3/human-semantic-review.json": "efe49c1a2969fc149b060f88b914790d6e952e112a8c8da3d6f4dd1638e53496",
+    "stock-repair2-qwen3-4b-instruct-v082-final/evidence.json": "147e6384f24b075497525aa4270cc8cac36d9f7898be2c20235f645b84d465f9",
+    "stock-repair2-independent-owner-replay-v082-final/evidence.json": "835bed241f0d613d8d23ca73eec2bd86c1015da807475d4b727ae46de18dbcbd",
+    "cleanup-evidence.json": "ba447456a54e5727c9610628f5037cb803b1ad937ec098c2f6001ad83efe7fe3"
+  },
+  "limits": [
+    "Selected scenarios only; no universal bug-free/smartest/unlimited-compute claim.",
+    "No real Windows Ollama/native subscription/provider-account login inference verified in this Linux campaign.",
+    "No qualifying source-stable genuine automatic model workflow passed today; one final-source real generated counter passed separate owner replay.",
+    "Model narrative completion is not product correctness; actual failed checks and owner acceptance remain authoritative."
+  ]
+}

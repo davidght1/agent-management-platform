@@ -1,0 +1,239 @@
+{
+  "checkedAtUtc": "2026-11-17T14:53:38.361487+00:00",
+  "runId": 44101133921,
+  "acceptedAttempt": 2,
+  "sourceCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "status": "completed",
+  "conclusion": "success",
+  "bothJobsPassed": true,
+  "installerDraftReleaseId": 448761798,
+  "allSixCuratedZipHashesAndLengthsVerified": true,
+  "signatureHostProbeArtifactAttempt": 1,
+  "signatureHostProbeSourceCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "signatureHostProbeArtifactReusedExplicitly": true,
+  "installedAssertions": {
+    "localSuites": [
+      {
+        "name": "model-download",
+        "assertions": 7,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "desktop-ui",
+        "assertions": 116,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "knowledge",
+        "assertions": 18,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "edit-conflicts",
+        "assertions": 12,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "chat",
+        "assertions": 14,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "workflows",
+        "assertions": 68,
+        "passed": true,
+        "skipped": []
+      }
+    ],
+    "localSuiteTotal": 235,
+    "previewAssertions": 31,
+    "installedTotal": 266,
+    "coordinatorOwnershipAssertionsSeparate": 10,
+    "managedRuntimeAssertionsSeparate": 18,
+    "sourceBrowserAssertionsSeparate": 22,
+    "sourceAuthoredWorkflowAssertionsSeparate": 26
+  },
+  "windowsSourceUnitTests": {
+    "passed": 1126,
+    "skipped": 9,
+    "total": 1135,
+    "filesPassed": 87,
+    "filesSkipped": 1,
+    "filesTotal": 88,
+    "skipReasons": "7PostgreSQL cases lack TEST_DATABASE_URL on Windows;1POSIX terminal and1POSIX backup-symlink case explicitly skip Windows. All covered by1135/0skip Foundation run44101133981."
+  },
+  "workflowScenarioSkips": [],
+  "actualOutage": {
+    "coordinatorAndWorkflowTested": true,
+    "nonceMatches": true,
+    "nonceSha256": "a08e9acd5ca1513af6828154270fc4fab6be98677fbb297ad8fbfbb8a61f110a",
+    "originalPid": 2236,
+    "restartedPid": 9000,
+    "newerOwnedProcessIdentity": true,
+    "sameModelStore": true,
+    "sameVerifiedExecutableSha256": "4ccefcbfecc50fb6526471adabbc20869dd614e29e351120b15083cb174b0b8a",
+    "adoptedExistingService": false,
+    "offlineGuard": "api-409",
+    "explicitRecoveryRunId": "2bad4e58-ba46-4a13-95f8-5f2d904e8ef9",
+    "explicitRecoveryStatus": "completed",
+    "provider": "ollama",
+    "runtime": "ollama",
+    "model": "qwen3:0.6b",
+    "recoveryOutputContainsReady": true,
+    "recoveryIsNewExplicitWorkNotAutoResume": true
+  },
+  "ownedCleanupAndInterruption": {
+    "ownServiceStopped": true,
+    "noAdoption": true,
+    "interruptionTested": true,
+    "reconciliationTested": true,
+    "interruptedRunId": "74633b5d-d3a4-41f2-b4be-2d0cf4a2a23f",
+    "reconciledTaskStatus": "failed",
+    "restoredOutput": {
+      "bytes": 38,
+      "sha256": "bf3442542dfe20f5940d360ef6bfe889939680b82591855f04a9a7b901c426dc"
+    },
+    "verifiedOwnedStopReceipt": {
+      "verifiedOwnedTree": true,
+      "ownedTarget": "trusted-electron-main",
+      "observedDescendants": 5,
+      "remainingOwnedProcesses": 0,
+      "launcherExited": true
+    },
+    "stopDiagnostics": [
+      {
+        "purpose": "crash-scenario",
+        "outcome": "owned-tree-stopped"
+      },
+      {
+        "purpose": "cleanup",
+        "outcome": "owned-tree-stopped"
+      }
+    ]
+  },
+  "modelRuntime": {
+    "engineVersion": "0.40.16",
+    "model": "qwen3:0.6b",
+    "coldDownloadAndCancelResumeTested": true,
+    "actualProductionAuthenticodeVerified": true,
+    "actualProductionSignatureStatus": "Valid",
+    "signatureSource": "actual-production-Authenticode-verification",
+    "repeatAuthenticodeQuery": false,
+    "nativeOwnerLoginTested": false,
+    "paidInferenceTested": false
+  },
+  "sourceBindings": {
+    "sourceHashComparisons": [
+      {
+        "path": "apps/desktop/src/office.ts",
+        "sha256": "1f3ffa6c85a3b28692c0e7496467381abf7813455080cfc03f3068c3634fecf7",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/desktop/src/runtimes.ts",
+        "sha256": "88337c1862224aa22c78fb92e8f000005280f8586808d680fc87f6b26102f861",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/desktop/src/workflows.ts",
+        "sha256": "1628bed2f13323e1f0a1e514a8366d03f628757aa504dd9b0fd97eb85e569a59",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/desktop/src/workspace-tools.ts",
+        "sha256": "3b6a3b7684af5292fd27e31d2466b89613281a3a2897b27a0278de6119ce68ff",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/desktop/src/browser-check.ts",
+        "sha256": "50223d770bfa7e0060084e526f482fa32d4fdd95df8fbe623b9c4a5b6d535246",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/desktop/src/server.ts",
+        "sha256": "1f27c97a9aa678ac23998838127ab989be764ddf70ae1e9c87a516fc5fc2b9a0",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/desktop/src/database.ts",
+        "sha256": "2fe42bd5075aa2432b16b797984669caf2cb44c9109a286165a09acc2a294ddb",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/office-api/src/runs.ts",
+        "sha256": "fbab6cd424ccf351f63cbbb8f2f04def65bd3c639350e5c1a93fd4a307d24bb7",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/office-api/src/manager.ts",
+        "sha256": "370504568acabca0093b5fecd17c6318ca9c5c5fc2cbc3212c1d6b8fdf70a0ec",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "packages/office-contracts/src/desktop.ts",
+        "sha256": "99a44f4b8f44da0df659ab4527c2cfd9f6a875ad72826671362dff47390357de",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/web/src/components/DesktopWorkflows.tsx",
+        "sha256": "506e0c471547c797399ff40ac0863fa6dd0b9dab721b6c91ccb7984128e16c0a",
+        "matchesTargetOrApprovedBuiltWeb": true
+      },
+      {
+        "path": "apps/web/dist/index.html",
+        "sha256": "e74bb3cd11bfd5c3fa0e8bc5445c094a6a751055271109c0e62053019d236fae",
+        "matchesTargetOrApprovedBuiltWeb": true
+      }
+    ],
+    "allSourceAndHarnessHashesVerified": true,
+    "workspaceToolsPrivacyFixSha256": "3b6a3b7684af5292fd27e31d2466b89613281a3a2897b27a0278de6119ce68ff",
+    "previewIsAuthoredFixtureNotGeneratedModelOutput": true,
+    "sourceWorkflowSyntheticOwnerOnly": true,
+    "sourceWorkflowRealInferenceTested": false,
+    "rtcPositiveControl": {
+      "udpPackets": 6,
+      "tcpConnections": 4,
+      "udpTarget": "owned-private-interface",
+      "tcpTarget": "owned-loopback"
+    }
+  },
+  "installerMetadataAndReceipt": {
+    "version": "0.8.2",
+    "assetId": 759418663,
+    "advertisedAndReceiptBytes": 368415172,
+    "advertisedAndReceiptSha256": "9c9bc2e9e96ec6dc527e2f43dd348667272aa878f4ca861a03dd7713195e98f8",
+    "installerExitCode": 0,
+    "shortcutVerified": true,
+    "installedExecutableFound": true,
+    "sourceAndValidationCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+    "nativeVersions": [
+      {
+        "tool": "codex",
+        "version": "codex-cli 0.167.1"
+      },
+      {
+        "tool": "claude-code",
+        "version": "2.1.322 (Claude Code)"
+      }
+    ],
+    "exeAndSidecarByteVerificationOwner": "parent root; no EXE or sidecar downloaded by this agent"
+  },
+  "attempt1FailurePreserved": {
+    "manifestPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt1-preserved-manifest.json",
+    "failedStage": "official engine update metadata acquisition/validation before archive/signature/process work",
+    "underlyingCauseProven": false,
+    "retryWasSingleBoundedRootOwnedDiagnosticSameSourceAndGuards": true
+  },
+  "limits": {
+    "noLivePerRunCancelControl": true,
+    "cancellationCapability": "There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately.",
+    "noPaidNativeOwnerAcceptanceClaim": true,
+    "noUniversalModelProductQualityOrBugFreeClaim": true
+  },
+  "noPromotionReuploadRebuildRepositoryOrGuardEditsByThisAgent": true
+}

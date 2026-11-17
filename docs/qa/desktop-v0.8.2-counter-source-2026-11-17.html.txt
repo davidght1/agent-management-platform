@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genuine Counter</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 100px;
+        }
+        #count {
+            font-size: 2rem;
+            margin: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>Genuine Counter</h1>
+    <p id="count">0</p>
+    <button id="increment">Increment</button>
+    <script>
+        document.getElementById('increment').addEventListener('click', function () {
+            let count = parseInt(document.getElementById('count').textContent) || 0;
+            count += 1;
+            document.getElementById('count').textContent = count;
+        });
+    </script>
+</body>
+</html>

@@ -2,5 +2,6 @@
 *.ps1 text eol=crlf
 # Preserve captured model-response bytes for source/provenance comparisons.
 docs/qa/*.txt -text
-# These byte-exact model artifacts retain their original trailing spaces too.
+# Captured model/audit-program artifacts retain original whitespace byte for byte.
 docs/qa/*.html.txt -whitespace
+docs/qa/*.mjs.txt -whitespace

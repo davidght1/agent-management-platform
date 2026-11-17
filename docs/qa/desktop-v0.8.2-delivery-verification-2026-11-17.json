@@ -1,0 +1,44 @@
+{
+  "checkedAtUtc": "2026-11-17T15:00:25.509669+00:00",
+  "repositoryPrivate": true,
+  "sourceCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "annotatedTag": "v0.8.2",
+  "tagObjectSha": "f977679c44356ee91a9f874a04eae61754dce35d",
+  "releaseId": 448761798,
+  "releaseUrl": "https://github.com/davidght1/agent-management-platform/releases/tag/v0.8.2",
+  "draft": false,
+  "prerelease": true,
+  "acceptedWindowsRunId": 44101133921,
+  "acceptedWindowsRunAttempt": 2,
+  "acceptedFoundationRunId": 44101133981,
+  "allSevenAssetIdentitiesPreserved": true,
+  "rebuiltOrReuploaded": false,
+  "installerAndSidecarByteVerified": true,
+  "assets": [
+    {
+      "name": "Agent-Office-Setup-0.8.2.exe",
+      "assetId": 759418663,
+      "bytes": 368415172,
+      "sha256": "9c9bc2e9e96ec6dc527e2f43dd348667272aa878f4ca861a03dd7713195e98f8"
+    },
+    {
+      "name": "Agent-Office-Setup-0.8.2.exe.sha256",
+      "assetId": 759419408,
+      "bytes": 96,
+      "sha256": "b1007ae49a6e424ed23ecb20215da2f56cd66481a56f681b4bbb350701554fe1"
+    }
+  ],
+  "installedAssertions": 266,
+  "sourceTests": 1135,
+  "sourceTestsSkipped": 0,
+  "nativeOwnerPositiveTested": false,
+  "productQualityAtPublication": {
+    "counterSource": "independent replay passed, Draft preserved",
+    "counterAutomatedWorkflow": "failed",
+    "managerSemanticAccuracy": "failed",
+    "initialComplexProducts": "failed",
+    "lastStockFeedbackRepair": "in progress; separate final campaign receipt"
+  },
+  "localExport": "/workspace/exports/Agent-Office-0.8.2",
+  "publishedAt": "2026-11-17T14:59:25Z"
+}

@@ -1,0 +1,66 @@
+{
+  "kind": "genuine-counter-source-pass-distinct-from-automated-workflow-failure",
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
+  "sourceBytes": 932,
+  "sourceSha256": "55910e87a9ef56a9ff5c6654ebba32c92914ec510d55768fa6e252f4ec595c22",
+  "automatedWorkflow": {
+    "genuineOutcome": {
+      "status": "failed",
+      "detail": "The repair attempt budget was reached. Review the preserved checks and output before creating another workflow.",
+      "attempts": 1,
+      "checks": [
+        {
+          "passed": false,
+          "scope": "Recorded sandbox browser interactions and assertions on this exact standalone HTML source; owner review remains required.",
+          "detail": "Use check_html on index.html with browser interactions followed by behavioral assertions that exercise the requested behavior. Include click/fill then assert_text/assert_value. Static or visibility-only checks do not verify interactive behavior.",
+          "runId": "a636d33d-c027-49f0-bfa0-a2b441a2ba08",
+          "attempt": 1,
+          "checkedAt": "2026-11-17T14:20:09.107Z"
+        }
+      ]
+    },
+    "failure": "Genuine local model produced a file that passed actual recorded browser checks",
+    "sourceUnchangedDuringRun": true,
+    "compiledBundleUnchanged": true,
+    "cleanup": {
+      "shutdown": "completed",
+      "closed": true
+    },
+    "elapsedSeconds": 371.78,
+    "finalVerdict": "failed"
+  },
+  "independentReplay": {
+    "ownerAcceptance": {
+      "case": "counter",
+      "resultId": "953ade5d-6513-4b96-a38e-79b99a3c6b61",
+      "sourceSha256": "55910e87a9ef56a9ff5c6654ebba32c92914ec510d55768fa6e252f4ec595c22",
+      "previewSourceHash": "3ee894304c2ca3a0e99cf510faa46afdc5aaa1141c4c7e2478cfc567bfc1eb81",
+      "status": "passed",
+      "feedbackSaved": true
+    },
+    "assertions": [
+      "Independent replay office contains its own Manager",
+      "Actual draft Result preserves the archived genuine source byte-for-byte",
+      "Counter starts at zero",
+      "First real click increments to one",
+      "Second real click increments to two",
+      "Product contains a visible primary heading",
+      "Visible controls have computed accessible names",
+      "Independent replay feedback preserves draft status without forged completion or acceptance",
+      "Independent owner replay performed no model inference or native tool run",
+      "The Office renderer has no uncaught error during independent archive replay"
+    ],
+    "errors": [],
+    "sourceUnchangedDuringRun": true,
+    "compiledBundleUnchanged": true,
+    "cleanup": {
+      "shutdown": "completed",
+      "closed": true
+    },
+    "elapsedSeconds": 2.561,
+    "finalVerdict": "passed"
+  },
+  "originalReceiptSha256": "18c7c292e949a0a9cdee3d725a52bc82bc642c7e6891101031c09230c7d2aa79",
+  "replayReceiptSha256": "a365357eab9c0424bb5c7d4b2594b4aebd619112b5b796bcbd94384ac1ae8516",
+  "scope": "Actual model source passes trusted0→1→2/control/preview checks. Original model chose nonexistent selectors and failed workflow verification. Replay retains Draft; no completed run, Ready, acceptance or task Done is forged."
+}

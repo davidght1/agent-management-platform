@@ -1,0 +1,239 @@
+{
+  "runId": 44101133921,
+  "acceptedAttempt": 2,
+  "sourceCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "factsPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-acceptance-facts.json",
+  "zipVerificationPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-zip-verification.json",
+  "foundationFactsPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-foundation-exact-facts.json",
+  "linuxPackageProofPath": "/workspace/scratch/qa-2026-11-17/supply-chain/linux-package-content-receipt-v082-7b7.json",
+  "preservedAttempt1Manifest": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt1-preserved-manifest.json",
+  "assets": [
+    {
+      "assetId": 759443898,
+      "releaseId": 448761798,
+      "tag": "qa-windows-44101133921-2-windows-installer",
+      "artifactAttempt": 2,
+      "name": "Agent-Office-Build-workflow-source.zip",
+      "bytes": 676422,
+      "sha256": "6621a2dc4857ecc71fa3dda9660869605cd99662be635b2735aa6d0047a1cee9",
+      "verifiedAdvertisedShaAndLength": true,
+      "localPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-zips/Agent-Office-Build-workflow-source.zip",
+      "curatedJsonPngOnly": true,
+      "entries": [
+        {
+          "path": "agent-office-html-browser-checks/evidence.json",
+          "bytes": 8194
+        },
+        {
+          "path": "agent-office-build-workflow/evidence.json",
+          "bytes": 9778
+        },
+        {
+          "path": "agent-office-build-workflow/task-approval.png",
+          "bytes": 89106
+        },
+        {
+          "path": "agent-office-build-workflow/file-permission.png",
+          "bytes": 178163
+        },
+        {
+          "path": "agent-office-build-workflow/workflow-checks.png",
+          "bytes": 153177
+        },
+        {
+          "path": "agent-office-build-workflow/interactive-result-feedback.png",
+          "bytes": 120943
+        },
+        {
+          "path": "agent-office-build-workflow/cancelled-workflow.png",
+          "bytes": 172874
+        }
+      ]
+    },
+    {
+      "assetId": 759444167,
+      "releaseId": 448761798,
+      "tag": "qa-windows-44101133921-2-windows-installer",
+      "artifactAttempt": 2,
+      "name": "Agent-Office-Managed-Ollama-acceptance.zip",
+      "bytes": 1614,
+      "sha256": "99ee8804f43b5b23138ef528f66bc1731c29aee4fb7ac2e7c117b55ccc814364",
+      "verifiedAdvertisedShaAndLength": true,
+      "localPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-zips/Agent-Office-Managed-Ollama-acceptance.zip",
+      "curatedJsonPngOnly": true,
+      "entries": [
+        {
+          "path": "evidence.json",
+          "bytes": 3604
+        }
+      ]
+    },
+    {
+      "assetId": 759443683,
+      "releaseId": 448761798,
+      "tag": "qa-windows-44101133921-2-windows-installer",
+      "artifactAttempt": 2,
+      "name": "Agent-Office-Windows-acceptance.zip",
+      "bytes": 1720,
+      "sha256": "2558e004752ce2e78073795c8b13a588ebfc5f31be12cd5f21678d71b7390e2f",
+      "verifiedAdvertisedShaAndLength": true,
+      "localPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-zips/Agent-Office-Windows-acceptance.zip",
+      "curatedJsonPngOnly": true,
+      "entries": [
+        {
+          "path": "installer-diagnostics.json",
+          "bytes": 7695
+        },
+        {
+          "path": "installation-evidence.json",
+          "bytes": 764
+        }
+      ]
+    },
+    {
+      "assetId": 759444624,
+      "releaseId": 448761798,
+      "tag": "qa-windows-44101133921-2-windows-installer",
+      "artifactAttempt": 2,
+      "name": "Agent-Office-Windows-local-E2E.zip",
+      "bytes": 946389,
+      "sha256": "e357bd100bdaaea28af9ee9c8b814e9a32a2563c21334c1a06b9d08e81a371b8",
+      "verifiedAdvertisedShaAndLength": true,
+      "localPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-zips/Agent-Office-Windows-local-E2E.zip",
+      "curatedJsonPngOnly": true,
+      "entries": [
+        {
+          "path": "windows-local-evidence.json",
+          "bytes": 3338
+        },
+        {
+          "path": "model-download/evidence.json",
+          "bytes": 2038
+        },
+        {
+          "path": "model-download/actual-model-download-completed.png",
+          "bytes": 45550
+        },
+        {
+          "path": "desktop-ui/evidence.json",
+          "bytes": 19189
+        },
+        {
+          "path": "desktop-ui/interactive-result.png",
+          "bytes": 49288
+        },
+        {
+          "path": "desktop-ui/office.png",
+          "bytes": 312153
+        },
+        {
+          "path": "workflows/workflow-evidence.json",
+          "bytes": 41242
+        },
+        {
+          "path": "workflows/workflow-office-isolation.png",
+          "bytes": 47680
+        },
+        {
+          "path": "workflows/workflow-active-before-interruption.png",
+          "bytes": 76746
+        },
+        {
+          "path": "workflows/workflow-restart-recovered.png",
+          "bytes": 80110
+        },
+        {
+          "path": "knowledge/evidence.json",
+          "bytes": 1578
+        },
+        {
+          "path": "knowledge/memory-conflict.png",
+          "bytes": 66511
+        },
+        {
+          "path": "edit-conflicts/evidence.json",
+          "bytes": 1290
+        },
+        {
+          "path": "edit-conflicts/organization-conflict.png",
+          "bytes": 96307
+        },
+        {
+          "path": "edit-conflicts/worker-conflict.png",
+          "bytes": 95757
+        },
+        {
+          "path": "chat/evidence.json",
+          "bytes": 1623
+        },
+        {
+          "path": "chat/chat-order-preserved.png",
+          "bytes": 86267
+        }
+      ]
+    },
+    {
+      "assetId": 759444378,
+      "releaseId": 448761798,
+      "tag": "qa-windows-44101133921-2-windows-installer",
+      "artifactAttempt": 2,
+      "name": "Agent-Office-Windows-preview-reliability.zip",
+      "bytes": 272999,
+      "sha256": "c41b10a3ae82ad7a3bda09ed4651f022d810c4b4b15e632f781702a17065dcf0",
+      "verifiedAdvertisedShaAndLength": true,
+      "localPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-zips/Agent-Office-Windows-preview-reliability.zip",
+      "curatedJsonPngOnly": true,
+      "entries": [
+        {
+          "path": "evidence.json",
+          "bytes": 7228
+        },
+        {
+          "path": "actual-preview-export.json",
+          "bytes": 82
+        },
+        {
+          "path": "actual-retained-preview-export.json",
+          "bytes": 94
+        },
+        {
+          "path": "preview-data-saved.png",
+          "bytes": 76838
+        },
+        {
+          "path": "preview-conflict-preserved.png",
+          "bytes": 65183
+        },
+        {
+          "path": "preview-runtime-diagnostic.png",
+          "bytes": 69692
+        },
+        {
+          "path": "preview-kind-change-preserved.png",
+          "bytes": 68543
+        }
+      ]
+    },
+    {
+      "assetId": 759331291,
+      "releaseId": 448728689,
+      "tag": "qa-windows-44101133921-1-windows-signature-host-probe",
+      "artifactAttempt": 1,
+      "name": "Agent-Office-Windows-signature-host.zip",
+      "bytes": 1217,
+      "sha256": "0e8161c52abd5a3dfada08561c46893cecd3c328a2167aa9f979f11b304520ec",
+      "verifiedAdvertisedShaAndLength": true,
+      "localPath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-attempt2-zips/Agent-Office-Windows-signature-host.zip",
+      "curatedJsonPngOnly": true,
+      "entries": [
+        {
+          "path": "evidence.json",
+          "bytes": 2540
+        }
+      ]
+    }
+  ],
+  "signatureHostProbeArtifactAttempt": 1,
+  "installerAndSidecarOwnership": "parent root",
+  "promotionPerformed": false
+}

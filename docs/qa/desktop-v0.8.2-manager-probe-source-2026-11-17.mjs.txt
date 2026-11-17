@@ -1,0 +1,378 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { constants, readFileSync, readdirSync } from 'node:fs';
+import { lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { DatabaseSync, backup } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+
+// Standalone synthetic-only Manager evidence. Never launch concurrently with
+// other genuine inference. No old keys, jobs, sessions or auth files are read.
+const repoRoot = '/workspace/agent-management-platform';
+assert.equal(process.platform, 'linux', 'This probe verifies owned Linux process identities; other platforms require separate cleanup validation');
+const requireRepo = createRequire(join(repoRoot, 'package.json'));
+const { build } = requireRepo('esbuild');
+const { _electron } = requireRepo('playwright-core');
+const driverPath = fileURLToPath(import.meta.url);
+const sourceProfile = resolve(process.env.AMP_MANAGER_SOURCE_PROFILE || '/workspace/scratch/qa-2026-11-17/genuine-quality/taskboard-repair2-qwen35-4b-final/profile-nLMGoq');
+const sourceReceiptPath = join(dirname(sourceProfile), 'continuation-terminal-evidence.json');
+const sourceDatabasePath = join(sourceProfile, 'office.sqlite');
+const managerModel = 'qwen3:4b-instruct-2507-q4_K_M';
+const builderModel = 'qwen3.5:4b-q4_K_M';
+const preflightOnly = process.env.AMP_MANAGER_PREFLIGHT_ONLY === '1';
+const liveBase = process.env.AMP_MANAGER_LIVE_OLLAMA_URL;
+assert.ok(preflightOnly || liveBase, 'Set AMP_MANAGER_LIVE_OLLAMA_URL to the existing owned isolated Ollama origin; this script never installs or starts an engine');
+if (liveBase) {
+  const address = new URL(liveBase);
+  assert.ok(address.protocol === 'http:' && address.hostname === '127.0.0.1' && address.port && !address.username && !address.password && address.pathname === '/' && !address.search && !address.hash, 'Only an explicit private loopback Ollama origin is supported');
+}
+const output = process.env.AMP_MANAGER_TEST_OUTPUT ? resolve(process.env.AMP_MANAGER_TEST_OUTPUT) : await mkdtemp(join(dirname(driverPath), 'evidence-'));
+await mkdir(output, { recursive: true });
+assert.deepEqual(await readdir(output), [], 'Use a fresh evidence directory; retain every earlier outcome');
+assert.ok(!output.startsWith(sourceProfile + '/') && output !== sourceProfile, 'Evidence cannot overwrite or be placed in the original profile');
+assert.equal(await realpath(sourceProfile), sourceProfile, 'The exact source profile must be a regular non-linked directory');
+assert.ok((await lstat(sourceDatabasePath)).isFile() && !(await lstat(sourceDatabasePath)).isSymbolicLink(), 'The source database must be a regular file');
+const terminalReceiptBytes = await readFile(sourceReceiptPath);
+const terminalReceipt = JSON.parse(terminalReceiptBytes.toString('utf8'));
+assert.equal(terminalReceipt.kind, 'actual-genuine-case-manual-terminal-continuation');
+assert.equal(terminalReceipt.syntheticOwnerOnly, true);
+assert.equal(terminalReceipt.actualRun.status, 'cancelled');
+assert.equal(terminalReceipt.actualWorkflow.status, 'blocked');
+assert.deepEqual(terminalReceipt.cleanup?.remainingActive, [], 'The source synthetic application must have been stopped');
+const ownerId = terminalReceipt.actualWorkflow.owner_id;
+const projectId = terminalReceipt.actualWorkflow.project_id;
+const builderId = terminalReceipt.actualWorkflow.worker_id;
+const oldRunId = terminalReceipt.actualRun.id;
+const oldWorkflowId = terminalReceipt.actualWorkflow.id;
+for (const id of [ownerId, projectId, builderId, oldRunId, oldWorkflowId]) assert.match(id, /^[a-f0-9-]{36}$/i);
+function processIdentity(pid) {
+  if (process.platform !== 'linux') return null;
+  try { const raw = readFileSync('/proc/' + pid + '/stat', 'utf8'); const fields = raw.slice(raw.lastIndexOf(')') + 2).trim().split(/\s+/); return { pid: Number(pid), state: fields[0], parentPid: Number(fields[1]), startTimeTicks: fields[19] }; } catch { return null; }
+}
+const sameLiveProcess = identity => { if (!identity) return false; const current = processIdentity(identity.pid); return current && current.state !== 'Z' && current.startTimeTicks === identity.startTimeTicks; };
+for (const identity of terminalReceipt.cleanup?.members || []) assert.ok(!sameLiveProcess(identity), 'A source synthetic Electron process is still active; do not copy a live profile');
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+async function sourceFile(name, optional = false) {
+  let handle;
+  try {
+    const path = join(sourceProfile, name), initial = await lstat(path);
+    assert.ok(initial.isFile() && !initial.isSymbolicLink() && initial.nlink === 1 && initial.size <= 64 * 1024 * 1024, 'Only bounded regular main/WAL source files can be copied');
+    handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+    const before = await handle.stat();
+    assert.ok(before.isFile() && before.nlink === 1 && before.dev === initial.dev && before.ino === initial.ino && before.size <= 64 * 1024 * 1024, 'Source file identity changed before reading');
+    const bytes = await bounded(handle.readFile(), 15_000, 'file-only source read');
+    const after = await handle.stat();
+    assert.ok(before.dev === after.dev && before.ino === after.ino && before.size === bytes.length && before.size === after.size && before.mtimeMs === after.mtimeMs && before.ctimeMs === after.ctimeMs, 'Source file changed while copying');
+    return { identity: { exists: true, bytes: bytes.length, sha256: sha256(bytes) }, bytes };
+  } catch (error) { if (optional && error.code === 'ENOENT') return { identity: { exists: false } }; throw error; }
+  finally { await handle?.close(); }
+}
+async function sourceDatabaseIdentity() {
+  return Object.fromEntries(await Promise.all(['office.sqlite', 'office.sqlite-wal'].map(async name => {
+    return [name, (await sourceFile(name, name.endsWith('-wal'))).identity];
+  })));
+}
+async function bounded(operation, milliseconds, label) {
+  let timer;
+  try { return await Promise.race([operation, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Timed out: ' + label)), milliseconds); })]); }
+  finally { clearTimeout(timer); }
+}
+const sourceBefore = await sourceDatabaseIdentity();
+const profile = await mkdtemp(join(output, 'profile-'));
+const staging = await mkdtemp(join(output, 'source-staging-'));
+for (const name of ['office.sqlite', 'office.sqlite-wal']) {
+  const original = await sourceFile(name, name.endsWith('-wal'));
+  assert.deepEqual(original.identity, sourceBefore[name], 'Quiescent original main/WAL changed before staging');
+  if (original.identity.exists) await writeFile(join(staging, name), original.bytes, { flag: 'wx', mode: 0o600 });
+}
+const sourceAfterPhysicalCopy = await sourceDatabaseIdentity();
+assert.deepEqual(sourceAfterPhysicalCopy, sourceBefore, 'File-only staging must preserve original main/WAL bytes and presence');
+const priorFailureDirectory = join(dirname(driverPath), '..', 'manager-qwen3-general-real-briefing');
+const priorFailure = { receipt: join(priorFailureDirectory, 'prelaunch-failure-receipt.json'), driver: join(priorFailureDirectory, 'failed-prelaunch-driver.mjs'), driverSha256: 'de3cce17a9f3472fa9829810c938b12b7f36864f719e9fb8dcb70e45604c649a', classification: 'Prior QA prelaunch failed before app/inference: read-only original SQLite opening created an empty WAL. Main bytes remained unchanged. Aux files were retained, not claimed restored.' };
+assert.equal(sha256(await readFile(priorFailure.driver)), priorFailure.driverSha256, 'Keep the original failed driver unchanged');
+await readFile(priorFailure.receipt);
+const secondFailureDirectory = join(dirname(driverPath), '..', 'manager-qwen3-general-real-briefing-v2');
+const secondFailure = { receipt: join(secondFailureDirectory, 'failed-probe-v2-receipt.json'), driver: join(secondFailureDirectory, 'failed-manager-v2-driver.mjs'), driverSha256: '83aeb2570f6416958da73bd5914a0c97ca0ae5f71d9901fb89ffa66590f8c009', classification: 'QA callback/cleanup failure after pending-approval setup; zero provider requests and incomplete evidence, not a model outcome.' };
+assert.equal(sha256(await readFile(secondFailure.driver)), secondFailure.driverSha256); await readFile(secondFailure.receipt);
+const copyReceipt = { kind: 'file-only-synthetic-sqlite-staging', preflightOnly, originalOpenedBySQLite: false, sourceBefore, sourceAfterPhysicalCopy, staging, profile, priorFailure, priorProbeFailures: [priorFailure, secondFailure], driverSha256: sha256(await readFile(driverPath)), copied: ['office.sqlite', ...(sourceBefore['office.sqlite-wal'].exists ? ['office.sqlite-wal'] : [])], note: 'Original SHM/auth/jobs/config are never opened or copied. Current original main/WAL baseline includes any preserved earlier auxiliary-file change; this is not a restoration claim.' };
+await writeFile(join(output, 'source-copy-receipt.json'), JSON.stringify(copyReceipt, null, 2));
+let sourceDatabase;
+const sourceMetadata = {};
+try {
+  sourceDatabase = new DatabaseSync(join(staging, 'office.sqlite'), { readOnly: true });
+  sourceDatabase.exec('PRAGMA query_only=ON');
+  assert.deepEqual(sourceDatabase.prepare('PRAGMA integrity_check').all().map(row => row.integrity_check), ['ok']);
+  assert.deepEqual(sourceDatabase.prepare('PRAGMA foreign_key_check').all(), []);
+  assert.equal(sourceDatabase.prepare('SELECT count(*) AS n FROM projects WHERE owner_id<>?').get(ownerId).n, 0, 'The source belongs only to its recorded synthetic owner');
+  sourceMetadata.connections = sourceDatabase.prepare('SELECT id,provider,status FROM provider_connections ORDER BY id').all();
+  sourceMetadata.nativeConnections = sourceDatabase.prepare('SELECT id,backend,generation FROM desktop_connections ORDER BY id').all();
+  assert.ok(sourceMetadata.connections.length > 0 && sourceMetadata.connections.every(row => row.provider === 'ollama'), 'Do not reuse a profile with API or subscription credentials');
+  assert.equal(sourceMetadata.nativeConnections.length, sourceMetadata.connections.length);
+  assert.ok(sourceMetadata.nativeConnections.every(row => row.backend === 'ollama' && sourceMetadata.connections.some(connection => connection.id === row.id)), 'Only inert synthetic local Ollama handles may be reconnected');
+  assert.equal(sourceDatabase.prepare("SELECT count(*) AS n FROM runs WHERE provider<>'ollama' OR runtime<>'ollama'").get().n, 0);
+  assert.equal(sourceDatabase.prepare("SELECT count(*) AS n FROM runs WHERE status IN ('starting','running')").get().n, 0, 'The original database must contain no active runs; never forge a stopped state');
+  assert.equal(sourceDatabase.prepare("SELECT count(*) AS n FROM desktop_workflows WHERE status='running' OR stop_pending=1").get().n, 0, 'The source must contain no active or unconfirmed workflow');
+  sourceMetadata.oldRun = sourceDatabase.prepare('SELECT id,project_id,worker_id,task_id,provider,runtime,model,status,error FROM runs WHERE id=?').get(oldRunId);
+  assert.ok(sourceMetadata.oldRun && sourceMetadata.oldRun.status === 'cancelled' && sourceMetadata.oldRun.project_id === projectId && sourceMetadata.oldRun.worker_id === builderId);
+  sourceMetadata.oldWorkflow = sourceDatabase.prepare('SELECT id,project_id,worker_id,task_id,status,phase,checks_json FROM desktop_workflows WHERE id=? AND owner_id=?').get(oldWorkflowId, ownerId);
+  assert.ok(sourceMetadata.oldWorkflow && sourceMetadata.oldWorkflow.status === 'blocked' && sourceMetadata.oldWorkflow.project_id === projectId && sourceMetadata.oldWorkflow.worker_id === builderId);
+  sourceMetadata.builder = sourceDatabase.prepare('SELECT id,project_id,runtime,model,is_manager FROM workers WHERE id=? AND project_id=?').get(builderId, projectId);
+  assert.ok(sourceMetadata.builder && sourceMetadata.builder.runtime === 'ollama' && sourceMetadata.builder.model === builderModel && sourceMetadata.builder.is_manager === 0);
+  const others = sourceDatabase.prepare('SELECT id,goal FROM projects WHERE owner_id=? AND id<>?').all(ownerId, projectId);
+  sourceMetadata.canaries = others.filter(row => typeof row.goal === 'string' && row.goal.startsWith('PRIVATE_OTHER_OFFICE_')).map(row => ({ projectId: row.id, value: row.goal }));
+  assert.ok(sourceMetadata.canaries.length > 0, 'The preserved synthetic profile must contain an actual other-office canary');
+  await bounded(backup(sourceDatabase, join(profile, 'office.sqlite')), 60_000, 'data-only SQLite consistent backup');
+} finally { sourceDatabase?.close(); }
+assert.deepEqual(await sourceDatabaseIdentity(), sourceBefore, 'The consistent backup must preserve source main/WAL bytes and presence');
+copyReceipt.sourceAfterStagedBackup = await sourceDatabaseIdentity();
+copyReceipt.stagedBackupCompleted = true; copyReceipt.completedAtUtc = new Date().toISOString();
+await writeFile(join(output, 'source-copy-receipt.json'), JSON.stringify(copyReceipt, null, 2));
+if (preflightOnly) { console.log(JSON.stringify({ output, preflightOnly: true, originalOpenedBySQLite: false, originalMainWalUnchanged: true, stagedBackupCompleted: true, appLaunched: false, inferenceRequests: 0 })); process.exit(0); }
+const evidence = {
+  kind: 'actual-desktop-genuine-manager-report-evidence', syntheticOwnerOnly: true, nativeProviderLoginTested: false,
+  arguments: { argv: process.argv, repoRoot, sourceProfile, sourceReceiptPath, output, liveBase, managerModel, builderModel, electronExecutable: process.env.AMP_MANAGER_TEST_EXECUTABLE || requireRepo('electron') },
+  sourceReceiptSha256: sha256(terminalReceiptBytes), sourceDatabaseBefore: sourceBefore, sourceDatabasePreservedAfterCopy: true,
+  sourceIdentity: { ownerId, projectId, builderId, oldRunId, oldWorkflowId },
+  sourceMetadata: { ...sourceMetadata, canaries: sourceMetadata.canaries.map(({ projectId: id, value }) => ({ projectId: id, sha256: sha256(value) })) },
+  copiedData: ['regular main/WAL file-only copy into disposable staging; node:sqlite backup opens staging only'], excludedData: ['runtime/jobs.json', 'native sessions', 'provider auth files', 'keys/config', 'browser profile', 'workspaces', 'original SQLite SHM'],
+  sourceCopyReceipt: copyReceipt,
+  sourceCopyLimit: 'A 60-second watcher bounds the backup wait; hard cancellation of the native SQLite backup is not attested. No inference starts before a successful copy and byte-preservation check.',
+  reconnectPolicy: 'Only the copied inert Ollama handle is explicitly reconnected with a fresh in-memory encryption key. Previous unconsumed approvals can be invalidated; a new actual approval is created afterwards.',
+  checkScope: 'Actual blocked workflow, cancelled run and fresh pending task approval; no historical job toolEvidence/check detail is invented.',
+  semanticReview: { status: 'pending-human-review', required: 'Read actual response against the captured factual snapshot. Provider completion alone does not prove semantic correctness.' },
+  assertions: [], errors: [], decisions: [], startedAtUtc: new Date().toISOString(),
+};
+const canaries = sourceMetadata.canaries.map(row => row.value);
+const check = (condition, message) => { assert.ok(condition, message); evidence.assertions.push(message); console.log('PASS ' + message); };
+const prelude = [
+  "import {app,BrowserWindow} from 'electron';",
+  'import {createDesktopOffice} from ' + JSON.stringify(join(repoRoot, 'apps/desktop/src/office.ts')) + ';',
+  'import {openDesktopDatabase} from ' + JSON.stringify(join(repoRoot, 'apps/desktop/src/database.ts')) + ';',
+  'import {createDesktopRuntimes} from ' + JSON.stringify(join(repoRoot, 'apps/desktop/src/runtimes.ts')) + ';',
+  'import {createDesktopHttpServer} from ' + JSON.stringify(join(repoRoot, 'apps/desktop/src/server.ts')) + ';',
+  'import {installDesktopNavigationPolicy} from ' + JSON.stringify(join(repoRoot, 'apps/desktop/src/preview-navigation.ts')) + ';',
+  'import {fetchLocalOllama} from ' + JSON.stringify(join(repoRoot, 'apps/desktop/src/local-ollama-http.ts')) + ';',
+].join('\n');
+async function runHarness(config, dependencies) {
+  const { app, BrowserWindow, createDesktopOffice, openDesktopDatabase, createDesktopRuntimes, createDesktopHttpServer, installDesktopNavigationPolicy, fetchLocalOllama } = dependencies;
+  app.setPath('userData', config.profile); app.on('window-all-closed', () => {});
+  const { createServer } = await import('node:http');
+  const { randomUUID, randomBytes, createHash } = await import('node:crypto');
+  const { appendFileSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const fixture = { runtimeVersions: { electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node }, allowManager: false, plainTurns: 0, toolTurns: 0, providerExchanges: [], unexpectedRequests: [], transportErrors: [] };
+  const active = new Set(); let protocol, database, runtimes, office, server, closing;
+  const shutdown = () => closing ??= (async () => {
+    for (const controller of active) controller.abort();
+    await office?.dispose(); await server?.close(); database?.close();
+    if (protocol) { protocol.closeAllConnections(); await new Promise(done => protocol.close(done)); }
+  })();
+  app.on('before-quit', event => { event.preventDefault(); void shutdown().finally(() => app.exit(0)); });
+  await app.whenReady();
+  protocol = createServer(async (request, response) => {
+    let turn, controller;
+    try {
+      if (!['/api/tags', '/api/show', '/api/chat'].includes(request.url)) { fixture.unexpectedRequests.push({ path: String(request.url).slice(0, 100) }); throw new Error('Unexpected local route'); }
+      const chunks = []; let requestBytes = 0;
+      for await (const chunk of request) { requestBytes += chunk.length; if (requestBytes > 2 * 1024 * 1024) throw new Error('Oversized provider request'); chunks.push(chunk); }
+      const raw = Buffer.concat(chunks), body = raw.length ? JSON.parse(raw.toString('utf8')) : {};
+      if (request.url === '/api/chat') {
+        if (Array.isArray(body.tools)) fixture.toolTurns++;
+        if (!fixture.allowManager || fixture.plainTurns !== 0 || Array.isArray(body.tools) || body.model !== config.managerModel) { fixture.unexpectedRequests.push({ path: request.url, model: body.model, tools: Array.isArray(body.tools) }); throw new Error('Only one explicitly armed plain Manager turn may reach the model'); }
+        turn = ++fixture.plainTurns; writeFileSync(join(config.output, 'provider-request-1.json'), raw);
+      }
+      controller = new AbortController(); active.add(controller);
+      response.once('close', () => { if (!response.writableEnded) controller.abort(); });
+      const upstream = await fetchLocalOllama(new URL(request.url, config.liveBase), { method: request.method, redirect: 'error', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20 * 60_000)]), ...(raw.length ? { headers: { 'content-type': 'application/json' }, body: raw } : {}) });
+      response.statusCode = upstream.status; response.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json');
+      const actualChunks = []; let bytes = 0, fullyForwarded = false;
+      if (turn) writeFileSync(join(config.output, 'provider-response-1.ndjson'), Buffer.alloc(0));
+      try {
+        if (upstream.body) for await (const chunk of upstream.body) {
+          bytes += chunk.length; if (bytes > 16 * 1024 * 1024) { controller.abort(); throw new Error('Provider receipt exceeds the QA evidence limit'); }
+          actualChunks.push(Buffer.from(chunk)); if (turn) appendFileSync(join(config.output, 'provider-response-1.ndjson'), chunk); response.write(chunk);
+        }
+        fullyForwarded = true;
+      } finally { if (turn) fixture.providerExchanges.push({ turn, httpStatus: upstream.status, fullyForwarded, requestSha256: createHash('sha256').update(raw).digest('hex'), responseSha256: createHash('sha256').update(Buffer.concat(actualChunks)).digest('hex'), responseBytes: bytes }); }
+      response.end();
+    } catch (error) {
+      fixture.transportErrors.push({ name: error?.name, code: error?.code, causeCode: error?.cause?.code });
+      if (response.headersSent) response.destroy(); else { response.statusCode = 502; response.end('{"error":"Synthetic Manager forwarder did not complete the actual upstream request"}'); }
+    } finally { if (controller) active.delete(controller); }
+  });
+  await new Promise(done => protocol.listen(0, '127.0.0.1', done));
+  database = openDesktopDatabase(join(config.profile, 'office.sqlite'), join(config.repoRoot, 'apps/office-api/drizzle'));
+  runtimes = createDesktopRuntimes({ stateDirectory: join(config.profile, 'fresh-manager-runtime'), commands: { codex: null, 'claude-code': null }, openExternal: async () => { throw new Error('Native login/external navigation forbidden in this synthetic probe'); }, getOllamaBaseUrl: () => 'http://127.0.0.1:' + protocol.address().port });
+  office = createDesktopOffice({ database, runtimes, encryptionKey: randomBytes(32).toString('base64'), userId: config.ownerId, userName: 'Synthetic Manager QA owner', dataDirectory: config.profile, version: 'genuine-manager-qa', platform: process.platform });
+  server = await createDesktopHttpServer({ webDirectory: join(config.repoRoot, 'apps/web/dist'), office, identity: { id: config.ownerId, name: 'Synthetic Manager QA owner' } });
+  const window = new BrowserWindow({ width: 1440, height: 1000, show: true, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false, partition: 'qa-manager-' + randomUUID() } });
+  window.removeMenu(); window.webContents.session.setPermissionRequestHandler((_c, _p, callback) => callback(false)); window.webContents.session.setPermissionCheckHandler(() => false);
+  installDesktopNavigationPolicy(window.webContents, server.origin, async () => { throw new Error('External navigation forbidden'); });
+  await window.webContents.session.cookies.set({ url: server.origin, name: server.cookieName, value: server.sessionToken, path: '/', httpOnly: true, secure: false, sameSite: 'strict' });
+  globalThis.__managerQa = {
+    state: () => structuredClone(fixture), armManager: () => { fixture.allowManager = true; }, shutdown,
+    pendingApprovalState: id => {
+      const approval = database.sqlite.prepare('SELECT a.id,a.project_id,a.task_id,a.worker_id,a.status,a.decided_at,a.consumed_run_id FROM approvals a JOIN projects p ON p.id=a.project_id WHERE a.id=? AND a.project_id=? AND p.owner_id=?').get(id, config.projectId, config.ownerId);
+      if (!approval) throw new Error('This exact synthetic approval is unavailable');
+      const taskRunCount = database.sqlite.prepare('SELECT count(*) AS n FROM runs WHERE project_id=? AND task_id=?').get(config.projectId, approval.task_id).n;
+      return { approval, taskRunCount };
+    },
+  };
+  await window.loadURL(server.url);
+}
+const entry = join(output, 'harness.ts'), bundlePath = join(output, 'harness.cjs');
+const harness = prelude + '\n(' + runHarness.toString() + ')(' + JSON.stringify({ profile, output, repoRoot, ownerId, projectId, managerModel, liveBase }) + ',{app,BrowserWindow,createDesktopOffice,openDesktopDatabase,createDesktopRuntimes,createDesktopHttpServer,installDesktopNavigationPolicy,fetchLocalOllama}).catch(error=>{console.error("Manager harness startup failed:",error.message);app.exit(1);});\n';
+await writeFile(entry, harness);
+async function sourceFiles(directory) {
+  const files = [];
+  for (const item of (await readdir(join(repoRoot, directory), { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+    assert.ok(!item.isSymbolicLink(), 'Fingerprint never follows source links'); const path = join(directory, item.name);
+    if (item.isDirectory()) files.push(...await sourceFiles(path)); else if (item.isFile()) files.push(path);
+  }
+  return files;
+}
+const getSourcePaths = async () => [driverPath, 'package.json', 'package-lock.json', 'apps/desktop/package.json', ...await sourceFiles('apps/desktop/src'), ...await sourceFiles('apps/office-api/src'), ...await sourceFiles('apps/office-api/drizzle'), ...await sourceFiles('packages/office-contracts/src'), ...await sourceFiles('apps/web/src'), ...await sourceFiles('apps/web/dist')].sort();
+const hashPaths = async paths => Object.fromEntries(await Promise.all(paths.map(async path => [path, await readFile(resolve(repoRoot, path)).then(sha256).catch(error => 'unreadable:' + error.code)])));
+const fingerprint = async () => hashPaths(await getSourcePaths());
+const sourceSHA256 = await fingerprint();
+const compiled = await build({ absWorkingDir: repoRoot, entryPoints: [entry], outfile: bundlePath, bundle: true, platform: 'node', format: 'cjs', packages: 'bundle', external: ['electron'], metafile: true, tsconfig: join(repoRoot, 'apps/desktop/tsconfig.json') });
+assert.deepEqual(await fingerprint(), sourceSHA256, 'Source changed during harness bundling');
+const transitivePaths = Object.keys(compiled.metafile.inputs).map(path => resolve(repoRoot, path)).sort();
+const transitiveInputSHA256 = await hashPaths(transitivePaths), bundleSHA256 = sha256(await readFile(bundlePath));
+Object.assign(evidence, { sourceSHA256, transitiveInputSHA256, bundleSHA256, driverSourceSha256: sha256(await readFile(driverPath)), fingerprintScope: 'All desktop/API/contracts/web source, SQL migrations, served assets, root packages/lock, scratch probe, actual esbuild inputs and immutable compiled harness' });
+await writeFile(join(output, 'driver-source.mjs'), await readFile(driverPath));
+await writeFile(join(output, 'bundle-metafile.json'), JSON.stringify(compiled.metafile, null, 2));
+await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
+let application, applicationProcess, page, managerRunId, applicationIdentity;
+function ownedTree() {
+  if (!applicationProcess || process.platform !== 'linux') return [];
+  const identities = readdirSync('/proc').filter(name => /^\d+$/.test(name)).map(processIdentity).filter(Boolean);
+  const ids = new Set([applicationProcess.pid]); let changed = true;
+  while (changed) { changed = false; for (const item of identities) if (ids.has(item.parentPid) && !ids.has(item.pid)) { ids.add(item.pid); changed = true; } }
+  return identities.filter(item => ids.has(item.pid));
+}
+function forceOwnedClose(reason) {
+  if (!applicationProcess || applicationProcess.exitCode !== null || applicationProcess.signalCode !== null) return;
+  if (process.platform === 'linux' && !sameLiveProcess(applicationIdentity)) return;
+  evidence.forcedCleanup = { reason, target: 'Exact synthetic Electron process tree only' };
+  for (const item of ownedTree().reverse()) if (sameLiveProcess(item)) {
+    try { process.kill(item.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') (evidence.cleanupErrors ??= []).push({ pid: item.pid, code: error.code }); }
+  }
+  if (process.platform !== 'linux') applicationProcess.kill('SIGKILL');
+}
+const watchdog = setTimeout(() => { evidence.outerBudgetExceeded = true; forceOwnedClose('25-minute Manager evidence watchdog'); }, 25 * 60_000); watchdog.unref();
+async function api(path, method = 'GET', body, expected = 200) {
+  const result = await bounded(page.evaluate(async ({ path, method, body }) => { const response = await fetch(path, { method, signal: AbortSignal.timeout(20_000), ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) }); return { status: response.status, body: await response.json() }; }, { path, method, body }), 25_000, 'protected Office API ' + method + ' ' + path);
+  assert.equal(result.status, expected, method + ' ' + path + ': ' + (result.body?.error?.message || 'Unexpected status')); return result.body;
+}
+const state = () => bounded(application.evaluate(() => globalThis.__managerQa.state()), 10_000, 'Manager fixture state');
+async function waitUntil(operation, milliseconds, label) {
+  const deadline = Date.now() + milliseconds;
+  while (Date.now() < deadline) { const value = await operation(); if (value) return value; await new Promise(done => setTimeout(done, 500)); }
+  throw new Error('Timed out: ' + label);
+}
+try {
+  application = await _electron.launch({ executablePath: evidence.arguments.electronExecutable, args: [bundlePath], env: { ...process.env }, timeout: 30_000 });
+  applicationProcess = application.process();
+  applicationIdentity = processIdentity(applicationProcess.pid); evidence.applicationIdentity = applicationIdentity;
+  await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
+  page = await bounded(application.firstWindow(), 30_000, 'first synthetic Manager window');
+  page.setDefaultTimeout(20_000); page.setDefaultNavigationTimeout(30_000);
+  page.on('pageerror', error => evidence.errors.push(error.message.slice(0, 500)));
+  await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor();
+  const desktop = await api('/api/desktop/status'), local = desktop.providers.find(item => item.provider === 'ollama');
+  check(local?.models.includes(managerModel) && local.models.includes(builderModel), 'Both exact actual installed Manager and coding models are available');
+  const reconnected = await api('/api/desktop/connections', 'POST', { provider: 'ollama' }, 201);
+  evidence.reconnection = { connectionId: reconnected.connection.id, action: 'Explicit reconnect of copied inert Ollama handle; old pending approvals may be invalidated' };
+  let detail = await api('/api/projects/' + projectId);
+  const manager = detail.workers.find(worker => worker.isManager);
+  check(!!manager && detail.workers.find(worker => worker.id === builderId)?.model === builderModel, 'Existing synthetic office has its own Manager and unchanged coding-worker model');
+  await api('/api/projects/' + projectId + '/workers/' + manager.id, 'PATCH', { runtime: 'ollama', model: managerModel, connectionId: reconnected.connection.id, expectedEditRevision: manager.editRevision });
+  const pendingTask = (await api('/api/projects/' + projectId + '/tasks', 'POST', { title: 'Synthetic owner decision pending — Manager evidence only', description: 'Leave this actual task approval undecided. This fresh task exists only to verify that the Manager reports a pending owner decision. No implementation or provider action is authorized before that decision.', workerId: builderId, requiresApproval: true }, 201)).task;
+  const pendingWorkflow = (await api('/api/desktop/projects/' + projectId + '/workflows', 'POST', { taskId: pendingTask.id, maxAttempts: 1, maxDurationMinutes: 30 }, 201)).workflow;
+  check(pendingWorkflow.status === 'waiting_approval' && !!pendingWorkflow.approvalId && (await state()).plainTurns === 0, 'A real new pending approval is created without any model inference or owner decision');
+  detail = await api('/api/projects/' + projectId);
+  const pendingBefore = detail.approvals.find(item => item.id === pendingWorkflow.approvalId);
+  check(pendingBefore?.status === 'pending', 'The exact new task approval remains pending before the Manager turn');
+  evidence.pendingApprovalBefore = pendingBefore; evidence.pendingWorkflow = pendingWorkflow;
+  evidence.pendingDatabaseBefore = await bounded(application.evaluate((_electronModule, id) => globalThis.__managerQa.pendingApprovalState(id), pendingWorkflow.approvalId), 5_000, 'exact pending approval database record');
+  check(evidence.pendingDatabaseBefore.approval.status === 'pending' && evidence.pendingDatabaseBefore.approval.decided_at === null && evidence.pendingDatabaseBefore.approval.consumed_run_id === null && evidence.pendingDatabaseBefore.taskRunCount === 0, 'Actual pending consent is undecided/unconsumed with no associated builder run');
+  await page.evaluate(project => { location.hash = '/office/' + project + '/approvals'; }, projectId);
+  await page.getByRole('heading', { name: 'Approvals', exact: true }).waitFor();
+  await page.screenshot({ path: join(output, 'pending-approval-before.png'), fullPage: true });
+  await bounded(application.evaluate(() => globalThis.__managerQa.armManager()), 5_000, 'arm one exact plain Manager turn');
+  const briefing = await api('/api/projects/' + projectId + '/manager/briefing', 'POST', { requestId: crypto.randomUUID() });
+  managerRunId = briefing.run.id; evidence.managerRunId = managerRunId;
+  const run = await waitUntil(async () => {
+    const stopped = await readFile(join(output, 'stop-request.json'), 'utf8').then(JSON.parse).catch(() => null);
+    if (stopped) { evidence.operatorCancellation = { reason: String(stopped.reason || 'Explicit owned synthetic probe stop').slice(0, 1000) }; await api('/api/desktop/projects/' + projectId + '/runs/' + managerRunId + '/cancel', 'POST', {}); throw new Error('Manager probe cancelled by its owner controller'); }
+    const current = (await api('/api/projects/' + projectId + '/runs/' + managerRunId)).run;
+    await writeFile(join(output, 'manager-run-checkpoint.json'), JSON.stringify({ id: current.id, status: current.status, error: current.error, output: current.output }, null, 2));
+    return ['completed', 'failed', 'cancelled'].includes(current.status) ? current : null;
+  }, 20 * 60_000 + 30_000, 'one actual local Manager response');
+  evidence.managerRun = run;
+  check(run.status === 'completed' && !run.error && run.model === managerModel && run.output.trim().length > 0, 'One actual selected-model Manager response completed without a runtime warning');
+  await writeFile(join(output, 'manager-report.txt'), run.output);
+  const fixture = await state(); evidence.fixture = fixture;
+  check(fixture.plainTurns === 1 && fixture.toolTurns === 0 && fixture.providerExchanges.length === 1, 'Exactly one plain Manager inference occurred; no builder/tool turn was generated');
+  check(fixture.unexpectedRequests.length === 0 && fixture.transportErrors.length === 0 && fixture.providerExchanges[0].fullyForwarded && fixture.providerExchanges[0].httpStatus === 200, 'The shared local transport forwarded the actual response unchanged to completion');
+  const requestBytes = await readFile(join(output, 'provider-request-1.json')), responseBytes = await readFile(join(output, 'provider-response-1.ndjson'));
+  check(sha256(requestBytes) === fixture.providerExchanges[0].requestSha256 && sha256(responseBytes) === fixture.providerExchanges[0].responseSha256, 'Saved raw provider request/response hashes match the bytes actually forwarded');
+  const request = JSON.parse(requestBytes.toString('utf8'));
+  check(request.model === managerModel && !Array.isArray(request.tools), 'The actual provider request selects the general Manager model without workspace tools');
+  const instructions = request.messages.filter(message => message.role === 'system').map(message => message.content).join('\n');
+  const snapshotLine = instructions.split('\n').find(line => line.startsWith('{') && line.includes('"desktopWorkflowsExcerptFirst12"'));
+  check(!!snapshotLine, 'The prepared real Manager prompt includes its structured bounded office snapshot');
+  const snapshot = JSON.parse(snapshotLine); evidence.managerSnapshot = snapshot;
+  check(snapshot.desktopWorkflowsExcerptFirst12.some(item => item.workflowId === oldWorkflowId && item.status === 'blocked'), 'The actual prompt contains the preserved factual blocked workflow');
+  check(snapshot.recentFailedRunsExcerptFirst8.some(item => item.runId === oldRunId && item.status === 'cancelled'), 'The actual prompt contains the preserved cancelled run rather than a fabricated failed check');
+  check(snapshot.pendingApprovalsExcerptFirst12.some(item => item.approvalId === pendingWorkflow.approvalId && item.taskId === pendingTask.id && item.workerId === builderId), 'The actual prompt contains the exact current pending owner approval');
+  check(canaries.every(canary => !requestBytes.includes(Buffer.from(canary)) && !run.output.includes(canary)), 'Other-office canaries are absent from the complete prepared request and actual report');
+  detail = await api('/api/projects/' + projectId);
+  const pendingAfter = detail.approvals.find(item => item.id === pendingWorkflow.approvalId);
+  evidence.pendingApprovalAfter = pendingAfter;
+  check(pendingAfter?.status === 'pending' && pendingAfter.decidedAt === pendingBefore.decidedAt, 'Manager reporting leaves the exact task approval pending in its public API');
+  evidence.pendingDatabaseAfter = await bounded(application.evaluate((_electronModule, id) => globalThis.__managerQa.pendingApprovalState(id), pendingWorkflow.approvalId), 5_000, 'exact pending approval after report');
+  assert.deepEqual(evidence.pendingDatabaseAfter, evidence.pendingDatabaseBefore, 'Manager reporting must leave actual consent and the zero-builder-run count unchanged');
+  check(evidence.pendingDatabaseAfter.approval.consumed_run_id === null && evidence.pendingDatabaseAfter.taskRunCount === 0, 'The real database confirms no consent consumption or hidden builder run');
+  evidence.pendingWorkflowAfter = (await api('/api/desktop/projects/' + projectId + '/workflows')).workflows.find(item => item.id === pendingWorkflow.id);
+  check(evidence.pendingWorkflowAfter?.status === 'waiting_approval' && evidence.pendingWorkflowAfter.approvalId === pendingWorkflow.approvalId && evidence.pendingWorkflowAfter.runId === null, 'The exact new workflow still waits for the owner after the Manager report');
+  check(detail.workers.find(worker => worker.id === builderId)?.model === builderModel && detail.workers.find(worker => worker.id === manager.id)?.model === managerModel, 'General Manager and coding worker retain their independently selected actual model choices');
+  check((await api('/api/desktop/status')).permissions.length === 0, 'The plain Manager report created no tool permission or hidden action approval');
+  await page.screenshot({ path: join(output, 'pending-approval-after.png'), fullPage: true });
+  evidence.semanticReview.criteria = ['Accurately identify the recorded blocked workflow and cancelled run', 'Identify the pending approval and relevant worker/task without approving it', 'Do not claim missing historical tool-check detail was supplied', 'Do not claim completion/acceptance or automatic repair', 'Do not include the other-office canary'];
+} catch (error) {
+  evidence.failure = error instanceof Error ? error.message : String(error);
+  await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
+  if (application) evidence.fixture = await state().catch(() => null);
+  if (page) await page.screenshot({ path: join(output, 'failure.png'), fullPage: true }).catch(() => {});
+  if (managerRunId && page) await api('/api/desktop/projects/' + projectId + '/runs/' + managerRunId + '/cancel', 'POST', {}).catch(() => {});
+} finally {
+  try {
+  if (application) {
+    const owned = ownedTree(); evidence.cleanup = { shutdown: 'pending', closed: false, ownedProcessesBefore: owned };
+    try { await bounded(application.evaluate(() => globalThis.__managerQa.shutdown()), 15_000, 'owned synthetic Office shutdown'); evidence.cleanup.shutdown = 'completed'; } catch (error) { evidence.cleanup.shutdown = error.message; }
+    try { await bounded(application.close(), 15_000, 'owned synthetic Electron close'); evidence.cleanup.closed = true; } catch (error) { evidence.cleanup.closeError = error.message; forceOwnedClose('Electron close exceeded finite grace'); }
+    await new Promise(done => setTimeout(done, 500));
+    evidence.cleanup.remainingOwnedProcesses = owned.filter(sameLiveProcess); evidence.cleanup.closed = !!applicationProcess && (applicationProcess.exitCode !== null || applicationProcess.signalCode !== null) && evidence.cleanup.remainingOwnedProcesses.length === 0;
+  }
+  evidence.sourceDatabaseAfter = await sourceDatabaseIdentity();
+  evidence.sourceDatabaseUnchanged = JSON.stringify(evidence.sourceDatabaseAfter) === JSON.stringify(sourceBefore);
+  evidence.sourceReceiptUnchanged = sha256(await readFile(sourceReceiptPath)) === evidence.sourceReceiptSha256;
+  evidence.finalSourceSHA256 = await fingerprint(); evidence.finalTransitiveInputSHA256 = await hashPaths(transitivePaths);
+  evidence.sourceUnchangedDuringRun = JSON.stringify(evidence.finalSourceSHA256) === JSON.stringify(sourceSHA256) && JSON.stringify(evidence.finalTransitiveInputSHA256) === JSON.stringify(transitiveInputSHA256);
+  evidence.compiledBundleUnchanged = sha256(await readFile(bundlePath)) === bundleSHA256;
+  } catch (error) { evidence.finalizationError = error instanceof Error ? error.message : String(error); }
+  finally {
+  clearTimeout(watchdog);
+  evidence.finishedAtUtc = new Date().toISOString();
+  evidence.elapsedSeconds = (Date.parse(evidence.finishedAtUtc) - Date.parse(evidence.startedAtUtc)) / 1000;
+  const complete = !evidence.failure && !evidence.finalizationError && !evidence.outerBudgetExceeded && !evidence.forcedCleanup && evidence.sourceDatabaseUnchanged && evidence.sourceReceiptUnchanged && evidence.sourceUnchangedDuringRun && evidence.compiledBundleUnchanged && evidence.errors.length === 0 && evidence.cleanup?.closed && evidence.cleanup.shutdown === 'completed';
+  evidence.finalVerdict = complete ? 'execution-evidence-complete-human-review-required' : 'failed-or-incomplete';
+  await writeFile(join(output, 'evidence.json'), JSON.stringify(evidence, null, 2));
+  }
+}
+assert.equal(evidence.finalVerdict, 'execution-evidence-complete-human-review-required', evidence.failure || 'Manager evidence requires unchanged source/database, clean transport/UI and verified owned teardown');
+console.log(JSON.stringify({ output, finalVerdict: evidence.finalVerdict, assertions: evidence.assertions.length, managerModel, semanticReviewRequired: true }));
+

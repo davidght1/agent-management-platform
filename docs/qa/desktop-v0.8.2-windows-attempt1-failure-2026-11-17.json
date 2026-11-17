@@ -1,0 +1,10 @@
+{
+  "runId": 44101133921,
+  "sourceCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "failedStep": "Verify the managed portable Ollama runtime",
+  "logEntry": "windows-installer/13_Verify the managed portable Ollama runtime.txt",
+  "failureLines": [
+    "Error: Official engine update metadata could not be verified. Existing local files were preserved.",
+    "##[error]Process completed with exit code 1."
+  ]
+}

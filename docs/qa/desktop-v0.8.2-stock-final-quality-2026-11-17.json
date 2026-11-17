@@ -1,0 +1,75 @@
+{
+  "kind": "actual-desktop-genuine-independent-product-quality-e2e",
+  "productCase": "stock",
+  "syntheticOwnerOnly": true,
+  "modelInferenceTested": true,
+  "repairSeed": {
+    "sourcePath": "/workspace/scratch/qa-2026-11-17/genuine-quality/stock-repair1-qwen35-4b-final/failed-genuine-product.html",
+    "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+    "originalEvidencePath": "/workspace/scratch/qa-2026-11-17/genuine-quality/stock-repair1-qwen35-4b-final/evidence.json",
+    "feedback": [
+      "Independent owner replay of this exact prior model-built artifact failed: its script cannot start. The real preview reported a duplicate declaration of nameErr, and the real check_html syntax check failed before any browser actions. Start by checking the existing index.html; the updated platform now returns a safe syntax category and numeric inline location. Then read and repair the actual file.",
+      "The saved source still calls validateItem with an empty name while trying to validate quantity. That always reports Name is required, so no valid item can be saved. Repair that actual valid-save path. Keep trimmed nonempty names and nonempty finite nonnegative integer quantities; do not truncate fractions or silently convert an empty quantity into zero.",
+      "Each row must expose actual .receive-one and .issue-one button classes, in addition to .stock-name and .stock-quantity. The prior replacement used indexed IDs instead, so the required actions are missing. Preserve accessible names, safe literal rendering, correct totals, zero-stock protection, search and saved localStorage behavior. Invalid input must have a visible nonempty #stock-error; a successful save must clear or hide obsolete errors.",
+      "After the repair, use check_html path index.html with actual selectors from this file. Required smoke: fill #item-name with Repair smoke, fill #item-quantity with 2, click #save-item, assert_text #stock-total text 2 and .stock-name text Repair smoke; click .receive-one then assert_text .stock-quantity text 3; click .issue-one then assert_text .stock-quantity text 2. fill uses value, assert_text uses text. Do not copy unrelated example selectors or treat a visibility check as proof of successful saving.",
+      "Use the real read/write/check tools, not a narrative claim of a repair or a claimed rerun. Preserve the existing design and working features rather than redesigning. Finish with at most two factual sentences about the actual recorded tool evidence. Owner acceptance is separate."
+    ],
+    "seedBy": "explicit synthetic owner adoption of archived genuine model source; not a new model write",
+    "priorResultId": "ba216128-379e-4626-b853-cb384af412c6",
+    "handoff": "Original imported artifact remains unassigned; new worker receives explicit repair task and tool-readable workspace copy. No prior worker/run identity is forged."
+  },
+  "genuineOutcome": {
+    "status": "blocked",
+    "detail": "The worker run was cancelled. Review it before explicitly continuing.",
+    "attempts": 1,
+    "checks": []
+  },
+  "sourceUnchangedDuringRun": true,
+  "compiledBundleUnchanged": true,
+  "cleanup": {
+    "shutdown": "completed",
+    "closed": true
+  },
+  "elapsedSeconds": 1213.959,
+  "finalVerdict": "failed",
+  "actualModel": "qwen3:4b-instruct-2507-q4_K_M",
+  "rawWorkspaceArtifactMetadata": {
+    "path": "failed-genuine-product.html",
+    "bytes": 8281,
+    "sha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+    "source": "exact synthetic worker workspace file; not supplied by QA"
+  },
+  "reviewedArtifactOrigin": "Unchanged explicit owner-adopted prior genuine seed; no new model write/output. The raw generic workspace-caption is not a new-output attribution.",
+  "newSyntaxDiagnosticObservedByModel": false,
+  "completedNewWrites": 0,
+  "actualNativeToolNames": [],
+  "independentReplay": {
+    "ownerAcceptance": {
+      "case": "stock",
+      "resultId": "c8eeed6e-57ae-4660-96a1-0d346ba5c0cf",
+      "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+      "previewSourceHash": "5fb07b9f04f03aac050a41df1b51ed966fe3a53a32a733bb49005a1880032eae",
+      "status": "failed",
+      "failure": "Whitespace item names are rejected with a visible explanation",
+      "feedbackSaved": true
+    },
+    "assertions": [
+      "Independent replay office contains its own Manager",
+      "Actual draft Result preserves the archived genuine source byte-for-byte"
+    ],
+    "errors": [
+      "Identifier 'nameErr' has already been declared"
+    ],
+    "sourceUnchangedDuringRun": true,
+    "compiledBundleUnchanged": true,
+    "cleanup": {
+      "shutdown": "completed",
+      "closed": true
+    },
+    "elapsedSeconds": 2.515,
+    "finalVerdict": "failed"
+  },
+  "originalReceiptSha256": "147e6384f24b075497525aa4270cc8cac36d9f7898be2c20235f645b84d465f9",
+  "replayReceiptSha256": "835bed241f0d613d8d23ca73eec2bd86c1015da807475d4b727ae46de18dbcbd",
+  "qualityAccepted": false
+}

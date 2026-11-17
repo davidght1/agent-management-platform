@@ -1,0 +1,106 @@
+{
+  "genuineEngineAndDisplay": {
+    "owner": "qa-2026-11-17-genuine-quality",
+    "processes": [
+      {
+        "resource": "engine-process.json",
+        "expectedPid": 32562,
+        "expectedStartTimeTicks": "8316061",
+        "before": {
+          "pid": 32562,
+          "state": "S",
+          "parentPid": 1,
+          "processGroup": 32562,
+          "startTimeTicks": "8316061"
+        },
+        "ownedGroupMembers": [
+          {
+            "pid": 32562,
+            "state": "S",
+            "parentPid": 1,
+            "processGroup": 32562,
+            "startTimeTicks": "8316061"
+          },
+          {
+            "pid": 32563,
+            "state": "S",
+            "parentPid": 32562,
+            "processGroup": 32562,
+            "startTimeTicks": "8316061"
+          },
+          {
+            "pid": 32564,
+            "state": "S",
+            "parentPid": 32563,
+            "processGroup": 32562,
+            "startTimeTicks": "8316062"
+          },
+          {
+            "pid": 64400,
+            "state": "S",
+            "parentPid": 32564,
+            "processGroup": 32562,
+            "startTimeTicks": "10226353"
+          }
+        ],
+        "remainingActive": []
+      },
+      {
+        "resource": "display-process.json",
+        "expectedPid": 32656,
+        "expectedStartTimeTicks": "8318677",
+        "before": {
+          "pid": 32656,
+          "state": "S",
+          "parentPid": 1,
+          "processGroup": 32656,
+          "startTimeTicks": "8318677"
+        },
+        "ownedGroupMembers": [
+          {
+            "pid": 32656,
+            "state": "S",
+            "parentPid": 1,
+            "processGroup": 32656,
+            "startTimeTicks": "8318677"
+          }
+        ],
+        "remainingActive": []
+      }
+    ],
+    "engineListenerStillOpen": false,
+    "displaySocketExists": false,
+    "privateHomeRemovedWithoutReadingKeys": true,
+    "globalHomeUnchanged": true,
+    "timeUtc": "2026-11-17T15:12:09Z"
+  },
+  "rootV081Postgres": {
+    "checkedAtUtc": "2026-11-17T12:27:33.796107+00:00",
+    "container": "agent-office-qa-081-postgres",
+    "containerId": "7e7c627cc83e0777971a2f229cc79c672ff50148d8697fe402306ffd02fce612",
+    "ownerLabel": "agent-office.qa=2026-11-17",
+    "hostBinding": "127.0.0.1:32768",
+    "tmpfsDataOnly": true,
+    "allLocalPostgresTestsAlreadyComplete": true,
+    "stoppedAndRemoved": true,
+    "userContainersTouched": false
+  },
+  "rootV082Postgres": {
+    "checkedAtUtc": "2026-11-17T14:16:36.008235+00:00",
+    "container": "agent-office-qa-082-postgres",
+    "id": "112ba5ff1901cf831a2cb0475b65b1a7811e3c21f54838f115e70b3482ebfc07",
+    "ownerLabel": "agent-office.qa=2026-11-17",
+    "hostBinding": "127.0.0.1:32769",
+    "all1135SourceTestsPassedBeforeCleanup": true,
+    "realPGTests": 7,
+    "stoppedAndRemoved": true,
+    "userContainersTouched": false
+  },
+  "rootDisplay99": {
+    "pid": 36332,
+    "startTicks": "8401008",
+    "exactOwnedConfigVerified": true,
+    "sent": "SIGTERM"
+  },
+  "scope": "Only exact verified owned test resources stopped. Evidence and model-weight cache retained; no user/global desktop or external Ollama service stopped."
+}

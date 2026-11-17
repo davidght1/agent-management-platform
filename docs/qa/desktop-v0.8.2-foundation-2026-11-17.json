@@ -1,0 +1,29 @@
+{
+  "checkedAtUtc": "2026-11-17T14:20:53.915769+00:00",
+  "runId": 44101133981,
+  "sourceCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "officialLogArchiveSha256": "7211d1666dc42f08d72b52a85c54d4b26a38216e429489ecad212af75d01ef93",
+  "testFilesPassed": 88,
+  "testFilesTotal": 88,
+  "testsPassed": 1135,
+  "testsTotal": 1135,
+  "skipped": 0,
+  "postgresCasesIncludedInTotal": 7,
+  "separatePrivateEvidenceHelperTests": {
+    "tests": 16,
+    "suites": 0,
+    "pass": 16,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "auditSummaries": [
+    "10 moderate severity vulnerabilities"
+  ],
+  "auditAdvisoryIds": [
+    "GHSA-67mh-4wv8-2f99",
+    "GHSA-g3hv-75wg-m249"
+  ],
+  "scope": "source CI, not installed Windows acceptance"
+}

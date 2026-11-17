@@ -1,0 +1,138 @@
+{
+  "checkedAtUtc": "2026-11-17T14:22:27.680528+00:00",
+  "scope": "Packaging-only from frozen prebuilt 0.8.2 dist; no build/test/inference/source/dependency mutation",
+  "targetSourceCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "observedHeadCommit": "7b7c453d86560aaf5b30c4bc347aa70f81ee4441",
+  "packagePath": "/workspace/agent-management-platform/outputs/desktop/linux-unpacked",
+  "preservedV081CheckpointPath": "/workspace/agent-management-platform/outputs/desktop/linux-unpacked-checkpoint-v0.8.1-ad22dae",
+  "packagingOnlyNoLifecycleBuildHooks": true,
+  "npmRebuildDisabledAndObservedSkipped": true,
+  "frozenBuiltAndConfigInputsCompared": 40,
+  "frozenBuiltAndConfigInputsUnchanged": true,
+  "application": {
+    "name": "@amp/desktop",
+    "version": "0.8.2",
+    "dependencies": {
+      "@anthropic-ai/claude-agent-sdk": "0.3.322",
+      "@openai/codex": "0.167.1"
+    },
+    "devDependencies": null
+  },
+  "productionWorkingTreeChanges": [],
+  "nonProductionWorkingTreeChanges": [],
+  "bundleSources": 162,
+  "trackedBundleSources": 45,
+  "allBundleSourcesMatchCurrentFiles": true,
+  "allTrackedBundleSourcesMatchTargetCommit": true,
+  "workspaceToolsDiagnosticSource": {
+    "sourceMapPath": "../src/workspace-tools.ts",
+    "repositoryPath": "apps/desktop/src/workspace-tools.ts",
+    "matchesCurrentFile": true,
+    "trackedInTarget": true,
+    "committedGitBlobOid": "e35051c7c17c56413bbad0cf6ffb75dd4fd50ad8",
+    "matchesCommittedSource": true,
+    "sourceContentSha256": "3b6a3b7684af5292fd27e31d2466b89613281a3a2897b27a0278de6119ce68ff"
+  },
+  "files": 173,
+  "totalLogicalBytes": 1425795233,
+  "symlinks": [],
+  "credentialProfileKeyDatabaseWeightFilenameMatches": [],
+  "advisoryOrDevToolPackages": [],
+  "advisoryOrDevToolBundleSources": [],
+  "packagedPackages": [
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk-linux-x64",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk-linux-x64-musl",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/package.json",
+      "name": "@openai/codex",
+      "version": "0.167.1-linux-x64"
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex/package.json",
+      "name": "@openai/codex",
+      "version": "0.167.1"
+    }
+  ],
+  "sourceCopies": {
+    "resources/app/dist/main.cjs": {
+      "matchesBuiltSource": true,
+      "sha256": "0005b27194f37a36cb794e2c7ca0329587cb62533e617c023b59bcc0347e1ff9"
+    },
+    "resources/app/dist/main.cjs.map": {
+      "matchesBuiltSource": true,
+      "sha256": "c5df07faa1fd60171cf45540a0f93a4feb050a585767809ec5f779aca91fa498"
+    },
+    "resources/web/index.html": {
+      "matchesBuiltSource": true,
+      "sha256": "e74bb3cd11bfd5c3fa0e8bc5445c094a6a751055271109c0e62053019d236fae"
+    },
+    "resources/web": {
+      "allFilesMatchBuiltSource": true,
+      "files": 4
+    },
+    "resources/drizzle": {
+      "allFilesMatchBuiltSource": true,
+      "files": 27
+    },
+    "resources/icons": {
+      "allFilesMatchBuiltSource": true,
+      "files": 3
+    }
+  },
+  "largeNativeProviderFiles": [
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "bytes": 341914128,
+      "sha256": "bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl/claude",
+      "bytes": 328374856,
+      "sha256": "9bed6cfc5d2420b673a0b9fe41c71533a02904935cbc3b4cd110302d475fee6f",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host",
+      "bytes": 79217936,
+      "sha256": "cd8de3a734f67ecab31fd6064e3aa8a68dac7785f5135bbb1709981b09a8b6a8",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+      "bytes": 320186856,
+      "sha256": "dd5bfdf19d794dcc6fb482d2d5a2d9fb31d11f6caa44b303bb72890d461e8a02",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-resources/voice/bin/codex-voice-host",
+      "bytes": 40487744,
+      "sha256": "a64937621d84187301a134b70a9446d72102a96d956c0a3b587fb5f9fb1f3c34",
+      "matchesPriorLockedSourceHash": true
+    }
+  ],
+  "mainSha256": "0005b27194f37a36cb794e2c7ca0329587cb62533e617c023b59bcc0347e1ff9",
+  "executableSha256": "68515da4b2af884d5cacf8c734ae8bb9b87fb0c57463813e1d5fed1b31758989",
+  "privacyScopeLimit": "Name/source inventory and committed privacy-fix binding; behavioral privacy/parser regressions belong to reported 1135-test source checks, not new tests by this inspector.",
+  "packagedRuntime": {
+    "electron": "45.3.3",
+    "chrome": "156.0.8078.100",
+    "node": "24.22.3",
+    "v8": "15.6.75.57-electron.0"
+  },
+  "foundationEvidencePath": "/workspace/scratch/qa-2026-11-17/supply-chain/v082-7b7-foundation-exact-facts.json",
+  "windowsGate": "Run44101133921 failed official managed engine metadata verification before archive/signature/process stages; no acceptance or promotion claim."
+}

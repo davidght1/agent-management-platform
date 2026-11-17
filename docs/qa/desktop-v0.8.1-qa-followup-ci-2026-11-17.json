@@ -1,0 +1,111 @@
+{
+  "checkedAtUtc": "2026-11-17T13:40:22.920305+00:00",
+  "scope": "Required CI closure for later QA/documentation changes only; not a new product release or new official installer acceptance",
+  "qaCommit": "1873b1dfe71e600d4987562d3f2ddb17eebcb858",
+  "requiredCiRuns": [
+    {
+      "workflow": "Foundation checks",
+      "runId": 44092246335,
+      "runAttempt": 1,
+      "url": "https://github.com/davidght1/agent-management-platform/actions/runs/44092246335",
+      "sourceCommit": "1873b1dfe71e600d4987562d3f2ddb17eebcb858",
+      "status": "completed",
+      "conclusion": "success",
+      "createdAtUtc": "2026-11-17T13:23:28Z",
+      "updatedAtUtc": "2026-11-17T13:26:27Z",
+      "jobs": [
+        {
+          "id": 134070097149,
+          "name": "check",
+          "status": "completed",
+          "conclusion": "success",
+          "failedSteps": [],
+          "skippedWorkflowSteps": []
+        }
+      ]
+    },
+    {
+      "workflow": "Windows desktop installer",
+      "runId": 44092246349,
+      "runAttempt": 1,
+      "url": "https://github.com/davidght1/agent-management-platform/actions/runs/44092246349",
+      "sourceCommit": "1873b1dfe71e600d4987562d3f2ddb17eebcb858",
+      "status": "completed",
+      "conclusion": "success",
+      "createdAtUtc": "2026-11-17T13:23:28Z",
+      "updatedAtUtc": "2026-11-17T13:39:13Z",
+      "jobs": [
+        {
+          "id": 134070096851,
+          "name": "windows-installer",
+          "status": "completed",
+          "conclusion": "success",
+          "failedSteps": [],
+          "skippedWorkflowSteps": [
+            "Download original private installer",
+            "Verify original installer bytes",
+            "Save private built installer artifact",
+            "Publish private desktop alpha",
+            "Save private Windows acceptance evidence",
+            "Save private managed runtime acceptance evidence",
+            "Save private build workflow source evidence",
+            "Save private preview reliability evidence",
+            "Save private Windows local-model end-to-end evidence"
+          ]
+        },
+        {
+          "id": 134070097538,
+          "name": "windows-signature-host-probe",
+          "status": "completed",
+          "conclusion": "success",
+          "failedSteps": [],
+          "skippedWorkflowSteps": [
+            "Save private signature host evidence"
+          ]
+        }
+      ]
+    }
+  ],
+  "bothRequiredRunsSucceeded": true,
+  "allJobsSucceeded": true,
+  "failuresObserved": [],
+  "acceptedReleaseReference": {
+    "tag": "v0.8.1",
+    "sourceCommit": "03f8c2cf7e88fad515cab01127c6ae5a895d0268",
+    "installedAcceptanceAssertions": 266,
+    "referenceUnchangedByThisFollowup": true
+  },
+  "productionBinding": {
+    "acceptedBaseCommit": "03f8c2cf7e88fad515cab01127c6ae5a895d0268",
+    "trackedBundledSourcesCompared": 45,
+    "changedBundledSources": [],
+    "sourceAndDependenciesUnchanged": true,
+    "changedQaAndDocumentationPaths": [
+      "README.md",
+      "docs/desktop-audit-v0.8.1.md",
+      "docs/desktop-install.he.md",
+      "docs/local-models.md",
+      "docs/model-maintenance-audit-2026-11-17.md",
+      "docs/qa/desktop-v0.8.1-delivery-verification-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-foundation-ad22-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-foundation-final-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-package-qa-commit-binding-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-packaged-linux-production-final-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-stock-initial-quality-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-taskboard-repair2-terminal-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-windows-evidence-index-2026-11-17.json",
+      "docs/qa/desktop-v0.8.1-windows-final-acceptance-2026-11-17.json",
+      "scripts/desktop-genuine-quality-cases.mjs",
+      "scripts/test-desktop-archived-owner-replay.mjs"
+    ],
+    "bindingReceipt": "/workspace/scratch/qa-2026-11-17/supply-chain/qa1873-production-binding.json"
+  },
+  "windowsPrivateAlphaPublishStep": "skipped",
+  "newCiDraftArtifactsInspectedDownloadedPromotedOrAdopted": false,
+  "extraInstallerDownloads": 0,
+  "localTestsInferencePackagingOrSourceEditsPerformed": false,
+  "releasePromotionReuploadReplacementOrRepositoryEditsPerformed": false,
+  "metadataMonitorProcessCompleted": true,
+  "unitCountsReextractedForThisFollowup": false,
+  "scopeLimit": "Metadata conclusions close required CI for the QA commit; previously verified official03f8 acceptance facts remain the release evidence. New CI artifacts are not a replacement."
+}

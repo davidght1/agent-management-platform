@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Genuine Inventory Ledger</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f5f5f5; color: #1a1a1a; }
+    h1 { font-size: 1.5rem; margin-bottom: 16px; }
+    .input-group { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    label { display: block; margin-bottom: 4px; font-weight: 500; }
+    input[type="text"], input[type="number"] { padding: 10px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; }
+    button { padding: 10px 16px; border: none; border-radius: 4px; background: #1976d2; color: white; cursor: pointer; font-size: 1rem; }
+    button:hover { background: #1565c0; }
+    .stock-list { margin-top: 16px; }
+    .search-bar { margin-bottom: 12px; }
+    #stock-error { color: #d32f2f; font-weight: 500; min-height: 24px; margin-bottom: 8px; padding: 8px; background: #ffebee; border-radius: 4px; }
+    .stock-row { display: flex; align-items: center; gap: 12px; padding: 12px; background: white; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .stock-name { min-width: 200px; font-weight: 500; }
+    .stock-quantity { width: 80px; text-align: center; font-weight: 500; }
+    .controls { display: flex; gap: 8px; }
+    .controls button { padding: 8px 12px; background: #4caf50; color: white; min-width: 64px; }
+    .controls button.issue { background: #f44336; }
+    .controls button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .total-section { margin-top: 20px; padding: 16px; background: #fff; border-radius: 6px; border: 1px solid #ddd; }
+    .total-label { font-size: 0.95rem; color: #666; }
+    #stock-total { font-size: 1.25rem; font-weight: 700; color: #1976d2; }
+    .empty-message { text-align: center; padding: 32px; color: #757575; }
+    [role="alert"] { position: sticky; top: 8px; }
+    @media (max-width: 600px) {
+      .input-group { flex-direction: column; }
+      .stock-row { flex-direction: column; align-items: stretch; }
+      .controls { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Genuine Inventory Ledger</h1>
+  
+  <div class="input-group" role="form">
+    <label for="item-name">Item Name</label>
+    <input type="text" id="item-name" placeholder="Enter item name..." aria-describedby="name-error">
+    <span id="name-error" role="alert" style="display:none"></span>
+  </div>
+  
+  <div class="input-group" role="form">
+    <label for="item-quantity">Quantity</label>
+    <input type="number" id="item-quantity" placeholder="0" min="0" aria-describedby="qty-error">
+    <span id="qty-error" role="alert" style="display:none"></span>
+  </div>
+  
+  <button id="save-item" type="button">Save Item</button>
+  
+  <div class="search-bar">
+    <label for="stock-search">Search Items</label>
+    <input type="text" id="stock-search" placeholder="Filter by item name..." oninput="">
+  </div>
+  
+  <div id="stock-error" role="alert"></div>
+  
+  <div class="stock-list" id="stock-list" aria-live="polite">
+    <!-- Stock rows will be inserted here -->
+  </div>
+  
+  <div class="total-section">
+    <div class="total-label">Total Units in Stock</div>
+    <div id="stock-total">0</div>
+  </div>
+
+<script>
+(function() {
+  let items = JSON.parse(localStorage.getItem('genuineInventory')) || [];
+  
+  const nameInput = document.getElementById('item-name');
+  const qtyInput = document.getElementById('item-quantity');
+  const saveBtn = document.getElementById('save-item');
+  const stockList = document.getElementById('stock-list');
+  const stockError = document.getElementById('stock-error');
+  const stockSearch = document.getElementById('stock-search');
+  const stockTotal = document.getElementById('stock-total');
+  
+  function showError(message, clearOld = true) {
+    if (clearOld) stockError.textContent = '';
+    stockError.textContent = message || '';
+  }
+  
+  function validateItem(name, quantity) {
+    if (!name.trim()) return 'Name is required';
+    if (name.trim().length === 0) return 'Name cannot be empty';
+    const qty = parseInt(quantity, 10);
+    if (isNaN(qty)) return 'Quantity must be a valid number';
+    if (qty < 0) return 'Quantity must be non-negative';
+    return null;
+  }
+  
+  function createStockRow(item) {
+    const row = document.createElement('div');
+    row.className = 'stock-row';
+    row.setAttribute('role', 'listitem');
+    
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'stock-name';
+    nameSpan.textContent = item.name;
+    nameSpan.setAttribute('title', item.name);
+    
+    const qtySpan = document.createElement('span');
+    qtySpan.className = 'stock-quantity';
+    qtySpan.textContent = item.quantity;
+    
+    const receiveBtn = document.createElement('button');
+    receiveBtn.className = 'controls';
+    receiveBtn.id = 'receive-one';
+    receiveBtn.setAttribute('title', 'Receive 1 unit');
+    receiveBtn.onclick = () => {
+      item.quantity++;
+      saveInventory();
+      renderStockItems(items);
+      updateTotal();
+      stockError.textContent = '';
+    };
+    
+    const issueBtn = document.createElement('button');
+    issueBtn.className = 'controls issue';
+    issueBtn.id = 'issue-one';
+    issueBtn.setAttribute('title', 'Issue 1 unit');
+    issueBtn.onclick = () => {
+      if (item.quantity <= 0) {
+        showError(`Cannot issue from item "${item.name}". Stock is zero.`);
+        return;
+      }
+      item.quantity--;
+      saveInventory();
+      renderStockItems(items);
+      updateTotal();
+      stockError.textContent = '';
+    };
+    
+    // Remove button (for editing items if needed in future)
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'controls';
+    removeBtn.id = 'remove-item';
+    removeBtn.setAttribute('title', 'Remove item');
+    removeBtn.onclick = () => {
+      items = items.filter(i => i.name !== item.name);
+      saveInventory();
+      renderStockItems(items);
+      updateTotal();
+      stockError.textContent = '';
+    };
+    
+    row.appendChild(nameSpan);
+    row.appendChild(qtySpan);
+    row.appendChild(receiveBtn);
+    row.appendChild(issueBtn);
+    row.appendChild(removeBtn);
+    
+    return row;
+  }
+  
+  function renderStockItems(itemList) {
+    stockList.innerHTML = '';
+    if (itemList.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.className = 'empty-message';
+      emptyMsg.textContent = 'No items in inventory. Add your first item above.';
+      stockList.appendChild(emptyMsg);
+      return;
+    }
+    
+    itemList.forEach(item => {
+      const row = createStockRow(item);
+      stockList.appendChild(row);
+    });
+  }
+  
+  function updateTotal() {
+    const total = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+    stockTotal.textContent = total;
+  }
+  
+  function saveInventory() {
+    localStorage.setItem('genuineInventory', JSON.stringify(items));
+  }
+  
+  function addNewItem(name, quantity) {
+    const newItem = { name, quantity };
+    items.push(newItem);
+    saveInventory();
+    renderStockItems(items);
+    updateTotal();
+    
+    // Clear inputs and error
+    nameInput.value = '';
+    qtyInput.value = '';
+    stockError.textContent = 'Item saved successfully.';
+    setTimeout(() => { stockError.textContent = ''; }, 2000);
+    nameInput.focus();
+  }
+  
+  saveBtn.addEventListener('click', () => {
+    const name = nameInput.value.trim();
+    const qtyStr = qtyInput.value.trim();
+    
+    // Clear previous errors
+    nameInput.setAttribute('aria-invalid', 'false');
+    nameInput.classList.remove('invalid');
+    qtyInput.setAttribute('aria-invalid', 'false');
+    qtyInput.classList.remove('invalid');
+    document.getElementById('name-error').style.display = 'none';
+    document.getElementById('qty-error').style.display = 'none';
+    
+    // Validate both fields
+    const nameErr = validateItem(name, qtyStr);
+    if (nameErr) {
+      nameInput.setAttribute('aria-invalid', 'true');
+      nameInput.classList.add('invalid');
+      document.getElementById('name-error').textContent = nameErr;
+      document.getElementById('name-error').style.display = 'block';
+      showError('');
+      return;
+    }
+    
+    const qtyErr = validateItem('', qtyStr);
+    if (qtyErr) {
+      qtyInput.setAttribute('aria-invalid', 'true');
+      qtyInput.classList.add('invalid');
+      document.getElementById('qty-error').textContent = qtyErr;
+      document.getElementById('qty-error').style.display = 'block';
+      showError('');
+      return;
+    }
+    
+    addNewItem(name, parseInt(qtyStr, 10));
+    nameInput.focus();
+  });
+  
+  function filterItems(query) {
+    const lowerQuery = query.toLowerCase();
+    items.forEach(item => {
+      item.visible = item.name.toLowerCase().includes(lowerQuery);
+    });
+    renderStockItems(items);
+  }
+  
+  stockSearch.addEventListener('input', (e) => {
+    filterItems(e.target.value);
+  });
+  
+  // Initialize
+  renderStockItems(items);
+  updateTotal();
+})();
+</script>
+</body>
+</html>

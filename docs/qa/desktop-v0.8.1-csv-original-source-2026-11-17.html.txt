@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Report Tool</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .input-section {
+            margin-bottom: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .output-section {
+            margin-top: 20px;
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 6px;
+            background-color: #f9f9f9;
+        }
+        .error-list {
+            background-color: #ffeaea;
+            padding: 10px;
+            border-left: 4px solid #e74c3c;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+        .error-item {
+            margin-bottom: 5px;
+        }
+        .error-line {
+            font-weight: bold;
+        }
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .report-table th, .report-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .report-table th {
+            background-color: #f0f8ff;
+            font-weight: 600;
+        }
+        .summary {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin: 10px 0;
+            color: #2c3e50;
+        }
+        .amount-total {
+            font-weight: 700;
+            color: #e74c3c;
+        }
+        .row-count {
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <h1>CSV Report Tool</h1>
+    <div class="input-section">
+        <label for="csv-input">Enter CSV data (header: name,amount)</label>
+        <textarea id="csv-input" placeholder="name,amount
+John,100.50
+Jane,200.00"></textarea>
+        <button id="analyze">Analyze</button>
+    </div>
+    <div class="output-section">
+        <div id="errors" class="error-list" style="display: none;"></div>
+        <div class="summary">
+            <span class="row-count" id="row-count">Rows: 0</span>
+            <span class="amount-total" id="amount-total">Total: $0.00</span>
+        </div>
+        <table class="report-table" id="report-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const csvInput = document.getElementById('csv-input');
+            const analyzeButton = document.getElementById('analyze');
+            const errorsDiv = document.getElementById('errors');
+            const rowCountElement = document.getElementById('row-count');
+            const amountTotalElement = document.getElementById('amount-total');
+            const reportTableBody = document.getElementById('report-table').querySelector('tbody');
+
+            analyzeButton.addEventListener('click', function () {
+                const csvText = csvInput.value.trim();
+                if (!csvText) {
+                    showError('No CSV input provided.');
+                    return;
+                }
+
+                const lines = csvText.split('\n');
+                const headers = lines[0].split(',');
+                const headerNames = headers.map(h => h.trim());
+
+                // Validate header
+                if (headerNames.length !== 2 || headerNames[0] !== 'name' || headerNames[1] !== 'amount') {
+                    showError(`Header must be 'name,amount'.`);
+                    return;
+                }
+
+                const validRows = [];
+                const errors = [];
+                let rowNumber = 1;
+
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) {
+                        errors.push(`Line ${rowNumber}: Empty row.`);
+                        rowNumber++;
+                        continue;
+                    }
+
+                    const fields = line.split(',');
+                    const fieldNames = fields.map(f => f.trim());
+
+                    // Validate field count
+                    if (fieldNames.length !== 2) {
+                        errors.push(`Line ${rowNumber}: Expected 2 fields, found ${fieldNames.length}.`);
+                        rowNumber++;
+                        continue;
+                    }
+
+                    const name = fieldNames[0];
+                    const amountStr = fieldNames[1];
+
+                    // Validate name
+                    if (!name || name === '') {
+                        errors.push(`Line ${rowNumber}: Name field is empty.`);
+                        rowNumber++;
+                        continue;
+                    }
+
+                    // Validate amount
+                    if (!amountStr || amountStr === '') {
+                        errors.push(`Line ${rowNumber}: Amount field is empty.`);
+                        rowNumber++;
+                        continue;
+                    }
+
+                    // Parse amount
+                    const amount = parseFloat(amountStr);
+                    if (isNaN(amount) || amount < 0 || !isFinite(amount)) {
+                        errors.push(`Line ${rowNumber}: Invalid amount '${amountStr}'. Must be a non-negative finite number.`);
+                        rowNumber++;
+                        continue;
+                    }
+
+                    validRows.push({ name, amount });
+                }
+
+                // Clear previous errors
+                errorsDiv.innerHTML = '';
+                if (errors.length > 0) {
+                    const errorList = document.createElement('div');
+                    errorList.className = 'error-list';
+                    errorList.innerHTML = errors.map(err => `<div class="error-item"><span class="error-line">Line ${err.match(/Line (\d+)/)?.[1] || 'unknown'}</span>: ${err}</div>`).join('');
+                    errorsDiv.appendChild(errorList);
+                    errorsDiv.style.display = 'block';
+                } else {
+                    errorsDiv.style.display = 'none';
+                }
+
+                // Update summary
+                rowCountElement.textContent = `Rows: ${validRows.length}`;
+                amountTotalElement.textContent = `Total: $${validRows.reduce((sum, row) => sum + row.amount, 0).toFixed(2)}`;
+
+                // Update table
+                reportTableBody.innerHTML = '';
+                validRows.forEach(row => {
+                    const rowEl = document.createElement('tr');
+                    rowEl.innerHTML = `<td>${row.name}</td><td>${row.amount}</td>`;
+                    reportTableBody.appendChild(rowEl);
+                });
+            });
+
+            function showError(message) {
+                errorsDiv.innerHTML = '';
+                const errorList = document.createElement('div');
+                errorList.className = 'error-list';
+                errorList.innerHTML = `<div class="error-item"><span class="error-line">Error:</span> ${message}</div>`;
+                errorsDiv.appendChild(errorList);
+                errorsDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -5,9 +5,11 @@ not a guarantee of defect-free software or equal quality across models.
 The existing hosted v6 application and its data are outside this change.
 
 Current acceptance status: source checks and final installed Windows tests passed;
-curated Windows receipts and installer bytes are verified. The genuine Taskboard still
-has a failed deletion action after its bounded repair attempts. Stock and CSV
-acceptance are pending. Passing source tests does not close these product gates.
+curated Windows receipts and installer bytes are verified. The genuine Taskboard,
+Stock and CSV products failed independent review after their recorded bounded
+attempts. Passing source tests does not close these product gates. The separately
+versioned [0.8.2 diagnostic follow-up](desktop-audit-v0.8.2.md) addresses the
+new platform diagnostic issue and records later validation independently.
 
 The [private supervised alpha v0.8.1](https://github.com/davidght1/agent-management-platform/releases/tag/v0.8.1)
 preserves release ID `448595637` and every accepted asset ID/hash from its QA
@@ -310,8 +312,34 @@ compiled inputs remained unchanged and cleanup completed. A separate exact-artif
 replay made no inference and failed its first independent requirement: whitespace
 name rejection left the required visible error area empty. Later assertions were
 not credited. Source inspection also found incorrect valid-save validation,
-fractional-number parsing and row-action selectors. One concrete feedback repair
-is in progress; these findings are not a successful quality verdict.
+fractional-number parsing and row-action selectors. Its feedback repair saved
+8,281 bytes, SHA-256
+`fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056`,
+but an actual syntax check rejected the script and skipped browser execution.
+The twenty-minute run ended cancelled/blocked, with stable inputs and clean
+shutdown. An exact-artifact independent replay also failed, recording the browser
+error `Identifier 'nameErr' has already been declared` and the first required
+validation failure. Static inspection found the valid-save defect still present.
+No accepted Stock product was claimed. Its generic model-facing syntax-failure
+message is a separate platform diagnostic issue under correction; it does not
+erase the genuine model or product failures.
+
+The genuine CSV case explicitly used `qwen3:4b-instruct-2507-q4_K_M` and saved
+8,210 bytes, SHA-256
+`4e39b309072f51c321988135015b0a4be360e6b014c48150428f19802c8a53ec`.
+Its first real browser check failed an amount assertion. A second bounded attempt
+claimed repair/success without any tool calls, changed source or new check; the
+workflow did not accept that narrative. The third attempt did not finish before
+the original thirty-minute/three-attempt budget. Inputs stayed unchanged and
+cleanup completed. The exact-source no-inference replay failed its first count
+assertion. Human inspection of the executed first dataset also confirmed rejection
+of the valid quoted-comma name, `Rows: 2 / Total: $9.50` instead of `3 / 22.00`,
+and incorrect original error-line numbers. Later parser/Unicode/number assertions
+were not reached. A blocked `img-src` warning is not proof of payload execution.
+[Actual screenshot](qa/desktop-v0.8.1-csv-failure-2026-11-17.png),
+[human review](qa/desktop-v0.8.1-csv-human-review-2026-11-17.json) and
+[exact failed-source archive](qa/desktop-v0.8.1-failed-product-source-index-2026-11-17.json)
+are retained; no successful product was claimed.
 
 ## Models, cost and current product limits
 

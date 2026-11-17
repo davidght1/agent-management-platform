@@ -17,6 +17,13 @@ can open the standalone official Claude Code terminal instead. Claude in Office
 workers remains available through an optional separately billed Anthropic API key. See the
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
+Desktop **0.8.2 source** makes failed JavaScript compilation actionable without
+copying private parser content into model-facing diagnostics. Full local checks
+passed **1,135 tests with no skips**, including seven PostgreSQL cases; full and
+desktop builds passed. Its new installer/live-model acceptance is pending; see
+the [0.8.2 follow-up](docs/desktop-audit-v0.8.2.md). The accepted 0.8.1 installer
+below remains a supervised alpha with known failed model-built products.
+
 Desktop **0.8.1** hardens update retries, workflow scheduling and task/project
 revision fences, Manager definition scopes, restore review status, large-office queries and streaming/disk-failure
 handling. Electron and test dependencies are patched; CI rejects high/critical

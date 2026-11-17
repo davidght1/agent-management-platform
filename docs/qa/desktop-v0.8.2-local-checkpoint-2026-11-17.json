@@ -1,0 +1,19 @@
+{
+  "version": "0.8.2",
+  "localCheck": "lint/all-workspace-types/tests passed",
+  "tests": 1135,
+  "files": 88,
+  "skips": 0,
+  "postgresTests": 7,
+  "postgresScope": "new disposable PostgreSQL17 loopback/tmpfs database",
+  "vitestSeconds": 24.8,
+  "fullBuild": "passed",
+  "desktopBuild": "passed",
+  "newDependencies": false,
+  "changedRuntime": "safe syntax diagnostic categories/location only",
+  "logs": [
+    "v082/full-check.log",
+    "v082/full-build.log",
+    "v082/desktop-build.log"
+  ]
+}

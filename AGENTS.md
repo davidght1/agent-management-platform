@@ -181,6 +181,9 @@ product behavior as implemented or verified.
   silently truncate history or equate a catalog label with available context/RAM.
   Model-facing browser tools must explain exact per-action fields and required
   paths; malformed calls remain rejected with safe actionable field errors.
+  Static parser failures expose only fixed safe categories and trusted numeric
+  inline-script locations. Never copy parser identifiers, literals, source, paths
+  or stack text into model-facing diagnostics. Keep compile-only scope explicit.
   Browser check storage is ephemeral; it is not Results persistence evidence.
 - Portable backups encrypt bounded data-only snapshots, exclude integration keys,
   native sessions and transferable execution consent, validate trusted schema and

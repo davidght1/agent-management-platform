@@ -179,7 +179,7 @@ async function selectAndStart(projectId, taskId) {
   await officeTab(projectId, 'tasks');
   const panel = page.getByRole('region', { name: 'Build and verify workflows' });
   await panel.getByRole('combobox', { name: 'Workflow task', exact: true }).selectOption(taskId);
-  await panel.getByRole('spinbutton', { name: 'Workflow attempt limit', exact: true }).fill(repair?'1':'3');
+  await panel.getByRole('spinbutton', { name: 'Workflow attempt limit', exact: true }).fill(repair||productCase==='counter'?'1':'3');
   await panel.getByRole('spinbutton', { name: 'Workflow time limit in minutes', exact: true }).fill('30');
   await panel.getByRole('button', { name: 'Start build & verify', exact: true }).click();
   return waitUntil(async () => (await api(`/api/desktop/projects/${projectId}/workflows`)).workflows.find(item => item.taskId === taskId), 'workflow created by its UI');

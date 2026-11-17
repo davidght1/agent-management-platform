@@ -1,0 +1,55 @@
+{
+  "kind": "reviewed-safe-inline-syntax-diagnostic-integration",
+  "recordedAtUtc": "2026-11-17T14:07:22.090555+00:00",
+  "authorization": "Root explicitly released CSV/source freeze and authorized application to workspace-tools.ts and tests only.",
+  "reviewedProposal": "safe-inline-syntax.patch",
+  "sourceSHA256": {
+    "apps/desktop/src/workspace-tools.ts": "3b6a3b7684af5292fd27e31d2466b89613281a3a2897b27a0278de6119ce68ff",
+    "apps/desktop/src/workspace-tools.test.ts": "3a027e8b61c0c3309c085fe3a6d6389421ddb0dd9bc066c5036207a1c3c3e46e"
+  },
+  "matchesReviewedProposal": true,
+  "normalRuntime": {
+    "node": "24.22.1",
+    "v8": "13.6.233.17-node.58"
+  },
+  "electronNodeModeRuntime": {
+    "electron": "45.3.3",
+    "node": "24.22.3",
+    "v8": "15.6.75.57-electron.0",
+    "chrome": "156.0.8078.100"
+  },
+  "checks": [
+    {
+      "command": "npx vitest run apps/desktop/src/workspace-tools.test.ts apps/desktop/src/runtimes.workspace-tools.test.ts apps/desktop/src/browser-check.test.ts apps/desktop/src/office.workflows.test.ts",
+      "status": "passed",
+      "files": 4,
+      "tests": 138
+    },
+    {
+      "command": "ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron node_modules/vitest/vitest.mjs run apps/desktop/src/workspace-tools.test.ts",
+      "status": "passed",
+      "files": 1,
+      "tests": 80
+    },
+    {
+      "command": "npx eslint apps/desktop/src/workspace-tools.ts apps/desktop/src/workspace-tools.test.ts --max-warnings 0",
+      "status": "passed"
+    },
+    {
+      "command": "npm run typecheck --workspace @amp/desktop",
+      "status": "passed"
+    },
+    {
+      "command": "git diff --check -- apps/desktop/src/workspace-tools.ts apps/desktop/src/workspace-tools.test.ts",
+      "status": "passed"
+    }
+  ],
+  "scope": "Readable fixed compile-error categories and numeric trusted first-header inline-script locations; no raw engine message/identifier/literal/regex/path/source/stack in diagnostics. Existing compile-only caveat, browserSkipped and owner gates preserved.",
+  "actualParserRegressionsAdded": 8,
+  "limitations": [
+    "No live model inference or full-suite/package acceptance run by this agent.",
+    "Root owns version 0.8.2 bump, full PostgreSQL checks/build, packaging and CI.",
+    "Focused checks ran before the root version bump; product metadata version does not bind this receipt, source SHA256 does."
+  ],
+  "noCommitsByThisAgent": true
+}

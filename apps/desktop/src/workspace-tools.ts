@@ -84,6 +84,31 @@ function browserSteps(value: unknown): BrowserCheckStep[] {
   });
 }
 
+/** Never return parser-supplied identifiers, literals, paths, source or stack text. */
+function safeInlineCompileFailure(error: unknown, index: number): string {
+  let reason = 'JavaScript compilation failed';
+  if (error instanceof SyntaxError) {
+    const message = error.message;
+    reason = 'JavaScript syntax error';
+    if (/^Identifier '[^'\r\n]*' has already been declared$/.test(message)) reason = 'Duplicate declaration';
+    else if (message === 'Unexpected end of input') reason = 'Unexpected end of input';
+    else if (/^Unexpected token(?: .*)?$/.test(message)) reason = 'Unexpected token';
+    else if (/^Unexpected identifier(?: '[^'\r\n]*')?$/.test(message)) reason = 'Unexpected identifier';
+    else if (message === 'Invalid or unexpected token') reason = 'Invalid or unexpected token';
+    else if (/^Invalid regular expression:/.test(message)) reason = 'Invalid regular expression';
+    else if (message === 'Missing initializer in const declaration') reason = 'Missing declaration initializer';
+  }
+  let location = '';
+  if (error instanceof Error && typeof error.stack === 'string') {
+    // Only the engine's first header for our own generated filename is trusted.
+    // Never search source/caret/stack-frame lines or infer a caret column.
+    const header = error.stack.split('\n', 1)[0] ?? '';
+    const matched = new RegExp(`^workspace-inline-${index}\\.js:([1-9]\\d{0,5})(?::([1-9]\\d{0,5}))?$`).exec(header);
+    if (matched) location = ` at line ${Number(matched[1])}${matched[2] ? `, column ${Number(matched[2])}` : ''}`;
+  }
+  return `${reason} in inline script ${index}${location}.`;
+}
+
 /** Compile-only format checks. Never invoke Script.run* or execute untrusted code in Node. */
 function staticHtmlChecks(content: string): WorkspaceCheck[] {
   const html = extractSingleFileHtml(content), trimmed = content.trim();
@@ -105,8 +130,11 @@ function staticHtmlChecks(content: string): WorkspaceCheck[] {
       } else checks.push({ name: `Script ${index} supported classic format`, passed: false, message: 'Module and unknown script types are not checked by this compile-only verifier.' });
       continue;
     }
-    let passed = false; try { new Script(match[2]!, { filename: `workspace-inline-${index}.js` }); passed = true; } catch { /* Source/error details may be private; keep a bounded generic failure. */ }
-    checks.push({ name: `Inline classic script ${index} syntax`, passed, message: 'This syntax-only check does not execute scripts. Actual declared browser interactions and assertions are reported separately.' });
+    const scope = 'This syntax-only check does not execute scripts. Actual declared browser interactions and assertions are reported separately.';
+    let passed = false, message = scope;
+    try { new Script(match[2]!, { filename: `workspace-inline-${index}.js` }); passed = true; }
+    catch (error) { message = `${safeInlineCompileFailure(error, index)} ${scope}`; }
+    checks.push({ name: `Inline classic script ${index} syntax`, passed, message });
     if (index >= 100) { checks.push({ name: 'Inline script count limit', passed: false }); break; }
   }
   return checks;

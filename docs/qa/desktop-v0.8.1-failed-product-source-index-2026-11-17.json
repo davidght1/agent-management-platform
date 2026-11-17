@@ -1,0 +1,37 @@
+[
+  {
+    "case": "taskboard-original",
+    "file": "desktop-v0.8.1-taskboard-original-source-2026-11-17.html.txt",
+    "bytes": 7287,
+    "sha256": "1fe64e4d9b33922cf144fdbb55e19c4f81282df0db2a8f059f639a805eb62989",
+    "classification": "Unaccepted genuine model artifact; text archive for review, not a ready product or executable release asset"
+  },
+  {
+    "case": "taskboard-repair1",
+    "file": "desktop-v0.8.1-taskboard-repair1-source-2026-11-17.html.txt",
+    "bytes": 9280,
+    "sha256": "7e97633b477b46489f95f25772c738c85e367ef1b0be3289a23cfa249e4f9584",
+    "classification": "Unaccepted genuine model artifact; text archive for review, not a ready product or executable release asset"
+  },
+  {
+    "case": "stock-original",
+    "file": "desktop-v0.8.1-stock-original-source-2026-11-17.html.txt",
+    "bytes": 9071,
+    "sha256": "7da186ccfdd2d56a45a9d6f071ab183d496da313f003f7fea9a5d9b77d1adc99",
+    "classification": "Unaccepted genuine model artifact; text archive for review, not a ready product or executable release asset"
+  },
+  {
+    "case": "stock-repair1",
+    "file": "desktop-v0.8.1-stock-repair1-source-2026-11-17.html.txt",
+    "bytes": 8281,
+    "sha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+    "classification": "Unaccepted genuine model artifact; text archive for review, not a ready product or executable release asset"
+  },
+  {
+    "case": "csv-original",
+    "file": "desktop-v0.8.1-csv-original-source-2026-11-17.html.txt",
+    "bytes": 8210,
+    "sha256": "4e39b309072f51c321988135015b0a4be360e6b014c48150428f19802c8a53ec",
+    "classification": "Unaccepted genuine model artifact; text archive for review, not a ready product or executable release asset"
+  }
+]

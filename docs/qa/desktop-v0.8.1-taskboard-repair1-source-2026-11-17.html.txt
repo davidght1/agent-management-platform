@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genuine Task Board</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 1.5rem;
+      background-color: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 1.5rem;
+    }
+    .input-group {
+      display: flex;
+      margin-bottom: 1.5rem;
+    }
+    #task-input {
+      flex: 1;
+      padding: 0.75rem;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px 0 0 6px;
+      outline: none;
+      transition: border-color 0.3s ease;
+    }
+    #task-input:focus {
+      border-color: #3498db;
+    }
+    #add-task {
+      padding: 0.75rem 1.25rem;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 0 6px 6px 0;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: background-color 0.3s ease;
+    }
+    #add-task:hover {
+      background-color: #2980b9;
+    }
+    #add-task:active {
+      transform: translateY(1px);
+    }
+    .task-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .task-item {
+      display: flex;
+      align-items: center;
+      padding: 1rem;
+      border-bottom: 1px solid #eee;
+      background-color: #f9f9f9;
+      transition: background-color 0.3s ease;
+    }
+    .task-item:hover {
+      background-color: #f0f8ff;
+    }
+    .task-title {
+      flex: 1;
+      font-weight: 500;
+      color: #2c3e50;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .task-complete {
+      transform: scale(1.2);
+      margin-right: 0.5rem;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      width: 18px;
+      height: 18px;
+    }
+    .task-complete:checked {
+      transform: scale(1.4);
+    }
+    .task-delete {
+      padding: 0.5rem 0.75rem;
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background-color 0.3s ease;
+    }
+    .task-delete:hover {
+      background-color: #c0392b;
+    }
+    .filter {
+      margin: 1.5rem 0;
+      padding: 0.75rem;
+      background-color: #ecf0f1;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #2c3e50;
+    }
+    .filter select {
+      padding: 0.5rem;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background-color: white;
+      cursor: pointer;
+    }
+    .remaining-count {
+      margin: 1rem 0;
+      font-weight: bold;
+      color: #e74c3c;
+      font-size: 1.2rem;
+      text-align: center;
+    }
+    .label {
+      font-size: 0.9rem;
+      color: #7f8c8d;
+      margin-bottom: 0.5rem;
+    }
+    @media (max-width: 600px) {
+      .container {
+        margin: 1rem auto;
+        padding: 1rem;
+      }
+      .input-group {
+        flex-direction: column;
+      }
+      #task-input {
+        border-radius: 6px;
+      }
+      #add-task {
+        width: 100%;
+        margin-top: 0.5rem;
+      }
+      .task-item {
+        padding: 0.75rem;
+      }
+      .filter {
+        padding: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Genuine Task Board</h1>
+    <div class="input-group">
+      <input type="text" id="task-input" placeholder="Enter a new task..." />
+      <button id="add-task">Add Task</button>
+    </div>
+    <ul id="task-list" class="task-list"></ul>
+    <div class="filter">
+      <label class="label">Filter:</label>
+      <select id="filter">
+        <option value="all">All</option>
+        <option value="active">Active</option>
+        <option value="completed">Completed</option>
+      </select>
+    </div>
+    <div class="remaining-count" id="remaining-count">0</div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const taskInput = document.getElementById('task-input');
+      const addTaskButton = document.getElementById('add-task');
+      const taskList = document.getElementById('task-list');
+      const filterSelect = document.getElementById('filter');
+      const remainingCount = document.getElementById('remaining-count');
+
+      // Load tasks from localStorage
+      const savedTasks = JSON.parse(localStorage.getItem('tasks')) || [];
+      const savedFilter = localStorage.getItem('filter') || 'all';
+
+      // Render tasks
+      function renderTasks() {
+        taskList.innerHTML = '';
+        const filteredTasks = filterSelect.value === 'all' 
+          ? savedTasks 
+          : savedTasks.filter(task => filterSelect.value === 'active' ? !task.completed : task.completed);
+
+        filteredTasks.forEach(task => {
+          const li = document.createElement('li');
+          li.className = 'task-item';
+          
+          // Use textContent to prevent any HTML injection - render literal text only
+          const checkboxInput = document.createElement('input');
+          checkboxInput.type = 'checkbox';
+          checkboxInput.className = 'task-complete';
+          checkboxInput.id = `task-${task.id}`;
+          checkboxInput.checked = task.completed || false;
+          
+          // Create label with for attribute for accessibility - links to checkbox by ID
+          const checkboxLabel = document.createElement('label');
+          checkboxLabel.htmlFor = `task-${task.id}`;
+          checkboxLabel.style.marginRight = '0.5rem';
+          checkboxLabel.style.cursor = 'pointer';
+          
+          // Add aria-label that describes the task (using textContent, not innerHTML)
+          checkboxLabel.setAttribute('aria-label', `Mark as complete the task "${escapeHtml(task.title)}"`);
+
+          // The task title MUST be rendered as literal text - any HTML markup in input becomes plain text
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'task-title';
+          // Use textContent to ensure user input is never interpreted as HTML
+          titleSpan.textContent = task.title;
+
+          const deleteButton = document.createElement('button');
+          deleteButton.className = 'task-delete';
+          deleteButton.textContent = 'Delete';
+          
+          li.appendChild(checkboxInput);
+          li.appendChild(checkboxLabel);
+          li.appendChild(titleSpan);
+          li.appendChild(deleteButton);
+          
+          taskList.appendChild(li);
+        });
+
+        // Update remaining count
+        const activeCount = savedTasks.filter(task => !task.completed).length;
+        remainingCount.textContent = activeCount;
+      }
+
+      // Escape HTML to ensure literal text rendering - any HTML in input becomes plain text
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+      }
+
+      // Save tasks to localStorage
+      function saveTasks() {
+        localStorage.setItem('tasks', JSON.stringify(savedTasks));
+      }
+
+      // Add new task
+      function addTask() {
+        const title = taskInput.value.trim();
+        if (title === '') {
+          alert('Task title cannot be blank or whitespace.');
+          return;
+        }
+        
+        const newTask = {
+          id: Date.now().toString(36) + Math.random().toString(36).substr(2),
+          title,
+          completed: false
+        };
+        
+        savedTasks.unshift(newTask);
+        taskInput.value = '';
+        saveTasks();
+        renderTasks();
+      }
+
+      // Handle task completion - find by ID, not index
+      function toggleComplete(taskId) {
+        const task = savedTasks.find(t => t.id === taskId);
+        if (task) {
+          task.completed = !task.completed;
+          saveTasks();
+          renderTasks();
+        }
+      }
+
+      // Handle task deletion - find by ID, not index
+      function deleteTask(taskId) {
+        savedTasks = savedTasks.filter(t => t.id !== taskId);
+        saveTasks();
+        renderTasks();
+      }
+
+      // Event listeners
+      addTaskButton.addEventListener('click', addTask);
+      taskList.addEventListener('click', function (e) {
+        if (e.target.classList.contains('task-complete')) {
+          const checkbox = e.target;
+          const taskId = checkbox.id.replace('task-', '');
+          toggleComplete(taskId);
+        } else if (e.target.classList.contains('task-delete')) {
+          const button = e.target;
+          const li = button.closest('.task-item');
+          const taskItem = document.querySelector(`#task-${li.firstElementChild.id}`);
+          if (taskItem) {
+            const taskId = taskItem.firstElementChild.id.replace('task-', '');
+            deleteTask(taskId);
+          }
+        }
+      });
+
+      // Filter change
+      filterSelect.addEventListener('change', function () {
+        renderTasks();
+      });
+
+      // Initial render
+      renderTasks();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+{
+  "kind": "actual-desktop-genuine-independent-product-quality-e2e",
+  "productCase": "stock",
+  "syntheticOwnerOnly": true,
+  "modelInferenceTested": true,
+  "failedArtifact": {
+    "path": "failed-genuine-product.html",
+    "bytes": 8281,
+    "sha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+    "source": "exact synthetic worker workspace file; not supplied by QA"
+  },
+  "genuineOutcome": {
+    "status": "blocked",
+    "detail": "The worker run was cancelled. Review it before explicitly continuing.",
+    "attempts": 1,
+    "checks": []
+  },
+  "sourceUnchangedDuringRun": true,
+  "compiledBundleUnchanged": true,
+  "cleanup": {
+    "shutdown": "completed",
+    "closed": true
+  },
+  "elapsedSeconds": 1213.726,
+  "finalVerdict": "failed",
+  "model": "qwen3.5:4b-q4_K_M",
+  "originalReceiptSha256": "b86cad304eab030f4e1589a53a983560961230aeffbd656210618e6ab71cc633",
+  "actualRuns": [
+    {
+      "id": "1a15c005-4757-480e-a3ee-93cb9ca4fe53",
+      "status": "cancelled",
+      "error": "The local run was stopped or reached its time limit.",
+      "nativeJob": {
+        "id": "desktop_1a15c005-4757-480e-a3ee-93cb9ca4fe53",
+        "observations": [
+          "Explicit local build workflow: allowlisted workspace tools attached. File changes and executable browser checks retain separate one-time owner decisions; no shell or network tool is attached.",
+          "Local build context turn 1: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 11475 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+          "Owner allowed one native file request: Read workspace file index.html",
+          "Local build context turn 2: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 22028 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+          "Owner allowed one native file request: Replace workspace file index.html",
+          "Local build context turn 3: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 32165 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+          "Local build context turn 4: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 33278 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+          "Owner allowed one native file request: Check workspace HTML index.html",
+          "Local build context turn 5: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 35429 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+          "Local build context turn 6: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 36437 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+          "Owner allowed one native file request: Check workspace HTML index.html",
+          "Local build context turn 7: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 38476 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model."
+        ],
+        "workspaceTools": true,
+        "toolEvidence": [
+          {
+            "id": "7b49d44e-c793-4b45-8d6f-709b46ee4d56",
+            "tool": "read_file",
+            "kind": "file-read",
+            "status": "recorded",
+            "summary": "Read 9071 of 9071 UTF-8 bytes.",
+            "createdAt": "2026-11-17T13:15:19.593Z",
+            "path": "index.html",
+            "sourceSha256": "7da186ccfdd2d56a45a9d6f071ab183d496da313f003f7fea9a5d9b77d1adc99"
+          },
+          {
+            "id": "9dbcff5c-1935-425c-9daf-55aed6ab7c5b",
+            "tool": "write_file",
+            "kind": "file-write",
+            "status": "recorded",
+            "summary": "Saved 8281 UTF-8 bytes after an exact owner-approved change.",
+            "createdAt": "2026-11-17T13:27:52.396Z",
+            "path": "index.html",
+            "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056"
+          },
+          {
+            "id": "dc959b22-eec7-4971-8150-d08c0145a222",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "checks[3] with action assert_visible accepts only \"action\" and \"selector\"; omit \"text\" and \"value\".",
+            "createdAt": "2026-11-17T13:30:09.062Z",
+            "path": "index.html",
+            "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056"
+          },
+          {
+            "id": "597b35ed-2bc2-42da-93f6-ad995121a0ad",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "Failed 3 static-only checks on the exact recorded source. Overall product acceptance remains with the owner.",
+            "createdAt": "2026-11-17T13:31:00.004Z",
+            "path": "index.html",
+            "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+            "checks": [
+              {
+                "name": "Complete single HTML document",
+                "passed": true,
+                "message": "Format inspection only; browser behavior is checked separately."
+              },
+              {
+                "name": "Standalone inline resources",
+                "passed": true,
+                "message": "External assets and embedded frames are excluded; this inspection is not a security sandbox."
+              },
+              {
+                "name": "Inline classic script 1 syntax",
+                "passed": false,
+                "message": "This syntax-only check does not execute scripts. Actual declared browser interactions and assertions are reported separately."
+              }
+            ]
+          },
+          {
+            "id": "3d0a279b-7637-47fd-8656-6e52d1ed8577",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "checks[3].text must be a nonempty string of at most2000 characters for assert_text; omit \"value\".",
+            "createdAt": "2026-11-17T13:31:52.112Z",
+            "path": "index.html",
+            "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056"
+          },
+          {
+            "id": "0f39f94f-5858-43bb-bfb7-6c90d54ec5c5",
+            "tool": "check_html",
+            "kind": "html-static",
+            "status": "failed",
+            "summary": "Failed 3 static-only checks on the exact recorded source. Overall product acceptance remains with the owner.",
+            "createdAt": "2026-11-17T13:32:33.101Z",
+            "path": "index.html",
+            "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+            "checks": [
+              {
+                "name": "Complete single HTML document",
+                "passed": true,
+                "message": "Format inspection only; browser behavior is checked separately."
+              },
+              {
+                "name": "Standalone inline resources",
+                "passed": true,
+                "message": "External assets and embedded frames are excluded; this inspection is not a security sandbox."
+              },
+              {
+                "name": "Inline classic script 1 syntax",
+                "passed": false,
+                "message": "This syntax-only check does not execute scripts. Actual declared browser interactions and assertions are reported separately."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "independentReplay": {
+    "ownerAcceptance": {
+      "case": "stock",
+      "resultId": "be9d8b23-a350-469e-8aff-c9c03b8b760c",
+      "sourceSha256": "fbe3822dfe42761158654c9074c29d9c6fdd5aed07c121515a3eb9a9f7a7d056",
+      "previewSourceHash": "5fb07b9f04f03aac050a41df1b51ed966fe3a53a32a733bb49005a1880032eae",
+      "status": "failed",
+      "failure": "Whitespace item names are rejected with a visible explanation",
+      "feedbackSaved": true
+    },
+    "assertions": [
+      "Independent replay office contains its own Manager",
+      "Actual draft Result preserves the archived genuine source byte-for-byte"
+    ],
+    "errors": [
+      "Identifier 'nameErr' has already been declared"
+    ],
+    "sourceUnchangedDuringRun": true,
+    "compiledBundleUnchanged": true,
+    "cleanup": {
+      "shutdown": "completed",
+      "closed": true
+    },
+    "elapsedSeconds": 2.529,
+    "finalVerdict": "failed"
+  },
+  "replayOriginalReceiptSha256": "f149d01baa7f5ba8d85cf8cb0a8683381a766d24c523b2f724f5f59a61548f86",
+  "qualityAccepted": false,
+  "curation": "Full source artifacts, raw source maps/provider bodies and absolute workspace paths omitted; source hash/bytes and actual check outcomes retained."
+}

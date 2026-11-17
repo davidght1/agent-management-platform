@@ -208,6 +208,51 @@ describe('exact-source static and declarative browser workspace checks', () => {
     expect(result.artifact).toBeUndefined(); expect(fixture.authorize).not.toHaveBeenCalled(); expect(browserCheck).not.toHaveBeenCalled();
   });
 
+  it('reports an actual duplicate declaration and trusted inline line without leaking private parser content', async () => {
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: [{ name: 'Must not execute after compile failure', passed: true }] }));
+    const fixture = setup({ browserCheck });
+    const source = html('\nconst PRIVATE_DUPLICATE_IDENTIFIER = 1;\nconst PRIVATE_DUPLICATE_IDENTIFIER = 2;\n//# sourceURL=/PRIVATE_SOURCE_PATH/source.js');
+    writeFileSync(join(fixture.directory, 'app.html'), source);
+    const result = await fixture.tools.execute('check_html', { path: 'app.html', checks: [{ action: 'assert_visible', selector: '#go' }] });
+    expect(result).toMatchObject({ ok: false, data: { passed: false, browserSkipped: true }, evidence: { kind: 'html-static', status: 'failed' }, artifact: { content: source, sha256: hash(source) } });
+    const syntax = result.evidence!.checks!.find(check => check.name === 'Inline classic script 1 syntax')!;
+    expect(syntax).toMatchObject({ passed: false, message: expect.stringContaining('Duplicate declaration in inline script 1 at line 3.') });
+    expect(syntax.message).toContain('This syntax-only check does not execute scripts.');
+    const diagnostics = JSON.stringify({ checks: result.evidence!.checks, summary: result.evidence!.summary });
+    for (const excluded of ['PRIVATE_DUPLICATE_IDENTIFIER', 'PRIVATE_SOURCE_PATH', 'const ', 'SyntaxError:', 'node:vm', 'workspace-inline-1.js', fixture.directory]) expect(diagnostics).not.toContain(excluded);
+    expect(browserCheck).not.toHaveBeenCalled(); expect(result.evidence!.browserSteps).toBeUndefined();
+  });
+
+  it.each([
+    { script: '\nfunction PRIVATE_FUNCTION_NAME() {\n', reason: 'Unexpected end of input', line: 3, privateMarker: 'PRIVATE_FUNCTION_NAME' },
+    { script: '\nconst PRIVATE_VARIABLE_NAME = ;', reason: 'Unexpected token', line: 2, privateMarker: 'PRIVATE_VARIABLE_NAME' },
+    { script: '\nconst PRIVATE_VALUE = PRIVATE_LEFT PRIVATE_RIGHT;', reason: 'Unexpected identifier', line: 2, privateMarker: 'PRIVATE_' },
+    { script: '\nconst value = "PRIVATE_LITERAL_/PRIVATE_PATH', reason: 'Invalid or unexpected token', line: 2, privateMarker: 'PRIVATE_LITERAL_' },
+    { script: '\nconst value = /PRIVATE_REGEX(/;', reason: 'Invalid regular expression', line: 2, privateMarker: 'PRIVATE_REGEX' },
+    { script: '\nconst PRIVATE_CONSTANT;', reason: 'Missing declaration initializer', line: 2, privateMarker: 'PRIVATE_CONSTANT' },
+  ])('categorizes actual parser failures without returning engine text: $reason', async ({ script, reason, line, privateMarker }) => {
+    const fixture = setup(); writeFileSync(join(fixture.directory, 'app.html'), html(script));
+    const result = await fixture.tools.execute('check_html', { path: 'app.html' });
+    const syntax = result.evidence!.checks!.find(check => check.name === 'Inline classic script 1 syntax')!;
+    expect(syntax).toMatchObject({ passed: false, message: expect.stringContaining(`${reason} in inline script 1 at line ${line}.`) });
+    const diagnostics = JSON.stringify({ checks: result.evidence!.checks, summary: result.evidence!.summary });
+    for (const excluded of [privateMarker, '/PRIVATE_PATH', 'SyntaxError:', 'node:vm', 'workspace-inline-1.js', fixture.directory]) expect(diagnostics).not.toContain(excluded);
+    expect(result).toMatchObject({ ok: false, data: { scope: 'static-only', passed: false }, evidence: { status: 'failed' } });
+  });
+
+  it('keeps inline-script numbering and body-relative locations while executing neither valid nor invalid source', async () => {
+    const fixture = setup(), marker = join(fixture.base, 'must-not-exist-on-diagnostic');
+    const valid = `require('node:fs').writeFileSync(${JSON.stringify(marker)},'never execute');`;
+    const source = html(valid).replace('</body>', '<script>\nlet PRIVATE_SECOND_SCRIPT = 1;\nlet PRIVATE_SECOND_SCRIPT = 2;\n</script></body>');
+    writeFileSync(join(fixture.directory, 'app.html'), source);
+    const result = await fixture.tools.execute('check_html', { path: 'app.html' });
+    expect(existsSync(marker)).toBe(false);
+    expect(result.evidence!.checks).toContainEqual({ name: 'Inline classic script 1 syntax', passed: true, message: 'This syntax-only check does not execute scripts. Actual declared browser interactions and assertions are reported separately.' });
+    expect(result.evidence!.checks).toContainEqual(expect.objectContaining({ name: 'Inline classic script 2 syntax', passed: false, message: expect.stringContaining('Duplicate declaration in inline script 2 at line 3.') }));
+    expect(JSON.stringify(result.evidence!.checks)).not.toContain('PRIVATE_SECOND_SCRIPT');
+    expect(JSON.stringify(result.evidence!.checks)).not.toContain(marker);
+  });
+
   it('compiles classic scripts without executing even Node-capable source', async () => {
     const fixture = setup(), marker = join(fixture.base, 'must-not-exist');
     const source = html(`require('node:fs').writeFileSync(${JSON.stringify(marker)},'unsafe if executed'); while(true){break;}`); writeFileSync(join(fixture.directory, 'app.html'), source);

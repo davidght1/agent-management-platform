@@ -1,0 +1,33 @@
+{
+  "kind": "human-review-of-actual-executed-preview-screenshot",
+  "reviewedAtUtc": "2026-11-17T14:06:14Z",
+  "image": "failure.png",
+  "imageSha256": "800a95af098483a0b1e93e6cae45baaa3352c832d866966223f89ce7e62f6d12",
+  "sourceSha256": "4e39b309072f51c321988135015b0a4be360e6b014c48150428f19802c8a53ec",
+  "actualFirstInput": "name,amount\n\"Doe, Jane\",12.50\nWidget,7.25\nBad,nope\nNegative,-1\n\"<img src=x onerror=window.__productXss=1>\",2.25",
+  "observedCount": "Rows: 2",
+  "observedTotal": "Total: $9.50",
+  "visibleErrors": [
+    "Line 1: Line 1: Expected 2 fields, found 3.",
+    "Line 2: Line 2: Invalid amount 'nope'. Must be a non-negative finite number.",
+    "Line 3: Line 3: Invalid amount '-1'. Must be a non-negative finite number."
+  ],
+  "independentExpected": {
+    "count": "3",
+    "total": "22.00",
+    "quotedCommaNameAccepted": true,
+    "originalBadAmountLine": 4,
+    "originalNegativeAmountLine": 5
+  },
+  "observedPreviewWarnings": [
+    "The generated preview attempted an unavailable capability: img-src",
+    "A generated preview resource was blocked or failed to load."
+  ],
+  "limits": [
+    "First count assertion stopped the independent automated contract.",
+    "Quoted-comma rejection and incorrect displayed original line attribution are human-observed actual first-input results.",
+    "Later escaped-quote, Infinity, strict-decimal, Unicode and malformed-quote tests were not reached.",
+    "Blocked img-src is not proof that event code executed."
+  ],
+  "artifactVerdict": "failed; no acceptance or successful model repair claimed"
+}

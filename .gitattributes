@@ -2,3 +2,5 @@
 *.ps1 text eol=crlf
 # Preserve captured model-response bytes for source/provenance comparisons.
 docs/qa/*.txt -text
+# These byte-exact model artifacts retain their original trailing spaces too.
+docs/qa/*.html.txt -whitespace

@@ -13,6 +13,7 @@ import { focusDesktopQaWindow } from './desktop-qa-focus.mjs';
 // diagnostic must stop if a real authenticated owner becomes available.
 // It never requests Codex login, inference, downloads or native permissions.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const expectedVersion = JSON.parse(await readFile(join(root, 'apps/desktop/package.json'), 'utf8')).version;
 const output = process.env.AMP_NATIVE_GATES_OUTPUT ? resolve(process.env.AMP_NATIVE_GATES_OUTPUT) : await mkdtemp(join(tmpdir(), 'office-native-account-gates-'));
 const inside = relative(root, output);
 assert.ok(isAbsolute(inside) || inside === '..' || inside.startsWith('../'), 'Native QA output must be outside the source checkout.');
@@ -97,7 +98,7 @@ try {
   const native = await application.evaluate(({ app, BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window?.setSize(1500, 1000); window?.show(); window?.focus(); return { version: app.getVersion(), pid: process.pid }; });
   evidence.nativeProcessIdentity = { ownedLauncherHostPid: launcherPid, mainReportedPid: native.pid };
   evidence.applicationVersion = native.version;
-  check(native.version === '0.7.1', 'Actual Electron application reports version 0.7.1');
+  check(native.version === expectedVersion, `Actual Electron application reports selected source version ${expectedVersion}`);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   page.on('pageerror', () => { evidence.rendererErrorCount++; });
   page.on('request', request => {

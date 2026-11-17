@@ -42,7 +42,7 @@ function engineFixture(initial: Partial<DesktopOllamaEngineStatus> = {}) {
 function registryFixture(installedTags: string[] = [first]) {
   const state = {
     installed: new Map(installedTags.map(model => [model, { name: model, digest: oldDigest }])),
-    loaded: false, offline: false, manifestChecksumMismatch: false, corruptConfig: false,
+    loaded: false, offline: false, manifestChecksumMismatch: false, corruptConfig: false, configSizeMismatch: false,
     remoteManifest: false, remoteConfig: false, changedLicense: false,
     configRedirect: false, invalidRedirect: false, installedRemote: false,
   };
@@ -52,7 +52,7 @@ function registryFixture(installedTags: string[] = [first]) {
     const licenseDigests = localModelCatalog.find(entry => entry.tag === model)?.licenseDigests ?? [];
     return JSON.stringify({
       schemaVersion: 2,
-      config: { mediaType: 'application/vnd.docker.container.image.v1+json', digest: sha256(config()), size: Buffer.byteLength(config()) },
+      config: { mediaType: 'application/vnd.docker.container.image.v1+json', digest: sha256(config()), size: Buffer.byteLength(config()) + (state.configSizeMismatch ? 3 : 0) },
       layers: [
         { mediaType: 'application/vnd.ollama.image.model', digest: 'sha256:' + 'b'.repeat(64), size: 1024 },
         ...licenseDigests.map(digest => ({ mediaType: 'application/vnd.ollama.image.license', digest: state.changedLicense ? 'sha256:' + 'c'.repeat(64) : digest, size: 123 })),
@@ -193,7 +193,7 @@ describe('desktop selected-model maintenance (metadata protocol fixtures, no wei
     expect(fixture.runtimes.pullModels).not.toHaveBeenCalled();
   });
 
-  it.each(['corruptConfig', 'remoteConfig', 'changedLicense'] as const)('blocks updates when config or reviewed terms cannot be verified (%s)', async fault => {
+  it.each(['corruptConfig', 'configSizeMismatch', 'remoteConfig', 'changedLicense'] as const)('blocks updates when config or reviewed terms cannot be verified (%s)', async fault => {
     const fixture = setup({ idle: true }); await fixture.maintenance.trackModels([first], true);
     fixture.registry.state[fault] = true;
     const status = await fixture.maintenance.check();
@@ -324,6 +324,111 @@ describe('automatic maintenance scheduling and opt-out', () => {
     await fixture.maintenance.startRuntime(); await fixture.maintenance.cancelRuntime();
     expect(fixture.engine.start).toHaveBeenCalledTimes(1); expect(fixture.engine.cancel).toHaveBeenCalledTimes(1);
     expect(setup({ directory: fixture.directory }).maintenance.status().settings).toMatchObject({ autoCheck: false, autoRuntimeUpdates: false, autoModelUpdates: false, trackedModels: [first] });
+  });
+});
+
+describe('persistent exact-tag model update retries', () => {
+  it('preserves a one-hour cancellation pause through metadata checks and restart, then retries at expiry', async () => {
+    vi.useFakeTimers(); const startedAt = Date.parse('2026-11-17T09:00:00Z'); vi.setSystemTime(startedAt);
+    const fixture = setup({ idle: true }); await fixture.maintenance.trackModels([first], true);
+    fixture.maintenance.start(); await vi.advanceTimersByTimeAsync(0);
+    expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    fixture.downloads[0]!.status = 'cancelled';
+    expect(fixture.maintenance.status().models[0]).toMatchObject({ state: 'available', updateRetryAt: new Date(startedAt + hour).toISOString(), updateError: expect.stringContaining('cancelled') });
+    await fixture.maintenance.check(); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    await fixture.maintenance.dispose();
+    const reopened = setup({ directory: fixture.directory, registry: fixture.registry, idle: true });
+    reopened.maintenance.start(); await vi.advanceTimersByTimeAsync(0);
+    expect(reopened.maintenance.status().models[0]?.updateRetryAt).toBe(new Date(startedAt + hour).toISOString());
+    await vi.advanceTimersByTimeAsync(hour - 60_000); expect(reopened.runtimes.pullModels).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60_000); expect(reopened.runtimes.pullModels).toHaveBeenCalledExactlyOnceWith([first]);
+  });
+
+  it('backs failed pulls off from fifteen minutes to six hours and clears retry history only after the installed digest is current', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-17T09:00:00Z'));
+    const fixture = setup({ idle: true }); await fixture.maintenance.trackModels([first], true);
+    fixture.maintenance.start(); await vi.advanceTimersByTimeAsync(0);
+    let pulls = 1;
+    for (const minutes of [15, 30, 60, 120, 240, 360, 360]) {
+      fixture.downloads.at(-1)!.status = 'failed';
+      const failedAt = Date.now();
+      expect(fixture.maintenance.status().models[0]).toMatchObject({ state: 'failed', updateRetryAt: new Date(failedAt + minutes * 60_000).toISOString() });
+      await vi.advanceTimersByTimeAsync((minutes - 1) * 60_000); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(pulls);
+      await vi.advanceTimersByTimeAsync(60_000); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(++pulls);
+    }
+    fixture.downloads.at(-1)!.status = 'completed';
+    fixture.registry.state.installed.set(first, { name: first, digest: sha256(fixture.registry.manifest(first)) });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fixture.maintenance.status().models[0]).toMatchObject({ state: 'current' });
+    expect(fixture.maintenance.status().models[0]?.updateRetryAt).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(fixture.directory, 'model-update-retries.json'), 'utf8')).models).toEqual([]);
+  });
+
+  it('records a cancellation before shutdown even when the next status poll or idle tick has not happened', async () => {
+    vi.useFakeTimers(); const startedAt = Date.parse('2026-11-17T09:00:00Z'); vi.setSystemTime(startedAt);
+    const fixture = setup({ idle: true }); await fixture.maintenance.trackModels([first], true); await fixture.maintenance.check();
+    fixture.downloads[0]!.status = 'cancelled'; await fixture.maintenance.dispose();
+    const reopened = setup({ directory: fixture.directory, registry: fixture.registry, idle: true });
+    await reopened.maintenance.check();
+    expect(reopened.maintenance.status().models[0]?.updateRetryAt).toBe(new Date(startedAt + hour).toISOString());
+    expect(reopened.runtimes.pullModels).not.toHaveBeenCalled();
+  });
+
+  it('lets an explicit retry bypass the persisted delay while retaining idle, loaded-model and licence gates', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-17T09:00:00Z'));
+    const fixture = setup({ idle: true }); await fixture.maintenance.trackModels([first], true); await fixture.maintenance.check();
+    fixture.downloads[0]!.status = 'failed'; fixture.maintenance.status();
+    const retryAt = fixture.maintenance.status().models[0]?.updateRetryAt;
+    fixture.maintenance.updateSettings({ autoModelUpdates: false }); fixture.state.idle = false;
+    await fixture.maintenance.updateModels([first]); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    fixture.state.idle = true; fixture.registry.state.loaded = true;
+    await fixture.maintenance.updateModels([first]); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    fixture.registry.state.loaded = false; fixture.registry.state.changedLicense = true;
+    await fixture.maintenance.updateModels([first]); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    expect(fixture.maintenance.status().models[0]?.updateRetryAt).toBe(retryAt);
+    fixture.registry.state.changedLicense = false;
+    await fixture.maintenance.updateModels([first]); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(2);
+    expect(fixture.maintenance.status().models[0]?.updateRetryAt).toBeUndefined();
+    fixture.downloads.at(-1)!.status = 'cancelled'; fixture.maintenance.status();
+    expect(JSON.parse(readFileSync(join(fixture.directory, 'model-update-retries.json'), 'utf8')).models[0].failures).toBe(1);
+  });
+
+  it('persists queue-start failures and the failure count through restart without retrying every idle minute', async () => {
+    vi.useFakeTimers(); const startedAt = Date.parse('2026-11-17T09:00:00Z'); vi.setSystemTime(startedAt);
+    const fixture = setup({ idle: true }); await fixture.maintenance.trackModels([first], true);
+    fixture.runtimes.pullModels.mockRejectedValueOnce(new Error('Private queue fixture diagnostic.'));
+    fixture.maintenance.start(); await vi.advanceTimersByTimeAsync(0);
+    expect(fixture.maintenance.status().models[0]).toMatchObject({ state: 'failed', updateRetryAt: new Date(startedAt + 15 * 60_000).toISOString(), updateError: expect.stringContaining('could not be queued') });
+    expect(JSON.stringify(fixture.maintenance.status())).not.toContain('Private queue fixture diagnostic');
+    await vi.advanceTimersByTimeAsync(60_000); expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    await fixture.maintenance.dispose();
+    const reopened = setup({ directory: fixture.directory, registry: fixture.registry, idle: true });
+    reopened.maintenance.start(); await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(13 * 60_000); expect(reopened.runtimes.pullModels).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60_000); expect(reopened.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    reopened.downloads[0]!.status = 'failed';
+    expect(reopened.maintenance.status().models[0]?.updateRetryAt).toBe(new Date(Date.now() + 30 * 60_000).toISOString());
+  });
+
+  it('pauses each exact tag independently and forgets its retry history when tracking is explicitly stopped', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-17T09:00:00Z'));
+    const second = tags[1]!, fixture = setup({ registry: registryFixture([first, second]), idle: true });
+    await fixture.maintenance.trackModels([first, second], true); await fixture.maintenance.check();
+    fixture.downloads[0]!.status = 'failed'; fixture.downloads[1]!.status = 'completed';
+    fixture.registry.state.installed.set(second, { name: second, digest: sha256(fixture.registry.manifest(second)) });
+    fixture.maintenance.status(); await fixture.maintenance.check();
+    expect(fixture.maintenance.status().models).toMatchObject([{ model: first, state: 'available', updateRetryAt: expect.any(String) }, { model: second, state: 'current' }]);
+    expect(fixture.runtimes.pullModels).toHaveBeenCalledTimes(1);
+    await fixture.maintenance.trackModels([first], false);
+    expect(JSON.parse(readFileSync(join(fixture.directory, 'model-update-retries.json'), 'utf8')).models).toEqual([]);
+  });
+
+  it('preserves malformed persisted retry state instead of resetting a download loop', async () => {
+    const fixture = setup(); await fixture.maintenance.dispose();
+    const path = join(fixture.directory, 'model-update-retries.json'), malformed = JSON.stringify({ version: 1, models: [{ model: first, failures: -1, retryAt: 'tomorrow', error: 'Invalid fixture.' }] });
+    writeFileSync(path, malformed);
+    expect(() => setup({ directory: fixture.directory })).toThrow('Existing retry state has not been replaced');
+    expect(readFileSync(path, 'utf8')).toBe(malformed);
   });
 });
 

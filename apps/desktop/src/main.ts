@@ -158,6 +158,9 @@ async function createWindow() {
   window.removeMenu();
   const localOrigin = server.origin;
   const contents = window.webContents;
+  // Prevent direct non-proxied UDP address exposure from saved preview frames.
+  // This is a transport/privacy restriction, not a complete network sandbox.
+  contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
   contents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   contents.session.setPermissionCheckHandler(() => false);
   contents.on('will-attach-webview', event => event.preventDefault());

@@ -120,7 +120,28 @@ function requireIdleOwner(db: DatabaseSync, ownerId: string) {
 function sanitizeSnapshot(db: DatabaseSync) {
   db.exec('PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; BEGIN IMMEDIATE');
   try {
-    if (tableExists(db, 'desktop_workflows')) db.exec('DROP TABLE desktop_workflows');
+    if (tableExists(db, 'desktop_workflows')) {
+      const columns = new Set(db.prepare('PRAGMA table_info(desktop_workflows)').all().map(row => row.name));
+      if (['project_id', 'task_id', 'owner_id', 'run_id', 'worker_id', 'status', 'created_at'].every(column => columns.has(column))) {
+        // Local execution metadata and consent do not transfer. Every restored
+        // build therefore needs fresh review, even if its historical Result was
+        // accepted. Keeping Done after dropping its definition fence would let a
+        // later task edit inherit that acceptance without any current evidence.
+        db.exec(`UPDATE tasks AS t SET status='failed' WHERE EXISTS(
+          SELECT 1 FROM desktop_workflows f JOIN projects p ON p.id=f.project_id AND p.owner_id=f.owner_id
+          WHERE f.project_id=t.project_id AND f.task_id=t.id
+        )`);
+      }
+      db.exec('DROP TABLE desktop_workflows');
+    }
+    db.exec(`DROP TRIGGER IF EXISTS desktop_task_definition_revision_insert;
+      DROP TRIGGER IF EXISTS desktop_task_definition_revision_update;
+      DROP TRIGGER IF EXISTS desktop_task_definition_revision_delete;
+      DROP TRIGGER IF EXISTS desktop_project_definition_revision_insert;
+      DROP TRIGGER IF EXISTS desktop_project_definition_revision_update;
+      DROP TRIGGER IF EXISTS desktop_project_definition_revision_delete;
+      DROP TABLE IF EXISTS desktop_task_definition_revisions;
+      DROP TABLE IF EXISTS desktop_project_definition_revisions;`);
     if (tableExists(db, 'desktop_approval_bindings')) db.exec('DROP TABLE desktop_approval_bindings');
     if (tableExists(db, 'desktop_connections')) db.exec('DROP TABLE desktop_connections');
     // Transport receipts and pending/unconsumed consent cannot authorize another computer.

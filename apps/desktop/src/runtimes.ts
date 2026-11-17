@@ -137,6 +137,7 @@ function safeMessage(error: unknown, fallback: string): string {
   return error instanceof RuntimeError ? error.message : fallback;
 }
 class RuntimeError extends Error {}
+const persistenceFailureMessage = 'The local runtime could not save its recent state. Check disk space and permissions, then review the saved run before continuing. Durability is not confirmed.';
 function subscriptionStatus(provider: DesktopProvider, message: string, installed = true): DesktopProviderStatus {
   return { provider, installed, authenticated: false, authMode: 'none', status: installed ? 'signed-out' : 'missing', models: [], message };
 }
@@ -174,6 +175,8 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   let codexCatalog: { key: string; value: NativeModelCatalog; checkedAt: string } | null = null;
   const invalidateCodexCatalog = () => { codexAuthGeneration++; codexCatalog = null; };
   let lastOllamaBaseUrl = '';
+  let streamCheckpointTimer: NodeJS.Timeout | undefined;
+  const streamCheckpointDirty = new Set<string>(), streamCheckpointFailures = new Set<string>();
   function ollamaBaseUrl() {
     const url = new URL(options.getOllamaBaseUrl?.() ?? 'http://127.0.0.1:11434');
     if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new RuntimeError('The local model service is not ready on its private loopback endpoint.');
@@ -183,10 +186,27 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   }
   const command = (provider: 'codex' | 'claude-code') => Object.hasOwn(options.commands ?? {}, provider) ? options.commands?.[provider] ?? null : findDesktopCommand(provider, options.toolPaths?.[provider]);
   const save = () => {
+    if (streamCheckpointTimer) { clearTimeout(streamCheckpointTimer); streamCheckpointTimer = undefined; }
     state.jobs = [...jobs.values()];
     const temporary = `${stateFile}.tmp`;
     writeFileSync(temporary, JSON.stringify(state), { mode: 0o600 });
     renameSync(temporary, stateFile); chmodSync(stateFile, 0o600);
+    streamCheckpointDirty.clear(); streamCheckpointFailures.clear();
+  };
+  // Only transient text deltas are coalesced, with a checkpoint scheduled after
+  // 250 ms. Event-loop/I/O delay or a failed write can extend that window; a
+  // crash may lose recent unflushed text. Reservations, permissions, session IDs,
+  // terminal states, cancellation and shutdown still flush through save().
+  const checkpointStreamOutput = (job: StoredJob) => {
+    if (disposed || job.status !== 'running') return;
+    streamCheckpointDirty.add(job.id);
+    if (streamCheckpointTimer) return;
+    streamCheckpointTimer = setTimeout(() => {
+      streamCheckpointTimer = undefined;
+      try { save(); }
+      catch { for (const id of streamCheckpointDirty) streamCheckpointFailures.add(id); }
+    }, 250);
+    streamCheckpointTimer.unref();
   };
   // A new desktop process cannot attest that an old child is still running.
   let interrupted = false;
@@ -196,7 +216,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   if (interrupted) save();
   const addObservation = (job: StoredJob, message: string) => { job.observations.push(message.slice(0, 800)); if (job.observations.length > 80) job.observations.shift(); save(); };
   const sessionKey = (provider: DesktopProvider, scope: JobScope, account: RpcRecord) => `${provider}:${scope.projectId}:${scope.workerId}:${createHash('sha256').update(accountIdentity(account)).digest('hex')}`;
-  const result = (job: StoredJob): ProviderRunResult => ({ status: job.status, providerSessionId: job.id, output: job.output, error: job.error, ...(job.status === 'running' && [...pending.values()].some(item => item.view.jobId === job.id) ? { needsAction: true } : {}) });
+  const result = (job: StoredJob): ProviderRunResult => ({ status: job.status, providerSessionId: job.id, output: job.output, error: job.error ?? (job.status === 'running' && streamCheckpointFailures.has(job.id) ? 'Recent streaming output is visible but its local checkpoint could not be saved. Check disk space and permissions before continuing.' : null), ...(job.status === 'running' && [...pending.values()].some(item => item.view.jobId === job.id) ? { needsAction: true } : {}) });
   const setOutput = (job: StoredJob, value: string, append = false) => {
     if (job.status === 'cancelled') return;
     const previousLimit = job.error === OUTPUT_SIZE_WARNING;
@@ -213,14 +233,24 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
   };
   async function ask(job: StoredJob, kind: DesktopPermission['kind'], title: string, description: string, details: { command?: string; paths?: string[]; fullWorkspaceChange?: boolean } = {}, signal?: AbortSignal): Promise<boolean> {
     if (disposed || signal?.aborted) return false;
+    save();
     const id = randomUUID();
     return new Promise(resolveDecision => {
       let answered = false;
       const answer = (allow: boolean) => {
         if (answered) return; answered = true; clearTimeout(timer); signal?.removeEventListener('abort', abort);
-        pending.delete(id); addObservation(job, `${allow ? 'Owner allowed' : 'Denied or expired'} one native ${kind} request: ${title}`); resolveDecision(allow);
+        pending.delete(id);
+        let recorded = false;
+        try { addObservation(job, `${allow ? 'Owner allowed' : 'Denied or expired'} one native ${kind} request: ${title}`); recorded = true; }
+        catch {
+          // addObservation appended before the failed write. Preserve the actual
+          // fail-closed outcome if a later successful checkpoint saves memory.
+          job.observations[job.observations.length - 1] = `Native ${kind} request denied because its decision could not be saved: ${title}`.slice(0, 800);
+          job.error = persistenceFailureMessage; throw new RuntimeError(persistenceFailureMessage);
+        }
+        finally { resolveDecision(recorded && allow); }
       };
-      const abort = () => answer(false);
+      const abort = () => { try { answer(false); } catch { job.error = persistenceFailureMessage; } };
       const timer = setTimeout(abort, 15 * 60_000); timer.unref();
       signal?.addEventListener('abort', abort, { once: true });
       const descriptionLimit = details.fullWorkspaceChange && job.provider === 'ollama' && job.workspaceTools ? 120_000 : 8_000;
@@ -557,7 +587,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
         if (method === 'serverRequest/resolved') nativeApprovals.get(String(params.requestId))?.abort();
         else if (method === 'item/agentMessage/delta') {
           const itemId = text(params.itemId); outputItems.set(itemId, (outputItems.get(itemId) ?? '') + text(params.delta));
-          setOutput(job, [...outputItems.values()].join('\n\n')); save();
+          setOutput(job, [...outputItems.values()].join('\n\n')); checkpointStreamOutput(job);
         } else if (method === 'item/completed') {
           const item = record(params.item);
           if (item.type === 'agentMessage') { outputItems.set(text(item.id), text(item.text)); setOutput(job, [...outputItems.values()].join('\n\n')); save(); }
@@ -646,10 +676,10 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       for await (const raw of query) {
         const message = record(raw);
         const nativeId = text(message.session_id);
-        if (nativeId) { job.nativeSessionId = nativeId; state.sessions[key] = nativeId; save(); }
+        if (nativeId && (job.nativeSessionId !== nativeId || state.sessions[key] !== nativeId)) { job.nativeSessionId = nativeId; state.sessions[key] = nativeId; save(); }
         if (message.type === 'stream_event') {
           const delta = record(record(message.event).delta);
-          if (delta.type === 'text_delta') { setOutput(job, job.output + text(delta.text), true); save(); }
+          if (delta.type === 'text_delta') { setOutput(job, job.output + text(delta.text), true); checkpointStreamOutput(job); }
         } else if (message.type === 'assistant') {
           const content = records(record(message.message).content).filter(block => block.type === 'text').map(block => text(block.text)).join('\n');
           if (content) { setOutput(job, content); save(); }
@@ -774,7 +804,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       if (event.error) throw new RuntimeError('The local model could not complete its response. Check its availability and computer resources.');
       setOutput(job, job.output + text(record(event.message).content), true);
       if (event.done === true) { done = true; tokenLimit = event.done_reason === 'length'; }
-      save();
+      checkpointStreamOutput(job);
     });
     if (!done) throw new RuntimeError('The local model stream ended without completion evidence.');
     if (!job.output.trim()) throw new RuntimeError('The local model completed without a visible answer. Try another chat model or simplify the request.');
@@ -798,7 +828,9 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     if ([...jobs.values()].filter(job => job.status === 'running' || completions.has(job.id)).length >= 4) throw new RuntimeError('Four local runs are active or still stopping. Wait for one to finish.');
     mkdirSync(scope.workDirectory, { recursive: true, mode: 0o700 });
     const job: StoredJob = { id, requestId: input.requestId, provider, projectId: scope.projectId, workerId: scope.workerId, workDirectory: resolve(scope.workDirectory), status: 'running', output: '', error: null, observations: [], ...(scope.workspaceTools ? { workspaceTools: true, toolEvidence: [], artifacts: [] } : {}), createdAt: new Date().toISOString() };
-    jobs.set(id, job); save();
+    jobs.set(id, job);
+    try { save(); }
+    catch { jobs.delete(id); throw new RuntimeError(persistenceFailureMessage); }
     const controller = new AbortController();
     const stop = () => controller.abort(); cancellation.set(id, stop);
     const timer = setTimeout(stop, options.runTimeoutMs ?? 20 * 60_000); timer.unref();
@@ -813,7 +845,12 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       } catch (error) {
         update(job, controller.signal.aborted ? 'cancelled' : 'failed', controller.signal.aborted ? 'The local run was stopped or reached its time limit.' : safeMessage(error, 'The local runtime could not complete this request. Check its native sign-in, permissions and model availability.'));
       } finally { clearTimeout(timer); cancellation.delete(id); completions.delete(id); complete(); }
-    })();
+    })().catch(() => {
+      // A persistent write failure can also reject the error-state write in the
+      // catch above. Observe it without recursively writing to the broken disk.
+      if (job.status !== 'cancelled') job.status = 'failed';
+      job.error = persistenceFailureMessage;
+    });
     return result(job);
   }
   return {
@@ -842,28 +879,36 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       const job = jobs.get(id); if (!job) throw new RuntimeError('The local runtime session was not found.');
       const completion = completions.get(id);
       if (job.status !== 'running' && job.status !== 'cancelled' && !completion) throw new RuntimeError('This local run has already finished.');
-      if (job.status === 'running') update(job, 'cancelled', 'The owner stopped this local run. Saved files and recorded checks were preserved.');
-      cancellation.get(id)?.();
+      let persistenceFailed = false;
+      try { if (job.status === 'running') update(job, 'cancelled', 'The owner stopped this local run. Saved files and recorded checks were preserved.'); }
+      catch { persistenceFailed = true; job.error = persistenceFailureMessage; }
+      finally { cancellation.get(id)?.(); }
       if (completion) await bounded(completion, 'The local run was asked to stop, but its teardown is not confirmed. This worker and its operational slot remain busy until the owned work ends.', options.stopTimeoutMs ?? 2_000);
+      if (persistenceFailed) throw new RuntimeError(persistenceFailureMessage);
     },
     isJobActive(id) { return completions.has(id) || jobs.get(id)?.status === 'running'; },
     hasActiveWork() { return completions.size > 0 || downloadPump !== null || [...jobs.values()].some(job => job.status === 'running') || [...downloads.values()].some(download => download.status === 'queued' || download.status === 'downloading'); },
     async dispose() {
       if (disposed) return; disposed = true;
-      for (const permission of pending.values()) permission.answer(false);
+      let persistenceFailed = false;
+      for (const permission of pending.values()) { try { permission.answer(false); } catch { persistenceFailed = true; } }
       pending.clear(); for (const cancel of cancellation.values()) cancel(); cancellation.clear();
       downloadQueue.length = 0;
       for (const download of downloads.values()) if (download.status === 'queued' || download.status === 'downloading') { download.status = 'cancelled'; download.message = 'The desktop app closed. Installed weights and partial blobs were preserved.'; }
-      for (const job of jobs.values()) if (job.status === 'running') { job.status = 'cancelled'; job.error = 'The desktop app closed before this run completed.'; }
-      save(); const processes = [...nativeProcesses]; for (const rpc of processes) rpc.close();
+      const shutdownJobs = [...jobs.values()].filter(job => job.status === 'running' || completions.has(job.id));
+      for (const job of shutdownJobs) if (job.status === 'running') { job.status = 'cancelled'; job.error = 'The desktop app closed before this run completed.'; }
+      try { save(); } catch { persistenceFailed = true; for (const job of shutdownJobs) if (job.status === 'cancelled') job.error = persistenceFailureMessage; }
+      const processes = [...nativeProcesses]; for (const rpc of processes) rpc.close();
       for (const query of claudeProcesses) query.close(); claudeProcesses.clear(); control = null;
       let unconfirmed = false;
       await bounded(Promise.all([...completions.values(), ...processes.map(rpc => rpc.stopped)]), 'The owned local work did not stop in time.', options.stopTimeoutMs ?? 2_000).catch(() => { unconfirmed = true; });
       if (downloadPump) await bounded(downloadPump, 'The model download did not stop in time.', 2_000).catch(() => {});
       if (unconfirmed) {
         for (const id of completions.keys()) { const job = jobs.get(id); if (job) job.error = 'The app requested shutdown, but this local run’s teardown was not confirmed. Review the saved run before continuing after restart.'; }
-        save(); throw new RuntimeError('The owned local work has not confirmed shutdown. Its operational state was preserved.');
+        try { save(); } catch { persistenceFailed = true; }
+        throw new RuntimeError(persistenceFailed ? 'The owned local work has not confirmed shutdown, and its recent state could not be saved. Review disk space and the saved run before restarting.' : 'The owned local work has not confirmed shutdown. Its operational state was preserved.');
       }
+      if (persistenceFailed) throw new RuntimeError(persistenceFailureMessage);
     },
   };
 }

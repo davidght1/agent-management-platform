@@ -27,6 +27,8 @@ export interface DesktopMaintenanceOptions {
 }
 const curated = new Set(localModelCatalog.map(model => model.tag));
 const settingsSchema = z.object({ autoCheck: z.boolean(), autoRuntimeUpdates: z.boolean(), autoModelUpdates: z.boolean(), trackedModels: z.array(z.string().refine(model => curated.has(model))).max(200) }).strict();
+const modelRetrySchema = z.object({ model: z.string().refine(model => curated.has(model)), failures: z.number().int().min(0).max(32), retryAt: z.string().datetime(), error: z.string().min(1).max(1_000) }).strict();
+type ModelRetry = Omit<z.infer<typeof modelRetrySchema>, 'model'>;
 const defaultSettings: DesktopMaintenanceSettings = { autoCheck: true, autoRuntimeUpdates: true, autoModelUpdates: true, trackedModels: [] };
 const digestPattern = /^(?:sha256:)?[a-f0-9]{64}$/i;
 const digest = (value: unknown): string | undefined => typeof value === 'string' && digestPattern.test(value) ? 'sha256:' + value.replace(/^sha256:/i, '').toLowerCase() : undefined;
@@ -50,12 +52,36 @@ export function createDesktopMaintenance(options: DesktopMaintenanceOptions) {
   const fetcher = options.fetcher ?? fetch, now = options.now ?? Date.now;
   mkdirSync(options.directory, { recursive: true, mode: 0o700 });
   const filename = join(options.directory, 'maintenance.json');
+  const retryFilename = join(options.directory, 'model-update-retries.json');
+  const modelRetries = new Map<string, ModelRetry>();
   let preferences: DesktopMaintenanceSettings = clone(defaultSettings);
   if (existsSync(filename)) {
     const stored = z.object({ version: z.literal(1), settings: settingsSchema }).strict().safeParse(JSON.parse(readFileSync(filename, 'utf8')));
     if (!stored.success) throw new Error('The maintenance settings are invalid. Existing settings have not been replaced.');
     preferences = stored.data.settings;
   }
+  if (existsSync(retryFilename)) {
+    let value: unknown;
+    try { value = JSON.parse(readFileSync(retryFilename, 'utf8')); } catch { throw new Error('The model update retry state is invalid. Existing retry state has not been replaced.'); }
+    const stored = z.object({ version: z.literal(1), models: z.array(modelRetrySchema).max(200) }).strict().safeParse(value);
+    if (!stored.success || new Set(stored.data.models.map(entry => entry.model)).size !== stored.data.models.length) throw new Error('The model update retry state is invalid. Existing retry state has not been replaced.');
+    for (const { model, ...retry } of stored.data.models) if (preferences.trackedModels.includes(model)) modelRetries.set(model, retry);
+  }
+  function saveRetries() {
+    const temporary = join(options.directory, `model-update-retries.${randomUUID()}.tmp`);
+    const descriptor = openSync(temporary, 'wx', 0o600);
+    try { writeFileSync(descriptor, JSON.stringify({ version: 1, models: [...modelRetries].map(([model, retry]) => ({ model, ...retry })) }, null, 2) + '\n'); fsyncSync(descriptor); }
+    finally { closeSync(descriptor); }
+    renameSync(temporary, retryFilename);
+  }
+  function pauseModel(model: string, cancelled: boolean, message: string) {
+    if (!preferences.trackedModels.includes(model)) return;
+    const failures = Math.min(32, (modelRetries.get(model)?.failures ?? 0) + (cancelled ? 0 : 1));
+    const delay = cancelled ? hour : Math.min(6 * hour, 15 * 60_000 * 2 ** Math.min(failures - 1, 5));
+    modelRetries.set(model, { failures, retryAt: new Date(now() + delay).toISOString(), error: message.slice(0, 1_000) });
+    saveRetries();
+  }
+  function clearModelRetry(model: string) { if (modelRetries.delete(model)) saveRetries(); }
   function save() {
     const temporary = join(options.directory, `maintenance.${randomUUID()}.tmp`);
     const descriptor = openSync(temporary, 'wx', 0o600);
@@ -156,14 +182,16 @@ export function createDesktopMaintenance(options: DesktopMaintenanceOptions) {
       } else {
         ownedDownloads.delete(model);
         const state = download?.status === 'failed' ? 'failed' : download?.status === 'cancelled' ? 'available' : 'unknown';
-        models.set(model, { ...models.get(model), model, state, message: download?.status === 'completed' ? 'Download finished; installed digest will be verified on the next check.' : download?.status === 'cancelled' ? 'Update cancelled. Installed weights were preserved.' : 'The update did not complete. Check again to verify its current state.' });
+        const message = download?.status === 'completed' ? 'Download finished; installed digest will be verified on the next check.' : download?.status === 'cancelled' ? 'Update cancelled. Installed weights were preserved. Automatic updates for this tag are paused for one hour; manual retry is available.' : 'The update did not complete. Installed weights were preserved; automatic retry is delayed.';
+        models.set(model, { ...models.get(model), model, state, message });
+        if (download?.status !== 'completed') pauseModel(model, download?.status === 'cancelled', message);
         nextCheckAt = Math.min(nextCheckAt, now());
       }
     }
   }
   function status(): DesktopMaintenanceStatus {
     reconcileDownloads();
-    return clone({ settings: preferences, engine: options.engine.status(), models: preferences.trackedModels.map(model => models.get(model) ?? { model, state: 'unknown' as const, message: 'Update metadata has not been checked.' }), checking: !!checking, ...(lastCheckedAt ? { lastCheckedAt } : {}), ...(error ? { error } : {}) });
+    return clone({ settings: preferences, engine: options.engine.status(), models: preferences.trackedModels.map(model => ({ ...(models.get(model) ?? { model, state: 'unknown' as const, message: 'Update metadata has not been checked.' }), ...(!ownedDownloads.has(model) && modelRetries.has(model) ? { updateRetryAt: modelRetries.get(model)!.retryAt, updateError: modelRetries.get(model)!.error } : {}) })), checking: !!checking, ...(lastCheckedAt ? { lastCheckedAt } : {}), ...(error ? { error } : {}) });
   }
   function applying() { reconcileDownloads(); return applyingModels || options.engine.applying() || ownedDownloads.size > 0; }
   function validateModels(selected: string[], max = 200) {
@@ -184,12 +212,12 @@ export function createDesktopMaintenance(options: DesktopMaintenanceOptions) {
       for (const model of selected) await verifyInstalled(model);
     }
     preferences = { ...preferences, trackedModels: enabled ? [...new Set([...preferences.trackedModels, ...selected])] : preferences.trackedModels.filter(model => !selected.includes(model)) }; save();
-    for (const model of selected) if (!enabled) models.delete(model);
+    for (const model of selected) if (!enabled) { models.delete(model); clearModelRetry(model); }
     nextCheckAt = Math.min(nextCheckAt, now()); return status();
   }
-  async function applyModels(selected?: string[]) {
+  async function applyModels(selected?: string[], explicitRetry = false) {
     if (disposed || applying()) return;
-    const candidates = (selected ?? preferences.trackedModels).filter(model => models.get(model)?.state === 'available').slice(0, 8);
+    const candidates = (selected ?? preferences.trackedModels).filter(model => models.get(model)?.state === 'available' && (explicitRetry || !modelRetries.has(model) || Date.parse(modelRetries.get(model)!.retryAt) <= now())).slice(0, 8);
     if (!candidates.length) return;
     applyingModels = true;
     try {
@@ -208,12 +236,19 @@ export function createDesktopMaintenance(options: DesktopMaintenanceOptions) {
         try {
           await verifyInstalled(model);
           const latestDigest = await verifyConfig(model);
-          if (latestDigest === installedDigest) models.set(model, { model, state: 'current', installedDigest, latestDigest });
+          if (latestDigest === installedDigest) { models.set(model, { model, state: 'current', installedDigest, latestDigest }); clearModelRetry(model); }
           else { models.set(model, { model, state: 'available', installedDigest, latestDigest }); verified.push(model); }
         } catch (failure) { models.set(model, { model, state: 'failed', message: failure instanceof MaintenanceError ? failure.message : 'The public registry config could not be verified as local. No update was started.' }); }
       }
       if (!verified.length || disposed || !await options.isIdle() || array((await local('/api/ps')).models).length) return;
-      for (const download of await options.runtimes.pullModels(verified)) {
+      let queued: Awaited<ReturnType<DesktopRuntimes['pullModels']>>;
+      try { queued = await options.runtimes.pullModels(verified); }
+      catch {
+        const message = 'The model update could not be queued. Check the local service and available disk space before retrying. Automatic retry is delayed.';
+        for (const model of verified) { models.set(model, { ...models.get(model)!, state: 'failed', message }); pauseModel(model, false, message); }
+        return;
+      }
+      for (const download of queued) {
         ownedDownloads.set(download.model, download.id);
         models.set(download.model, { ...models.get(download.model)!, state: download.status === 'downloading' ? 'updating' : 'queued', message: download.message });
       }
@@ -253,6 +288,7 @@ export function createDesktopMaintenance(options: DesktopMaintenanceOptions) {
         try {
           const latest = await manifest(model);
           models.set(model, { model, installedDigest, latestDigest: latest.latestDigest, state: installedDigest === latest.latestDigest ? 'current' : 'available' });
+          if (installedDigest === latest.latestDigest) clearModelRetry(model);
         } catch { models.set(model, { model, state: 'unknown', installedDigest, message: 'Public update metadata is unavailable or invalid. Current status is unknown.' }); error = 'Some model updates could not be checked. Existing local models were preserved.'; }
       }
     }));
@@ -280,7 +316,7 @@ export function createDesktopMaintenance(options: DesktopMaintenanceOptions) {
   async function updateModels(selected?: string[]) {
     if (selected) validateModels(selected, 8);
     if (selected?.some(model => !preferences.trackedModels.includes(model))) throw new MaintenanceError('Track an installed model before requesting maintenance updates.');
-    await performCheck(false); await applyModels(selected); return status();
+    await performCheck(false); await applyModels(selected, true); return status();
   }
   async function tick() {
     if (disposed || ticking) return;
@@ -298,7 +334,7 @@ export function createDesktopMaintenance(options: DesktopMaintenanceOptions) {
     async startRuntime() { await options.engine.start(); return status(); },
     async cancelRuntime() { await options.engine.cancel(); return status(); },
     start() { if (!timer && !disposed) { timer = setInterval(() => { void tick(); }, 60_000); timer.unref(); void tick(); } },
-    async dispose() { disposed = true; clearInterval(timer); for (const controller of controllers) controller.abort(); if (checking) await checking; },
+    async dispose() { disposed = true; clearInterval(timer); for (const controller of controllers) controller.abort(); if (checking) await checking; reconcileDownloads(); },
   };
 }
 export type DesktopMaintenance = ReturnType<typeof createDesktopMaintenance>;

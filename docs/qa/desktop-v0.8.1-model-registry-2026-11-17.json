@@ -1,0 +1,1277 @@
+{
+  "checkedAt": "2026-11-17T09:31:48.640646+00:00",
+  "bundledCatalogUpdatedAt": "2026-11-11",
+  "count": 30,
+  "matches": 30,
+  "licenseMatches": 30,
+  "errors": 0,
+  "entries": [
+    {
+      "tag": "qwen3:0.6b",
+      "url": "https://registry.ollama.ai/v2/library/qwen3/manifests/0.6b",
+      "manifestDigest": "sha256:7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 522653767,
+      "snapshotBytes": 522653767,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:b0830f4ff6a0220cfd995455206353b0ed23c0aee865218b154b7a75087b4e55",
+        "size": 490
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen3",
+        "model_families": [
+          "qwen3"
+        ],
+        "model_type": "751.63M",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:7f4030143c1c477224c5434f8272c662a8b042079a0a584f0a27a1684fe2e1fa",
+            "sha256:eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175",
+            "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+            "sha256:cff3f395ef3756ab63e58b0ad1b32bb6f802905cae1472e6a12034e4246fbbdb"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/b0/b0830f4ff6a0220cfd995455206353b0ed23c0aee865218b154b7a75087b4e55/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093337Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=0fa035ff982114c36dd2ecdbdac9fa8df19d6f0178b64f2b85f0d11dd10887c2",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3:1.7b",
+      "url": "https://registry.ollama.ai/v2/library/qwen3/manifests/1.7b",
+      "manifestDigest": "sha256:8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 1359293444,
+      "snapshotBytes": 1359293444,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:517ccaff02fe9f99718ab2f478e611aa2813c36263eeed86c2427bc122d14ad8",
+        "size": 487
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen3",
+        "model_families": [
+          "qwen3"
+        ],
+        "model_type": "2.0B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6",
+            "sha256:eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175",
+            "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+            "sha256:cff3f395ef3756ab63e58b0ad1b32bb6f802905cae1472e6a12034e4246fbbdb"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/51/517ccaff02fe9f99718ab2f478e611aa2813c36263eeed86c2427bc122d14ad8/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093337Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=a46776c6dc09fa1f3b61e9330cf24ad8dfbf59efc191862df912d3a3ee73eb3d",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3:4b-instruct-2507-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/qwen3/manifests/4b-instruct-2507-q4_K_M",
+      "manifestDigest": "sha256:0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 2497293803,
+      "snapshotBytes": 2497293803,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:b72accf9724e93698c57cbd3b1af2d3341b3d05ec2089d86d273d97964853cd2",
+        "size": 487
+      },
+      "hasLocalWeights": true,
+      "layers": [
+        {
+          "mediaType": "application/vnd.ollama.image.model",
+          "digest": "sha256:85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9",
+          "size": 2497280480
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.template",
+          "digest": "sha256:eade0a07cac7712787bbce23d12f9306adb4781d873d1df6e16f7840fa37afec",
+          "size": 1379
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.license",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "size": 11338
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.params",
+          "digest": "sha256:0914c7781e001948488d937994217538375b4fd8c1466c5e7a625221abd3ea7a",
+          "size": 119
+        }
+      ],
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen3",
+        "model_families": [
+          "qwen3"
+        ],
+        "model_type": "4.0B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:85e4a5b7b8ef0e48af0e8658f5aaab9c2324c76c1641493f4d1e25fce54b18b9",
+            "sha256:636353bf6b2f3a81788e1e2d83a31e934123695d53aa0406273298c9b1b6a3d5",
+            "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+            "sha256:0914c7781e001948488d937994217538375b4fd8c1466c5e7a625221abd3ea7a"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/b7/b72accf9724e93698c57cbd3b1af2d3341b3d05ec2089d86d273d97964853cd2/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093342Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=0f46765fd37e464c9a5e1c6ea364225af770b53420fd7d398c082af306b72ebd",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3:8b",
+      "url": "https://registry.ollama.ai/v2/library/qwen3/manifests/8b",
+      "manifestDigest": "sha256:500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 5225388164,
+      "snapshotBytes": 5225388164,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:05a61d37b08453e59290add468e3bb2f688e23a01e967fecb0e2fa41218cea76",
+        "size": 487
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen3",
+        "model_families": [
+          "qwen3"
+        ],
+        "model_type": "8.2B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:a3de86cd1c132c822487ededd47a324c50491393e6565cd14bafa40d0b8e686f",
+            "sha256:eb4402837c7829a690fa845de4d7f3fd842c2adee476d5341da8a46ea9255175",
+            "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+            "sha256:cff3f395ef3756ab63e58b0ad1b32bb6f802905cae1472e6a12034e4246fbbdb"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/05/05a61d37b08453e59290add468e3bb2f688e23a01e967fecb0e2fa41218cea76/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093337Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=bc66c561aff44a47621a4d08210406fca1fc2fe2249f18fc2ec5187d84765786",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3.5:0.8b",
+      "url": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/0.8b",
+      "manifestDigest": "sha256:de63045f29755d4721c09d54c9b45c2dadb644f4fd7d604d4cac90d96049971c",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 1322069277,
+      "snapshotBytes": 1322069277,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:1226d1a5284ac9844d3cac42321227d361d4417af63515132495e5afaf9c2462",
+        "size": 234
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen35",
+        "model_families": [
+          "qwen35"
+        ],
+        "model_type": "752.39M",
+        "file_type": "Q8_0",
+        "renderer": "qwen3.5",
+        "parser": "qwen3.5",
+        "requires": "0.30.0",
+        "draft": {
+          "model_format": "gguf",
+          "architecture": "qwen35"
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/12/1226d1a5284ac9844d3cac42321227d361d4417af63515132495e5afaf9c2462/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093339Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=c216fc4d991847cf1cd5ee5033b5537d015ca31b308038287ce7ae2891fd180b",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3.5:2b-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/2b-q4_K_M",
+      "manifestDigest": "sha256:1e2d21a4f03ab9e4a9c1976a4b7e88f21de61d65f2c5485d8fde8942be73f1e7",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 1945781358,
+      "snapshotBytes": 1945781358,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:37f57288e2ab61515e0db050eb9eee2d4b25881e49d95e7d20b2809b245d6220",
+        "size": 177
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen35",
+        "model_families": [
+          "qwen35"
+        ],
+        "model_type": "1.9B",
+        "file_type": "Q4_K_M",
+        "renderer": "qwen3.5",
+        "parser": "qwen3.5",
+        "requires": "0.30.0"
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/37/37f57288e2ab61515e0db050eb9eee2d4b25881e49d95e7d20b2809b245d6220/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093339Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=df972718976002e24d90219e7eb476c3fccccd064b96e6c38c1da3a7c0ec00fc",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3.5:4b-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/4b-q4_K_M",
+      "manifestDigest": "sha256:d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 3324173934,
+      "snapshotBytes": 3324173934,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:788a4d94bc3f431ac0cd067005be4b838a09330427962952420b05d10ecf84db",
+        "size": 177
+      },
+      "hasLocalWeights": true,
+      "layers": [
+        {
+          "mediaType": "application/vnd.ollama.image.projector",
+          "digest": "sha256:e56a899b1540860385465756dd308c84417410b94dbc1c380adffd20a921ca60",
+          "size": 675569120,
+          "from": "mmproj.gguf"
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.model",
+          "digest": "sha256:a9d0a3e1d8c91732a3812becd31f8d4a8ff57414903f226306069f0437e2ac50",
+          "size": 2648593216,
+          "from": "model.gguf"
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.template",
+          "digest": "sha256:b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "size": 13
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.license",
+          "digest": "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+          "size": 11343
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.params",
+          "digest": "sha256:9371364b27a52acac9d87f88bd93c9db1174d8d6ec57f6888925cdc1788871ff",
+          "size": 65
+        }
+      ],
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen35",
+        "model_families": [
+          "qwen35"
+        ],
+        "model_type": "4.2B",
+        "file_type": "Q4_K_M",
+        "renderer": "qwen3.5",
+        "parser": "qwen3.5",
+        "requires": "0.30.0"
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/78/788a4d94bc3f431ac0cd067005be4b838a09330427962952420b05d10ecf84db/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093339Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=47554bfc0523559c08ff9e9ddd4bccabb9e4a9a3e27421ddbcb20787ca760e8b",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3.5:9b-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/qwen3.5/manifests/9b-q4_K_M",
+      "manifestDigest": "sha256:56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 6550825550,
+      "snapshotBytes": 6550825550,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:08f9698c1116d2ba3d2c1751f6e98919823e13bb28ff5eb7451c7bc9b40907c5",
+        "size": 177
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen35",
+        "model_families": [
+          "qwen35"
+        ],
+        "model_type": "9.0B",
+        "file_type": "Q4_K_M",
+        "renderer": "qwen3.5",
+        "parser": "qwen3.5",
+        "requires": "0.30.0"
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/08/08f9698c1116d2ba3d2c1751f6e98919823e13bb28ff5eb7451c7bc9b40907c5/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093339Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=bb3616b2bf883714eab868b4c7934c5ecdd7b2382f5bd449f30f8714035924f6",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3.8:27b-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/qwen3.8/manifests/27b-q4_K_M",
+      "manifestDigest": "sha256:25b843619e944cd0ae6069f94ff4e5e26a16e109ccbc0a66a0f05979ed70098e",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:4c6a8e842ef0d8504549facfb03f1273a8d0022991519bc1888522cc1a5517d1"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 17741872132,
+      "snapshotBytes": 17741872132,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:492b2922d38e553cabc2d319345644ed482874fbf5e5c9e4495cbf8e17b0cf5f",
+        "size": 215
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen35",
+        "model_families": [
+          "qwen35"
+        ],
+        "model_type": "27.3B",
+        "file_type": "Q4_K_M",
+        "renderer": "qwen3.8",
+        "parser": "qwen3.5",
+        "requires": "0.32.12",
+        "architecture": "amd64",
+        "os": "linux"
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/49/492b2922d38e553cabc2d319345644ed482874fbf5e5c9e4495cbf8e17b0cf5f/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093339Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=89776a3fe544f0889ccdde5e0d637e0debabfe1e08d331d94b1ad48f6e66e1d4",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen2.5-coder:0.5b",
+      "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/0.5b",
+      "manifestDigest": "sha256:4ff64a7f502a08b7616edb8ca0a79eb1853fc363d842b7df4b46915d11a3fb09",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 397821516,
+      "snapshotBytes": 397821516,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:abd33a30420b0d013edc16c98fde77e4301f4c0cee721d6fbf203b76e5aee426",
+        "size": 490
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen2",
+        "model_families": [
+          "qwen2"
+        ],
+        "model_type": "494.03M",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:20693aeb02c63304e263a72453b6ab89e1c700a87c6948cac523ac1e6f7cade0",
+            "sha256:66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e",
+            "sha256:e94a8ecb9327ded799604a2e478659bc759230fe316c50d686358f932f52776c",
+            "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/ab/abd33a30420b0d013edc16c98fde77e4301f4c0cee721d6fbf203b76e5aee426/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093339Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=2b6e423fe1febcf3d5578de1d6dbe888e1f4a84da8afb0053c49167f1b50d46d",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen2.5-coder:1.5b",
+      "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/1.5b",
+      "manifestDigest": "sha256:d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 986062089,
+      "snapshotBytes": 986062089,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:152cb442202b836b5415fe4397169982b74dc3bdbb06b9777a126e0161c740da",
+        "size": 487
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen2",
+        "model_families": [
+          "qwen2"
+        ],
+        "model_type": "1.5B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:29d8c98fa6b098e200069bfb88b9508dc3e85586d20cba59f8dda9a808165104",
+            "sha256:66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e",
+            "sha256:e94a8ecb9327ded799604a2e478659bc759230fe316c50d686358f932f52776c",
+            "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/15/152cb442202b836b5415fe4397169982b74dc3bdbb06b9777a126e0161c740da/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093340Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=809b32068dac94dab6800d71c095eb00b533bf5bb25a082bf5fb3df900a74dac",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen2.5-coder:7b",
+      "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/7b",
+      "manifestDigest": "sha256:dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 4683087561,
+      "snapshotBytes": 4683087561,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:d9bb33f2786931fea42f50936a2424818aa2f14500638af2f01861eb2c8fb446",
+        "size": 487
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen2",
+        "model_families": [
+          "qwen2"
+        ],
+        "model_type": "7.6B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:60e05f2100071479f596b964f89f510f057ce397ea22f2833a0cfe029bfc2463",
+            "sha256:66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e",
+            "sha256:e94a8ecb9327ded799604a2e478659bc759230fe316c50d686358f932f52776c",
+            "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/d9/d9bb33f2786931fea42f50936a2424818aa2f14500638af2f01861eb2c8fb446/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093340Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=7138e775c9f73321c16427463f455589605df722c37a51f1f880eba0e26a32e9",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen2.5-coder:14b",
+      "url": "https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/14b",
+      "manifestDigest": "sha256:9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 8988124298,
+      "snapshotBytes": 8988124298,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:0578f229f23ad620e123654fd0b4708405e7af3629ec1aecf3f553f54e06bc40",
+        "size": 488
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen2",
+        "model_families": [
+          "qwen2"
+        ],
+        "model_type": "14.8B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:ac9bc7a69dab38da1c790838955f1293420b55ab555ef6b4615efa1c1507b1ed",
+            "sha256:66b9ea09bd5b7099cbb4fc820f31b575c0366fa439b08245566692c6784e281e",
+            "sha256:e94a8ecb9327ded799604a2e478659bc759230fe316c50d686358f932f52776c",
+            "sha256:832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/05/0578f229f23ad620e123654fd0b4708405e7af3629ec1aecf3f553f54e06bc40/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093340Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=45f4bd435ec3b9efc8957ab1a0d3fb8607093da24ad7c8b45095f41f9d480a4a",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "qwen3-coder:30b-a3b-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/qwen3-coder/manifests/30b-a3b-q4_K_M",
+      "manifestDigest": "sha256:06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 18556700761,
+      "snapshotBytes": 18556700761,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:24a94682582c6045f4950846fc7711479dcecb478b86759f0306a2ef8484d318",
+        "size": 539
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "configError": "Config checksum or limit failed",
+      "actualConfigBytes": 542,
+      "actualConfigDigest": "sha256:24a94682582c6045f4950846fc7711479dcecb478b86759f0306a2ef8484d318",
+      "verifiedConfigDigest": true,
+      "verifiedConfigLength": false,
+      "observedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen3moe",
+        "model_families": [
+          "qwen3moe"
+        ],
+        "model_type": "30.5B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "renderer": "qwen3-coder",
+        "parser": "qwen3-coder",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:1194192cf2a187eb02722edcc3f77b11d21f537048ce04b67ccf8ba78863006a",
+            "sha256:c6a614465b370a1b4eb95e964f907a24396a5bb842eab6cc730f2cc4c309dc48",
+            "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+            "sha256:69aa441ea44ff5e1e7b56cac4f471e71e8a5e2e3963c29684a9234d5d5e5f7aa"
+          ]
+        }
+      }
+    },
+    {
+      "tag": "gemma4:e2b-it-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/gemma4/manifests/e2b-it-q4_K_M",
+      "manifestDigest": "sha256:b37049369adfe3d2b653af0ab301a062ca5cbe96ace6aa0d3f2559ee9b563fc2",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 4587156505,
+      "snapshotBytes": 4587156505,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:3ff8a734c316b74964b7c7f7318e56ad85077da655a985aaa73f466c450d993a",
+        "size": 241
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "gemma4",
+        "model_families": [
+          "gemma4"
+        ],
+        "model_type": "4.6B",
+        "file_type": "Q4_K_M",
+        "renderer": "gemma4",
+        "parser": "gemma4",
+        "requires": "0.30.9",
+        "draft": {
+          "model_format": "gguf",
+          "architecture": "gemma4-assistant"
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/3f/3ff8a734c316b74964b7c7f7318e56ad85077da655a985aaa73f466c450d993a/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093340Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=9b03e5cfb80b310700b6f9a88d1f3289f69e8730501815a0dbbea9744a5ba2cb",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "gemma4:e4b-it-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/gemma4/manifests/e4b-it-q4_K_M",
+      "manifestDigest": "sha256:dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 6583656505,
+      "snapshotBytes": 6583656505,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:7ca1ae564b24fefd47da34cc579b906b75024860ed4e5bfbfa6d6cbd9777cee5",
+        "size": 241
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "gemma4",
+        "model_families": [
+          "gemma4"
+        ],
+        "model_type": "7.5B",
+        "file_type": "Q4_K_M",
+        "renderer": "gemma4",
+        "parser": "gemma4",
+        "requires": "0.30.9",
+        "draft": {
+          "model_format": "gguf",
+          "architecture": "gemma4-assistant"
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/7c/7ca1ae564b24fefd47da34cc579b906b75024860ed4e5bfbfa6d6cbd9777cee5/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093340Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=ea14be810bab016a4616e5245585db95e6cb46647f53e4780568a2cecb7308ac",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "gemma3:4b-it-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/gemma3/manifests/4b-it-q4_K_M",
+      "manifestDigest": "sha256:68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 3350272403,
+      "snapshotBytes": 3350272403,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:4bf7b0a45f1af5d9f6f8b847044d8379eef6b36f3ca8b4dcc63a8dfed7426e53",
+        "size": 144
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "gemma3",
+        "model_families": [
+          "gemma3",
+          "clip"
+        ],
+        "model_type": "3.9B",
+        "file_type": "Q4_K_M",
+        "requires": "0.30.0"
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/4b/4bf7b0a45f1af5d9f6f8b847044d8379eef6b36f3ca8b4dcc63a8dfed7426e53/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093341Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=eb49caa12b54d23e2d32761c82e95ed9d988474e026266f9b228a1e73afc8f4a",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "phi4-mini:3.8b-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/phi4-mini/manifests/3.8b-q4_K_M",
+      "manifestDigest": "sha256:78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 2491876774,
+      "snapshotBytes": 2491876774,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:8c2539a423c4df2d9d2609fba56e7bad554696b66ed0e280c56e0ef4a32498fa",
+        "size": 411
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "phi3",
+        "model_families": [
+          "phi3"
+        ],
+        "model_type": "3.8B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:3c168af1dea0a414299c7d9077e100ac763370e5a98b3c53801a958a47f0a5db",
+            "sha256:813f53fdc6e58d35bb1c3853c93266380e9ca918a993e8eab193e8ede5d3a603",
+            "sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/8c/8c2539a423c4df2d9d2609fba56e7bad554696b66ed0e280c56e0ef4a32498fa/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093341Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=bc29bfd2fb3646e0b61c2e0fb3cc68a3655ee7a597da487c097632bb6dd0158c",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "phi4-mini-reasoning:3.8b-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/phi4-mini-reasoning/manifests/3.8b-q4_K_M",
+      "manifestDigest": "sha256:3ca8c2865ce91b6be853a25e56edfefa4f473db55a391611989b753ecf0fa419",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 3152479391,
+      "snapshotBytes": 3152479391,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:afe3f685de091f49195a874ded3512c1ec4df91b211ccec72b650bd3b247bcc6",
+        "size": 485
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "phi3",
+        "model_families": [
+          "phi3"
+        ],
+        "model_type": "3.8B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:f4dd2368e6c32725dc1c5c5548ae9ee2724d6a79052952eb50b65e26288022c4",
+            "sha256:c895a1f8e8c689cc30a8c636c3cab1f8317ce6c03709069f5ac150efa61bbf55",
+            "sha256:239959082ea55e40d1a098648813fdb5f2470ad10ad895035a4969b8031d02e4",
+            "sha256:fa8235e5b48faca34e3ca98cf4f694ef08bd216d28b58071a1f85b1d50cb814d"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/af/afe3f685de091f49195a874ded3512c1ec4df91b211ccec72b650bd3b247bcc6/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093341Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=228ae7a11059e77fdd9eb68cf27db51f69c4a835dc8176431547aa91397e777c",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "ministral-3:3b-instruct-2512-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/ministral-3/manifests/3b-instruct-2512-q4_K_M",
+      "manifestDigest": "sha256:f04aa1c738f64e13c625b82ae92504fc0260fa6723b509ed1ece0fa188179b1d",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 2953840808,
+      "snapshotBytes": 2953840808,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:12d848b3c47b6e7f93897fb9f8ba7d2d6d9417e6794e029f8450669cfa430793",
+        "size": 514
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "mistral3",
+        "model_families": [
+          "mistral3"
+        ],
+        "model_type": "3.8B",
+        "file_type": "Q4_K_M",
+        "parser": "ministral",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:910e4bf4e2338f181e99796d7452404e85c1b6bbbf8cd0bb094672cf9b6f2f22",
+            "sha256:24c6226aca35b16350187fb9125e7cb4e746795c78edd3cb1de45654c7e77181",
+            "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+            "sha256:e0daf17ff83eace4813f9e8554b262f6cc33ad880ff8df41a156ff9ef5522ddb"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/12/12d848b3c47b6e7f93897fb9f8ba7d2d6d9417e6794e029f8450669cfa430793/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093341Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=400f882905b95b32dcdc1ad38138d0f5e6da50b2c56125ac80b4450fb388a279",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "ministral-3:8b-instruct-2512-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/ministral-3/manifests/8b-instruct-2512-q4_K_M",
+      "manifestDigest": "sha256:1922accd5827ebe6829e536369195db25eaf664528dc66206d646ea3bb386b71",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 6022236616,
+      "snapshotBytes": 6022236616,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:22eb5c960e5fcd76cb4916c43224d8589813f3ce02d8707164b807c16210aff6",
+        "size": 514
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "mistral3",
+        "model_families": [
+          "mistral3"
+        ],
+        "model_type": "8.9B",
+        "file_type": "Q4_K_M",
+        "parser": "ministral",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:3ea32f882c990baebcfe6ab5cda2e3167d54ab16d7937c0b9aa3db11aba01574",
+            "sha256:5b74c26b9e0b6358e73d0a7eb2f955105097e7bd10b45fa0d2a50f0a906e0798",
+            "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+            "sha256:e0daf17ff83eace4813f9e8554b262f6cc33ad880ff8df41a156ff9ef5522ddb"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/22/22eb5c960e5fcd76cb4916c43224d8589813f3ce02d8707164b807c16210aff6/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093342Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=bd0f6bd124d7c3d0576b4533b4755b2cc8cf65b6abc91d919b455710454b4fdc",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "granite4:350m",
+      "url": "https://registry.ollama.ai/v2/library/granite4/manifests/350m",
+      "manifestDigest": "sha256:5eee845b49c4b72ef9e385463a1e2ea9f6f937e08b019f3bbecec12bc1927221",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 708458314,
+      "snapshotBytes": 708458314,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:6a0b94d6bd7d3f98e3cfb41ea15d10d29b433f53b4cd70e9dfd03159645a93c4",
+        "size": 418
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "granite",
+        "model_families": [
+          "granite"
+        ],
+        "model_type": "352.38M",
+        "file_type": "BF16",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:431e956cac90a7e4d36a9b37bb086c413491c598bb51f90ada8e0c75d0219645",
+            "sha256:0f6ec9740c765c3fb0dc38fe25f4d283c3bc1ede32b76f81c3a971daef20f76c",
+            "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/6a/6a0b94d6bd7d3f98e3cfb41ea15d10d29b433f53b4cd70e9dfd03159645a93c4/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093342Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=99ad57d6289a87e319724eec14ba14dd7ea24935ebc9caabb08ccfbd96b10359",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "granite4:1b",
+      "url": "https://registry.ollama.ai/v2/library/granite4/manifests/1b",
+      "manifestDigest": "sha256:26e4cb132798939e63dbeae925ff3dd999aeac034edebefd325b6c5ff44df58c",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 3267420327,
+      "snapshotBytes": 3267420327,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:c7d685248e67017d1700870e1bdc180bd4e7c0b5a02128d807dbd8e32189fa10",
+        "size": 415
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "granite",
+        "model_families": [
+          "granite"
+        ],
+        "model_type": "1.6B",
+        "file_type": "BF16",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:551fc8b33f100c13d056e114b4e352bd4f2763240b68283076110203da8f5843",
+            "sha256:0f6ec9740c765c3fb0dc38fe25f4d283c3bc1ede32b76f81c3a971daef20f76c",
+            "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/c7/c7d685248e67017d1700870e1bdc180bd4e7c0b5a02128d807dbd8e32189fa10/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093342Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=d628dd44f454f0f25c5ff44b1a1a60a8d69db9cdf70264d5545cb43000f69b35",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "granite4:3b",
+      "url": "https://registry.ollama.ai/v2/library/granite4/manifests/3b",
+      "manifestDigest": "sha256:89962fcc75239ac434cdebceb6b7e0669397f92eaef9c487774b718bc36a3e5f",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 2099521385,
+      "snapshotBytes": 2099521385,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:ba32b08db168051148743c54d446b8b0d82d112ced661edc21b070d3038f6ff1",
+        "size": 417
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "granite",
+        "model_families": [
+          "granite"
+        ],
+        "model_type": "3.4B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:6c02683809a8dc4eb05c78d44bc63bcd707703b078998fa58829c858ab337bb0",
+            "sha256:0f6ec9740c765c3fb0dc38fe25f4d283c3bc1ede32b76f81c3a971daef20f76c",
+            "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/ba/ba32b08db168051148743c54d446b8b0d82d112ced661edc21b070d3038f6ff1/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093342Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=9f70ebfadc581a6eff4c93bc89c4171c31b45536a83f34c7d172271a147d95fd",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "smollm2:135m",
+      "url": "https://registry.ollama.ai/v2/library/smollm2/manifests/135m",
+      "manifestDigest": "sha256:9077fe9d2ae1a4a41a868836b56b8163731a8fe16621397028c2c76f838c6907",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 270898672,
+      "snapshotBytes": 270898672,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:b0f58c4c1a3ca56f34a7673b353d7d09b773a1abce00451a58d5ebd2541331cf",
+        "size": 561
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "llama",
+        "model_families": [
+          "llama"
+        ],
+        "model_type": "134.52M",
+        "file_type": "F16",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:f535f83ec568d040f88ddc04a199fa6da90923bbb41d4dcaed02caa924d6ef57",
+            "sha256:fbacade46b4da804e0398c339c64b944d4b954452adf77cf050b49420116129e",
+            "sha256:d502d55c1d609104ae6127aee92eb940e51e15c56dfb26dbd067e2771ee746f1",
+            "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+            "sha256:f02dd72bb2423204352eabc5637b44d79d17f109fdb510a7c51455892aa2d216"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/b0/b0f58c4c1a3ca56f34a7673b353d7d09b773a1abce00451a58d5ebd2541331cf/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093342Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=49f32c84b0a81e798335982936ca5359f876f0dc95d28919b623941fddae712c",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "smollm2:360m",
+      "url": "https://registry.ollama.ai/v2/library/smollm2/manifests/360m",
+      "manifestDigest": "sha256:297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 725566512,
+      "snapshotBytes": 725566512,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:7b5a4e25bd7f795bdbbaa936ddf9601ae08e44b251813aedb7392b9a6c8ea8d1",
+        "size": 561
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "llama",
+        "model_families": [
+          "llama"
+        ],
+        "model_type": "361.82M",
+        "file_type": "F16",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:7d23be4097d67c5c43c3df62ebc19609a25f483c7d0b77d3989e1d94e36ccab6",
+            "sha256:fbacade46b4da804e0398c339c64b944d4b954452adf77cf050b49420116129e",
+            "sha256:d502d55c1d609104ae6127aee92eb940e51e15c56dfb26dbd067e2771ee746f1",
+            "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+            "sha256:f02dd72bb2423204352eabc5637b44d79d17f109fdb510a7c51455892aa2d216"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/7b/7b5a4e25bd7f795bdbbaa936ddf9601ae08e44b251813aedb7392b9a6c8ea8d1/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093342Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=e02e2e4ca8fd61e2faff28fbe0ca6cef8d3ad08ff8d8d851394fc4e18789e51a",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "smollm2:1.7b",
+      "url": "https://registry.ollama.ai/v2/library/smollm2/manifests/1.7b",
+      "manifestDigest": "sha256:cef4a1e09247f018ca0c482ad4c2ce1474aba5e87f245dacf97f07948d05d8b4",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 1820428533,
+      "snapshotBytes": 1820428533,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:6c6b9193c4172ace7fee7ae8c669b581b15e7c0b676ba012915dfc3c58a0fe52",
+        "size": 559
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "llama",
+        "model_families": [
+          "llama"
+        ],
+        "model_type": "1.7B",
+        "file_type": "Q8_0",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:4d2396b16114669389d7555c15a1592aad584750310f648edad5ca8c4eccda17",
+            "sha256:fbacade46b4da804e0398c339c64b944d4b954452adf77cf050b49420116129e",
+            "sha256:dfebd0343bdd30da9bcbc152d57d9dad916eaecc9c63a09093fb45a1421fcbe6",
+            "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+            "sha256:f02dd72bb2423204352eabc5637b44d79d17f109fdb510a7c51455892aa2d216"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/6c/6c6b9193c4172ace7fee7ae8c669b581b15e7c0b676ba012915dfc3c58a0fe52/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093343Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=bb6e91369bea453fd65fd276f80614d1f061d1aa98ccb1c5d4b156cb38a134bc",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "mistral-nemo:12b",
+      "url": "https://registry.ollama.ai/v2/library/mistral-nemo/manifests/12b",
+      "manifestDigest": "sha256:e7e06d107c6c86ed0cf45445f1790720b5092149c4c95f4d965844e9afbfdc89",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 7071713227,
+      "snapshotBytes": 7071713227,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:65d37de20e5951c7434ad4230c51a4d5be99b8cb7407d2135074d82c40b44b45",
+        "size": 486
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "llama",
+        "model_families": [
+          "llama"
+        ],
+        "model_type": "12.2B",
+        "file_type": "Q4_0",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:b559938ab7a0392fc9ea9675b82280f2a15669ec3e0e0fc491c9cb0a7681cf94",
+            "sha256:f023d1ce0e55d0dcdeaf70ad81555c2a20822ed607a7abd8de3c3131360f5f0a",
+            "sha256:8fe8671a714f41cc3913f106940a395b3dd531c483485515946f138972825908",
+            "sha256:ed11eda7790d05b49395598a42b155812b17e263214292f7b87d15e14003d337"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/65/65d37de20e5951c7434ad4230c51a4d5be99b8cb7407d2135074d82c40b44b45/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093343Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=f2c6cc5ed0efd43ad9f9cf026e45ce2944472ff7f289b91559e3f6a085f7481e",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "deepseek-r1:1.5b",
+      "url": "https://registry.ollama.ai/v2/library/deepseek-r1/manifests/1.5b",
+      "manifestDigest": "sha256:e0979632db5a88d1a53884cb2a941772d10ff5d055aabaa6801c4e36f3a6c2d7",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 1117322768,
+      "snapshotBytes": 1117322768,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:a85fe2a2e58e2426116d3686dfdc1a6ea58640c1e684069976aa730be6c1fa01",
+        "size": 487
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen2",
+        "model_families": [
+          "qwen2"
+        ],
+        "model_type": "1.8B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:aabd4debf0c8f08881923f2c25fc0fdeed24435271c2b3e92c4af36704040dbc",
+            "sha256:369ca498f347f710d068cbb38bf0b8692dd3fa30f30ca2ff755e211c94768150",
+            "sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4",
+            "sha256:f4d24e9138dd4603380add165d2b0d970bef471fac194b436ebd50e6147c6588"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/a8/a85fe2a2e58e2426116d3686dfdc1a6ea58640c1e684069976aa730be6c1fa01/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093343Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=ae9d0e0dbac5c916dba03a77c8ee6a60f7dc7103b6dc588970f3e4b1775657d1",
+      "configVerifiedLocal": true
+    },
+    {
+      "tag": "deepseek-r1:8b-0528-qwen3-q4_K_M",
+      "url": "https://registry.ollama.ai/v2/library/deepseek-r1/manifests/8b-0528-qwen3-q4_K_M",
+      "manifestDigest": "sha256:6995872bfe4c521a67b32da386cd21d5c6e819b6e0d62f79f64ec83be99f5763",
+      "digestHeaderMatches": true,
+      "snapshotMatches": true,
+      "licenseDigests": [
+        "sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4"
+      ],
+      "reviewedLicensesMatch": true,
+      "totalBytes": 5225376047,
+      "snapshotBytes": 5225376047,
+      "config": {
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": "sha256:f64cd5418e4b038ef90cf5fab6eb7ce6ae8f18909416822751d3b9fca827c2ab",
+        "size": 487
+      },
+      "hasLocalWeights": true,
+      "layers": null,
+      "verifiedConfigMetadata": {
+        "model_format": "gguf",
+        "model_family": "qwen3",
+        "model_families": [
+          "qwen3"
+        ],
+        "model_type": "8.2B",
+        "file_type": "Q4_K_M",
+        "architecture": "amd64",
+        "os": "linux",
+        "rootfs": {
+          "type": "layers",
+          "diff_ids": [
+            "sha256:e6a7edc1a4d7d9b2de136a221a57336b76316cfe53a252aeba814496c5ae439d",
+            "sha256:c5ad996bda6eed4df6e3b605a9869647624851ac248209d22fd5e2c0cc1121d3",
+            "sha256:6e4c38e1172f42fdbff13edf9a7a017679fb82b0fde415a3e8b3c31c6ed4a4e4",
+            "sha256:ed8474dc73db8ca0d85c1958c91c3a444e13a469c2efb10cd777ca9baeaddcb7"
+          ]
+        }
+      },
+      "configRedirectUrl": "https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/ollama/docker/registry/v2/blobs/sha256/f6/f64cd5418e4b038ef90cf5fab6eb7ce6ae8f18909416822751d3b9fca827c2ab/data?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=66040c77ac1b787c3af820529859349a%2F20261117%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261117T093343Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=35eb3b5240489fdb959c0f3033dfd6a171e12313c0b159859646516f4395afc3",
+      "configVerifiedLocal": true
+    }
+  ],
+  "allConfigsCheckedAt": "2026-11-17T09:33:43.662638+00:00",
+  "configsVerifiedLocal": 29,
+  "configErrors": 1
+}

@@ -105,7 +105,7 @@ function staticHtmlChecks(content: string): WorkspaceCheck[] {
       continue;
     }
     let passed = false; try { new Script(match[2]!, { filename: `workspace-inline-${index}.js` }); passed = true; } catch { /* Source/error details may be private; keep a bounded generic failure. */ }
-    checks.push({ name: `Inline classic script ${index} syntax`, passed, message: 'Compiled without execution; event handlers and runtime behavior remain unverified.' });
+    checks.push({ name: `Inline classic script ${index} syntax`, passed, message: 'This syntax-only check does not execute scripts. Actual declared browser interactions and assertions are reported separately.' });
     if (index >= 100) { checks.push({ name: 'Inline script count limit', passed: false }); break; }
   }
   return checks;

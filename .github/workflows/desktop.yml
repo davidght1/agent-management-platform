@@ -65,8 +65,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
       - name: Probe the native signature host without dependency installation
@@ -75,7 +75,7 @@ jobs:
         run: node scripts/probe-windows-signature.mjs
       - name: Save private signature host evidence
         if: always() && inputs.evidence_storage == 'actions'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Agent-Office-Windows-signature-host
           path: ${{ runner.temp }}/agent-office-signature-probe/evidence.json
@@ -97,8 +97,8 @@ jobs:
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: npm
@@ -150,6 +150,8 @@ jobs:
           Write-Host "Installer package version: $desktopVersion"
       - name: Install locked dependencies
         run: npm ci
+      - name: Reject known critical and high dependency advisories
+        run: npm audit --audit-level=high
       - name: Validate Windows PowerShell syntax
         shell: pwsh
         run: |
@@ -188,7 +190,7 @@ jobs:
         run: npm run desktop:package -- --win nsis --x64 --publish never
       - name: Download original private installer
         if: github.event_name == 'workflow_dispatch' && inputs.artifact_run_id != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: Agent-Office-Windows-x64
           path: outputs/desktop
@@ -225,7 +227,7 @@ jobs:
           "$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -LiteralPath "$installer.sha256" -Encoding ascii
       - name: Save private built installer artifact
         if: success() && inputs.evidence_storage == 'actions'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Agent-Office-Windows-x64
           path: |
@@ -390,7 +392,7 @@ jobs:
           }
       - name: Save private Windows acceptance evidence
         if: always() && inputs.evidence_storage == 'actions'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Agent-Office-Windows-acceptance
           path: |
@@ -433,7 +435,7 @@ jobs:
         run: node scripts/save-private-qa-evidence.mjs
       - name: Save private managed runtime acceptance evidence
         if: always() && inputs.evidence_storage == 'actions'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Agent-Office-Managed-Ollama-acceptance
           path: ${{ runner.temp }}/agent-office-managed-ollama/evidence.json
@@ -441,7 +443,7 @@ jobs:
           retention-days: 30
       - name: Save private build workflow source evidence
         if: always() && inputs.evidence_storage == 'actions'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Agent-Office-Build-workflow-source
           path: |
@@ -484,7 +486,7 @@ jobs:
         run: node scripts/save-private-qa-evidence.mjs
       - name: Save private preview reliability evidence
         if: always() && inputs.evidence_storage == 'actions'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Agent-Office-Windows-preview-reliability
           # Exact QA evidence files only. Never include the profile-* directories.
@@ -518,7 +520,7 @@ jobs:
         run: node scripts/save-private-qa-evidence.mjs
       - name: Save private Windows local-model end-to-end evidence
         if: always() && inputs.evidence_storage == 'actions'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Agent-Office-Windows-local-E2E
           path: |

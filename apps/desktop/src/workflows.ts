@@ -37,7 +37,7 @@ export interface DesktopWorkflowOptions {
   sqlite: DatabaseSync;
   ownerId: string;
   /** Must verify current ownership, project/task/worker membership and execution definition. */
-  validateScope(scope: DesktopWorkflowScope): Promise<{ definitionHash: string }>;
+  validateScope(scope: DesktopWorkflowScope): Promise<{ definitionHash: string; taskDefinitionRevision?: number; projectDefinitionRevision?: number }>;
   dispatch(input: DesktopWorkflowScope & { workflowId: string; requestId: string; prompt: string }): Promise<{ runId: string } | { approvalId: string }>;
   poll(runId: string): Promise<{ status: 'running' | 'completed' | 'failed' | 'cancelled'; output?: string; error?: string }>;
   /** Return actual observed checks only. Model statements are not verification evidence. */
@@ -51,7 +51,7 @@ export class DesktopWorkflowError extends Error {
   constructor(public readonly code: string, message: string, public readonly status = 409) { super(message); this.name = 'DesktopWorkflowError'; }
 }
 
-interface StoredWorkflow extends DesktopWorkflow { definitionHash: string; requestId: string | null; }
+interface StoredWorkflow extends DesktopWorkflow { definitionHash: string; taskDefinitionRevision: number | null; projectDefinitionRevision: number | null; requestId: string | null; }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const hash = /^[a-f0-9]{64}$/i;
 const terminal = new Set<DesktopWorkflowStatus>(['ready_for_review', 'failed', 'cancelled']);
@@ -60,7 +60,7 @@ const safeDetail = (value: string) => value.replace(/\bBearer\s+\S+/gi, 'Bearer 
 const scopeOf = ({ projectId, workerId, taskId }: DesktopWorkflow): DesktopWorkflowScope => ({ projectId, workerId, taskId });
 const view = (workflow: StoredWorkflow): DesktopWorkflow => {
   const result: Partial<StoredWorkflow> = structuredClone(workflow);
-  delete result.definitionHash; delete result.requestId;
+  delete result.definitionHash; delete result.taskDefinitionRevision; delete result.projectDefinitionRevision; delete result.requestId;
   return result as DesktopWorkflow;
 };
 
@@ -82,7 +82,7 @@ export function createDesktopWorkflows(options: DesktopWorkflowOptions) {
   sqlite.exec(`CREATE TABLE IF NOT EXISTS desktop_workflows (
     id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, project_id TEXT NOT NULL,
     worker_id TEXT NOT NULL, task_id TEXT NOT NULL, goal TEXT NOT NULL,
-    definition_hash TEXT NOT NULL, status TEXT NOT NULL, phase TEXT NOT NULL,
+    definition_hash TEXT NOT NULL, task_definition_revision INTEGER, project_definition_revision INTEGER, status TEXT NOT NULL, phase TEXT NOT NULL,
     attempt INTEGER NOT NULL, max_attempts INTEGER NOT NULL, max_duration_minutes INTEGER NOT NULL,
     run_id TEXT, approval_id TEXT, request_id TEXT, detail TEXT NOT NULL,
     checks_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
@@ -91,6 +91,8 @@ export function createDesktopWorkflows(options: DesktopWorkflowOptions) {
   CREATE UNIQUE INDEX IF NOT EXISTS desktop_workflows_active_task ON desktop_workflows(owner_id,project_id,task_id)
     WHERE status IN ('idle','running','waiting_approval','interrupted');`);
   if (!sqlite.prepare('PRAGMA table_info(desktop_workflows)').all().some(row => row.name === 'stop_pending')) sqlite.exec('ALTER TABLE desktop_workflows ADD COLUMN stop_pending INTEGER NOT NULL DEFAULT 0');
+  if (!sqlite.prepare('PRAGMA table_info(desktop_workflows)').all().some(row => row.name === 'task_definition_revision')) sqlite.exec('ALTER TABLE desktop_workflows ADD COLUMN task_definition_revision INTEGER');
+  if (!sqlite.prepare('PRAGMA table_info(desktop_workflows)').all().some(row => row.name === 'project_definition_revision')) sqlite.exec('ALTER TABLE desktop_workflows ADD COLUMN project_definition_revision INTEGER');
   // An old process may have dispatched before recording its run ID. Never retry
   // that ambiguous dispatch, or a previously running/verification step, on startup.
   sqlite.prepare(`UPDATE desktop_workflows SET status='interrupted',phase='stopped',detail=?,updated_at=?,revision=revision+1 WHERE owner_id=? AND status='running'`).run('The app stopped during this workflow. Review its exact saved run before continuing; no work was restarted.', stamp(), ownerId);
@@ -98,7 +100,7 @@ export function createDesktopWorkflows(options: DesktopWorkflowOptions) {
   function decode(row: Record<string, unknown>): StoredWorkflow {
     return {
       id: String(row.id), projectId: String(row.project_id), workerId: String(row.worker_id), taskId: String(row.task_id), goal: String(row.goal),
-      definitionHash: String(row.definition_hash), status: row.status as DesktopWorkflowStatus, phase: row.phase as DesktopWorkflow['phase'],
+      definitionHash: String(row.definition_hash), taskDefinitionRevision: row.task_definition_revision === null ? null : Number(row.task_definition_revision), projectDefinitionRevision: row.project_definition_revision === null ? null : Number(row.project_definition_revision), status: row.status as DesktopWorkflowStatus, phase: row.phase as DesktopWorkflow['phase'],
       attempt: Number(row.attempt), maxAttempts: Number(row.max_attempts), maxDurationMinutes: Number(row.max_duration_minutes),
       runId: row.run_id === null ? null : String(row.run_id), approvalId: row.approval_id === null ? null : String(row.approval_id), requestId: row.request_id === null ? null : String(row.request_id),
       detail: String(row.detail), checks: JSON.parse(String(row.checks_json)) as DesktopWorkflow['checks'],
@@ -119,7 +121,11 @@ export function createDesktopWorkflows(options: DesktopWorkflowOptions) {
   }
   async function validate(workflow: StoredWorkflow) {
     const current = await options.validateScope(scopeOf(workflow));
-    if (!hash.test(current.definitionHash) || current.definitionHash !== workflow.definitionHash) {
+    const revision = current.taskDefinitionRevision ?? null;
+    const projectRevision = current.projectDefinitionRevision ?? null;
+    const revisionsChanged = revision !== workflow.taskDefinitionRevision || projectRevision !== workflow.projectDefinitionRevision
+      || [revision, projectRevision].some(value => value !== null && (!Number.isSafeInteger(value) || value < 0));
+    if (!hash.test(current.definitionHash) || current.definitionHash !== workflow.definitionHash || revisionsChanged) {
       if (!terminal.has(workflow.status)) save(workflow, { status: 'blocked', phase: 'stopped', stopPending: workflow.stopPending || workflow.phase === 'dispatching' || workflow.phase === 'generating' && workflow.runId !== null, detail: 'The task or worker execution settings changed. Create a new workflow after reviewing the updated task.' });
       throw new DesktopWorkflowError('workflow_definition_changed', 'The task or worker execution settings changed. Create a new workflow after reviewing the updated task.');
     }
@@ -246,11 +252,11 @@ export function createDesktopWorkflows(options: DesktopWorkflowOptions) {
     },
     create(input: NewDesktopWorkflow) { return exclusive(async () => {
       if (![input.projectId, input.workerId, input.taskId].every(value => typeof value === 'string' && uuid.test(value)) || typeof input.goal !== 'string' || !input.goal.trim() || Buffer.byteLength(input.goal) > 32_000 || !Number.isInteger(input.maxAttempts ?? 3) || (input.maxAttempts ?? 3) < 1 || (input.maxAttempts ?? 3) > 5 || !Number.isInteger(input.maxDurationMinutes ?? 15) || (input.maxDurationMinutes ?? 15) < 1 || (input.maxDurationMinutes ?? 15) > 30) throw new DesktopWorkflowError('invalid_workflow', 'Choose a scoped task, a goal, one to five attempts and one to thirty minutes.', 400);
-      const { definitionHash } = await options.validateScope(input);
-      if (!hash.test(definitionHash)) throw new DesktopWorkflowError('invalid_workflow_definition', 'The current task execution definition could not be recorded.');
+      const { definitionHash, taskDefinitionRevision, projectDefinitionRevision } = await options.validateScope(input);
+      if (!hash.test(definitionHash) || [taskDefinitionRevision, projectDefinitionRevision].some(revision => revision !== undefined && (!Number.isSafeInteger(revision) || revision < 0))) throw new DesktopWorkflowError('invalid_workflow_definition', 'The current task execution definition could not be recorded.');
       const id = randomUUID(), createdAt = stamp();
       try {
-        sqlite.prepare(`INSERT INTO desktop_workflows(id,owner_id,project_id,worker_id,task_id,goal,definition_hash,status,phase,attempt,max_attempts,max_duration_minutes,detail,checks_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'idle','idle',0,?,?,?,'[]',?,?)`).run(id, ownerId, input.projectId, input.workerId, input.taskId, input.goal.trim(), definitionHash, input.maxAttempts ?? 3, input.maxDurationMinutes ?? 15, 'Ready to start with the selected worker. No run has started.', createdAt, createdAt);
+        sqlite.prepare(`INSERT INTO desktop_workflows(id,owner_id,project_id,worker_id,task_id,goal,definition_hash,task_definition_revision,project_definition_revision,status,phase,attempt,max_attempts,max_duration_minutes,detail,checks_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'idle','idle',0,?,?,?,'[]',?,?)`).run(id, ownerId, input.projectId, input.workerId, input.taskId, input.goal.trim(), definitionHash, taskDefinitionRevision ?? null, projectDefinitionRevision ?? null, input.maxAttempts ?? 3, input.maxDurationMinutes ?? 15, 'Ready to start with the selected worker. No run has started.', createdAt, createdAt);
       } catch { throw new DesktopWorkflowError('workflow_active', 'An unfinished workflow already owns this task. Review or cancel it before creating another.'); }
       return view(read(input.projectId, id));
     }); },
@@ -294,7 +300,9 @@ export function createDesktopWorkflows(options: DesktopWorkflowOptions) {
       return operation;
     },
     tick() { return exclusive(async () => {
-      const rows = sqlite.prepare(`SELECT * FROM desktop_workflows WHERE owner_id=? AND (status IN ('running','waiting_approval') OR stop_pending=1) ORDER BY updated_at,rowid LIMIT 20`).all(ownerId);
+      // Future approvals need no polling. Leaving them at the head of this
+      // bounded batch can otherwise starve completed runs until their deadline.
+      const rows = sqlite.prepare(`SELECT * FROM desktop_workflows WHERE owner_id=? AND (status='running' OR stop_pending=1 OR (status='waiting_approval' AND deadline_at<=?)) ORDER BY updated_at,rowid LIMIT 20`).all(ownerId, stamp());
       const workflows: DesktopWorkflow[] = [];
       for (const row of rows) {
         const current = decode(row);

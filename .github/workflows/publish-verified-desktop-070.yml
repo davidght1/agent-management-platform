@@ -20,7 +20,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: refs/tags/v0.7.0
           persist-credentials: false
@@ -58,7 +58,7 @@ jobs:
           print('Verified private repository, exact successful runs, immutable artifact and release absence.')
           PY
       - name: Download the exact accepted installer artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           artifact-ids: '13964670335'
           path: accepted-installer

@@ -1,0 +1,55 @@
+{
+  "kind": "desktop-0.8.1-final-local-source-checkpoint",
+  "createdAt": "2026-11-17T10:10:30.590650+00:00",
+  "syntheticFixturesOnly": true,
+  "sourceSHA256": {
+    "package.json": "9a66df26b55eeed504c73cd5a058c1faa0400d185a1c55e1a86b8a5dc3d4f698",
+    "package-lock.json": "c2ea9871f2ac0ee2ed97518a80ea6e8d372db07724559d169bad2cd2e1b50fbc",
+    "apps/desktop/package.json": "cdb4b2c803f0506fabb0c150236ae1d512cd65be5321867924804dae5ea4e00c",
+    "apps/desktop/src/main.ts": "00345f47788ba4a4deaf97a10a65286a9951db38c81100facb7943c7ada35963",
+    "apps/desktop/src/office.ts": "0a3a77f07f34c97f5a169d4017167c7e9881d2b28444593e8ce1a84ddaa5cae4",
+    "apps/desktop/src/workflows.ts": "1628bed2f13323e1f0a1e514a8366d03f628757aa504dd9b0fd97eb85e569a59",
+    "apps/desktop/src/task-definition-revisions.ts": "7149ba9b7e32304871a2355f1ffc8cbbc6ebdc9d0d22a4b191cf06b0bf231a9a",
+    "apps/desktop/src/runtimes.ts": "6047572e4800eb6ff5f03b8c3f5ccab6eadc4e23f51671838e617ed3c3fa1359",
+    "apps/desktop/src/maintenance.ts": "d8ffb3059597f0688e1bf529625c23fd9d2a09d19e2b081f50f2ee1509a7aa94",
+    "apps/desktop/src/portable-backup.ts": "eccacf3536ef65313178dd682d5f9033e73613b9c23050eab508c65ef9cf9b71",
+    "apps/desktop/src/workspace-tools.ts": "489b2214de2bbe101a4ad4629ecdbd5a3c60749ebadff59830721f1d414940a0",
+    "apps/office-api/src/store.ts": "ff7cc527c71e799a31c21b48ba179b2caf48fd075e1790a004f0d1f304f0b11f",
+    "packages/office-contracts/src/desktop.ts": "99a44f4b8f44da0df659ab4527c2cfd9f6a875ad72826671362dff47390357de",
+    ".github/workflows/desktop.yml": "13bd69a3bc124a2e231fa638f6cc296eac010c729812a9b69845c4a4074d0765",
+    ".github/workflows/ci.yml": "d80150f01262106b9d13ab85f33b4010de9788c3fac76ef986201868e012e96b"
+  },
+  "validation": {
+    "sourceFiles": 84,
+    "sourceTestsPassed": 1053,
+    "skipped": 0,
+    "realPostgresTests": 7,
+    "lint": "passed",
+    "workspaceTypechecks": "passed",
+    "fullBuild": "passed",
+    "desktopBuild": "passed",
+    "evidenceHelperPassed": 16
+  },
+  "logSHA256": {
+    "final-check.log": "68b103e06824bceca248b0a7ea328203ce3b07c219308438cbd2bb7c73196970",
+    "final-build.log": "04f9b1dfedfd67d1af515a19203e1f5230324c9ec062cf5aa8b63c6b2118f2ed",
+    "final-desktop-build.log": "bcd03146035ea961960aa131cef464d3e7b90a7831a543b746fc33f0c290557d",
+    "final-evidence-helper.log": "82c6f2d0d74724e4667d5bc0f007581e8a2980b1c33a481e499a1dd88dd1e1d9"
+  },
+  "guiEarlierCheckpoint": {
+    "totalAssertions": 203,
+    "ui": 76,
+    "knowledge": 18,
+    "editing": 12,
+    "officeWorkflow": 18,
+    "preview": 31,
+    "browserChecker": 22,
+    "authoredBuild": 26,
+    "actualChat": "not run: missing optional installed model in default app endpoint",
+    "note": "Before final runtime persistence hardening; final source and Windows checks recorded separately."
+  },
+  "securityDynamicSavedPreview": "not run: automatic workspace security review rejected possible cybersecurity risk",
+  "positiveNativeOwnerAccountInference": false,
+  "windows081InstallerAccepted": false,
+  "hostedV6Changed": false
+}

@@ -1,6 +1,6 @@
 {
   "name": "@amp/desktop",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Local virtual offices with native Codex, Claude Code and Ollama runtimes",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
     "@openai/codex": "0.167.1"
   },
   "devDependencies": {
-    "electron": "45.3.0",
+    "electron": "45.3.3",
     "electron-builder": "26.18.0"
   },
   "repository": {

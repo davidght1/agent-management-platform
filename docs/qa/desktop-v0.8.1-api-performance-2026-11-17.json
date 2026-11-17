@@ -1,0 +1,493 @@
+{
+  "mode": "synthetic-history-protected-desktop-performance",
+  "providerInferenceTested": false,
+  "baselineCommit": "738481f6ecf3a0df53c6ba11e81dbd1ce802cd4e",
+  "startedAt": "2026-11-17T09:46:48.263Z",
+  "hardware": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCpus": 5,
+    "totalMemoryBytes": 18882662400,
+    "freeMemoryBytes": 13282762752,
+    "loadAverage": [
+      1.67,
+      2.85,
+      1.92
+    ],
+    "node": "v24.22.1"
+  },
+  "sources": {
+    "apps/desktop/src/database.ts": "2fe42bd5075aa2432b16b797984669caf2cb44c9109a286165a09acc2a294ddb",
+    "apps/desktop/src/server.ts": "1f27c97a9aa678ac23998838127ab989be764ddf70ae1e9c87a516fc5fc2b9a0",
+    "apps/desktop/src/office.ts": "0a3a77f07f34c97f5a169d4017167c7e9881d2b28444593e8ce1a84ddaa5cae4",
+    "apps/office-api/src/store.ts": "ff7cc527c71e799a31c21b48ba179b2caf48fd075e1790a004f0d1f304f0b11f",
+    "apps/office-api/src/manager.ts": "48089f0453fb427c9981d4d85f6f412b110fc1ca59083eb5a24a8a318586fd43",
+    "apps/office-api/src/results.ts": "3986cb33d399453222800fd01ade76d6fdaa7741de09b4ee82dc69403c274d8f",
+    "apps/web/dist/index.html": "1be9303e663c03a3da51b1bcfd7b5174ec81bbeae540bf45f8a084381be0318c"
+  },
+  "startup": {
+    "freshDatabaseMs": 26.01046599999995,
+    "officeMs": 9.139664000000039,
+    "serverMs": 7.257896999999957,
+    "firstProtectedRequest": {
+      "ms": 28.917657000000077,
+      "responseBytes": 129
+    }
+  },
+  "datasets": [
+    {
+      "historyPerOffice": 100,
+      "offices": 8,
+      "workersPerOffice": 30,
+      "pendingTasksPerOffice": 80,
+      "pendingApprovalsPerOffice": 20,
+      "seedMs": 130.3245260000001,
+      "before": {
+        "memory": {
+          "rss": 159875072,
+          "heapTotal": 77127680,
+          "heapUsed": 55696744,
+          "external": 8260144,
+          "arrayBuffers": 1651830
+        },
+        "loadAverage": [
+          1.67,
+          2.85,
+          1.92
+        ],
+        "freeMemoryBytes": 13233672192,
+        "databasePageBytes": 4653056
+      },
+      "metrics": [
+        {
+          "label": "organizations",
+          "samples": 15,
+          "p50Ms": 1.901344999999992,
+          "p95Ms": 2.620422999999846,
+          "maxMs": 2.620422999999846,
+          "maxResponseBytes": 2734
+        },
+        {
+          "label": "office detail and actionable history",
+          "samples": 15,
+          "p50Ms": 20.698879999999917,
+          "p95Ms": 38.542576000000054,
+          "maxMs": 38.542576000000054,
+          "maxResponseBytes": 214569
+        },
+        {
+          "label": "results",
+          "samples": 15,
+          "p50Ms": 3.3406559999998535,
+          "p95Ms": 4.177568000000065,
+          "maxMs": 4.177568000000065,
+          "maxResponseBytes": 32065
+        },
+        {
+          "label": "worker messages",
+          "samples": 15,
+          "p50Ms": 2.1650429999999687,
+          "p95Ms": 2.6446209999999155,
+          "maxMs": 2.6446209999999155,
+          "maxResponseBytes": 4314
+        },
+        {
+          "label": "manager snapshot (no inference)",
+          "samples": 5,
+          "p50Ms": 6.645250000000033,
+          "p95Ms": 8.506729000000178,
+          "maxMs": 8.506729000000178,
+          "maxResponseBytes": 19802
+        }
+      ],
+      "concurrent24": {
+        "samples": 24,
+        "p50Ms": 116.42448300000001,
+        "p95Ms": 238.51032600000008,
+        "maxMs": 239.247707,
+        "elapsedMs": 244.80283200000008,
+        "eventLoopDelayP95Ms": 28.246015,
+        "eventLoopDelayMaxMs": 36.372479
+      },
+      "after": {
+        "memory": {
+          "rss": 178823168,
+          "heapTotal": 82849792,
+          "heapUsed": 50413528,
+          "external": 7932420,
+          "arrayBuffers": 1258530
+        },
+        "loadAverage": [
+          1.67,
+          2.85,
+          1.92
+        ],
+        "freeMemoryBytes": 13155889152,
+        "databasePageBytes": 4653056
+      }
+    },
+    {
+      "historyPerOffice": 1000,
+      "offices": 8,
+      "workersPerOffice": 30,
+      "pendingTasksPerOffice": 80,
+      "pendingApprovalsPerOffice": 20,
+      "seedMs": 1069.3412739999999,
+      "before": {
+        "memory": {
+          "rss": 201236480,
+          "heapTotal": 117714944,
+          "heapUsed": 81549808,
+          "external": 7932420,
+          "arrayBuffers": 517369
+        },
+        "loadAverage": [
+          1.69,
+          2.84,
+          1.92
+        ],
+        "freeMemoryBytes": 13055381504,
+        "databasePageBytes": 36360192
+      },
+      "metrics": [
+        {
+          "label": "organizations",
+          "samples": 15,
+          "p50Ms": 1.6320299999997587,
+          "p95Ms": 2.2545450000002347,
+          "maxMs": 2.2545450000002347,
+          "maxResponseBytes": 2734
+        },
+        {
+          "label": "office detail and actionable history",
+          "samples": 15,
+          "p50Ms": 20.286395000000084,
+          "p95Ms": 116.72674800000004,
+          "maxMs": 116.72674800000004,
+          "maxResponseBytes": 248879
+        },
+        {
+          "label": "results",
+          "samples": 15,
+          "p50Ms": 6.448064000000159,
+          "p95Ms": 13.944618000000446,
+          "maxMs": 13.944618000000446,
+          "maxResponseBytes": 320605
+        },
+        {
+          "label": "worker messages",
+          "samples": 15,
+          "p50Ms": 1.8994659999998476,
+          "p95Ms": 2.2028580000001057,
+          "maxMs": 2.2028580000001057,
+          "maxResponseBytes": 37639
+        },
+        {
+          "label": "manager snapshot (no inference)",
+          "samples": 5,
+          "p50Ms": 6.105540000000019,
+          "p95Ms": 6.840306999999939,
+          "maxMs": 6.840306999999939,
+          "maxResponseBytes": 19818
+        }
+      ],
+      "concurrent24": {
+        "samples": 24,
+        "p50Ms": 219.5172480000001,
+        "p95Ms": 227.56827399999975,
+        "maxMs": 228.3961129999998,
+        "elapsedMs": 229.7311040000004,
+        "eventLoopDelayP95Ms": 0.000511,
+        "eventLoopDelayMaxMs": 0
+      },
+      "after": {
+        "memory": {
+          "rss": 255242240,
+          "heapTotal": 133562368,
+          "heapUsed": 90947400,
+          "external": 28845464,
+          "arrayBuffers": 22171574
+        },
+        "loadAverage": [
+          1.69,
+          2.84,
+          1.92
+        ],
+        "freeMemoryBytes": 13069475840,
+        "databasePageBytes": 36360192
+      }
+    },
+    {
+      "historyPerOffice": 3000,
+      "offices": 8,
+      "workersPerOffice": 30,
+      "pendingTasksPerOffice": 80,
+      "pendingApprovalsPerOffice": 20,
+      "seedMs": 2111.164482,
+      "before": {
+        "memory": {
+          "rss": 254300160,
+          "heapTotal": 127676416,
+          "heapUsed": 90301256,
+          "external": 8463146,
+          "arrayBuffers": 1789256
+        },
+        "loadAverage": [
+          1.69,
+          2.84,
+          1.92
+        ],
+        "freeMemoryBytes": 13091401728,
+        "databasePageBytes": 106688512
+      },
+      "metrics": [
+        {
+          "label": "organizations",
+          "samples": 15,
+          "p50Ms": 1.6188810000003286,
+          "p95Ms": 3.117435999999543,
+          "maxMs": 3.117435999999543,
+          "maxResponseBytes": 2734
+        },
+        {
+          "label": "office detail and actionable history",
+          "samples": 15,
+          "p50Ms": 26.8460070000001,
+          "p95Ms": 46.55286299999989,
+          "maxMs": 46.55286299999989,
+          "maxResponseBytes": 249079
+        },
+        {
+          "label": "results",
+          "samples": 15,
+          "p50Ms": 7.61270500000046,
+          "p95Ms": 17.71080599999914,
+          "maxMs": 17.71080599999914,
+          "maxResponseBytes": 320827
+        },
+        {
+          "label": "worker messages",
+          "samples": 15,
+          "p50Ms": 2.542276000000129,
+          "p95Ms": 3.1004320000001826,
+          "maxMs": 3.1004320000001826,
+          "maxResponseBytes": 111814
+        },
+        {
+          "label": "manager snapshot (no inference)",
+          "samples": 5,
+          "p50Ms": 12.499596000000565,
+          "p95Ms": 13.16716499999984,
+          "maxMs": 13.16716499999984,
+          "maxResponseBytes": 19830
+        }
+      ],
+      "concurrent24": {
+        "samples": 24,
+        "p50Ms": 315.9256379999997,
+        "p95Ms": 324.4064590000007,
+        "maxMs": 325.06141899999966,
+        "elapsedMs": 326.2070080000003,
+        "eventLoopDelayP95Ms": 12.476415,
+        "eventLoopDelayMaxMs": 12.476415
+      },
+      "after": {
+        "memory": {
+          "rss": 264630272,
+          "heapTotal": 136380416,
+          "heapUsed": 76062368,
+          "external": 23356587,
+          "arrayBuffers": 16682697
+        },
+        "loadAverage": [
+          1.69,
+          2.84,
+          1.92
+        ],
+        "freeMemoryBytes": 13074051072,
+        "databasePageBytes": 106688512
+      }
+    }
+  ],
+  "assertions": [
+    "100: Manager snapshot respects 16,000-character context budget",
+    "100: every unresolved task survives bounded completed history",
+    "100: completed task/run histories stay capped",
+    "100: all pending approvals retained",
+    "100: organization list excludes other owner",
+    "1000: Manager snapshot respects 16,000-character context budget",
+    "1000: every unresolved task survives bounded completed history",
+    "1000: completed task/run histories stay capped",
+    "1000: all pending approvals retained",
+    "1000: organization list excludes other owner",
+    "3000: Manager snapshot respects 16,000-character context budget",
+    "3000: every unresolved task survives bounded completed history",
+    "3000: completed task/run histories stay capped",
+    "3000: all pending approvals retained",
+    "3000: organization list excludes other owner",
+    "Results legal maximum payload retains its 200-item cap",
+    "Headless rendered dashboard, agents, tasks, Results and reports have no page errors",
+    "Synthetic scale fixture preserves all relational scopes",
+    "Scaled history and unresolved queues survive close/reopen unchanged"
+  ],
+  "errors": [],
+  "ui": [
+    {
+      "tab": "organizations",
+      "readyMs": 382.48468800000046,
+      "domNodes": 643,
+      "resultCards": 0,
+      "longTasks": [
+        {
+          "start": 224.6000000089407,
+          "duration": 55
+        }
+      ],
+      "heap": {
+        "usedJsHeapSize": 4449989,
+        "totalJSHeapSize": 7728629
+      }
+    },
+    {
+      "tab": "agents",
+      "readyMs": 407.31843800000024,
+      "domNodes": 2336,
+      "resultCards": 0,
+      "longTasks": [],
+      "heap": {
+        "usedJsHeapSize": 6009728,
+        "totalJSHeapSize": 11650432
+      }
+    },
+    {
+      "tab": "tasks",
+      "readyMs": 509.95199200000025,
+      "domNodes": 12006,
+      "resultCards": 0,
+      "longTasks": [
+        {
+          "start": 1623.2999999970198,
+          "duration": 250
+        }
+      ],
+      "heap": {
+        "usedJsHeapSize": 13385391,
+        "totalJSHeapSize": 24369687
+      }
+    },
+    {
+      "tab": "results",
+      "readyMs": 1085.9823720000004,
+      "domNodes": 2910,
+      "resultCards": 200,
+      "longTasks": [
+        {
+          "start": 2755.5,
+          "duration": 125
+        },
+        {
+          "start": 2881.6000000089407,
+          "duration": 201
+        },
+        {
+          "start": 3085.7000000029802,
+          "duration": 50
+        }
+      ],
+      "heap": {
+        "usedJsHeapSize": 24130371,
+        "totalJSHeapSize": 46650783
+      }
+    },
+    {
+      "tab": "reports",
+      "readyMs": 380.3716370000002,
+      "domNodes": 1777,
+      "resultCards": 0,
+      "longTasks": [],
+      "heap": {
+        "usedJsHeapSize": 26206095,
+        "totalJSHeapSize": 46916155
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic completed model responses and authored HTML; no inference or provider credentials.",
+    "Percentiles describe only this machine and sample counts; concurrent agents may compete for CPU after the initial API baseline.",
+    "The API and its loopback client share one Node process. Renderer heap is measured separately."
+  ],
+  "largeResults": {
+    "artifactContentBytes": 79900,
+    "itemCount": 200,
+    "metric": {
+      "label": "200 near-limit Results pages",
+      "samples": 5,
+      "p50Ms": 225.8737519999995,
+      "p95Ms": 363.9799159999993,
+      "maxMs": 363.9799159999993,
+      "maxResponseBytes": 16096027
+    },
+    "resources": {
+      "memory": {
+        "rss": 453537792,
+        "heapTotal": 217743360,
+        "heapUsed": 96358512,
+        "external": 86185630,
+        "arrayBuffers": 63423169
+      },
+      "loadAverage": [
+        1.64,
+        2.81,
+        1.92
+      ],
+      "freeMemoryBytes": 12860317696,
+      "databasePageBytes": 122798080
+    }
+  },
+  "soak": {
+    "requests": 200,
+    "elapsedMs": 6144.615269000002,
+    "samples": 200,
+    "p50Ms": 26.976627000000008,
+    "p95Ms": 45.068246000002546,
+    "maxMs": 103.63502300000073,
+    "before": {
+      "memory": {
+        "rss": 362295296,
+        "heapTotal": 187482112,
+        "heapUsed": 47297232,
+        "external": 24456494,
+        "arrayBuffers": 415081
+      },
+      "loadAverage": [
+        1.59,
+        2.78,
+        1.91
+      ],
+      "freeMemoryBytes": 12638474240,
+      "databasePageBytes": 122798080
+    },
+    "after": {
+      "memory": {
+        "rss": 389349376,
+        "heapTotal": 188530688,
+        "heapUsed": 47309256,
+        "external": 10180752,
+        "arrayBuffers": 415081
+      },
+      "loadAverage": [
+        1.54,
+        2.75,
+        1.91
+      ],
+      "freeMemoryBytes": 12787916800,
+      "databasePageBytes": 122798080
+    },
+    "fullGcAvailable": true
+  },
+  "reopen": {
+    "existingScaledDatabaseMs": 4.8462949999993725,
+    "officeAndServerMs": 18.976644000002125,
+    "firstDetailMs": 37.598925999998755
+  },
+  "finishedAt": "2026-11-17T09:47:07.811Z"
+}

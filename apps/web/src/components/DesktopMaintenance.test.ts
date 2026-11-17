@@ -82,6 +82,15 @@ describe('explicit local engine setup and evidence', () => {
 });
 
 describe('same-tag model maintenance and bounded choices', () => {
+  it('shows a persisted model retry date and an explicit retry without claiming a failed pull is current', () => {
+    const html = render({ ...base, settings: { ...base.settings, trackedModels: ['local:3b'] }, models: [{ model: 'local:3b', state: 'failed', updateRetryAt: '2026-11-17T12:15:00Z', updateError: 'The previous pull failed; installed weights were preserved.' }] });
+    expect(html).toContain('Automatic model retry delayed');
+    expect(html).toContain('The previous pull failed; installed weights were preserved.');
+    expect(html).toMatch(/datetime="2026-11-17T12:15:00Z"/i);
+    expect(html).toContain('Retry model update');
+    expect(html).toContain('Use Retry model update to retry now when local work is idle.');
+    expect(html).not.toContain('Matches last check');
+  });
   it('renders persisted policy values and exact installed tags offered for tracking', () => {
     const html = render({ ...base, settings: { ...base.settings, autoRuntimeUpdates: false, trackedModels: ['already:3b'] } }, ['already:3b', 'eligible:7b']);
     expect(html.match(/type="checkbox"[^>]*checked=""/g)).toHaveLength(2);

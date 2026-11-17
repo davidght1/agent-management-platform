@@ -17,6 +17,13 @@ can open the standalone official Claude Code terminal instead. Claude in Office
 workers remains available through an optional separately billed Anthropic API key. See the
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
+Desktop **0.8.1 source** hardens update retries, workflow scheduling and task/project
+revision fences, restore review status, large-office queries and streaming/disk-failure
+handling. Electron and test dependencies are patched; CI rejects high/critical
+advisories and pins its Actions. See the [0.8.1 audit](docs/desktop-audit-v0.8.1.md)
+for observed results and explicit unverified areas. Its Windows installer acceptance
+is tracked separately from the preceding published installer below.
+
 Desktop **0.8.0** adds explicit local **Build & verify** workflows: approved
 workspace tools for tools-capable Ollama models, bounded browser-check/repair
 attempts, exact-source Results evidence, confirmed local cancellation and encrypted

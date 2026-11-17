@@ -106,6 +106,9 @@ export interface DesktopModelUpdate {
   model: string;
   installedDigest?: string;
   latestDigest?: string;
+  /** Failed pulls back off; cancelling pauses this exact tag for one hour. Explicit retry remains available. */
+  updateRetryAt?: string;
+  updateError?: string;
   state: 'current' | 'available' | 'queued' | 'updating' | 'failed' | 'not-installed' | 'unknown';
   message?: string;
 }

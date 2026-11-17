@@ -116,7 +116,9 @@ product behavior as implemented or verified.
   idle, with no active native jobs, queued/active downloads or loaded Ollama models.
   Persist runtime-install failure backoff (15 minutes to six hours); cancelling a
   managed update pauses automatic retry for one hour. Never loop large failed
-  downloads every idle tick. Explicit retries may bypass that timer. Guard Ollama
+  downloads every idle tick. Model pulls persist bounded failure backoff per exact
+  tracked tag; cancelling a tag pauses it for one hour across restart. Explicit
+  retries may bypass that timer. Guard Ollama
   inference during maintenance; unrelated provider work must remain available.
   Registry manifest/config hashes, unchanged reviewed licence-layer digests
   and local-weight checks must succeed before automatic model updates. Changed
@@ -160,11 +162,18 @@ product behavior as implemented or verified.
   Task delivery metadata is separate from response status/version. Failed builds
   stay in Review; only an exact accepted result enters Done. Changed goals or
   assignees cannot inherit an old definition's Accepted label.
+  Local task and project-goal revisions advance transactionally on actual
+  definition changes, including A→B→A edits. Capture them in workflows and compare
+  them at dispatch, atomic Results publication and Taskboard presentation. Legacy
+  unknown snapshots need fresh review; runtime-only updates do not advance them.
   Browser check storage is ephemeral; it is not Results persistence evidence.
 - Portable backups encrypt bounded data-only snapshots, exclude integration keys,
   native sessions and transferable execution consent, validate trusted schema and
   paths, and restore only into a fresh separate destination. Preserve source data;
-  reconnect providers after restore. This does not implement automatic sync.
+  reconnect providers after restore. Strip local revision/workflow metadata only
+  in the disposable snapshot and return all restored build tasks to Review,
+  including previously accepted tasks; preserve historical Results and feedback.
+  This does not implement automatic sync.
 - Use actual provider outcomes for worker status and messages; do not simulate
   completed work. Durable autonomous cross-vendor orchestration is a separate feature.
 - Foreground ChatGPT-assisted tests follow ADR 0003. Use only newly created,

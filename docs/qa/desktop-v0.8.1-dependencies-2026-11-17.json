@@ -1,0 +1,48 @@
+{
+  "checkedAtUtc": "2026-11-17T09:51:01.347355+00:00",
+  "sourceHead": "738481f6ecf3a0df53c6ba11e81dbd1ce802cd4e",
+  "workingTreeModified": true,
+  "sourceFiles": {
+    "package.json": "9a66df26b55eeed504c73cd5a058c1faa0400d185a1c55e1a86b8a5dc3d4f698",
+    "apps/desktop/package.json": "cdb4b2c803f0506fabb0c150236ae1d512cd65be5321867924804dae5ea4e00c",
+    "package-lock.json": "c2ea9871f2ac0ee2ed97518a80ea6e8d372db07724559d169bad2cd2e1b50fbc",
+    "vitest.config.ts": "fcb8671caf17c959a95ca248f82b8820956468abeeffbb6a780b0acaa1cf7b52"
+  },
+  "checks": {
+    "npmCi": "passed",
+    "lint": "passed, zero warnings",
+    "typecheck": "all workspaces passed",
+    "testFiles": 83,
+    "testFilesPassed": 83,
+    "tests": 1040,
+    "testsPassed": 1040,
+    "skipped": 0,
+    "actualPostgresCases": 7,
+    "vitestSeconds": 23.79,
+    "auditHighGateExit": 0
+  },
+  "runtime": {
+    "electron": "45.3.3",
+    "chrome": "156.0.8078.100",
+    "node": "24.22.3",
+    "v8": "15.6.75.57-electron.0",
+    "openssl": "0.0.0"
+  },
+  "productionAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "allAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 10,
+    "high": 0,
+    "critical": 0,
+    "total": 10
+  },
+  "scope": "source checks and actual downloaded development Electron executable; not Windows installed acceptance or real owner provider inference"
+}

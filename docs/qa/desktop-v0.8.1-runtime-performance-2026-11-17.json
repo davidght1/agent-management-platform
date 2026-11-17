@@ -1,0 +1,127 @@
+{
+  "mode": "synthetic-native-ledger-and-stream-load",
+  "providerInferenceTested": false,
+  "baselineRevision": null,
+  "sourceSha256": "6047572e4800eb6ff5f03b8c3f5ccab6eadc4e23f51671838e617ed3c3fa1359",
+  "startedAt": "2026-11-17T10:06:16.583Z",
+  "datasets": [
+    {
+      "history": 0,
+      "initializeMs": 0.8287570000000102,
+      "streamMs": 65.23051900000002,
+      "streamCpuMs": {
+        "user": 58.283,
+        "system": 5.925
+      },
+      "streamBlockOutputs": 272,
+      "tenMsTimerObservedDelayMs": 64.72445900000001,
+      "cancellationMs": 3.064346999999998,
+      "ledgerBytes": 68688,
+      "before": {
+        "rss": 38027264,
+        "heapTotal": 11747328,
+        "heapUsed": 6247480,
+        "external": 3179292,
+        "arrayBuffers": 225555
+      },
+      "after": {
+        "rss": 49561600,
+        "heapTotal": 18300928,
+        "heapUsed": 8856072,
+        "external": 4204245,
+        "arrayBuffers": 228659
+      },
+      "loadAverage": [
+        0.23,
+        0.79,
+        1.63
+      ]
+    },
+    {
+      "history": 200,
+      "initializeMs": 1.9558979999999906,
+      "streamMs": 32.035383999999965,
+      "streamCpuMs": {
+        "user": 15.18,
+        "system": 17.236
+      },
+      "streamBlockOutputs": 13576,
+      "tenMsTimerObservedDelayMs": 31.661921999999976,
+      "cancellationMs": 19.203711,
+      "ledgerBytes": 1771700,
+      "before": {
+        "rss": 54935552,
+        "heapTotal": 20135936,
+        "heapUsed": 10610904,
+        "external": 5975993,
+        "arrayBuffers": 228539
+      },
+      "after": {
+        "rss": 61902848,
+        "heapTotal": 30359552,
+        "heapUsed": 12559568,
+        "external": 4204269,
+        "arrayBuffers": 228683
+      },
+      "loadAverage": [
+        0.23,
+        0.79,
+        1.63
+      ]
+    },
+    {
+      "history": 1000,
+      "initializeMs": 11.12860500000005,
+      "streamMs": 132.934728,
+      "streamCpuMs": {
+        "user": 54.71,
+        "system": 83.435
+      },
+      "streamBlockOutputs": 66816,
+      "tenMsTimerObservedDelayMs": 132.46574600000002,
+      "cancellationMs": 184.4680840000001,
+      "ledgerBytes": 8584706,
+      "before": {
+        "rss": 86065152,
+        "heapTotal": 52641792,
+        "heapUsed": 17718880,
+        "external": 12720161,
+        "arrayBuffers": 228539
+      },
+      "after": {
+        "rss": 89964544,
+        "heapTotal": 94584832,
+        "heapUsed": 26486680,
+        "external": 4205337,
+        "arrayBuffers": 229751
+      },
+      "loadAverage": [
+        0.23,
+        0.79,
+        1.63
+      ]
+    }
+  ],
+  "assertions": [
+    "0: bounded 64-chunk output is intact",
+    "0: fifth concurrent local run is rejected before dispatch",
+    "0: four loaded streams cancel and release their owned slots",
+    "0: oversized context fails before sending inference",
+    "200: bounded 64-chunk output is intact",
+    "200: fifth concurrent local run is rejected before dispatch",
+    "200: four loaded streams cancel and release their owned slots",
+    "200: oversized context fails before sending inference",
+    "1000: bounded 64-chunk output is intact",
+    "1000: fifth concurrent local run is rejected before dispatch",
+    "1000: four loaded streams cancel and release their owned slots",
+    "1000: oversized context fails before sending inference"
+  ],
+  "errors": [],
+  "limitations": [
+    "Injected Ollama protocol; not a real model, inference speed or provider reliability test.",
+    "Streaming is delivered immediately to measure application overhead under a burst. History output is 8,000 bytes per run, below the 80,000-byte cap.",
+    "Other QA agents may compete for CPU; these are observed timings, not universal speed promises.",
+    "Process CPU counters exclude scheduling wait. fsWrite counts OS block-output operations and is platform-specific."
+  ],
+  "finishedAt": "2026-11-17T10:06:17.611Z"
+}

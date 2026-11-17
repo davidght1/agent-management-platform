@@ -29,7 +29,7 @@ jobs:
       SOURCE_TEST_COUNT: '751'
       STORAGE_TEST_COUNT: '16'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: refs/tags/v0.7.1
           persist-credentials: false

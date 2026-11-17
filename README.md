@@ -18,7 +18,7 @@ workers remains available through an optional separately billed Anthropic API ke
 [Windows installation guide in Hebrew](docs/desktop-install.he.md).
 
 Desktop **0.8.1 source** hardens update retries, workflow scheduling and task/project
-revision fences, restore review status, large-office queries and streaming/disk-failure
+revision fences, Manager definition scopes, restore review status, large-office queries and streaming/disk-failure
 handling. Electron and test dependencies are patched; CI rejects high/critical
 advisories and pins its Actions. See the [0.8.1 audit](docs/desktop-audit-v0.8.1.md)
 for observed results and explicit unverified areas. Its Windows installer acceptance

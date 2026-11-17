@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { _electron } from 'playwright-core';
@@ -29,6 +29,22 @@ const productCase = process.env.AMP_QUALITY_CASE || 'taskboard';
 const contract = genuineQualityCases[productCase];
 assert.ok(contract, 'Unknown independent product acceptance case');
 const taskTitle = contract.title;
+let repair;
+if(process.env.AMP_QUALITY_REPAIR_REQUEST) {
+  const requestPath=resolve(process.env.AMP_QUALITY_REPAIR_REQUEST), allowed=dirname(output)+sep;
+  assert.ok(requestPath.startsWith(allowed)&&basename(requestPath).startsWith('repair-request-')&&requestPath.endsWith('.json'),'Repair request must be an owned QA request file');
+  const input=JSON.parse(await readFile(requestPath,'utf8'));const sourcePath=resolve(dirname(output),input.sourcePath);
+  assert.ok(sourcePath.startsWith(allowed)&&['failed-genuine-product.html','genuine-product.html'].includes(basename(sourcePath)),'Only a preserved genuine QA artifact may seed a repair');
+  const bytes=await readFile(sourcePath);const sha256=createHash('sha256').update(bytes).digest('hex');
+  const originalEvidencePath=join(dirname(sourcePath),'evidence.json'),original=JSON.parse(await readFile(originalEvidencePath,'utf8'));
+  assert.ok(bytes.length<=80_000&&sha256===input.sourceSha256&&original.modelInferenceTested&&original.syntheticOwnerOnly,'Repair must preserve actual archived model bytes');
+  const recorded=original.failedArtifact?.sha256||original.ownerAcceptance?.sourceSha256;
+  assert.equal(recorded,sha256,'The original genuine run receipt must bind this source');
+  assert.ok(Array.isArray(input.feedback)&&input.feedback.length>0&&input.feedback.length<=12&&input.feedback.every(item=>typeof item==='string'&&item.length<=2000),'Use concrete bounded owner feedback');
+  repair={sourcePath,sourceSha256:sha256,originalEvidencePath,feedback:input.feedback,bytes};
+}
+const taskGoal=repair?contract.goal.replace('No implementation source is supplied.','')+' Owner feedback on the existing prior model-built index.html: '+repair.feedback.join(' ')+' Read the existing file with the real tool, repair the observed defects, and write/verify the actual file. Preserve working features; do not redesign unrelated features. Finish with a concise factual summary. The existing source was copied byte-for-byte from the earlier recorded model output, not authored by the QA operator.':contract.goal;
+
 const imports = Object.fromEntries(['office', 'database', 'runtimes', 'server', 'browser-check', 'preview-navigation', 'local-ollama-http'].map(name => [name, join(root, 'apps/desktop/src', name + '.ts')]));
 const harness = `
 import { app, BrowserWindow } from 'electron';
@@ -119,8 +135,9 @@ const transitiveInputSHA256 = await hashPaths(transitiveInputs);
 await writeFile(join(output,'bundle-metafile.json'),JSON.stringify(buildReceipt.metafile,null,2));
 const compiledBundleSHA256 = createHash('sha256').update(await readFile(bundled)).digest('hex');
 
-const evidence = { kind: 'actual-desktop-genuine-independent-product-quality-e2e', productCase, acceptanceGoal: contract.goal, syntheticOwnerOnly: true, nativeProviderLoginTested: false, modelInferenceTested: !!liveBase, assertions: [], decisions: [], screenshots: [], errors: [], fixture: null };
+const evidence = { kind: 'actual-desktop-genuine-independent-product-quality-e2e', productCase, acceptanceGoal: contract.goal, actualTaskGoal:taskGoal, syntheticOwnerOnly: true, nativeProviderLoginTested: false, modelInferenceTested: !!liveBase, assertions: [], decisions: [], screenshots: [], errors: [], fixture: null };
 evidence.sourceSHA256 = sourceSHA256;
+if(repair)evidence.repairSeed={sourcePath:repair.sourcePath,sourceSha256:repair.sourceSha256,originalEvidencePath:repair.originalEvidencePath,feedback:repair.feedback,seedBy:'explicit synthetic owner adoption of archived genuine model source; not a new model write'};
 evidence.transitiveInputSHA256 = transitiveInputSHA256;
 evidence.compiledBundleSHA256 = compiledBundleSHA256;
 evidence.fingerprintScope = 'All desktop/API/contracts/web source, runtime SQL migrations, independent driver/contracts/focus helper, every served web asset, actual esbuild transitive inputs, immutable compiled harness, root lock and desktop package';
@@ -161,7 +178,7 @@ async function selectAndStart(projectId, taskId) {
   await officeTab(projectId, 'tasks');
   const panel = page.getByRole('region', { name: 'Build and verify workflows' });
   await panel.getByRole('combobox', { name: 'Workflow task', exact: true }).selectOption(taskId);
-  await panel.getByRole('spinbutton', { name: 'Workflow attempt limit', exact: true }).fill('3');
+  await panel.getByRole('spinbutton', { name: 'Workflow attempt limit', exact: true }).fill(repair?'1':'3');
   await panel.getByRole('spinbutton', { name: 'Workflow time limit in minutes', exact: true }).fill('30');
   await panel.getByRole('button', { name: 'Start build & verify', exact: true }).click();
   return waitUntil(async () => (await api(`/api/desktop/projects/${projectId}/workflows`)).workflows.find(item => item.taskId === taskId), 'workflow created by its UI');
@@ -193,10 +210,20 @@ try {
   const { connection } = await api('/api/desktop/connections', 'POST', { provider: 'ollama' }, 201);
   const { worker } = await api(`/api/projects/${project.id}/workers`, 'POST', { name: 'Genuine local builder', role: 'Frontend engineer', runtime: 'ollama', model: liveModel, connectionId: connection.id }, 201);
   activeWorker = worker.id;
+  if(repair) {
+    const workspace=join(profile,'workspaces',project.id,worker.id);await mkdir(workspace,{recursive:true});await writeFile(join(workspace,'index.html'),repair.bytes);
+    const originalTitle=taskTitle+' — prior model output';
+    const {result:prior}=await api(`/api/projects/${project.id}/results`,'POST',{title:originalTitle,kind:'code',status:'changes_requested',content:repair.bytes.toString('utf8'),summary:'Archived original model source '+repair.sourceSha256+'; owner explicitly delegates a genuine repair to a new worker'},201);
+    await officeTab(project.id,'results');
+    await page.getByRole('textbox',{name:`Feedback on ${originalTitle}`,exact:true}).fill(repair.feedback.join(' '));
+    await page.getByRole('button',{name:'Save feedback',exact:true}).click();
+    await waitUntil(async()=>(await api(`/api/projects/${project.id}/results`)).feedback.some(item=>item.resultId===prior.id),'actual owner repair feedback saved');
+    evidence.repairSeed.priorResultId=prior.id;evidence.repairSeed.handoff='Original imported artifact remains unassigned; new worker receives explicit repair task and tool-readable workspace copy. No prior worker/run identity is forged.';evidence.decisions.push({kind:'archived-source-adoption-and-feedback',decision:'changes-requested',owner:'synthetic-fixture-only',sourceSha256:repair.sourceSha256,resultId:prior.id});
+  }
   const detail = await api(`/api/projects/${project.id}`), manager = detail.workers.find(item => item.isManager);
   check(!!manager, 'A new office contains its own Manager automatically');
   await api(`/api/projects/${project.id}/workers/${manager.id}`, 'PATCH', { runtime: 'ollama', model: liveModel, connectionId: connection.id });
-  const { task } = await api(`/api/projects/${project.id}/tasks`, 'POST', { title: taskTitle, description: contract.goal, workerId: worker.id, requiresApproval: true }, 201);
+  const { task } = await api(`/api/projects/${project.id}/tasks`, 'POST', { title: taskTitle, description: taskGoal, workerId: worker.id, requiresApproval: true }, 201);
   activeTask = task.id;
   // A direct unauthenticated client cannot use the protected listener.
   const location = await page.evaluate(() => location.origin);
@@ -241,7 +268,7 @@ try {
     await officeTab(project.id, 'results');
     const getFrame = () => waitUntil(async () => page.frames().find(candidate => candidate.url().includes(`/results/${result.id}/preview`)), 'genuine generated product preview');
     let frame = await getFrame();
-    const click = async selector => { ({ frame } = await focusDesktopQaPreview(application, page, result.id)); await frame.locator(selector).focus(); await frame.evaluate(() => window.focus()); await frame.waitForFunction(() => document.hasFocus(),null,{timeout:5_000}); await frame.locator(selector).click({ delay: 50 }); };
+    const click = async selector => { ({ frame } = await focusDesktopQaPreview(application, page, result.id)); const target=typeof selector==='string'?frame.locator(selector):selector; await target.focus(); await frame.evaluate(() => window.focus()); await frame.waitForFunction(() => document.hasFocus(),null,{timeout:5_000}); await target.click({ delay: 50 }); };
     const reload = async () => {
       const expected = await frame.evaluate(() => Object.fromEntries(Array.from({length:localStorage.length},(_,index)=>{const key=localStorage.key(index);return [key,localStorage.getItem(key)];})));
       await waitUntil(async()=>{const {state}=await api(`/api/projects/${project.id}/results/${result.id}/preview-state`); return state.sourceHash===createHash('sha256').update(result.content).digest('hex') && Object.keys(state.data).length===Object.keys(expected).length && Object.keys(expected).every(key=>state.data[key]===expected[key]);}, 'actual preview storage acknowledgement before reload');

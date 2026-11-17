@@ -18,6 +18,7 @@ import { createDesktopHardwareReader } from './hardware.js';
 import { MaintenanceError, type DesktopMaintenance } from './maintenance.js';
 import { createDesktopWorkflows, DesktopWorkflowError } from './workflows.js';
 import { createDesktopTaskDefinitionRevisions } from './task-definition-revisions.js';
+import { desktopManagerBuildContext } from './manager-build-definitions.js';
 
 const backendSchema = z.enum(['codex', 'claude-code', 'ollama']);
 const backendRequest = z.object({ provider: backendSchema }).strict();
@@ -145,7 +146,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
     },
     async managerContext(projectId) {
       await store.project(projectId);
-      const entries = await workflows.list(projectId);
+      const builds = desktopManagerBuildContext({ sqlite: database.sqlite, ownerId: options.userId, projectId });
       const permissions = [];
       for (const permission of runtimes.permissions()) {
         const job = runtimes.jobInfo(permission.jobId);
@@ -153,8 +154,7 @@ export function createDesktopOffice(options: DesktopOfficeOptions) {
         const owned = await store.first("SELECT r.id FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.worker_id=? AND r.provider_session_id=? AND p.owner_id=? AND r.status IN ('starting','running')", [projectId, job.workerId, job.id, options.userId]);
         if (owned) permissions.push({ permissionId: permission.id, jobId: job.id, workerId: job.workerId, kind: permission.kind, title: permission.title.slice(0, 160), decisionRequired: 'Owner must allow once or deny the exact displayed tool action.' });
       }
-      const count = await store.first('SELECT count(*) AS count FROM desktop_workflows WHERE project_id=? AND owner_id=?', [projectId, options.userId]);
-      return { desktopWorkflowCount: Number(count?.count ?? 0), pendingLocalToolCount: permissions.length, pendingLocalToolsExcerptFirst12: permissions.slice(0, 12), desktopWorkflowsExcerptFirst12: entries.slice(0, 12).map(item => ({ workflowId: item.id, workerId: item.workerId, taskId: item.taskId, status: item.status, attempt: item.attempt, maxAttempts: item.maxAttempts, runId: item.runId, approvalId: item.approvalId, stopPending: item.stopPending, lastCheck: item.checks.at(-1) ? { passed: item.checks.at(-1)!.passed, scope: item.checks.at(-1)!.scope } : null, reviewPolicy: 'Task done records response completion only. A failed, blocked or interrupted workflow is not a completed build. Checks cover their recorded scope; ready_for_review still needs owner review.' })) };
+      return { ...builds, pendingLocalToolCount: permissions.length, pendingLocalToolsExcerptFirst12: permissions.slice(0, 12) };
     },
     async start(input: ProviderRunInput) {
       if (dataTransferActive) throw new ProviderError('workspace_transfer_active', 'A workspace backup or restore dialog is open. Finish it before starting more work.', 409);

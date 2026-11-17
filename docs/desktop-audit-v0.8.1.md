@@ -56,6 +56,18 @@ The existing hosted v6 application and its data are outside this change.
    real HTTP tests cover slow headers/body, absolute deadlines, abort, buffer/end,
    body cancellation/errors, redirects, request bounds and owned socket cleanup.
 
+9. **Manager calling an obsolete definition current.** Task presentation correctly
+   noticed changed task/project revisions, but prepared Manager context still
+   described old accepted artifacts as current deliverables. A separate local
+   `buildDefinitionScope` and latest/prior workflow scope now distinguish current,
+   changed, unknown and unavailable definitions. Exact latest-task counts and
+   all-history unconfirmed-stop counts survive compact context fitting. Accepted
+   Result/feedback history and replacement-lineage semantics remain unchanged.
+   Counts of current artifact lineage no longer imply fulfillment of revised goals.
+   The history query reads narrow metadata; at most twelve selected check records
+   are loaded. Four helper cases and three actual prepared-prompt regressions
+   cover ABA edits, unchanged acceptance, prior workflows, isolation and fitting.
+
 ## Security and dependency checks
 
 - Electron was patched from 45.3.0 to **45.3.3**. The actual executable reports
@@ -95,8 +107,8 @@ this accepted graph. Model catalog refresh is separate from CLI/app delivery.
 ## Recorded verification
 
 - Final integrated `npm run check`: lint, all workspace TypeScript checks and
-  **1,067/1,067 tests in 85 files**, with no skips. Seven tests used a new
-  disposable PostgreSQL 17 database. Vitest completed in 22.04 seconds.
+  **1,074/1,074 tests in 86 files**, with no skips. Seven tests used a new
+  disposable PostgreSQL 17 database. Vitest completed in 22.41 seconds.
 - Final `npm run build`, `npm run desktop:build`, and the 16 evidence-helper
   tests passed.
 - Focused fault tests verify initial-reservation rollback, cancellation while
@@ -139,6 +151,13 @@ reported block outputs fell from 1,136,128 to 66,816. Both protocol-fixture runs
 verified intact output, history, concurrency rejection, cancellation and context
 limits. These measure app overhead rather than real model generation speed.
 
+[Windows checkpoint 44066193801](https://github.com/davidght1/agent-management-platform/actions/runs/44066193801)
+passed on source `9b40329`: 256 installed-app assertions (225 local-model/UI
+plus 31 preview), separate 22 checker + 26 authored-workflow assertions, managed
+engine 18 and owned-service helper 10. One optional real-service outage/recovery
+lane remained skipped at that checkpoint. Its private QA draft and exact installer
+are preserved; the Manager correction requires a new final installer acceptance.
+
 ## Genuine model checkpoints
 
 The first qwen3.5:4b attempt was operator-cancelled to release the dependency
@@ -151,8 +170,14 @@ its syntax-only caveat with separate browser observations; that caveat was clari
 and model self-report remains separate from observed evidence.
 
 The first final-source taskboard attempt was transport-blocked before any file or
-check was produced. The subsequent run uses the shared bounded HTTP transport in
-both hops. Driver evidence now binds all source/migrations/web assets, actual
+check was produced. The subsequent run used the shared bounded HTTP transport in
+both hops and produced 7,287 bytes of genuine HTML after a 724.861-second request.
+The source had real literal-input, filtered-item identity and checkbox naming
+defects; its own empty-list visibility check failed, and a long final discussion
+hit the 20-minute run cap. No Ready/Accepted product was claimed. A separate
+owner-feedback repair handoff now uses the exact archived source, fresh task/tool
+approvals and the explicitly selected coding-category qwen3.5:4b model. The owner
+test also corrected its insertion-order assumption; original receipts remain. Driver evidence now binds all source/migrations/web assets, actual
 esbuild inputs, compiled bundle, driver and focus helper; a final verdict requires
 independent acceptance, unchanged inputs, no renderer errors and clean owned
 shutdown. Selected accessibility checks are not a complete WCAG audit.

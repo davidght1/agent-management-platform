@@ -50,6 +50,10 @@ product behavior as implemented or verified.
   server is not an authenticated remote service and must not bind a public interface.
 - Worker context is isolated. Share project memory and task summaries explicitly;
   Managers summarize their own Project and do not automatically read other offices.
+  Manager delivery metadata distinguishes current/changed/unknown/unavailable build
+  definitions and latest/prior task workflows. Artifact-lineage acceptance is not
+  fulfillment of a revised goal. Preserve exact latest-task attention counts and
+  all-history unconfirmed-stop counts when fitting small model contexts.
 - Task and shared-memory editors send their loaded `expectedUpdatedAt` version.
   Keep atomic compare-and-swap writes, monotonic timestamps and winning-write-only
   side effects; preserve a stale local draft until an explicit reload. Legacy

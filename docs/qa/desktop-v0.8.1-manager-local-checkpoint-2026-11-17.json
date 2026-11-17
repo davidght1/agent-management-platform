@@ -1,0 +1,31 @@
+{
+  "kind": "desktop-0.8.1-manager-final-local-checkpoint",
+  "createdAt": "2026-11-17T11:19:25.288450+00:00",
+  "sourceSHA256": {
+    "apps/desktop/src/manager-build-definitions.ts": "094883587e58de563f32797e516cd4a4a4b63d90981153b7f6a902e3dc9110d3",
+    "apps/desktop/src/office.ts": "1f3ffa6c85a3b28692c0e7496467381abf7813455080cfc03f3068c3634fecf7",
+    "apps/desktop/src/runtimes.ts": "f89b71ea2248134197900072946b36ce520afb8f169d849b82f98b2bcdb92b4e",
+    "apps/office-api/src/manager.ts": "370504568acabca0093b5fecd17c6318ca9c5c5fc2cbc3212c1d6b8fdf70a0ec",
+    "scripts/test-desktop-genuine-quality.mjs": "96f2ea5becebba6e0cd6d12b80b83cc663b69c68ad64ed15372c62825307d85a",
+    "scripts/desktop-genuine-quality-cases.mjs": "4116ee5a738ca2a75ed31bb502b39fb90fdfc15b5ee3d9c0c21793c0ee62987e",
+    "package-lock.json": "c2ea9871f2ac0ee2ed97518a80ea6e8d372db07724559d169bad2cd2e1b50fbc",
+    "apps/desktop/package.json": "cdb4b2c803f0506fabb0c150236ae1d512cd65be5321867924804dae5ea4e00c"
+  },
+  "sourceTestsPassed": 1074,
+  "testFiles": 86,
+  "skipped": 0,
+  "realPostgresTests": 7,
+  "lint": "passed",
+  "workspaceTypechecks": "passed",
+  "fullBuild": "passed",
+  "desktopBuild": "passed",
+  "logSHA256": {
+    "manager-final-check.log": "250e9f31f2c2e19ee57be7bb72b086b6cc322fffab5a57226f6d94b96410f11a",
+    "manager-final-build.log": "7bad346d454e5d7f513455e1f603c1c6f3781ebc2ede0c05d1b7045d7aca67db",
+    "manager-final-desktop-build.log": "a159f02b4466e2aae4ad8e5db5a829978d0c998ac4941be339ea1d1a4dff71a8"
+  },
+  "genuineRepair": "running separately; not marked passed",
+  "windowsFinalInstaller": "pending; earlier9b checkpoint passed but Manager fix requires new build",
+  "noNewDependencies": true,
+  "hostedV6Changed": false
+}

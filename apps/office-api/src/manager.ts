@@ -4,6 +4,17 @@ import { resultLineage } from './result-lineage.js';
 
 export interface ManagerRuntimeContext {
   desktopWorkflowCount: number;
+  desktopBuildDefinitionSummary?: {
+    latestTaskBuildCount: number;
+    currentDefinitionCount: number;
+    changedDefinitionCount: number;
+    unknownDefinitionCount: number;
+    unavailableDefinitionCount: number;
+    definitionReviewRequiredCount: number;
+    priorWorkflowCount: number;
+    unconfirmedStopWorkflowCount: number;
+    policy: string;
+  };
   pendingLocalToolCount: number;
   desktopWorkflowsExcerptFirst12: Array<Record<string, unknown>>;
   pendingLocalToolsExcerptFirst12: Array<Record<string, unknown>>;
@@ -38,11 +49,18 @@ export function fitManagerSnapshot(serialized: string, maxChars: number) {
     }
     if (result.length <= maxChars) return result;
   }
-  const compact = { contextBudgetLimited: true, workerCount: snapshot.workerCount, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount, resultCounts: snapshot.resultCounts, currentResultCounts: snapshot.currentResultCounts, historicalResultCounts: snapshot.historicalResultCounts, resultReviewPolicy: snapshot.resultReviewPolicy, incompleteOutputCurrentWorkerCount: snapshot.incompleteOutputCurrentWorkerCount, outputIntegrityPolicy: snapshot.outputIntegrityPolicy, externalTest: snapshot.externalTest, attentionExcerptCategoriesAvailable: categories };
+  const desktop = { desktopWorkflowCount: snapshot.desktopWorkflowCount, pendingLocalToolCount: snapshot.pendingLocalToolCount, desktopBuildDefinitionSummary: snapshot.desktopBuildDefinitionSummary };
+  const compact = { contextBudgetLimited: true, workerCount: snapshot.workerCount, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount, resultCounts: snapshot.resultCounts, currentResultCounts: snapshot.currentResultCounts, historicalResultCounts: snapshot.historicalResultCounts, resultReviewPolicy: snapshot.resultReviewPolicy, incompleteOutputCurrentWorkerCount: snapshot.incompleteOutputCurrentWorkerCount, outputIntegrityPolicy: snapshot.outputIntegrityPolicy, externalTest: snapshot.externalTest, attentionExcerptCategoriesAvailable: categories, ...desktop };
   const minimal = JSON.stringify(compact);
   if (minimal.length <= maxChars) return minimal;
-  const countsOnly = JSON.stringify({ contextBudgetLimited: true, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount });
-  return countsOnly.length <= maxChars ? countsOnly : '';
+  const countsOnly = JSON.stringify({ contextBudgetLimited: true, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount, ...desktop });
+  if (countsOnly.length <= maxChars) return countsOnly;
+  const definitions = snapshot.desktopBuildDefinitionSummary as Record<string, unknown> | undefined;
+  const essential = JSON.stringify({ contextBudgetLimited: true, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount, pendingLocalToolCount: snapshot.pendingLocalToolCount,
+    ...(definitions ? { desktopBuildDefinitionSummary: { definitionReviewRequiredCount: definitions.definitionReviewRequiredCount, unconfirmedStopWorkflowCount: definitions.unconfirmedStopWorkflowCount, policy: 'A definition-review count requires fresh build review. Artifact acceptance is separate from current goal fulfillment.' } } : {}) });
+  if (essential.length <= maxChars) return essential;
+  const smallest = JSON.stringify({ contextBudgetLimited: true, pendingApprovalCount: snapshot.pendingApprovalCount, workersNeedingAttentionCount: snapshot.workersNeedingAttentionCount });
+  return smallest.length <= maxChars ? smallest : '';
 }
 
 /** Deliberately uses status summaries, never other workers' message histories. */
@@ -96,7 +114,7 @@ export async function managerSnapshot(store: OfficeStore, projectId: string, pro
     workersNeedingAttentionExcerptFirst12: blocked.slice(0, 12).map((worker) => ({ workerId: worker.id, name: excerpt(worker.name, 80), role: excerpt(worker.role, 80), status: worker.status, currentTask: worker.currentTask === null ? null : excerpt(worker.currentTask, 120), reasons: [worker.status === 'waiting_approval' ? project.isTestOffice ? 'waiting_for_owner_test_task_approval' : 'waiting_for_approval_or_provider_action' : null, worker.status === 'error' ? project.isTestOffice ? 'assisted_test_failed_or_expired' : 'last_run_failed' : null, worker.status === 'paused' ? 'new_work_paused' : null, ...readinessReasons(worker)].filter((reason) => reason !== null) })),
   };
   const currentResultCounts = resultCounts.filter(row => Number(row.current_count) > 0).map(row => ({ status: row.status, count: row.current_count }));
-  const snapshot = { ...(runtimeContext ? { desktopWorkflowCount: runtimeContext.desktopWorkflowCount, pendingLocalToolCount: runtimeContext.pendingLocalToolCount } : {}), office: project.name, workerCount: project.workerCount, pendingApprovalCount: project.pendingApprovalCount, workersNeedingAttentionCount: blocked.length, taskCounts, resultCounts: currentResultCounts, currentResultCounts, allResultCounts: resultCounts.map(row => ({ status: row.status, count: row.count })), historicalResultCounts: resultCounts.filter(row => Number(row.historical_count) > 0).map(row => ({ status: row.status, count: row.historical_count })), resultReviewPolicy: 'resultCounts and currentResultCounts describe CURRENT deliverables. allResultCounts and historicalResultCounts are history totals, not current blockers. A result or feedback with reviewScope=historical has an explicitly linked accepted newer version; its old changes_requested status is retained history, not another unresolved repair or approval. Draft replacements do not close earlier requests. Titles and prose do not establish replacement relationships.', incompleteOutputHistoryCount: Number(incomplete[0]?.total_count ?? 0), incompleteOutputCurrentWorkerCount: workers.filter(worker => readinessReasons(worker).includes('output_incomplete')).length, outputIntegrityPolicy: 'Run completed/task done records response completion, not a verified usable product. outputIncomplete=true or output_incomplete means partial, missing or token-limited output that requires review/repair. Historical diagnostic warnings remain history; use the latest worker attention and current result reviews for current blockers.', externalTest: project.isTestOffice ? { executionSource: 'chatgpt_assisted_test', modelId: null, modelIdVerified: false, runCounts: externalCounts } : null, ...excerpts };
+  const snapshot = { ...(runtimeContext ? { desktopWorkflowCount: runtimeContext.desktopWorkflowCount, pendingLocalToolCount: runtimeContext.pendingLocalToolCount, ...(runtimeContext.desktopBuildDefinitionSummary ? { desktopBuildDefinitionSummary: runtimeContext.desktopBuildDefinitionSummary } : {}) } : {}), office: project.name, workerCount: project.workerCount, pendingApprovalCount: project.pendingApprovalCount, workersNeedingAttentionCount: blocked.length, taskCounts, resultCounts: currentResultCounts, currentResultCounts, allResultCounts: resultCounts.map(row => ({ status: row.status, count: row.count })), historicalResultCounts: resultCounts.filter(row => Number(row.historical_count) > 0).map(row => ({ status: row.status, count: row.historical_count })), resultReviewPolicy: 'resultCounts and currentResultCounts count current artifact lineage, not fulfillment of a revised task or project goal. For local builds, use desktopBuildDefinitionSummary and each workflow\'s buildDefinitionScope and taskWorkflowScope before reporting delivery. allResultCounts and historicalResultCounts are lineage history totals. A Result or feedback with reviewScope=historical has an explicitly linked accepted newer version; that field concerns replacement lineage only. Draft replacements do not close earlier requests. Titles and prose do not establish replacement relationships.', incompleteOutputHistoryCount: Number(incomplete[0]?.total_count ?? 0), incompleteOutputCurrentWorkerCount: workers.filter(worker => readinessReasons(worker).includes('output_incomplete')).length, outputIntegrityPolicy: 'Run completed/task done records response completion, not a verified usable product. outputIncomplete=true or output_incomplete means partial, missing or token-limited output that requires review/repair. Historical diagnostic warnings remain history; use the latest worker attention and current result reviews for current blockers.', externalTest: project.isTestOffice ? { executionSource: 'chatgpt_assisted_test', modelId: null, modelIdVerified: false, runCounts: externalCounts } : null, ...excerpts };
   let serialized = JSON.stringify(snapshot);
   // Keep the generated prompt within the provider's current-user-message budget,
   // including adversarial strings that expand when JSON-escaped. Preserve at

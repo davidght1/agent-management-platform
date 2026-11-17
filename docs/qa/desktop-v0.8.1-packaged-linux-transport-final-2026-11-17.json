@@ -1,0 +1,132 @@
+{
+  "checkedAtUtc": "2026-11-17T10:35:44.488433+00:00",
+  "scope": "Rebuilt Linux directory package content and provenance after local Ollama HTTP transport fix; not full application launch or Windows acceptance",
+  "packagePath": "/workspace/agent-management-platform/outputs/desktop/linux-unpacked",
+  "sourceHead": "9b40329b1cc93f0d4f71a4b56290a8e0314f0f75",
+  "sourceWorkingTreeDirty": false,
+  "sourceIdentitySha256": "7c08500d22b93b29b932fb6d5667faef60a022fb6d474a1dbb8e824e3520703e",
+  "sourceManifestFiles": 615,
+  "application": {
+    "name": "@amp/desktop",
+    "version": "0.8.1",
+    "dependencies": {
+      "@anthropic-ai/claude-agent-sdk": "0.3.322",
+      "@openai/codex": "0.167.1"
+    },
+    "devDependencies": null
+  },
+  "files": 173,
+  "totalLogicalBytes": 1425768642,
+  "symlinks": [],
+  "forbiddenProfileCredentialDatabaseKeyWeightNames": [],
+  "knownAdvisoryOrDevToolPackages": [],
+  "knownAdvisoryOrDevToolBundleSources": [],
+  "bundleSourceCount": 161,
+  "localOllamaHttpTransport": {
+    "sourceFileSha256": "617f3a7873b79f34f988b98ce80bfe6bdad94fc4d1b9547d005fd5fa8e1e65d5",
+    "sourceMapMatches": [
+      {
+        "sourceMapPath": "../src/local-ollama-http.ts",
+        "sourceContentSha256": "617f3a7873b79f34f988b98ce80bfe6bdad94fc4d1b9547d005fd5fa8e1e65d5",
+        "matchesCurrentSource": true
+      }
+    ],
+    "mainContainsFetcherDefinition": true,
+    "sourceUsesBuiltinNodeHttp": true
+  },
+  "sourceCopies": {
+    "resources/app/dist/main.cjs": {
+      "matchesBuiltSource": true,
+      "sha256": "fa2caaf4e31bc35ec699c8777718539d379a2ccd6d8f30f2a8128eaed9964aa4"
+    },
+    "resources/app/dist/main.cjs.map": {
+      "matchesBuiltSource": true,
+      "sha256": "e5df702508bd34cbe8f6c633e7c29a838961cb41d47265985c160b2b771034d6"
+    },
+    "resources/web/index.html": {
+      "matchesBuiltSource": true,
+      "sha256": "1be9303e663c03a3da51b1bcfd7b5174ec81bbeae540bf45f8a084381be0318c"
+    },
+    "resources/web": {
+      "allFilesMatchBuiltSource": true,
+      "fileCount": 4
+    },
+    "resources/drizzle": {
+      "allFilesMatchBuiltSource": true,
+      "fileCount": 27
+    },
+    "resources/icons": {
+      "allFilesMatchBuiltSource": true,
+      "fileCount": 3
+    }
+  },
+  "packagedPackages": [
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk-linux-x64",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl/package.json",
+      "name": "@anthropic-ai/claude-agent-sdk-linux-x64-musl",
+      "version": "0.3.322"
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/package.json",
+      "name": "@openai/codex",
+      "version": "0.167.1-linux-x64"
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex/package.json",
+      "name": "@openai/codex",
+      "version": "0.167.1"
+    }
+  ],
+  "largeNativeProviderFiles": [
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "bytes": 341914128,
+      "sha256": "bfb3703ad5380242328459bc62ada4bde8ae7ba57c6e1eeadb9c00e08874c478",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl/claude",
+      "bytes": 328374856,
+      "sha256": "9bed6cfc5d2420b673a0b9fe41c71533a02904935cbc3b4cd110302d475fee6f",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host",
+      "bytes": 79217936,
+      "sha256": "cd8de3a734f67ecab31fd6064e3aa8a68dac7785f5135bbb1709981b09a8b6a8",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+      "bytes": 320186856,
+      "sha256": "dd5bfdf19d794dcc6fb482d2d5a2d9fb31d11f6caa44b303bb72890d461e8a02",
+      "matchesPriorLockedSourceHash": true
+    },
+    {
+      "path": "resources/app/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-resources/voice/bin/codex-voice-host",
+      "bytes": 40487744,
+      "sha256": "a64937621d84187301a134b70a9446d72102a96d956c0a3b587fb5f9fb1f3c34",
+      "matchesPriorLockedSourceHash": true
+    }
+  ],
+  "mainSha256": "fa2caaf4e31bc35ec699c8777718539d379a2ccd6d8f30f2a8128eaed9964aa4",
+  "executableSha256": "68515da4b2af884d5cacf8c734ae8bb9b87fb0c57463813e1d5fed1b31758989",
+  "allBundleSourcesMatchCurrentTree": true,
+  "bundleSourceVerificationCount": 161,
+  "packagedRuntime": {
+    "electron": "45.3.3",
+    "chrome": "156.0.8078.100",
+    "node": "24.22.3",
+    "v8": "15.6.75.57-electron.0"
+  }
+}

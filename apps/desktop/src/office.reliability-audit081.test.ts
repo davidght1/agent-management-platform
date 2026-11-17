@@ -158,4 +158,43 @@ describe('desktop workflow reliability audit (synthetic owner and runtime)', () 
     expect(await current(project.id, queued.id)).toMatchObject({ status: 'blocked', attempt: 0, runId: null });
     expect(service.start).not.toHaveBeenCalled();
   });
+
+  it.each(['unchanged accepted', 'task title ABA', 'project goal ABA'] as const)('gives the actual Manager prompt a separate delivery-definition scope for %s', async change => {
+    const { project, worker, task } = await setup(), workflow = await start(project.id, task.id);
+    await completeWithChecks(workflow.runId!); await tick(); await settled(project.id, workflow.id, { status: 'ready_for_review' });
+    const before = (await call<{ results: ProjectResult[] }>(`/api/projects/${project.id}/results`)).data.results[0]!;
+    const reviewed = await call<{ result: ProjectResult; feedback: ResultFeedback }>(`/api/projects/${project.id}/results/${before.id}/feedback`, 'POST', { content: 'Explicit synthetic fixture-owner acceptance of this exact definition.', status: 'accepted', expectedUpdatedAt: before.updatedAt });
+    expect(reviewed.response.status).toBe(201);
+    if (change === 'task title ABA') {
+      let currentTask = (await call<{ task: Task }>(`/api/projects/${project.id}/tasks/${task.id}`)).data.task;
+      for (const title of ['Different task requested by the fixture owner', task.title]) {
+        const edited = await call<{ task: Task }>(`/api/projects/${project.id}/tasks/${task.id}`, 'PATCH', { title, expectedUpdatedAt: currentTask.updatedAt });
+        expect(edited.response.status).toBe(200); currentTask = edited.data.task;
+      }
+    } else if (change === 'project goal ABA') {
+      let currentProject = project;
+      for (const goal of ['Different overall project goal', project.goal]) {
+        const edited = await call<{ project: Project }>(`/api/projects/${project.id}`, 'PATCH', { goal, expectedUpdatedAt: currentProject.updatedAt });
+        expect(edited.response.status).toBe(200); currentProject = edited.data.project;
+      }
+    }
+    const definitionChanged = change !== 'unchanged accepted';
+    const taskRead = (await call<{ task: Task }>(`/api/projects/${project.id}/tasks/${task.id}`)).data.task;
+    expect(taskRead.buildWorkflow).toMatchObject({ definitionChanged, resultStatus: 'accepted' });
+    const detail = (await call<ProjectDetail>(`/api/projects/${project.id}`)).data, manager = detail.workers.find(item => item.isManager)!;
+    expect((await call(`/api/projects/${project.id}/workers/${manager.id}`, 'PATCH', { connectionId: worker.connectionId, runtime: 'ollama', model: 'fixture-tools:local', expectedEditRevision: manager.editRevision })).response.status).toBe(200);
+    expect((await call(`/api/projects/${project.id}/manager/briefing`, 'POST', { requestId: 'synthetic-manager-definition-scope' })).response.status).toBe(200);
+    const input = vi.mocked(service.start).mock.calls.at(-1)![0], heading = input.instructions.indexOf('Current office operational snapshot');
+    expect(heading).toBeGreaterThan(0);
+    const snapshot = JSON.parse(input.instructions.slice(input.instructions.indexOf('\n', heading) + 1));
+    expect(snapshot.desktopBuildDefinitionSummary).toMatchObject({ latestTaskBuildCount: 1, currentDefinitionCount: Number(!definitionChanged), changedDefinitionCount: Number(definitionChanged), definitionReviewRequiredCount: Number(definitionChanged), priorWorkflowCount: 0 });
+    expect(snapshot.desktopWorkflowsExcerptFirst12).toEqual([expect.objectContaining({ workflowId: workflow.id, status: 'ready_for_review', resultStatus: 'accepted', definitionChanged, buildDefinitionScope: definitionChanged ? 'changed' : 'current', taskWorkflowScope: 'latest', lastCheck: expect.objectContaining({ passed: true }) })]);
+    expect(snapshot.currentResultCounts).toEqual([{ status: 'accepted', count: 1 }]);
+    expect(snapshot.resultsMetadataExcerptFirst12).toContainEqual(expect.objectContaining({ resultId: before.id, status: 'accepted', reviewScope: 'current' }));
+    expect(snapshot.resultReviewPolicy).toContain('artifact lineage');
+    expect(snapshot.desktopBuildDefinitionSummary.policy).toContain('do not fulfill a revised task or project goal');
+    const preserved = (await call<{ results: ProjectResult[]; feedback: ResultFeedback[] }>(`/api/projects/${project.id}/results`)).data;
+    expect(preserved.results).toEqual([reviewed.data.result]); expect(preserved.feedback).toEqual([reviewed.data.feedback]);
+    expect(jobFor(database.sqlite.prepare('SELECT id FROM runs WHERE worker_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1').get(manager.id)!.id as string).scope.workspaceTools).not.toBe(true);
+  });
 });

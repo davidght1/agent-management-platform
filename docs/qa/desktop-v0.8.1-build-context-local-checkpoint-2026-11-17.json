@@ -1,0 +1,38 @@
+{
+  "kind": "desktop-0.8.1-build-context-and-tool-interface-final-local-checkpoint",
+  "createdAt": "2026-11-17T11:59:23.120969+00:00",
+  "sourceSHA256": {
+    "apps/desktop/src/runtimes.ts": "88337c1862224aa22c78fb92e8f000005280f8586808d680fc87f6b26102f861",
+    "apps/desktop/src/workspace-tools.ts": "7d4b5cda0cf988851279ef50ae179d91e8540c7705ac129d5af506c9a35a6227",
+    "apps/web/src/components/DesktopWorkflows.tsx": "506e0c471547c797399ff40ac0863fa6dd0b9dab721b6c91ccb7984128e16c0a",
+    "scripts/test-desktop-genuine-quality.mjs": "f4b891e060b6d895dbc0b568181bdb58562b2fc2d2e61b063728dfb2ae0fa56b",
+    "scripts/desktop-qa-accessibility.mjs": "77be6d1451d57bad1b8db6d0664ed2772f3a96e5fffd885d3ecd5c0a0eef58f6",
+    "scripts/desktop-qa-offline-gate.mjs": "2613ea52cf541154a2ce8a40a7ad89ab461067e1f2286fd3a0904b181c6e5cb2",
+    "scripts/test-desktop-workflows.mjs": "a3fbd7fc2a48ca7353a9c4e76ae0c5f68c7234c61757eb6a4a914e573c4d4caf",
+    "scripts/test-desktop-archived-owner-replay.mjs": "39488df621aa28c66ab37c527ea2a709515b77a84149bec29b8aa9e667985bd5",
+    "apps/desktop/tests/runtimes-build-context.test.ts": "e6df96f1eea2ddf8af9b9e140448546a07fd6dfb172f52556c159badb9ee7b04",
+    "apps/desktop/tests/windows-offline-gate.test.ts": "a2a8c84c8130e6249a6bc53aba44ea4b94a4642d06f59bc3e6d1531b93786a10",
+    "package-lock.json": "c2ea9871f2ac0ee2ed97518a80ea6e8d372db07724559d169bad2cd2e1b50fbc",
+    "apps/desktop/package.json": "cdb4b2c803f0506fabb0c150236ae1d512cd65be5321867924804dae5ea4e00c"
+  },
+  "sourceTestsPassed": 1127,
+  "testFiles": 88,
+  "skipped": 0,
+  "realPostgresTests": 7,
+  "lint": "passed",
+  "workspaceTypechecks": "passed",
+  "fullBuild": "passed",
+  "desktopBuild": "passed",
+  "logSHA256": {
+    "build-context-final-check.log": "02526d6a9bed1ad861846f795213b6452a82b3d9efb49b483c5cf4348552b966",
+    "build-context-final-build.log": "e78e7fb82b6a2f60b8ac35c9e8b6b9af109ae8ae8f21e8ff4b1e1abaf8955073",
+    "build-context-final-desktop-build.log": "d146aa6a40b9030b3d556602ff2202a0b3dcfe3d3797d51ddd431cf412e8976e"
+  },
+  "ordinaryChatContextUnchanged": true,
+  "extendedBuildRequiresActualReportedCapacity": true,
+  "fullHistoryRetained": true,
+  "genuineFinalRepairAndProducts": "pending separate evidence",
+  "windowsFinalInstaller": "pending new CI; older drafts not published as final",
+  "noNewDependencies": true,
+  "hostedV6Changed": false
+}

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
 import { windowsStartupObservationScript } from './desktop-startup-diagnostics.mjs';
-import { validateOfflineGate, waitForOfflinePhase, writeOfflinePhase } from './desktop-qa-offline-gate.mjs';
+import { createWorkflowControls, validateOfflineGate, waitForOfflinePhase, writeOfflinePhase } from './desktop-qa-offline-gate.mjs';
 
 // Every action belongs to a new QA owner/profile. The harness never directly
 // reads or changes existing workspace, credential, engine or model-weight files.
@@ -19,7 +19,7 @@ const profile = await mkdtemp(join(output, 'profile-'));
 const model = process.env.AMP_DESKTOP_TEST_MODEL ?? '';
 const offlineEnabled = process.env.AMP_DESKTOP_WORKFLOW_OFFLINE_GATE === '1';
 const offlineGate = offlineEnabled ? await validateOfflineGate(output, process.env.AMP_DESKTOP_WORKFLOW_CONTROL_DIR ?? '', process.env.AMP_DESKTOP_WORKFLOW_CONTROL_NONCE ?? '') : undefined;
-const control = offlineGate?.directory ?? await mkdtemp(join(output, 'control-'));
+const workflowControls = await createWorkflowControls(output, offlineGate);
 const evidence = {
   mode: 'fresh-local-desktop-workflow-qa', model: model || null, assertions: [], errors: [], skipped: [],
   nativeProviderLoginTested: false, paidProviderInferenceTested: false,
@@ -294,7 +294,7 @@ async function launch(phase = 'initial') {
   receipt.nativeLaunchStartedAt = new Date(started).toISOString();
   const remaining = () => Math.max(1, deadline - Date.now());
   let observer;
-  const observerStop = join(control, `startup-${evidence.startups.length}-observer-stop`);
+  const observerStop = workflowControls.startupObserverStopPath(evidence.startups.length);
   if (process.platform === 'win32') {
     observer = powershell(windowsStartupObservationScript, {
       AMP_QA_OBSERVER_PARENT_PID: String(process.pid), AMP_QA_OBSERVER_PARENT_EXE: await realpath(process.execPath),
@@ -700,7 +700,7 @@ async function offlineRecovery(project, worker, connection) {
   const activeRuns = offices.flatMap(item => item.runs).filter(run => ['starting', 'running'].includes(run.status));
   check(activeRuns.length === 0, 'Every fresh QA office has zero active runs before the wrapper stops only its owned model service');
   await writeOfflinePhase(offlineGate, 'ready', { activeRuns: 0 });
-  console.info(`OFFLINE READY ${join(control, 'offline-ready.json')}`);
+  console.info(`OFFLINE READY ${workflowControls.descriptor.ready}`);
   await waitForOfflinePhase(offlineGate, 'stopped');
   await selectOffice(project.id, 'Settings');
   await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
@@ -727,7 +727,7 @@ async function offlineRecovery(project, worker, connection) {
   await page.screenshot({ path: join(output, 'workflow-model-offline.png'), animations: 'disabled' });
   if (await dialog.count()) await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await writeOfflinePhase(offlineGate, 'observed', { noHiddenRuns: true });
-  console.info(`OFFLINE OBSERVED ${join(control, 'offline-observed.json')}`);
+  console.info(`OFFLINE OBSERVED ${workflowControls.descriptor.observed}`);
   await waitForOfflinePhase(offlineGate, 'restored');
   await selectOffice(project.id, 'Settings');
   await page.getByRole('button', { name: 'AI Integration', exact: true }).click();
@@ -752,7 +752,7 @@ async function offlineRecovery(project, worker, connection) {
 }
 
 try {
-  await writeFile(join(output, 'workflow-control.json'), JSON.stringify({ format: 1, enabled: offlineEnabled, nonce: offlineGate?.nonce ?? null, directory: control, ready: join(control, 'offline-ready.json'), stoppedSignal: join(control, 'ollama-stopped'), observed: join(control, 'offline-observed.json'), restoredSignal: join(control, 'ollama-restored') }, null, 2));
+  await writeFile(join(output, 'workflow-control.json'), JSON.stringify(workflowControls.descriptor, null, 2));
   await launch();
   check((await api('/api/session')).desktop === true && await page.evaluate(() => typeof window.require) === 'undefined', 'The fresh workflow profile uses the protected desktop session and isolated renderer');
   await api('/api/desktop/maintenance/settings', 'POST', { autoCheck: false, autoRuntimeUpdates: false, autoModelUpdates: false });

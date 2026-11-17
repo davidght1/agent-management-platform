@@ -137,6 +137,17 @@ function safeMessage(error: unknown, fallback: string): string {
   // Deliberately do not display raw provider errors: they may contain auth data.
   return error instanceof RuntimeError || error instanceof LocalOllamaHttpError ? error.message : fallback;
 }
+function ollamaContextBudget(rawModelInfo: RpcRecord, build: boolean) {
+  const reported = Object.entries(record(rawModelInfo.model_info)).filter(([key, value]) => key.endsWith('.context_length') && typeof value === 'number' && Number.isSafeInteger(value) && value > 0).map(([, value]) => Number(value));
+  const reportedContext = reported.length ? Math.min(...reported) : null;
+  // Only an explicit tool build with actual sufficient metadata may use the
+  // larger bounded history. Unknown/small models and ordinary chat keep the
+  // existing conservative budget; a model label is never capability evidence.
+  const expandedBuild = build && reportedContext !== null && reportedContext >= 32_768;
+  const contextTokens = Math.min(expandedBuild ? 32_768 : LOCAL_MODEL_CONTEXT_TOKENS, reportedContext ?? Infinity);
+  const byteBudget = Math.min(expandedBuild ? 60_000 : LOCAL_MODEL_INPUT_BYTES, Math.max(0, (contextTokens - Math.min(1_024, Math.floor(contextTokens / 2))) * 2));
+  return { contextTokens, byteBudget, reportedContext };
+}
 class RuntimeError extends Error {}
 const persistenceFailureMessage = 'The local runtime could not save its recent state. Check disk space and permissions, then review the saved run before continuing. Durability is not confirmed.';
 function subscriptionStatus(provider: DesktopProvider, message: string, installed = true): DesktopProviderStatus {
@@ -696,7 +707,7 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       update(job, 'completed');
     } finally { controller.signal.removeEventListener('abort', stopQuery); query.close(); claudeProcesses.delete(query); runGate.cancel(); }
   }
-  async function ollamaWorkspaceJob(job: StoredJob, input: ProviderRunInput, scope: JobScope, controller: AbortController, modelInfo: OllamaModelMetadata, contextTokens: number, byteBudget: number) {
+  async function ollamaWorkspaceJob(job: StoredJob, input: ProviderRunInput, scope: JobScope, controller: AbortController, modelInfo: OllamaModelMetadata, initialBudget: ReturnType<typeof ollamaContextBudget>) {
     if (!modelInfo.capabilities?.includes('tools')) throw new RuntimeError('This installed model does not report tool support. Select an installed tool-capable model for a build workflow; ordinary chat remains available. No prompt was sent.');
     const instructions = `${input.instructions}\n\nActual capabilities of this local build workflow: use only the provided list_files, read_file, write_file and check_html tools in this worker workspace. There is no shell, package installer, repository checkout or machine runner. A file change and browser check need their own owner permission; denial stops the workflow. Build complete standalone HTML in index.html. Repair actual failed checks and recheck within the existing budget before handing off; if blocked or the budget is exhausted, state that accurately. Do not claim checks passed unless the tool returned that exact evidence. A completed response does not mean owner acceptance. Finish with a brief factual handoff of at most six sentences covering the artifact, actual checks, remaining limitations and required owner review. Do not repeat artifact source or raw tool history in the handoff.`;
     const messages: RpcRecord[] = [{ role: 'system', content: instructions }, ...input.messages];
@@ -705,17 +716,21 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
       authorize: request => ask(job, 'file', request.title, request.description, { paths: request.paths, fullWorkspaceChange: true }, controller.signal),
       ...(options.browserCheck ? { browserCheck: options.browserCheck } : {}),
     });
-    let toolCount = 0;
+    let toolCount = 0, budget = initialBudget;
     const endpoint = ollamaBaseUrl();
     addObservation(job, 'Explicit local build workflow: allowlisted workspace tools attached. File changes and executable browser checks retain separate one-time owner decisions; no shell or network tool is attached.');
     for (let turn = 0; turn < 12; turn++) {
       if (controller.signal.aborted || job.status !== 'running') throw new RuntimeError('The local build workflow was stopped.');
       if (ollamaBaseUrl() !== endpoint) throw new RuntimeError('The local model endpoint changed during this build. Saved files were preserved; reconnect before continuing.');
       if (turn > 0) {
-        const current = ollamaMetadata(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }), signal: controller.signal })).json());
+        const rawCurrent = record(await (await ollamaJson('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: input.model }), signal: controller.signal })).json());
+        const current = ollamaMetadata(rawCurrent);
         if (current.remote || !current.capabilities?.includes('completion') || !current.capabilities.includes('tools')) throw new RuntimeError('The selected model no longer has verified local completion and tool support. Saved files were preserved; refresh models before continuing.');
+        budget = ollamaContextBudget(rawCurrent, true);
       }
+      const { contextTokens, byteBudget, reportedContext } = budget;
       const serializedBytes = Buffer.byteLength(JSON.stringify({ messages, tools: workspaceToolDefinitions }));
+      addObservation(job, `Local build context turn ${turn + 1}: requested ${contextTokens} tokens; model-reported limit ${reportedContext ?? 'unknown'}. Complete serialized messages/tools: ${serializedBytes} UTF-8 bytes; application cap ${byteBudget} bytes. Full history retained; tokenization and RAM use depend on the model.`);
       if (serializedBytes > byteBudget) throw new RuntimeError('The complete build workflow context exceeds this model’s supported context budget. Saved files and check evidence were preserved; shorten the task or select a model with more context.');
       const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, options: { num_ctx: contextTokens }, ...ollamaThinking(modelInfo), messages, tools: workspaceToolDefinitions }) });
       const calls: RpcRecord[] = [];
@@ -791,12 +806,10 @@ export function createDesktopRuntimes(options: DesktopRuntimeOptions): DesktopRu
     const modelInfo = ollamaMetadata(rawModelInfo);
     if (modelInfo.remote) throw new RuntimeError('This Ollama model is routed to a cloud service. Select a model stored and executed locally.');
     if (!modelInfo.capabilities?.includes('completion')) throw new RuntimeError('This model does not have verified local text completion support. Choose a supported chat model or update Ollama.');
-    const supported = Object.entries(record(rawModelInfo.model_info)).filter(([key, value]) => key.endsWith('.context_length') && typeof value === 'number' && Number.isSafeInteger(value) && value > 0).map(([, value]) => Number(value));
-    const contextTokens = Math.min(LOCAL_MODEL_CONTEXT_TOKENS, ...supported);
+    const budget = ollamaContextBudget(rawModelInfo, !!scope.workspaceTools), { contextTokens, byteBudget } = budget;
     const inputBytes = new TextEncoder().encode([input.instructions, ...input.messages.map(message => message.content)].join('\n\n')).length;
-    const byteBudget = Math.min(LOCAL_MODEL_INPUT_BYTES, Math.max(0, (contextTokens - Math.min(1_024, Math.floor(contextTokens / 2))) * 2));
     if (inputBytes > byteBudget) throw new RuntimeError('The complete request exceeds this local model’s supported context budget. Shorten the task or shared context, or choose a model with a larger context. No prompt was sent.');
-    if (scope.workspaceTools) return ollamaWorkspaceJob(job, input, scope, controller, modelInfo, contextTokens, byteBudget);
+    if (scope.workspaceTools) return ollamaWorkspaceJob(job, input, scope, controller, modelInfo, budget);
     addObservation(job, `Local text context: requested ${contextTokens} tokens; ${inputBytes} UTF-8 input bytes within a ${byteBudget}-byte budget. Tokenization and memory use depend on the model; no browser, machine or repository tools are attached.`);
     const response = await ollamaJson('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model: input.model, stream: true, options: { num_ctx: contextTokens }, ...ollamaThinking(modelInfo), messages: [{ role: 'system', content: input.instructions }, ...input.messages] }) });
     let done = false, tokenLimit = false;

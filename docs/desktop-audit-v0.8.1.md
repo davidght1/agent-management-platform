@@ -68,6 +68,22 @@ The existing hosted v6 application and its data are outside this change.
    are loaded. Four helper cases and three actual prepared-prompt regressions
    cover ABA edits, unchanged acceptance, prior workflows, isolation and fitting.
 
+10. **Repair history stopped a valid next correction.** The first genuine 9,280-byte
+    repair retained all source/tool history, but its next 30,648-byte context was
+    blocked by the 30,000-byte cap. The actual previous prompt was 7,702 tokens,
+    and the installed model reported a 262,144-token window. Explicit tool builds
+    now allow up to **32,768 requested tokens / 60,000 serialized history bytes**
+    only when actual conservative model metadata supports at least 32,768 tokens.
+    Ordinary chat and unknown/smaller models keep their existing bounds. Every
+    later turn rechecks metadata; complete tools/history remain intact. Seventeen
+    new cases cover limits, invalid-call repair, permissions, UTF-8/escaping and
+    capacity changes. More context can need additional RAM; guidance is visible.
+11. **Ambiguous declared browser fields.** `check_html` exposed optional `text` and
+    `value` without saying which action required each. Tool descriptions now give
+    exact action/field requirements and a complete valid relative-path example.
+    Missing fields produce safe indexed errors. Strict validation is preserved:
+    no implicit path, aliases, silently corrected calls or unrequested execution.
+
 ## Security and dependency checks
 
 - Electron was patched from 45.3.0 to **45.3.3**. The actual executable reports
@@ -107,8 +123,8 @@ this accepted graph. Model catalog refresh is separate from CLI/app delivery.
 ## Recorded verification
 
 - Final integrated `npm run check`: lint, all workspace TypeScript checks and
-  **1,074/1,074 tests in 86 files**, with no skips. Seven tests used a new
-  disposable PostgreSQL 17 database. Vitest completed in 22.41 seconds.
+  **1,127/1,127 tests in 88 files**, with no skips. Seven tests used a new
+  disposable PostgreSQL 17 database. Vitest completed in 23.41 seconds.
 - Final `npm run build`, `npm run desktop:build`, and the 16 evidence-helper
   tests passed.
 - Focused fault tests verify initial-reservation rollback, cancellation while
@@ -162,9 +178,11 @@ The final Windows QA wrapper now enables the previously optional real outage lan
 using a fresh wrapper-owned directory and nonce. It verifies the exact owned
 engine PID/start/executable/hash and exclusive listener, stops only that service,
 checks offline blocking without hidden runs, then restarts the same verified
-binary/model store and requires a genuine resumed response. Its **26 controlled
+binary/model store and requires a genuine resumed response. Its **28 controlled
 phase/receipt tests** passed, including nonce/order/path/link and timeout cases.
-These are coordinator tests; actual Windows outage acceptance is recorded only
+Startup observer controls use a separate fresh directory, verified by a real-file
+wiring regression; phase validation remains strict. These are coordinator tests;
+actual Windows outage acceptance is recorded only
 once the new installer run completes.
 
 ## Genuine model checkpoints
@@ -183,7 +201,10 @@ check was produced. The subsequent run used the shared bounded HTTP transport in
 both hops and produced 7,287 bytes of genuine HTML after a 724.861-second request.
 The source had real literal-input, filtered-item identity and checkbox naming
 defects; its own empty-list visibility check failed, and a long final discussion
-hit the 20-minute run cap. No Ready/Accepted product was claimed. A separate
+hit the 20-minute run cap. No Ready/Accepted product was claimed. The first coding-model repair wrote a
+9,280-byte artifact but supplied an invalid browser call and then reached the
+complete-history cap; no browser check or success was claimed. Archived-artifact
+owner replay and a final explicitly approved repair remain separate evidence. A separate
 owner-feedback repair handoff now uses the exact archived source, fresh task/tool
 approvals and the explicitly selected coding-category qwen3.5:4b model. The owner
 test also corrected its insertion-order assumption; original receipts remain. Driver evidence now binds all source/migrations/web assets, actual

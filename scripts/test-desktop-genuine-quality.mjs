@@ -10,6 +10,7 @@ import { build } from 'esbuild';
 import { _electron } from 'playwright-core';
 import { focusDesktopQaPreview } from './desktop-qa-focus.mjs';
 import { genuineQualityCases } from './desktop-genuine-quality-cases.mjs';
+import { productControlNames } from './desktop-qa-accessibility.mjs';
 
 // Real protected Office UI/API/SQLite/runtime and isolated browser verification.
 // Every provider response is forwarded unchanged from a real local model.
@@ -123,7 +124,7 @@ async function sourceFiles(directory) {
   }
   return files;
 }
-const getSourcePaths = async () => ['package-lock.json','apps/desktop/package.json','scripts/desktop-genuine-quality-cases.mjs','scripts/test-desktop-genuine-quality.mjs','scripts/desktop-qa-focus.mjs',...await sourceFiles('apps/desktop/src'),...await sourceFiles('apps/office-api/src'),...await sourceFiles('apps/office-api/drizzle'),...await sourceFiles('packages/office-contracts/src'),...await sourceFiles('apps/web/src'),...await sourceFiles('apps/web/dist')].sort();
+const getSourcePaths = async () => ['package-lock.json','apps/desktop/package.json','scripts/desktop-genuine-quality-cases.mjs','scripts/test-desktop-genuine-quality.mjs','scripts/desktop-qa-focus.mjs','scripts/desktop-qa-accessibility.mjs',...await sourceFiles('apps/desktop/src'),...await sourceFiles('apps/office-api/src'),...await sourceFiles('apps/office-api/drizzle'),...await sourceFiles('packages/office-contracts/src'),...await sourceFiles('apps/web/src'),...await sourceFiles('apps/web/dist')].sort();
 const hashPaths = async paths => Object.fromEntries(await Promise.all(paths.map(async path => [path, await readFile(resolve(root,path)).then(data=>createHash('sha256').update(data).digest('hex')).catch(error=>'unreadable:'+error.code)])));
 const fingerprint = async () => hashPaths(await getSourcePaths());
 const sourceSHA256 = await fingerprint();
@@ -279,9 +280,10 @@ try {
     try {
       const observations=await contract.accept({frame,getFrame,check,click,reload});if(observations)evidence.ownerAcceptance.observations=observations;
       check(await frame.locator('h1:visible').count() > 0, 'Product contains a visible primary heading');
-      evidence.accessibilityScope='Visible native controls checked for labels/aria-label/aria-labelledby/title; selected naming heuristic, not a full WCAG audit';
-      const unnamedControls = await frame.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea,select,button')].filter(element=>element.checkVisibility({visibilityProperty:true,checkOpacity:true})).filter(element => !((element.getAttribute('aria-label') || (element.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>document.getElementById(id)?.textContent||'').join(' ') || element.getAttribute('title') || (element.tagName === 'BUTTON' ? element.textContent : '') || [...(element.labels || [])].map(label => label.textContent).join('')).trim())).map(element => element.id || element.className || element.tagName));
-      check(unnamedControls.length === 0, 'Visible product inputs/buttons have labels or ARIA names in the selected naming check: ' + JSON.stringify(unnamedControls));
+      evidence.accessibilityScope='Visible native controls checked through public Playwright computed ARIA JSON snapshots; selected naming check, not a full WCAG audit';
+      evidence.controlAriaSnapshots=await productControlNames(frame,productDeadline);
+      const unnamedControls=evidence.controlAriaSnapshots.filter(item=>!item.name);
+      check(unnamedControls.length===0,'Visible product controls have computed accessible names: '+JSON.stringify(unnamedControls));
       await frame.locator('html').screenshot({ path: join(output, 'product-preview.png') }); evidence.screenshots.push('product-preview.png');
       evidence.ownerAcceptance.status = 'passed';
     } catch (error) {

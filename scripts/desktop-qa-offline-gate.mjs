@@ -19,6 +19,17 @@ export async function createOfflineGate(output) {
   const directory = await mkdtemp(join(await realpath(output), 'control-'));
   return validateOfflineGate(output, directory, randomUUID());
 }
+export async function createWorkflowControls(output, gate) {
+  const canonicalOutput = await realpath(output);
+  if (gate) await validateOfflineGate(canonicalOutput, gate.directory, gate.nonce);
+  const startupDirectory = await mkdtemp(join(canonicalOutput, 'startup-control-'));
+  const phasePath = phase => gate ? join(gate.directory, files[phase]) : null;
+  return Object.freeze({
+    startupDirectory,
+    startupObserverStopPath(ordinal) { assert.ok(Number.isSafeInteger(ordinal) && ordinal > 0 && ordinal <= 1000, 'A bounded QA startup ordinal is required.'); return join(startupDirectory, `startup-${ordinal}-observer-stop`); },
+    descriptor: Object.freeze({ format: 1, enabled: !!gate, nonce: gate?.nonce ?? null, directory: gate?.directory ?? null, startupControlDirectory: startupDirectory, ready: phasePath('ready'), stoppedSignal: phasePath('stopped'), observed: phasePath('observed'), restoredSignal: phasePath('restored') }),
+  });
+}
 async function prefix(gate) {
   await validateOfflineGate(gate.output, gate.directory, gate.nonce);
   const entries = await readdir(gate.directory);

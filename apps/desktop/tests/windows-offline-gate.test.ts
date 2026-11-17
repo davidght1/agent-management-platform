@@ -3,7 +3,7 @@ import { link, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createOfflineGate, validateOfflineGate, writeOfflinePhase, readOfflinePhase, waitForOfflinePhase } from '../../../scripts/desktop-qa-offline-gate.mjs';
+import { createOfflineGate, createWorkflowControls, validateOfflineGate, writeOfflinePhase, readOfflinePhase, waitForOfflinePhase } from '../../../scripts/desktop-qa-offline-gate.mjs';
 
 // QA-only coordination fixtures: no process, model, service or PowerShell runs.
 const directories: string[] = [];
@@ -16,6 +16,23 @@ async function setup() {
 const receiptFiles = { ready: 'offline-ready.json', stopped: 'ollama-stopped', observed: 'offline-observed.json', restored: 'ollama-restored' } as const;
 
 describe('exact fresh Windows QA outage coordination gate', () => {
+  it('keeps actual startup observer files separate while the workflow initializer completes the strict four-phase gate', async () => {
+    const { output, gate } = await setup(), controls = await createWorkflowControls(output, gate);
+    expect(controls.startupDirectory).not.toBe(gate.directory);
+    expect(controls.descriptor.directory).toBe(gate.directory); expect(controls.descriptor.startupControlDirectory).toBe(controls.startupDirectory);
+    for (const ordinal of [1, 2, 3]) await writeFile(controls.startupObserverStopPath(ordinal), 'stop');
+    expect(await readdir(gate.directory)).toEqual([]);
+    expect(await readdir(controls.startupDirectory)).toHaveLength(3);
+    for (const phase of ['ready', 'stopped', 'observed', 'restored'] as const) { await writeOfflinePhase(gate, phase); expect(await readOfflinePhase(gate, phase)).toMatchObject({ phase, nonce: gate.nonce }); }
+    expect((await readdir(gate.directory)).sort()).toEqual(Object.values(receiptFiles).sort());
+    for (const [key, phase] of [['ready', 'ready'], ['stoppedSignal', 'stopped'], ['observed', 'observed'], ['restoredSignal', 'restored']] as const) expect(controls.descriptor[key]).toBe(join(gate.directory, receiptFiles[phase]));
+    expect(() => controls.startupObserverStopPath(0)).toThrow('bounded');
+  });
+  it('creates isolated startup controls without advertising phase paths when outage testing is disabled', async () => {
+    const { output } = await setup(), controls = await createWorkflowControls(output);
+    expect(controls.descriptor).toMatchObject({ enabled: false, nonce: null, directory: null, ready: null, stoppedSignal: null, observed: null, restoredSignal: null });
+    await writeFile(controls.startupObserverStopPath(1), 'stop'); expect(await readdir(controls.startupDirectory)).toEqual(['startup-1-observer-stop']);
+  });
   it('completes a sequential nonce-bound handshake and freezes its root-created descriptor', async () => {
     const { output, gate } = await setup();
     expect(Object.isFrozen(gate)).toBe(true); expect(gate.directory.startsWith(output)).toBe(true);

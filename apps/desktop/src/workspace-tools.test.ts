@@ -161,6 +161,53 @@ describe('bounded approved workspace file capabilities (real disposable files, n
 });
 
 describe('exact-source static and declarative browser workspace checks', () => {
+  it('provides a complete model-facing check_html example accepted by the strict executor', async () => {
+    const definition = workspaceToolDefinitions.find(tool => tool.function.name === 'check_html')!;
+    expect(definition.function.parameters.required).toEqual(['path']);
+    const example = definition.function.description.match(/Example arguments: (\{.+\})\. Use selectors/);
+    expect(example).not.toBeNull();
+    const args = JSON.parse(example![1]!);
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: [{ name: 'Explicit controlled browser callback; schema-shape fixture only', passed: true }] }));
+    const fixture = setup({ browserCheck }); writeFileSync(join(fixture.directory, 'index.html'), html());
+    expect(await fixture.tools.execute('check_html', args)).toMatchObject({ ok: true, evidence: { browserSteps: args.checks } });
+    expect(browserCheck).toHaveBeenCalledWith({ html: html(), checks: args.checks, signal: fixture.controller.signal });
+    expect(args.checks[0]).toMatchObject({ action: 'fill', value: 'Example' });
+    expect(args.checks[0]).not.toHaveProperty('text');
+  });
+
+  it('requires an explicit path and value field, then accepts only the explicitly corrected call', async () => {
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: [{ name: 'Controlled declared callback', passed: true }] }));
+    const fixture = setup({ browserCheck }); writeFileSync(join(fixture.directory, 'index.html'), html());
+    const wrong = [{ action: 'fill', selector: '#go', text: 'PRIVATE_MODEL_ARGUMENT_DO_NOT_ECHO' }];
+    const noPath = await fixture.tools.execute('check_html', { checks: wrong });
+    expect(noPath).toMatchObject({ ok: false, error: { code: 'invalid_path', message: expect.stringContaining('"path" argument is required') } });
+    expect(noPath.artifact).toBeUndefined();
+    const wrongField = await fixture.tools.execute('check_html', { path: 'index.html', checks: wrong });
+    expect(wrongField).toMatchObject({ ok: false, error: { code: 'invalid_checks', message: expect.stringContaining('checks[0].value') } });
+    expect(JSON.stringify(wrongField)).not.toContain('PRIVATE_MODEL_ARGUMENT_DO_NOT_ECHO');
+    expect(fixture.authorize).not.toHaveBeenCalled(); expect(browserCheck).not.toHaveBeenCalled();
+    const corrected = [{ action: 'fill', selector: '#go', value: '' }, { action: 'assert_value', selector: '#go', value: '' }];
+    expect(await fixture.tools.execute('check_html', { path: 'index.html', checks: corrected })).toMatchObject({ ok: true, evidence: { browserSteps: corrected } });
+    expect(fixture.authorize).toHaveBeenCalledTimes(1); expect(browserCheck).toHaveBeenCalledTimes(1);
+    expect(readFileSync(join(fixture.directory, 'index.html'), 'utf8')).toBe(html());
+  });
+
+  it.each([
+    { args: { path: 42 }, field: '"path"', code: 'invalid_path' },
+    { args: { path: 'index.html', checks: 'PRIVATE_INPUT' }, field: '"checks"', code: 'invalid_checks' },
+    { args: { path: 'index.html', checks: [{ action: 42, selector: '#go' }] }, field: 'checks[0].action', code: 'invalid_checks' },
+    { args: { path: 'index.html', checks: [{ action: 'fill', selector: 42, value: 'PRIVATE_INPUT' }] }, field: 'checks[0].selector', code: 'invalid_checks' },
+    { args: { path: 'index.html', checks: [{ action: 'fill', selector: '#go', value: 42 }] }, field: 'checks[0].value', code: 'invalid_checks' },
+    { args: { path: 'index.html', checks: [{ action: 'assert_text', selector: '#go', value: 'PRIVATE_INPUT' }] }, field: 'checks[0].text', code: 'invalid_checks' },
+  ])('returns actionable fixed field names without echoing invalid input: $field', async ({ args, field, code }) => {
+    const browserCheck = vi.fn(async () => ({ passed: true, checks: [] }));
+    const fixture = setup({ browserCheck }); writeFileSync(join(fixture.directory, 'index.html'), html());
+    const result = await fixture.tools.execute('check_html', args);
+    expect(result).toMatchObject({ ok: false, error: { code, message: expect.stringContaining(field) } });
+    expect(JSON.stringify(result)).not.toContain('PRIVATE_INPUT');
+    expect(result.artifact).toBeUndefined(); expect(fixture.authorize).not.toHaveBeenCalled(); expect(browserCheck).not.toHaveBeenCalled();
+  });
+
   it('compiles classic scripts without executing even Node-capable source', async () => {
     const fixture = setup(), marker = join(fixture.base, 'must-not-exist');
     const source = html(`require('node:fs').writeFileSync(${JSON.stringify(marker)},'unsafe if executed'); while(true){break;}`); writeFileSync(join(fixture.directory, 'app.html'), source);

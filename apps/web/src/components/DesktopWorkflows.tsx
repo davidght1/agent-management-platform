@@ -75,6 +75,7 @@ export function DesktopWorkflowsView({ projectId, workers, tasks, workflows, dra
   return <section className="desktop-workflows desktop-engine-card" aria-label="Build and verify workflows">
     <div className="panel-toolbar"><div><h2>Build &amp; verify</h2><p>Local agents build in their own workspace, check the result and repair observed failures within your limits.</p></div><button className="button button-ghost" type="button" disabled={busy || loading} onClick={onRefresh}><RefreshCw size={14} />Refresh workflows</button></div>
     <p className="field-note"><ShieldCheck size={14} /> Task approvals and each tool permission still need your decision. Passing the recorded checks makes a result ready for your review; it does not accept the product for you.</p>
+    <p className="field-note">Building and reviewing files can use additional RAM to retain file and test history. Model memory guidance is available in AI Integration.</p>
     {error && <div className="inline-warning" role="alert"><strong>Workflow status needs attention</strong><p>{error}</p><p>Showing the last observed status. Refresh before starting or continuing work.</p></div>}
     {loading && <Spinner label="Loading workflows" />}
     <form onSubmit={submit} aria-label="Start a build and verify workflow">

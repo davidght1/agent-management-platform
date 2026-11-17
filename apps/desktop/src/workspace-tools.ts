@@ -41,7 +41,7 @@ export const workspaceToolDefinitions = [
   { type: 'function', function: { name: 'list_files', description: 'List up to100 safe entries in an existing workspace directory, after one-time owner approval.', parameters: { type: 'object', properties: { path: { type: 'string', maxLength: 240, description: 'Relative directory; omit for the workspace root.' } }, additionalProperties: false } } },
   { type: 'function', function: { name: 'read_file', description: 'Read a UTF-8 workspace text file after one-time owner approval. Returns at most30000 UTF-8 bytes, with an explicit truncation flag and source hash.', parameters: { type: 'object', properties: { path: pathSchema }, required: ['path'], additionalProperties: false } } },
   { type: 'function', function: { name: 'write_file', description: 'Create or replace a UTF-8 text file, at most100KiB. The owner reviews the complete exact proposed content. Existing parent directories only; no shell or code execution.', parameters: { type: 'object', properties: { path: pathSchema, content: { type: 'string', description: 'Complete exact new file content; at most100KiB UTF-8.' } }, required: ['path', 'content'], additionalProperties: false } } },
-  { type: 'function', function: { name: 'check_html', description: 'Check a complete standalone HTML file and compile inline classic JavaScript without execution. Optional declarative browser checks run only if a protected browser verifier is available. This does not establish overall product acceptance.', parameters: { type: 'object', properties: { path: pathSchema, checks: { type: 'array', maxItems: 20, items: { type: 'object', properties: { action: { type: 'string', enum: ['click', 'fill', 'assert_visible', 'assert_text', 'assert_value'] }, selector: { type: 'string', minLength: 1, maxLength: 300 }, text: { type: 'string', maxLength: 2000 }, value: { type: 'string', maxLength: 2000 } }, required: ['action', 'selector'], additionalProperties: false } } }, required: ['path'], additionalProperties: false } } },
+  { type: 'function', function: { name: 'check_html', description: 'Check a complete standalone HTML file; always provide path. Compile inline classic JavaScript without execution; optional declared browser steps need the protected verifier. fill/assert_value require value, assert_text requires text, click/assert_visible take neither. Example arguments: {"path":"index.html","checks":[{"action":"fill","selector":"#input","value":"Example"},{"action":"click","selector":"#add"},{"action":"assert_text","selector":"#output","text":"Example"}]}. Use selectors from your saved HTML. Passing declared checks is not overall product acceptance.', parameters: { type: 'object', properties: { path: { ...pathSchema, description: 'Required nonempty relative path to the exact saved HTML file, for example index.html. Never omit path.' }, checks: { type: 'array', maxItems: 20, description: 'Optional ordered steps. Every step requires action and selector, plus the field required by that action. No JavaScript/eval steps.', items: { type: 'object', properties: { action: { type: 'string', enum: ['click', 'fill', 'assert_visible', 'assert_text', 'assert_value'], description: 'click/assert_visible: action and selector only. fill/assert_value: also require value. assert_text: also requires nonempty text.' }, selector: { type: 'string', minLength: 1, maxLength: 300, description: 'Required nonempty CSS selector from the saved HTML; at most300 characters and no control characters.' }, text: { type: 'string', minLength: 1, maxLength: 2000, description: 'Required only for assert_text: nonempty expected text. Do not use text for fill or assert_value.' }, value: { type: 'string', maxLength: 2000, description: 'Required for fill and assert_value: exact string value, including an empty string to clear an input. Do not use value for assert_text.' } }, required: ['action', 'selector'], additionalProperties: false } } }, required: ['path'], additionalProperties: false } } },
 ] as const;
 
 const MAX_FILE_BYTES = 250 * 1024, MAX_WRITE_BYTES = 100 * 1024, MAX_READ_BYTES = 30_000, MAX_CALLS = 40;
@@ -53,32 +53,33 @@ function sameFile(first: Stats, second: Stats) { return first.dev === second.dev
 function sameDirectory(first: Stats, second: Stats) { return first.dev === second.dev && first.ino === second.ino; }
 function portablePath(value: unknown, directory = false): string {
   if (directory && (value === undefined || value === '')) return '';
-  if (typeof value !== 'string' || !value || value.length > 240 || value.includes('\\') || isAbsolute(value)) fault('invalid_path', 'Choose a portable relative path within this worker workspace.');
+  if (typeof value !== 'string' || !value) fault('invalid_path', 'The "path" argument is required and must be a nonempty relative-path string, for example "index.html" for check_html.');
+  if (value.length > 240 || value.includes('\\') || isAbsolute(value)) fault('invalid_path', 'Choose a portable relative path within this worker workspace.');
   const parts = value.split('/');
   if (parts.length > 8 || parts.some(part => !/^[A-Za-z0-9][A-Za-z0-9_. -]{0,79}$/.test(part) || /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(part) || /(?:^|[_. -])(?:credentials?|secrets?|tokens?|passwords?|auth)(?:[_. -]|$)/i.test(part))) fault('invalid_path', 'Hidden, secret-bearing, device, parent and nonportable paths are excluded from workspace tools.');
   return parts.join('/');
 }
-function validArguments(value: unknown, keys: string[]): Record<string, unknown> {
+function validArguments(value: unknown, keys: string[], label?: string): Record<string, unknown> {
   const args = record(value);
-  if (!args || Object.keys(args).some(key => !keys.includes(key))) fault('invalid_arguments', 'This tool received unsupported arguments.');
+  if (!args || Object.keys(args).some(key => !keys.includes(key))) fault('invalid_arguments', label ? `${label} must be an object with only these supported fields: ${keys.join(', ')}.` : 'This tool received unsupported arguments.');
   return args;
 }
 function browserSteps(value: unknown): BrowserCheckStep[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 20) fault('invalid_checks', 'Provide at most20 declarative browser steps.');
-  return value.map(raw => {
-    const step = validArguments(raw, ['action', 'selector', 'text', 'value']);
-    if (typeof step.selector !== 'string' || !step.selector.trim() || step.selector.length > 300 || [...step.selector].some(character => character.charCodeAt(0) < 32)) fault('invalid_checks', 'Each browser step needs a bounded CSS selector.');
-    if (!['click', 'fill', 'assert_visible', 'assert_text', 'assert_value'].includes(String(step.action))) fault('invalid_checks', 'This browser operation is not permitted.');
+  if (!Array.isArray(value) || value.length > 20) fault('invalid_checks', 'The "checks" argument must be an array of at most20 declarative browser steps.');
+  return value.map((raw, index) => {
+    const label = `checks[${index}]`, step = validArguments(raw, ['action', 'selector', 'text', 'value'], label);
+    if (typeof step.action !== 'string' || !['click', 'fill', 'assert_visible', 'assert_text', 'assert_value'].includes(step.action)) fault('invalid_checks', `${label}.action must be click, fill, assert_visible, assert_text or assert_value.`);
+    if (typeof step.selector !== 'string' || !step.selector.trim() || step.selector.length > 300 || [...step.selector].some(character => character.charCodeAt(0) < 32)) fault('invalid_checks', `${label}.selector must be a nonempty CSS-selector string of at most300 characters, without control characters.`);
     if (step.action === 'assert_text') {
-      if (typeof step.text !== 'string' || !step.text.trim() || step.text.length > 2000 || step.value !== undefined) fault('invalid_checks', 'A text assertion needs bounded nonempty expected text.');
+      if (typeof step.text !== 'string' || !step.text.trim() || step.text.length > 2000 || step.value !== undefined) fault('invalid_checks', `${label}.text must be a nonempty string of at most2000 characters for assert_text; omit "value".`);
       return { action: 'assert_text', selector: step.selector, text: step.text };
     }
     if (step.action === 'fill' || step.action === 'assert_value') {
-      if (typeof step.value !== 'string' || step.value.length > 2000 || step.text !== undefined) fault('invalid_checks', 'This browser operation needs a bounded value.');
+      if (typeof step.value !== 'string' || step.value.length > 2000 || step.text !== undefined) fault('invalid_checks', `${label}.value is required as a string of at most2000 characters for ${step.action}; use "value", not "text".`);
       return { action: step.action, selector: step.selector, value: step.value };
     }
-    if (step.text !== undefined || step.value !== undefined) fault('invalid_checks', 'This browser operation has unexpected arguments.');
+    if (step.text !== undefined || step.value !== undefined) fault('invalid_checks', `${label} with action ${step.action} accepts only "action" and "selector"; omit "text" and "value".`);
     return { action: step.action as 'click' | 'assert_visible', selector: step.selector };
   });
 }

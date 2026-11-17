@@ -175,6 +175,12 @@ product behavior as implemented or verified.
   definition changes, including A→B→A edits. Capture them in workflows and compare
   them at dispatch, atomic Results publication and Taskboard presentation. Legacy
   unknown snapshots need fresh review; runtime-only updates do not advance them.
+  Tool-build history may use up to 32,768 tokens/60,000 serialized UTF-8 bytes only
+  when actual model metadata reports at least that capacity. Recheck each turn;
+  ordinary chat and smaller/unknown models retain their existing bounds. Never
+  silently truncate history or equate a catalog label with available context/RAM.
+  Model-facing browser tools must explain exact per-action fields and required
+  paths; malformed calls remain rejected with safe actionable field errors.
   Browser check storage is ephemeral; it is not Results persistence evidence.
 - Portable backups encrypt bounded data-only snapshots, exclude integration keys,
   native sessions and transferable execution consent, validate trusted schema and

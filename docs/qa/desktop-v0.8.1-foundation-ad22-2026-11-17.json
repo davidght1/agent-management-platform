@@ -1,0 +1,104 @@
+{
+  "checkedAtUtc": "2026-11-17T12:20:38.855995+00:00",
+  "foundation": {
+    "runId": 44078941357,
+    "runAttempt": 1,
+    "url": "https://github.com/davidght1/agent-management-platform/actions/runs/44078941357",
+    "sourceCommit": "ad22dae878f2cb686b0ffdc06d0ed4782457d83d",
+    "status": "completed",
+    "conclusion": "success",
+    "startedAtUtc": "2026-11-17T11:59:26Z",
+    "finishedAtUtc": "2026-11-17T12:02:16Z",
+    "logEvidence": "official whole-run ZIP archive downloaded via GitHub API",
+    "logArchiveSha256": "8fea799f5c6e29e4a96d4bdb680d8c7252e43c86740dc6f1953bf975d1eea3ff",
+    "testFilesPassed": 88,
+    "testFilesTotal": 88,
+    "vitestTestsPassed": 1127,
+    "vitestTestsTotal": 1127,
+    "vitestTestsSkipped": 0,
+    "vitestTestsFailed": 0,
+    "vitestSkipEvidence": "summary shows every counted test passed with no skipped segment",
+    "actualPostgresCasesIncludedInVitestTotal": 7,
+    "separatePrivateEvidenceHelperTests": {
+      "tests": 16,
+      "suites": 0,
+      "pass": 16,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lintPassedWithMaxWarningsZero": true,
+    "typecheckWorkspaces": [
+      "@amp/api",
+      "@amp/desktop",
+      "@amp/office-api",
+      "@amp/web",
+      "@amp/linux-agent",
+      "@amp/agent-runtime",
+      "@amp/windows-agent",
+      "@amp/database",
+      "@amp/office-contracts",
+      "@amp/shared",
+      "@amp/types"
+    ],
+    "fullCheckStep": "success",
+    "fullBuildStep": "success",
+    "dependencyInstallStep": "success",
+    "npmAuditHighGateStep": "success",
+    "npmAuditSummary": [
+      "10 moderate severity vulnerabilities"
+    ],
+    "npmAuditReportedSeverities": [
+      "moderate"
+    ],
+    "npmAuditAdvisoryIds": [
+      "GHSA-67mh-4wv8-2f99",
+      "GHSA-g3hv-75wg-m249"
+    ],
+    "npmAuditDoesNotMeanZeroVulnerabilities": true,
+    "checkoutAndSetupNodePinnedToCommitShas": true,
+    "setupNodeVersion": "v24.22.2",
+    "setupNpmVersion": "11.19.1"
+  },
+  "linuxPackageBindingAfterQaCommit": {
+    "packageSourceCommit": "ad22dae878f2cb686b0ffdc06d0ed4782457d83d",
+    "currentQaCommit": "03f8c2cf7e88fad515cab01127c6ae5a895d0268",
+    "committedChangesSincePackageSource": [
+      "apps/desktop/tests/windows-offline-gate.test.ts",
+      "scripts/test-desktop-archived-owner-replay.mjs",
+      "scripts/test-desktop-genuine-quality.mjs"
+    ],
+    "changesAreOnlyPreviouslyRecordedUnshippedQaFiles": true,
+    "workingTreeStatusAtCheck": [
+      " M docs/desktop-audit-v0.8.1.md",
+      " M docs/desktop-install.he.md",
+      "?? docs/qa/desktop-v0.8.1-packaged-linux-production-final-2026-11-17.json"
+    ],
+    "trackedBundledSourceCount": 45,
+    "trackedBundledSourcesUnchangedAcrossCommits": true,
+    "packagedMainMatchesAd22Receipt": true,
+    "packagedSourceMapMatchesAd22Receipt": true,
+    "mainSha256": "fffb1f0179540db542798f0aee3b2bdc09d21296b25934bdb74d00d640e08752",
+    "sourceMapSha256": "53f7107d1d6637ea141369825d8f770c2b8aadae078dc9c15ec54728a929f15e",
+    "assetChecks": {
+      "resources/web": {
+        "matchesCurrentBuiltAssets": true,
+        "files": 4
+      },
+      "resources/drizzle": {
+        "matchesCurrentBuiltAssets": true,
+        "files": 27
+      },
+      "resources/icons": {
+        "matchesCurrentBuiltAssets": true,
+        "files": 3
+      }
+    },
+    "ad22PackageSourceBindingRemainsValid": true,
+    "newPackagingOrReproducibleBuildExperimentPerformed": false,
+    "nativeBinaryHashChecksRepeated": false,
+    "nativeHashEvidence": "unchanged dependency/source scope; hashes remain in production-final-ad22dae receipt"
+  },
+  "scopeLimits": "No new local tests, inference, packaging, deployment, owner profile reads or subscription claims. CI test counts come from downloaded logs; seven PG cases are included, and the 16 helper cases are separate."
+}

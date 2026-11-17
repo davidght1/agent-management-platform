@@ -84,9 +84,13 @@ guard.
 
 Local work uses the computer's RAM, disk, CPU/GPU and electricity. Operational
 bounds remain: four active/stopping local runs, one per worker, a default
-20-minute run deadline, up to **16,384 context tokens / 30,000 UTF-8 input bytes**
-(reduced for smaller model contexts), twelve workspace tool turns, bounded repair
-attempts, and at most eight queued/active model downloads processed sequentially.
+20-minute run deadline, twelve workspace tool turns, forty tool operations and
+bounded repair attempts. Ordinary chat uses up to **16,384 context tokens /
+30,000 UTF-8 input bytes**, reduced for smaller reported model contexts. Explicit
+tool builds may request up to **32,768 tokens / 60,000 serialized tools/history
+bytes** only when actual conservative metadata supports at least that window.
+Complete history is retained and later turns recheck capacity; additional RAM
+may be required. At most eight queued/active model downloads are processed sequentially.
 RAM recommendations are advisory; this audit did not establish GPU capacity,
 speed, Hebrew accuracy or output quality for every model.
 
@@ -94,8 +98,3 @@ No result here establishes a universal smartest-model ranking, instant newest
 state, unlimited compute or equivalence to every Codex/Claude/Gemini/Grok product.
 Reliable acceptance still requires testing the actual generated product against
 the user's requirements and preserving unsuccessful outcomes.
-
-Final build-context follow-up: explicit tool builds may request up to 32,768 tokens
-and retain up to 60,000 serialized history bytes only when actual model metadata
-reports at least that window. Ordinary chat remains 16,384 / 30,000 or the smaller
-reported limit. Complete history is retained; additional RAM may be required.

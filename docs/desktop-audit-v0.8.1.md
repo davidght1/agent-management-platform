@@ -4,6 +4,20 @@ Date: 2026-11-17. This is an evidence record for a supervised desktop alpha,
 not a guarantee of defect-free software or equal quality across models.
 The existing hosted v6 application and its data are outside this change.
 
+Current acceptance status: source checks and final installed Windows tests passed;
+curated Windows receipts and installer bytes are verified. The genuine Taskboard still
+has a failed deletion action after its bounded repair attempts. Stock and CSV
+acceptance are pending. Passing source tests does not close these product gates.
+
+The [private supervised alpha v0.8.1](https://github.com/davidght1/agent-management-platform/releases/tag/v0.8.1)
+preserves release ID `448595637` and every accepted asset ID/hash from its QA
+draft. Annotated tag `v0.8.1` resolves to installer source `03f8c2c`. The exact
+368,414,325-byte installer SHA-256 is
+`f372c636872fa2d23610baf1ff40c84b7e80e58be48a7d729d6d47ca2816f482`.
+The sidecar and local export were byte-verified; there was no rebuild/reupload.
+Earlier releases are unchanged. This alpha publication does not accept the failed
+model-built product or close unverified account/network/quality areas.
+
 ## Problems reproduced and fixed
 
 1. **Repeated large model updates.** Failed/cancelled automatic pulls could be
@@ -130,20 +144,38 @@ this accepted graph. Model catalog refresh is separate from CLI/app delivery.
 - Focused fault tests verify initial-reservation rollback, cancellation while
   teardown remains pending, observed terminal-write failure, shutdown, undurable
   permission denial and removal of misleading allow observations. Existing
-  HTTP/runtime/account/catalog/workspace tests passed together (**121/121**).
-- Actual Electron GUI suites without inference: UI **76**, knowledge **18**,
+  HTTP/runtime/account/catalog/workspace tests passed together (**121/121**) at
+  the transport checkpoint; the final integrated suite includes their regressions.
+- Historical actual Electron GUI checkpoint without inference: UI **76**, knowledge **18**,
   editing **12**, office workflow **18**, preview reliability **31** assertions.
   Browser checker **22** and authored build workflow **26** are separate scopes:
-  **203** assertions total. The authored workflow uses synthetic provider replies
+  **203** assertions total, recorded before final persistence hardening. This is
+  not a final-source GUI acceptance count. The authored workflow uses synthetic provider replies
   and six synthetic-owner decisions, not a real model or owner acceptance.
 - The optional actual-chat model lane was skipped in that GUI invocation. Genuine
   local-model products are tracked separately; no skipped lane is counted as pass.
 - The private evidence-storage helper passed **16/16** tests.
+- Final Linux directory-package inspection matched all **162 bundled sources**
+  with local inputs and all **45 tracked bundled source blobs** with `ad22dae`.
+  Web assets, migrations and icons matched the built copies. Its 173 ordinary
+  files total 1,425,791,278 logical bytes; the main bundle SHA-256 is
+  `fffb1f0179540db542798f0aee3b2bdc09d21296b25934bdb74d00d640e08752`.
+  No symlinks, credential/database/model-weight filename matches, or known
+  development/advisory package paths were found. This inventory is not exhaustive
+  binary dependency or secret detection. A separate binding check confirms the
+  subsequent three QA-only changes did not alter bundled production inputs.
 
 The initial [Foundation CI run](https://github.com/davidght1/agent-management-platform/actions/runs/44062523538) passed 1,053 tests on source `f95b814`. Its paired Windows run
 `44062523523` was deliberately cancelled after the genuine model test exposed
 the transport timeout; it did not deliver an accepted installer. Final transport
 source and Windows acceptance are recorded separately.
+
+[Foundation `44078941357`](https://github.com/davidght1/agent-management-platform/actions/runs/44078941357)
+passed on `ad22dae`: 1,127/1,127 tests in 88 files, no skips, including the seven
+PostgreSQL cases; separate evidence-helper 16/16, lint, eleven workspace typechecks,
+build and the high/critical advisory gate passed. The complete audit still reports
+ten moderate development/build nodes. This CI used Node 24.22.2 / npm 11.19.1;
+local and packaged runtime versions are recorded separately.
 
 ## Performance evidence
 
@@ -182,8 +214,36 @@ binary/model store and requires a genuine resumed response. Its **28 controlled
 phase/receipt tests** passed, including nonce/order/path/link and timeout cases.
 Startup observer controls use a separate fresh directory, verified by a real-file
 wiring regression; phase validation remains strict. These are coordinator tests;
-actual Windows outage acceptance is recorded only
-once the new installer run completes.
+they do not substitute for the actual installed Windows outage evidence below.
+
+Final [Windows run `44081073752`](https://github.com/davidght1/agent-management-platform/actions/runs/44081073752)
+passed on `03f8c2c`: **266 installed-app assertions** (235 local-model/UI + 31
+preview), with separate wrapper 10, managed-engine 18, checker 22 and authored
+workflow 26 assertions. The workflow's `skipped` list is empty. Its real owned
+Ollama outage used a matching coordination nonce, an unchanged executable hash
+and model store, and a different restarted PID. The app rejected offline work
+without hidden/paid fallback inference. After explicit reconnect and Run actions,
+new run `abd83318-e3d5-4b1f-b816-af48a2752eed` completed with `READY.`. Recovery
+does not mean automatic continuation of the interrupted task. The owned service
+was stopped at the end; an existing service was never adopted.
+
+Windows source-unit checks passed 1,118 tests with nine declared skips: seven
+PostgreSQL cases without a database URL, one POSIX terminal/quoting case and one
+symlink backup case. Foundation's separate Linux run passed all 1,127 with no
+skips, including those cases. Cold model download and cancel/resume were tested.
+The live suite exposes no per-job Cancel control and records
+`explicitPerJobCancellationTested=false`; internal cancellation tests and app
+interruption are separate evidence. Ollama's native Authenticode verification
+passed; this does not sign the Agent Office installer, which remains unsigned.
+
+Windows runs `44074451724` and `44078941352` failed before installation because
+one new QA assertion compared a canonical directory with a raw Windows path
+prefix. The test now compares its parent with `realpath(output)`; production
+path validation was unchanged. All 28 coordinator tests passed locally after
+the correction. Source `03f8c2c` adds only this test correction and the two preview
+storage-oracle corrections described below; bundled production inputs remain
+identical to `ad22dae`. Its Foundation/Windows reruns are `44081073751` /
+`44081073752` respectively. Failed runs are retained rather than counted as passes.
 
 ## Genuine model checkpoints
 
@@ -204,13 +264,42 @@ defects; its own empty-list visibility check failed, and a long final discussion
 hit the 20-minute run cap. No Ready/Accepted product was claimed. The first coding-model repair wrote a
 9,280-byte artifact but supplied an invalid browser call and then reached the
 complete-history cap; no browser check or success was claimed. Archived-artifact
-owner replay and a final explicitly approved repair remain separate evidence. A separate
+owner replay and a final explicitly approved repair remain separate evidence.
+The first replay also exposed a QA error: preview storage is keyed by the trusted
+kind/content/revision identity, not by the raw HTML hash. The corrected oracle
+records both identities separately. Replaying the exact unchanged 9,280-byte
+artifact with no inference passed fourteen behavioral assertions, including
+persisted completion and filtered completion, then failed filtered deletion:
+the selected delete action had no effect. The later literal-input assertion was
+not reached and is not counted as passed. The actual accessibility tree confirmed
+the checkbox had a usable associated name; the filter still lacked a name.
+A separate
 owner-feedback repair handoff now uses the exact archived source, fresh task/tool
 approvals and the explicitly selected coding-category qwen3.5:4b model. The owner
 test also corrected its insertion-order assumption; original receipts remain. Driver evidence now binds all source/migrations/web assets, actual
 esbuild inputs, compiled bundle, driver and focus helper; a final verdict requires
 independent acceptance, unchanged inputs, no renderer errors and clean owned
 shutdown. Selected accessibility checks are not a complete WCAG audit.
+
+The second coding-model repair used the supported 32,768-token context and
+retained its complete 27,695-byte history. After one rejected field mismatch it
+submitted a valid browser call: eleven static/browser checks ran, with the final
+delete/count assertion failing on the exact old source. The model then attempted
+another generation, but reached the native twenty-minute limit without a new
+completed write. The 9,280-byte source remained unchanged; no Ready or accepted
+Result was produced. The outer QA controller also disconnected during this case,
+so its original E2E run is explicitly infrastructure-interrupted. A separate
+terminal receipt preserves actual tool/run evidence and exact owned-process
+cleanup. No changed approval delay from that interruption was proved, and a stale
+manual UI click is not counted as a grant. This is a bounded failure, not a quality
+pass or evidence that free models generally cannot build software.
+
+The later QA-only contract commit `e2aada7` strengthens nonempty-title trimming,
+a second named filtered-deletion case, visible fresh validation errors, decimal
+prefix rejection and exact rendered row counts. Error text is retained for human
+row/reason attribution review; numeric tokens alone do not prove semantic accuracy.
+These requirements/assertions do not supply implementation code to the model and
+do not alter bundled production inputs or retroactively upgrade older verdicts.
 
 ## Models, cost and current product limits
 

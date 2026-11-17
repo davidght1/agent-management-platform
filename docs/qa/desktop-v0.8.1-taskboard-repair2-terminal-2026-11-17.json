@@ -1,0 +1,279 @@
+{
+  "kind": "actual-genuine-case-manual-terminal-continuation",
+  "originalOuterController": "exec33426 transport lost; original driver process not recoverable; no original complete E2E pass claimed",
+  "syntheticOwnerOnly": true,
+  "model": "qwen3.5:4b-q4_K_M",
+  "actualNativeJob": {
+    "id": "desktop_83c7d647-8886-430f-b669-359eefeeb588",
+    "requestId": "83c7d647-8886-430f-b669-359eefeeb588",
+    "provider": "ollama",
+    "projectId": "e684df72-165c-4ea3-a583-9224ae687840",
+    "workerId": "92ecf9b7-ec56-4ec0-bd5d-b63d009bf801",
+    "status": "cancelled",
+    "output": "",
+    "error": "The local run was stopped or reached its time limit.",
+    "observations": [
+      "Explicit local build workflow: allowlisted workspace tools attached. File changes and executable browser checks retain separate one-time owner decisions; no shell or network tool is attached.",
+      "Local build context turn 1: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 10862 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+      "Owner allowed one native file request: Read workspace file index.html",
+      "Local build context turn 2: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 21624 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+      "Local build context turn 3: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 22891 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model.",
+      "Owner allowed one native file request: Check workspace HTML index.html",
+      "Local build context turn 4: requested 32768 tokens; model-reported limit 262144. Complete serialized messages/tools: 27695 UTF-8 bytes; application cap 60000 bytes. Full history retained; tokenization and RAM use depend on the model."
+    ],
+    "workspaceTools": true,
+    "toolEvidence": [
+      {
+        "id": "08f1555c-0c07-4c2d-bc10-bae792a49bc9",
+        "tool": "read_file",
+        "kind": "file-read",
+        "status": "recorded",
+        "summary": "Read 9280 of 9280 UTF-8 bytes.",
+        "createdAt": "2026-11-17T12:11:11.149Z",
+        "path": "index.html",
+        "sourceSha256": "7e97633b477b46489f95f25772c738c85e367ef1b0be3289a23cfa249e4f9584"
+      },
+      {
+        "id": "702aac9e-2bc2-47eb-805e-004cadf36b14",
+        "tool": "check_html",
+        "kind": "html-static",
+        "status": "failed",
+        "summary": "checks[4].text must be a nonempty string of at most2000 characters for assert_text; omit \"value\".",
+        "createdAt": "2026-11-17T12:13:14.197Z",
+        "path": "index.html",
+        "sourceSha256": "7e97633b477b46489f95f25772c738c85e367ef1b0be3289a23cfa249e4f9584"
+      },
+      {
+        "id": "3a8a1014-0637-4771-94fb-a05a3aa4c48e",
+        "tool": "check_html",
+        "kind": "html-browser",
+        "status": "failed",
+        "summary": "Failed 11 static/browser checks on the exact recorded source. Overall product acceptance remains with the owner.",
+        "createdAt": "2026-11-17T12:13:58.356Z",
+        "path": "index.html",
+        "sourceSha256": "7e97633b477b46489f95f25772c738c85e367ef1b0be3289a23cfa249e4f9584",
+        "browserSteps": [
+          {
+            "action": "fill",
+            "selector": "#task-input",
+            "value": "Repair smoke"
+          },
+          {
+            "action": "click",
+            "selector": "#add-task"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#task-list",
+            "text": "Repair smoke"
+          },
+          {
+            "action": "click",
+            "selector": ".task-delete"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#remaining-count",
+            "text": "0"
+          }
+        ],
+        "checks": [
+          {
+            "name": "Complete single HTML document",
+            "passed": true,
+            "message": "Format inspection only; browser behavior is checked separately."
+          },
+          {
+            "name": "Standalone inline resources",
+            "passed": true,
+            "message": "External assets and embedded frames are excluded; this inspection is not a security sandbox."
+          },
+          {
+            "name": "Inline classic script 1 syntax",
+            "passed": true,
+            "message": "This syntax-only check does not execute scripts. Actual declared browser interactions and assertions are reported separately."
+          },
+          {
+            "name": "Rendered document",
+            "passed": true,
+            "message": "The isolated document rendered content at a 1200 by 800 viewport."
+          },
+          {
+            "name": "Check-only storage",
+            "passed": true,
+            "message": "localStorage and sessionStorage use separate bounded in-memory stores. No persistence or Office data was read or tested."
+          },
+          {
+            "name": "1. fill #task-input",
+            "passed": true,
+            "message": "The field was filled and input/change events were dispatched."
+          },
+          {
+            "name": "2. click #add-task",
+            "passed": true,
+            "message": "A DOM click was dispatched; this is not a trusted physical pointer event."
+          },
+          {
+            "name": "3. assert_text #task-list",
+            "passed": true,
+            "message": "Expected text is present."
+          },
+          {
+            "name": "4. click .task-delete",
+            "passed": true,
+            "message": "A DOM click was dispatched; this is not a trusted physical pointer event."
+          },
+          {
+            "name": "5. assert_text #remaining-count",
+            "passed": false,
+            "message": "Expected text is missing."
+          },
+          {
+            "name": "Renderer errors",
+            "passed": true,
+            "message": "No renderer error messages were observed during these checks."
+          }
+        ]
+      }
+    ],
+    "createdAt": "2026-11-17T12:09:51.655Z"
+  },
+  "actualRun": {
+    "id": "83c7d647-8886-430f-b669-359eefeeb588",
+    "status": "cancelled",
+    "error": "The local run was stopped or reached its time limit.",
+    "finished_at": "2026-11-17T12:29:53.104Z"
+  },
+  "actualWorkflow": {
+    "id": "1f1e581d-50bd-4fcf-837a-c736f7196a61",
+    "owner_id": "89423837-36d2-47a2-b83f-cbc4be9a635a",
+    "project_id": "e684df72-165c-4ea3-a583-9224ae687840",
+    "worker_id": "92ecf9b7-ec56-4ec0-bd5d-b63d009bf801",
+    "task_id": "854da7da-5b07-4861-bc8f-61bab49a2c81",
+    "definition_hash": "b1ddbddeeaf09d4c614ba3a0945f83effe548edb79395131e64504d71b58400e",
+    "task_definition_revision": 0,
+    "project_definition_revision": 0,
+    "status": "blocked",
+    "phase": "stopped",
+    "attempt": 1,
+    "max_attempts": 1,
+    "max_duration_minutes": 30,
+    "run_id": "83c7d647-8886-430f-b669-359eefeeb588",
+    "approval_id": null,
+    "request_id": "workflow:1f1e581d-50bd-4fcf-837a-c736f7196a61:26d0bedb-f583-4716-ac45-8572587e0670",
+    "detail": "The worker run was cancelled. Review it before explicitly continuing.",
+    "checks_json": "[]",
+    "created_at": "2026-11-17T12:09:46.344Z",
+    "updated_at": "2026-11-17T12:29:53.451Z",
+    "started_at": "2026-11-17T12:09:46.348Z",
+    "deadline_at": "2026-11-17T12:39:46.348Z",
+    "stop_pending": 0,
+    "revision": 5
+  },
+  "source": {
+    "path": "last-workspace-source.html",
+    "bytes": 9280,
+    "sha256": "7e97633b477b46489f95f25772c738c85e367ef1b0be3289a23cfa249e4f9584",
+    "classification": "Unchanged repair1 seed; no new write/artifact completed in repair2"
+  },
+  "rawProviderResponses": [
+    {
+      "path": "provider-response-1.ndjson",
+      "bytes": 588,
+      "sha256": "9a41e529994cfb4ea65d417f739ebc82bbf33dc64cbbfe8239f5698c6dd551bd",
+      "done": true,
+      "toolNames": [
+        "read_file"
+      ]
+    },
+    {
+      "path": "provider-response-2.ndjson",
+      "bytes": 5726,
+      "sha256": "42abca3544c4440b4a25e643350de2d0d64686326452ef79a0854618cbb1b8d0",
+      "done": true,
+      "toolNames": [
+        "check_html"
+      ]
+    },
+    {
+      "path": "provider-response-3.ndjson",
+      "bytes": 5843,
+      "sha256": "7844e123906cc358072447804c980a385c58d4a05830d00480b0ac5a9632c4bb",
+      "done": true,
+      "toolNames": [
+        "check_html"
+      ]
+    },
+    {
+      "path": "provider-response-4.ndjson",
+      "bytes": 7706,
+      "sha256": "01458e423ae6f77802298e6fdce632b5e7be2db366932eb4d17ab78217aec5c0",
+      "done": false,
+      "toolNames": []
+    }
+  ],
+  "manualDecisions": "manual-continuation-decisions.json (stale click explicitly corrected; not a grant)",
+  "outcome": "Native20-minute run limit cancelled ongoing model turn after genuine validation/browser-check failure. No completed rewrite, no valid latest check, no quality/owner acceptance pass.",
+  "timingConclusion": "No changed owner-approval delay from controller loss proved: genuine check completed12:13:58, later stale UI click did not grant anything, and model turn4 consumed remaining native compute budget. No third quality repair.",
+  "cleanup": {
+    "method": "SIGTERM only exact owned Electron group after native terminal; no trusted original-driver shutdown possible",
+    "main": {
+      "pid": 55395,
+      "state": "S",
+      "parentPid": 1,
+      "group": 55395,
+      "startTimeTicks": "9256230"
+    },
+    "members": [
+      {
+        "pid": 55395,
+        "state": "S",
+        "parentPid": 1,
+        "group": 55395,
+        "startTimeTicks": "9256230"
+      },
+      {
+        "pid": 55397,
+        "state": "S",
+        "parentPid": 55395,
+        "group": 55395,
+        "startTimeTicks": "9256243"
+      },
+      {
+        "pid": 55398,
+        "state": "S",
+        "parentPid": 55395,
+        "group": 55395,
+        "startTimeTicks": "9256244"
+      },
+      {
+        "pid": 55423,
+        "state": "S",
+        "parentPid": 55397,
+        "group": 55395,
+        "startTimeTicks": "9256267"
+      },
+      {
+        "pid": 55426,
+        "state": "S",
+        "parentPid": 55395,
+        "group": 55395,
+        "startTimeTicks": "9256267"
+      },
+      {
+        "pid": 55463,
+        "state": "S",
+        "parentPid": 55398,
+        "group": 55395,
+        "startTimeTicks": "9256283"
+      }
+    ],
+    "remainingActive": []
+  },
+  "closedUtc": "2026-11-17T12:36:38Z",
+  "curation": {
+    "originalReceiptSha256": "6214124f5bb3172231903024b0c0ef14b2436898d6d01524a7ac2d3f6942b0ce",
+    "omitted": "Full old HTML artifact, task goal and absolute QA workspace directory; source hash/bytes, actual checks, outcomes and cleanup retained",
+    "isOriginalE2EPass": false
+  }
+}

@@ -69,10 +69,12 @@ metadata is unverified or incompatible. An installed badge does not add such a
 model to the worker selector: only verified local text-generation models belong
 there. Refresh after resolving the Ollama version or metadata issue.
 
-This Office adapter sends text messages. Vision, audio or tool features described
-by a model's upstream family do not enable image/audio inputs or native tool
-execution in this adapter. An Ollama response does not run commands or modify
-project files on the computer.
+Ordinary Ollama chat sends text and does not execute tools. Explicit
+**Tasks → Build & verify** can attach `list_files`, `read_file`, `write_file` and
+`check_html` to a compatible local model within its worker directory, with the
+displayed one-time approvals. There is no shell/npm, Git checkout or execution
+on a target machine in this lane. Upstream vision/audio capabilities do not
+enable image/audio inputs in Office.
 
 ## Starting packs
 

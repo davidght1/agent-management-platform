@@ -1,0 +1,242 @@
+{
+  "checkedAtUtc": "2026-11-17T12:41:45.253748+00:00",
+  "runId": 44081073752,
+  "runAttempt": 1,
+  "url": "https://github.com/davidght1/agent-management-platform/actions/runs/44081073752",
+  "sourceCommit": "03f8c2cf7e88fad515cab01127c6ae5a895d0268",
+  "repositoryPrivate": true,
+  "status": "completed",
+  "conclusion": "success",
+  "bothJobsPassed": true,
+  "allSixCuratedZipAssetHashesAndLengthsVerified": true,
+  "installedAssertions": {
+    "localSuiteAssertions": 235,
+    "previewAssertions": 31,
+    "totalInstalledAssertions": 266,
+    "localSuites": [
+      {
+        "name": "model-download",
+        "assertions": 7,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "desktop-ui",
+        "assertions": 116,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "knowledge",
+        "assertions": 18,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "edit-conflicts",
+        "assertions": 12,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "chat",
+        "assertions": 14,
+        "passed": true,
+        "skipped": null
+      },
+      {
+        "name": "workflows",
+        "assertions": 68,
+        "passed": true,
+        "skipped": []
+      }
+    ],
+    "coordinatorOwnershipAssertionsCountedSeparately": 10,
+    "managedRuntimeAssertionsCountedSeparately": 18,
+    "sourceBrowserAssertionsCountedSeparately": 22,
+    "sourceAuthoredBuildWorkflowAssertionsCountedSeparately": 26
+  },
+  "windowsSourceUnitTests": {
+    "passed": 1118,
+    "skipped": 9,
+    "total": 1127,
+    "filesPassed": 87,
+    "filesSkipped": 1,
+    "filesTotal": 88,
+    "skipReasons": [
+      {
+        "count": 7,
+        "suite": "PostgreSQL foundation",
+        "reason": "requires TEST_DATABASE_URL; no database configured for this Windows source job"
+      },
+      {
+        "count": 1,
+        "suite": "security.test.ts",
+        "test": "removes terminal-server credentials and preserves shell-quoted paths and arguments",
+        "reason": "explicit Windows platform skip"
+      },
+      {
+        "count": 1,
+        "suite": "portable-backup.test.ts",
+        "test": "rejects source workspace symlinks rather than following files outside the worker workspace",
+        "reason": "explicit Windows platform skip"
+      }
+    ],
+    "allCoveredByFoundationRun44081073751WithZeroSkips": true
+  },
+  "workflowScenarioSkips": [],
+  "workflowOptionalStepsSkipped": [
+    {
+      "job": "windows-signature-host-probe",
+      "step": "Save private signature host evidence"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Download original private installer"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Verify original installer bytes"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Save private built installer artifact"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Publish private desktop alpha"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Save private Windows acceptance evidence"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Save private managed runtime acceptance evidence"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Save private build workflow source evidence"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Save private preview reliability evidence"
+    },
+    {
+      "job": "windows-installer",
+      "step": "Save private Windows local-model end-to-end evidence"
+    }
+  ],
+  "actualServiceOutage": {
+    "verified": true,
+    "coordinatorTested": true,
+    "workflowTested": true,
+    "coordinationNonceMatches": true,
+    "coordinationNonceSha256": "aacc48de8b296371f6c1a23d60d0a77a32c1f48d73398b40a780c2772616b5b2",
+    "originalPid": 7444,
+    "restartedPid": 8920,
+    "differentOwnedPidAndLaterStartIdentity": true,
+    "sameVerifiedExecutableSha256": "4ccefcbfecc50fb6526471adabbc20869dd614e29e351120b15083cb174b0b8a",
+    "sameModelStore": true,
+    "adoptedExistingService": false,
+    "offlineGuard": "api-409",
+    "explicitRecoveryRunId": "abd83318-e3d5-4b1f-b816-af48a2752eed",
+    "explicitRecoveryRunStatus": "completed",
+    "provider": "ollama",
+    "runtime": "ollama",
+    "model": "qwen3:0.6b",
+    "recoveryOutputContainsReady": true,
+    "reconnectMode": "Explicit owner action: Use in my offices after restoring the local service.",
+    "newExplicitRecoveryRunNotAutomaticResume": true
+  },
+  "ownedCleanupAndInterruption": {
+    "ownServiceStopped": true,
+    "adoptedExistingService": false,
+    "interruptionTested": true,
+    "interruptionReconciliationTested": true,
+    "originalInterruptedRunId": "bc02fb86-be36-4620-b009-537ab8034ba2",
+    "reconciledTaskStatus": "failed",
+    "restoredOutput": {
+      "bytes": 41,
+      "sha256": "5245843d5bd53fb194cb12c0c311205e0b8fa6a18d03a29630301c140b685f59"
+    },
+    "processStopReceipt": {
+      "verifiedOwnedTree": true,
+      "ownedTarget": "trusted-electron-main",
+      "observedDescendants": 5,
+      "remainingOwnedProcesses": 0,
+      "launcherExited": true
+    },
+    "stopDiagnostics": [
+      {
+        "purpose": "crash-scenario",
+        "outcome": "owned-tree-stopped"
+      },
+      {
+        "purpose": "cleanup",
+        "outcome": "owned-tree-stopped"
+      }
+    ],
+    "explicitPerJobCancellationTested": false,
+    "cancellationCapability": "There is no per-run Cancel control in the current product; isolated-process interruption and recovery are tested separately."
+  },
+  "runtimeAndModel": {
+    "version": "0.40.16",
+    "model": "qwen3:0.6b",
+    "coldModelDownloadTested": true,
+    "actualModelCancelAndResumeTested": true,
+    "productionAuthenticodeVerified": true,
+    "productionAuthenticodeStatus": "Valid",
+    "productionSignatureSource": "actual-production-Authenticode-verification",
+    "repeatedAuthenticodeQuery": false,
+    "nativeProviderLoginTested": false,
+    "paidProviderInferenceTested": false,
+    "osNetworkIsolationTestedByManagedStage": false
+  },
+  "sourceControls": {
+    "allRecordedSourceHashesMatchTargetCommitOrApprovedBuiltWeb": true,
+    "sourceHashComparisons": 12,
+    "authoredWorkflowSyntheticOwnerOnly": true,
+    "authoredWorkflowModelInferenceTested": false,
+    "previewGeneratedModelOutput": false,
+    "rtcPositiveControl": {
+      "udpPackets": 6,
+      "tcpConnections": 4,
+      "udpTarget": "owned-private-interface",
+      "tcpTarget": "owned-loopback"
+    },
+    "signatureHostProbePassed": true,
+    "signatureHostCommandAvailable": true,
+    "signatureHostProbeIsNotOllamaPublisherProof": true
+  },
+  "installerMetadataAndCuratedReceipt": {
+    "version": "0.8.1",
+    "advertisedAndReceiptSha256": "f372c636872fa2d23610baf1ff40c84b7e80e58be48a7d729d6d47ca2816f482",
+    "advertisedAndReceiptBytes": 368414325,
+    "installerExitCode": 0,
+    "shortcutVerified": true,
+    "installedExecutableFound": true,
+    "sourceAndValidationCommit": "03f8c2cf7e88fad515cab01127c6ae5a895d0268",
+    "nativeVersions": [
+      {
+        "tool": "codex",
+        "version": "codex-cli 0.167.1"
+      },
+      {
+        "tool": "claude-code",
+        "version": "2.1.322 (Claude Code)"
+      }
+    ],
+    "exeAndSidecarByteVerificationOwner": "parent root; outside this agent's downloaded-byte verification",
+    "exeOrSidecarDownloadedByThisAgent": false
+  },
+  "noPromotionReuploadRebuildOrRepositoryEditsPerformed": true,
+  "scopeLimits": [
+    "Private QA acceptance for the exact installer; no absence-of-all-bugs guarantee.",
+    "Positive owner Codex/Claude sign-in and paid inference were not tested.",
+    "Installed preview and source build workflow artifacts are authored fixtures, not model-generated products.",
+    "Service recovery is explicit newly requested work; interrupted work was reconciled to failed without silent replay.",
+    "No live per-run Cancel control; forced owned-process interruption/reconciliation was tested."
+  ],
+  "thisAgentDownloadedProfilesOrModelWeights": false
+}

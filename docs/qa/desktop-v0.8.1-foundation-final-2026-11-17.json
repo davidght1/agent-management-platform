@@ -1,0 +1,87 @@
+{
+  "checkedAtUtc": "2026-11-17T12:24:53.311230+00:00",
+  "runId": 44081073751,
+  "sourceCommit": "03f8c2cf7e88fad515cab01127c6ae5a895d0268",
+  "status": "completed",
+  "conclusion": "success",
+  "runAttempt": 1,
+  "url": "https://github.com/davidght1/agent-management-platform/actions/runs/44081073751",
+  "officialLogArchiveSha256": "6b6ba0199cdd08039cccecc83fb49b5a9d34189b6340ebd1cb2f0e885bb0ad95",
+  "testFilesPassed": 88,
+  "testFilesTotal": 88,
+  "vitestTestsPassed": 1127,
+  "vitestTestsTotal": 1127,
+  "vitestTestsSkipped": 0,
+  "actualPostgresCasesIncludedInVitestTotal": 7,
+  "separateHelperTests": {
+    "tests": 16,
+    "suites": 0,
+    "pass": 16,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "npmAuditSummary": [
+    "10 moderate severity vulnerabilities"
+  ],
+  "advisoryIds": [
+    "GHSA-67mh-4wv8-2f99",
+    "GHSA-g3hv-75wg-m249"
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Initialize containers",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm ci",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm audit --audit-level=high",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node --test scripts/save-private-qa-evidence.test.mjs",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm run check",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm run build",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "conclusion": "success"
+    },
+    {
+      "name": "Stop containers",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "scope": "CI source checks and build; no live subscription or installed-Windows acceptance inferred"
+}

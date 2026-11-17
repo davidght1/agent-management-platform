@@ -1,0 +1,272 @@
+[
+  {
+    "path": "apps/desktop/src/main.ts",
+    "ad22GitBlobOid": "6e621b8040080699e0d38cee48330a11f8695d8a",
+    "currentGitBlobOid": "6e621b8040080699e0d38cee48330a11f8695d8a",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/config.ts",
+    "ad22GitBlobOid": "11124c1a7376d2768b1afdaafea3971c9b9cc19e",
+    "currentGitBlobOid": "11124c1a7376d2768b1afdaafea3971c9b9cc19e",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/database.ts",
+    "ad22GitBlobOid": "dfca17c363055d0b002bec08f44bec863eb81009",
+    "currentGitBlobOid": "dfca17c363055d0b002bec08f44bec863eb81009",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/office.ts",
+    "ad22GitBlobOid": "b3a3ab5722510443379ccbb660710eda606d7e03",
+    "currentGitBlobOid": "b3a3ab5722510443379ccbb660710eda606d7e03",
+    "unchanged": true
+  },
+  {
+    "path": "packages/office-contracts/src/local-models.ts",
+    "ad22GitBlobOid": "4e6e0212e4c9ee7512440152aa00f5a6bc44d2fe",
+    "currentGitBlobOid": "4e6e0212e4c9ee7512440152aa00f5a6bc44d2fe",
+    "unchanged": true
+  },
+  {
+    "path": "packages/office-contracts/src/output-integrity.ts",
+    "ad22GitBlobOid": "e0695db7242d76b38467df6a68048f5aacd4a1a8",
+    "currentGitBlobOid": "e0695db7242d76b38467df6a68048f5aacd4a1a8",
+    "unchanged": true
+  },
+  {
+    "path": "packages/office-contracts/src/single-file-html.ts",
+    "ad22GitBlobOid": "42cd286f7fb4673103e57636d1f36e7bd6c568e2",
+    "currentGitBlobOid": "42cd286f7fb4673103e57636d1f36e7bd6c568e2",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/secrets.ts",
+    "ad22GitBlobOid": "fed50fd022dc3c1c31a0a159ad81a384333722db",
+    "currentGitBlobOid": "fed50fd022dc3c1c31a0a159ad81a384333722db",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/types.ts",
+    "ad22GitBlobOid": "28876a6bd43b3c1c0a0577db04326d30210a342f",
+    "currentGitBlobOid": "28876a6bd43b3c1c0a0577db04326d30210a342f",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/store.ts",
+    "ad22GitBlobOid": "707189d04ad0bbb14a2fe98cb6d97ef14fe507a5",
+    "currentGitBlobOid": "707189d04ad0bbb14a2fe98cb6d97ef14fe507a5",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/providers/index.ts",
+    "ad22GitBlobOid": "966ee80f199772d7c4aa9e2b80b051447a807151",
+    "currentGitBlobOid": "966ee80f199772d7c4aa9e2b80b051447a807151",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/result-lineage.ts",
+    "ad22GitBlobOid": "a22e405763134fe0980bb637d960860c462a744f",
+    "currentGitBlobOid": "a22e405763134fe0980bb637d960860c462a744f",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/manager.ts",
+    "ad22GitBlobOid": "81f25e36e29a8dd31484c6148611bca475be3bad",
+    "currentGitBlobOid": "81f25e36e29a8dd31484c6148611bca475be3bad",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/delivery-workflow.ts",
+    "ad22GitBlobOid": "350ec3e80769cbab25f5f2858f1f1b44d752fc95",
+    "currentGitBlobOid": "350ec3e80769cbab25f5f2858f1f1b44d752fc95",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/runs.ts",
+    "ad22GitBlobOid": "7b53adb3b9182ee8d99d2a69f2b61a084403d8ec",
+    "currentGitBlobOid": "7b53adb3b9182ee8d99d2a69f2b61a084403d8ec",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/templates.ts",
+    "ad22GitBlobOid": "1b2ad23f2207137a26b45eabf63f743982227937",
+    "currentGitBlobOid": "1b2ad23f2207137a26b45eabf63f743982227937",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/results.ts",
+    "ad22GitBlobOid": "c7b098226c385f08b332c5e383770971d9079c7b",
+    "currentGitBlobOid": "c7b098226c385f08b332c5e383770971d9079c7b",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/preview-state.ts",
+    "ad22GitBlobOid": "162e9d0532aa4a280a3052fad9ebc04c58bc20d8",
+    "currentGitBlobOid": "162e9d0532aa4a280a3052fad9ebc04c58bc20d8",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/preview-bootstrap.ts",
+    "ad22GitBlobOid": "4fb8f1a015b5d70ce20830780c6faef936e75bf0",
+    "currentGitBlobOid": "4fb8f1a015b5d70ce20830780c6faef936e75bf0",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/result-preview.ts",
+    "ad22GitBlobOid": "311beab46c82336cfd9a9be3b44ef6cfadc70f09",
+    "currentGitBlobOid": "311beab46c82336cfd9a9be3b44ef6cfadc70f09",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/external-test.ts",
+    "ad22GitBlobOid": "71e65bf84ff5284f8dda482cea8e4546d247c469",
+    "currentGitBlobOid": "71e65bf84ff5284f8dda482cea8e4546d247c469",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/mcp.ts",
+    "ad22GitBlobOid": "b86b5cec65652cc84bcc341ed205f8fe95befbb9",
+    "currentGitBlobOid": "b86b5cec65652cc84bcc341ed205f8fe95befbb9",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/task-run-requests.ts",
+    "ad22GitBlobOid": "b62557952f2ed8a72443d484390eb8e9276a08b9",
+    "currentGitBlobOid": "b62557952f2ed8a72443d484390eb8e9276a08b9",
+    "unchanged": true
+  },
+  {
+    "path": "apps/office-api/src/app.ts",
+    "ad22GitBlobOid": "0051978ef90c4553c82fa9257a669541448ec554",
+    "currentGitBlobOid": "0051978ef90c4553c82fa9257a669541448ec554",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/runtimes/model-catalog.ts",
+    "ad22GitBlobOid": "8f8cf55170b1ea60f678504c49f5725de40ca9b4",
+    "currentGitBlobOid": "8f8cf55170b1ea60f678504c49f5725de40ca9b4",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/hardware.ts",
+    "ad22GitBlobOid": "b43464ceeb80d618bfb60b25289343801c434e66",
+    "currentGitBlobOid": "b43464ceeb80d618bfb60b25289343801c434e66",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/maintenance.ts",
+    "ad22GitBlobOid": "5569550477c0751d9ac291a5ed09583d7ee97200",
+    "currentGitBlobOid": "5569550477c0751d9ac291a5ed09583d7ee97200",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/official-ollama.ts",
+    "ad22GitBlobOid": "dbbfca13ed2aa25062b9396507ff5567277c7db9",
+    "currentGitBlobOid": "dbbfca13ed2aa25062b9396507ff5567277c7db9",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/workflows.ts",
+    "ad22GitBlobOid": "04e75c92e0f64b95dab68bb3533848be15bf6f7a",
+    "currentGitBlobOid": "04e75c92e0f64b95dab68bb3533848be15bf6f7a",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/task-definition-revisions.ts",
+    "ad22GitBlobOid": "432e4b6740fb92cc9af2f398deed9851619e4823",
+    "currentGitBlobOid": "432e4b6740fb92cc9af2f398deed9851619e4823",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/manager-build-definitions.ts",
+    "ad22GitBlobOid": "40cc4bc3ebf5bd53cdb0def85c752b34e20d9b6c",
+    "currentGitBlobOid": "40cc4bc3ebf5bd53cdb0def85c752b34e20d9b6c",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/runtimes.ts",
+    "ad22GitBlobOid": "8712281cbab552058e9b264977432138c3816448",
+    "currentGitBlobOid": "8712281cbab552058e9b264977432138c3816448",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/runtimes/process.ts",
+    "ad22GitBlobOid": "059c71a4e5c906c77a6fac33a8a40439a9f0c2d5",
+    "currentGitBlobOid": "059c71a4e5c906c77a6fac33a8a40439a9f0c2d5",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/runtimes/codex-policy.ts",
+    "ad22GitBlobOid": "ea0f638e1741407c71fc3b70d04c94b56f9699ad",
+    "currentGitBlobOid": "ea0f638e1741407c71fc3b70d04c94b56f9699ad",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/runtimes/rpc.ts",
+    "ad22GitBlobOid": "d087d0566084353cffb4acc31375d500fc423354",
+    "currentGitBlobOid": "d087d0566084353cffb4acc31375d500fc423354",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/runtimes/ollama.ts",
+    "ad22GitBlobOid": "b56cbc06af09cea0bf5fdd6181aeeeec853b0fcb",
+    "currentGitBlobOid": "b56cbc06af09cea0bf5fdd6181aeeeec853b0fcb",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/workspace-tools.ts",
+    "ad22GitBlobOid": "d32429141215c30dc3192c0d48f8ff8345f9e4f1",
+    "currentGitBlobOid": "d32429141215c30dc3192c0d48f8ff8345f9e4f1",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/local-ollama-http.ts",
+    "ad22GitBlobOid": "bc3d5eb23db47eb57c1ab2158deaa3fa72e4b661",
+    "currentGitBlobOid": "bc3d5eb23db47eb57c1ab2158deaa3fa72e4b661",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/managed-ollama.ts",
+    "ad22GitBlobOid": "c4fc3ce488d12781e66ff2374fe9bceb85f50681",
+    "currentGitBlobOid": "c4fc3ce488d12781e66ff2374fe9bceb85f50681",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/security.ts",
+    "ad22GitBlobOid": "f0b71863e1dc603f8c4b88916144c5c1573b8590",
+    "currentGitBlobOid": "f0b71863e1dc603f8c4b88916144c5c1573b8590",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/preview-navigation.ts",
+    "ad22GitBlobOid": "2e172dd79410c37e24150cb99d93fa8531af3408",
+    "currentGitBlobOid": "2e172dd79410c37e24150cb99d93fa8531af3408",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/exit-controller.ts",
+    "ad22GitBlobOid": "5b7ed9d29a08f77a619e58267ade6d44d49a92c2",
+    "currentGitBlobOid": "5b7ed9d29a08f77a619e58267ade6d44d49a92c2",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/server.ts",
+    "ad22GitBlobOid": "ade16b5492f5db67d7ec92281033492f6616cd69",
+    "currentGitBlobOid": "ade16b5492f5db67d7ec92281033492f6616cd69",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/browser-check.ts",
+    "ad22GitBlobOid": "c2e589f6cd3eaa54cae0a53ffd3f706ab1e0552e",
+    "currentGitBlobOid": "c2e589f6cd3eaa54cae0a53ffd3f706ab1e0552e",
+    "unchanged": true
+  },
+  {
+    "path": "apps/desktop/src/portable-backup.ts",
+    "ad22GitBlobOid": "71f13ceaed0b0567510950ff0fac78480c98e5e5",
+    "currentGitBlobOid": "71f13ceaed0b0567510950ff0fac78480c98e5e5",
+    "unchanged": true
+  }
+]

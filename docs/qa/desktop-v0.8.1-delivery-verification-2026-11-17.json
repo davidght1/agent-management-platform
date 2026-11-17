@@ -1,0 +1,37 @@
+{
+  "checkedAtUtc": "2026-11-17T12:45:59.647162+00:00",
+  "repositoryPrivate": true,
+  "sourceCommit": "03f8c2cf7e88fad515cab01127c6ae5a895d0268",
+  "annotatedTag": "v0.8.1",
+  "tagObjectSha": "04e39efb79c5810274566db1bbf1c23b283ab6d0",
+  "releaseId": 448595637,
+  "releaseUrl": "https://github.com/davidght1/agent-management-platform/releases/tag/v0.8.1",
+  "draft": false,
+  "prerelease": true,
+  "acceptedWindowsRunId": 44081073752,
+  "acceptedFoundationRunId": 44081073751,
+  "sameReleaseAndAllSevenAssetIdentitiesPreserved": true,
+  "rebuiltOrReuploaded": false,
+  "installerAndSidecarByteVerified": true,
+  "assets": [
+    {
+      "name": "Agent-Office-Setup-0.8.1.exe",
+      "assetId": 758963438,
+      "bytes": 368414325,
+      "sha256": "f372c636872fa2d23610baf1ff40c84b7e80e58be48a7d729d6d47ca2816f482"
+    },
+    {
+      "name": "Agent-Office-Setup-0.8.1.exe.sha256",
+      "assetId": 758964103,
+      "bytes": 96,
+      "sha256": "17c222f9700bb644cf6b1a1d83eb4308034658c890ba975d784cd7e00fa62175"
+    }
+  ],
+  "installedAssertions": 266,
+  "sourceTests": 1127,
+  "sourceTestsSkipped": 0,
+  "nativeOwnerPositiveTested": false,
+  "genuineFreeTaskboardQualityAccepted": false,
+  "localExport": "/workspace/exports/Agent-Office-0.8.1",
+  "publishedAt": "2026-11-17T12:45:16Z"
+}

@@ -301,6 +301,18 @@ row/reason attribution review; numeric tokens alone do not prove semantic accura
 These requirements/assertions do not supply implementation code to the model and
 do not alter bundled production inputs or retroactively upgrade older verdicts.
 
+The initial genuine Stock run saved 9,071 bytes, SHA-256
+`7da186ccfdd2d56a45a9d6f071ab183d496da313f003f7fea9a5d9b77d1adc99`.
+Its eight passing `check_html` calls contained action dispatch, rendering or
+visibility checks, with **no nonempty behavioral assertion**. The native run
+reached twenty minutes; no completed/accepted product was claimed. Source and
+compiled inputs remained unchanged and cleanup completed. A separate exact-artifact
+replay made no inference and failed its first independent requirement: whitespace
+name rejection left the required visible error area empty. Later assertions were
+not credited. Source inspection also found incorrect valid-save validation,
+fractional-number parsing and row-action selectors. One concrete feedback repair
+is in progress; these findings are not a successful quality verdict.
+
 ## Models, cost and current product limits
 
 See [the model-maintenance audit](model-maintenance-audit-2026-11-17.md) for all

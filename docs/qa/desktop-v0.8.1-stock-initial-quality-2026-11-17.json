@@ -1,0 +1,161 @@
+{
+  "kind": "curated-genuine-stock-initial-and-independent-replay",
+  "syntheticOwnerOnly": true,
+  "model": "qwen3.5:4b-q4_K_M",
+  "originalReceiptSha256": "c1c731a50f9967697333c97d1bc81556e9fd53b1738ac03698fa370f057688cb",
+  "workflow": {
+    "id": "5ae21858-a24c-4b31-a26d-83fb7fd3632d",
+    "projectId": "e6190466-25a0-4d62-9dfb-f4546bc385a8",
+    "workerId": "3b14b4bc-978d-4c68-bea9-1b46f70313c4",
+    "taskId": "92ee573b-0c8c-44b6-a831-64b0ae51a083",
+    "goal": "Genuine inventory ledger — independent owner acceptance\n\nDesign and build a polished accessible standalone inventory ledger in index.html, inline CSS/JS only and no network/dependencies. Start with no inventory items or demo data. Labelled #item-name and number #item-quantity plus button #save-item create a new item. Only trimmed nonempty names and nonnegative integer quantities are valid. #stock-list contains .stock-row rows with .stock-name literal text, .stock-quantity integer text, .receive-one button increases quantity by 1, .issue-one decreases by 1 but never below zero. Invalid input is explained visibly in #stock-error (role alert). Clear or hide obsolete #stock-error messages after each successful save. At zero stock, issuing must either be disabled or be refused with a visible #stock-error explanation; quantity never becomes negative. #stock-search filters names case-insensitively; #stock-total contains only the integer total units of all items (put descriptive labels outside it). Persist rows and quantity changes in localStorage after reload. Safely render user text. Save using write_file then check_html with actual interactions/assertions, inspect and repair real failures. No implementation source is supplied.",
+    "status": "blocked",
+    "phase": "stopped",
+    "attempt": 1,
+    "maxAttempts": 3,
+    "maxDurationMinutes": 30,
+    "runId": "3b149226-9d8f-4aac-8c20-c4461880560a",
+    "approvalId": null,
+    "detail": "The worker run was cancelled. Review it before explicitly continuing.",
+    "checks": [],
+    "createdAt": "2026-11-17T12:44:31.544Z",
+    "updatedAt": "2026-11-17T13:04:37.232Z",
+    "startedAt": "2026-11-17T12:44:31.548Z",
+    "deadlineAt": "2026-11-17T13:14:31.548Z",
+    "stopPending": false,
+    "revision": 5
+  },
+  "artifact": {
+    "path": "failed-genuine-product.html",
+    "bytes": 9071,
+    "sha256": "7da186ccfdd2d56a45a9d6f071ab183d496da313f003f7fea9a5d9b77d1adc99",
+    "source": "exact synthetic worker workspace file; not supplied by QA"
+  },
+  "elapsedSeconds": 1208.321,
+  "sourceUnchangedDuringRun": true,
+  "compiledBundleUnchanged": true,
+  "cleanup": {
+    "shutdown": "completed",
+    "closed": true
+  },
+  "initialE2EVerdict": "failed",
+  "browserScope": {
+    "checks": [
+      {
+        "at": "2026-11-17T12:57:07.648Z",
+        "status": "passed",
+        "checkCount": 9,
+        "actions": [
+          "fill",
+          "fill",
+          "click"
+        ],
+        "behavioralAssertions": []
+      },
+      {
+        "at": "2026-11-17T12:57:55.126Z",
+        "status": "passed",
+        "checkCount": 7,
+        "actions": [
+          "assert_visible"
+        ],
+        "behavioralAssertions": []
+      },
+      {
+        "at": "2026-11-17T12:58:42.229Z",
+        "status": "passed",
+        "checkCount": 8,
+        "actions": [
+          "fill",
+          "click"
+        ],
+        "behavioralAssertions": []
+      },
+      {
+        "at": "2026-11-17T12:59:30.809Z",
+        "status": "passed",
+        "checkCount": 8,
+        "actions": [
+          "fill",
+          "click"
+        ],
+        "behavioralAssertions": []
+      },
+      {
+        "at": "2026-11-17T13:00:40.752Z",
+        "status": "passed",
+        "checkCount": 13,
+        "actions": [
+          "fill",
+          "fill",
+          "click",
+          "fill",
+          "fill",
+          "click",
+          "fill"
+        ],
+        "behavioralAssertions": []
+      },
+      {
+        "at": "2026-11-17T13:01:57.756Z",
+        "status": "passed",
+        "checkCount": 9,
+        "actions": [
+          "fill",
+          "fill",
+          "click"
+        ],
+        "behavioralAssertions": []
+      },
+      {
+        "at": "2026-11-17T13:02:55.991Z",
+        "status": "passed",
+        "checkCount": 9,
+        "actions": [
+          "fill",
+          "fill",
+          "click"
+        ],
+        "behavioralAssertions": []
+      },
+      {
+        "at": "2026-11-17T13:04:01.538Z",
+        "status": "passed",
+        "checkCount": 9,
+        "actions": [
+          "fill",
+          "fill",
+          "click"
+        ],
+        "behavioralAssertions": []
+      }
+    ],
+    "interpretation": "Passing action dispatch/visibility/static checks do not establish the required interaction-then-behavioral-assertion or independent owner acceptance. Workflow remained blocked."
+  },
+  "independentReplay": {
+    "ownerAcceptance": {
+      "case": "stock",
+      "resultId": "48b58451-c328-4012-8c30-54edeef3d62a",
+      "sourceSha256": "7da186ccfdd2d56a45a9d6f071ab183d496da313f003f7fea9a5d9b77d1adc99",
+      "previewSourceHash": "5871c94a48076bf96abc2694e6c57a8e317058d01ff304a3ca7239280b97d002",
+      "status": "failed",
+      "failure": "Whitespace item names are rejected with a visible explanation",
+      "feedbackSaved": true
+    },
+    "assertions": [
+      "Independent replay office contains its own Manager",
+      "Actual draft Result preserves the archived genuine source byte-for-byte"
+    ],
+    "sourceUnchangedDuringRun": true,
+    "compiledBundleUnchanged": true,
+    "cleanup": {
+      "shutdown": "completed",
+      "closed": true
+    },
+    "finalVerdict": "failed",
+    "elapsedSeconds": 2.485
+  },
+  "replayOriginalReceiptSha256": "6d991b25a500faa84f4b3697dd7b0fbb80dd7fef8e28c631acd76367806d3a7c",
+  "qualityAccepted": false,
+  "remainingAssertions": "Stopped at the first failure; later requirements are not credited as passed."
+}

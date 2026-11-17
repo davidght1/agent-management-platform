@@ -183,7 +183,7 @@ try {
   page = await application.firstWindow();page.setDefaultTimeout(20_000);page.setDefaultNavigationTimeout(30_000);
   await page.getByRole('heading', { name: 'Organizations', exact: true }).waitFor();
   page.on('pageerror', error => evidence.errors.push(error.message.slice(0, 500)));
-  const {project}=await api('/api/projects','POST',{name:'Archived genuine taskboard — independent owner replay',goal:'Review exact model-built artifact; no new model inference or run completion is claimed',template:'blank'},201);
+  const {project}=await api('/api/projects','POST',{name:'Archived genuine '+productCase+' — independent owner replay',goal:'Review exact model-built artifact; no new model inference or run completion is claimed',template:'blank'},201);
   activeProject=project.id;
   check((await api(`/api/projects/${project.id}`)).workers.some(item=>item.isManager),'Independent replay office contains its own Manager');
   const {result}=await api(`/api/projects/${project.id}/results`,'POST',{title:taskTitle,kind:'code',status:'draft',content:repair.bytes.toString('utf8'),summary:'Byte-exact archived model artifact '+repair.sourceSha256+' imported by the synthetic owner for independent UI review; no provider completion or browser-check receipt is fabricated'},201);

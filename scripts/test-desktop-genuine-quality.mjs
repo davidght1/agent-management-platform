@@ -269,13 +269,14 @@ try {
     await officeTab(project.id, 'results');
     const getFrame = () => waitUntil(async () => page.frames().find(candidate => candidate.url().includes(`/results/${result.id}/preview`)), 'genuine generated product preview');
     let frame = await getFrame();
+    const previewSourceHash=new URL(frame.url()).searchParams.get('sourceHash');assert.match(previewSourceHash||'',/^[a-f0-9]{64}$/,'Preview must identify its actual server-bound source revision');
     const click = async selector => { ({ frame } = await focusDesktopQaPreview(application, page, result.id)); const target=typeof selector==='string'?frame.locator(selector):selector; await target.focus(); await frame.evaluate(() => window.focus()); await frame.waitForFunction(() => document.hasFocus(),null,{timeout:5_000}); await target.click({ delay: 50 }); };
     const reload = async () => {
       const expected = await frame.evaluate(() => Object.fromEntries(Array.from({length:localStorage.length},(_,index)=>{const key=localStorage.key(index);return [key,localStorage.getItem(key)];})));
-      await waitUntil(async()=>{const {state}=await api(`/api/projects/${project.id}/results/${result.id}/preview-state`); return state.sourceHash===createHash('sha256').update(result.content).digest('hex') && Object.keys(state.data).length===Object.keys(expected).length && Object.keys(expected).every(key=>state.data[key]===expected[key]);}, 'actual preview storage acknowledgement before reload');
+      await waitUntil(async()=>{const {state}=await api(`/api/projects/${project.id}/results/${result.id}/preview-state`); return state.sourceHash===previewSourceHash && Object.keys(state.data).length===Object.keys(expected).length && Object.keys(expected).every(key=>state.data[key]===expected[key]);}, 'actual preview storage acknowledgement before reload');
       await page.locator('[data-preview-save-state="saved"]').waitFor(); await page.reload(); frame = await getFrame();
     };
-    evidence.ownerAcceptance = { case: productCase, resultId: result.id, sourceSha256: createHash('sha256').update(result.content).digest('hex'), status: 'checking' };
+    evidence.ownerAcceptance = { case: productCase, resultId: result.id, sourceSha256: createHash('sha256').update(result.content).digest('hex'), previewSourceHash, status: 'checking' };
     await writeFile(join(output, 'genuine-product.html'), result.content);
     try {
       const observations=await contract.accept({frame,getFrame,check,click,reload});if(observations)evidence.ownerAcceptance.observations=observations;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { link, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOfflineGate, createWorkflowControls, validateOfflineGate, writeOfflinePhase, readOfflinePhase, waitForOfflinePhase } from '../../../scripts/desktop-qa-offline-gate.mjs';
 
@@ -35,7 +35,7 @@ describe('exact fresh Windows QA outage coordination gate', () => {
   });
   it('completes a sequential nonce-bound handshake and freezes its root-created descriptor', async () => {
     const { output, gate } = await setup();
-    expect(Object.isFrozen(gate)).toBe(true); expect(gate.directory.startsWith(output)).toBe(true);
+    expect(Object.isFrozen(gate)).toBe(true); expect(dirname(gate.directory)).toBe(await realpath(output));
     expect((await validateOfflineGate(output, gate.directory, gate.nonce)).nonce).toBe(gate.nonce);
     for (const phase of ['ready', 'stopped', 'observed', 'restored'] as const) {
       expect(await readOfflinePhase(gate, phase)).toBeUndefined();
